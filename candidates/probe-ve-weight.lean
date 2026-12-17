@@ -4,7 +4,7 @@ import Mathlib.Algebra.Polynomial.Roots
 
 -- SPDX-License-Identifier: CC0-1.0 OR MIT OR Apache-2.0
 
-set_option maxRecDepth 1000000
+set_option maxRecDepth 100000
 
 open LeanVM.Parameters LeanVM.Protocol.Verifier LeanVM.Node
   LeanVM.Guest.Batch Polynomial
@@ -342,7 +342,7 @@ private theorem clause_threshold :
           (lambdaPowers lam cs.length) r = 0) ∧
       ¬ ∀ c ∈ cs, eqEval c.freshClaim.bytecodePoint r = 0 ∧
         eqEval c.carriedClaim.bytecodePoint r = 0 := by
-set Q : E[X] := X ^ (2 ^ 128) + X with hQ
+  set Q : E[X] := X ^ (2 ^ 128) + X with hQ
   obtain ⟨cs, hlen, hcs⟩ := realize (2 ^ 127 + 1) Q (fun k hk ↦ by
     have h127 : (2 : ℕ) ^ 128 = 2 * 2 ^ 127 := pow_succ' 2 127
     have hdeg : Q.natDegree ≤ 2 ^ 128 := by
