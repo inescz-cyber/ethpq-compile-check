@@ -73,9 +73,11 @@ theorem classification (k : Nat) (s : Fin k → Nat) :
     simp only [Pi.single_eq_same, mul_one] at h2
     by_cases hp : p = i
     · have hq : q ≠ i := fun h => hne ⟨hp, h⟩
-      simp only [Pi.single_apply, hq, if_false, mul_zero] at h2
+      simp only [Pi.single_apply, show i ≠ q from Ne.symm hq, if_false,
+        mul_zero] at h2
       exact zero_ne_one h2
-    · simp only [Pi.single_apply, hp, if_false, zero_mul] at h2
+    · simp only [Pi.single_apply, show i ≠ p from Ne.symm hp, if_false,
+        zero_mul] at h2
       exact zero_ne_one h2
   · intro hap
     refine ⟨fun c i => c (2 * s i), fun a b i => ?_⟩
@@ -83,7 +85,7 @@ theorem classification (k : Nat) (s : Fin k → Nat) :
     unfold coeff
     rw [Finset.sum_eq_single i]
     · rw [Finset.sum_eq_single i]
-      · simp
+      · rw [if_pos (by omega : s i + s i = 2 * s i)]
       · intro q _ hq
         by_cases hsum : s i + s q = 2 * s i
         · exact absurd (hap i i q hsum).2 hq
