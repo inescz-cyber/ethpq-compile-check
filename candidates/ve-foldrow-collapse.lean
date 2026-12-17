@@ -4,6 +4,7 @@ import Mathlib.Tactic
 -- SPDX-License-Identifier: CC0-1.0 OR MIT OR Apache-2.0
 
 set_option maxRecDepth 100000
+set_option linter.unusedSectionVars false
 
 open LeanVM.Parameters LeanVM.Protocol.Verifier
 
