@@ -503,7 +503,11 @@ private theorem foldRowS_collapse (cs : List F) :
             2 ^ ((nonsingular cs).map fun c ↦ (1 + c)⁻¹).length := by
           rw [foldPairsS_length, collapseTable_length _ _ h, e2]
           simp [pow_succ]
-        rw [hstep, foldLanesS_eq c hc, ih _ hlen, collapseTable_map_mul,
+        have hlen2 : ((foldPairsS (1 + c)⁻¹ values).map
+            ((1 + c) * ·)).length = 2 ^ cs.length := by
+          simp only [List.length_map, foldPairsS_length, h]
+          simp [pow_succ]
+        rw [hstep, foldLanesS_eq c hc, ih _ hlen2, collapseTable_map_mul,
           foldPairsS_eq_linComb, collapseTable_linComb _ _ cs _ _ hev hod,
           ← foldPairsS_interleave _ _ _ hcoll_len, ← e1,
           mleS_map_mul _ _ _ hfp_len, e2]
