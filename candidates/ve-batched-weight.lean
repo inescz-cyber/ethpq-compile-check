@@ -326,8 +326,13 @@ theorem result :
       have hlt : 2 * cs.length - 1 < 2 ^ 128 := by
         have hle : 2 * cs.length - 1 ≤ 2 * 2 ^ 127 - 1 :=
           Nat.sub_le_sub_right (Nat.mul_le_mul_left 2 hlen) 1
-        omega
-      omega
+        rw [h127]
+        exact Nat.lt_of_le_of_lt hle
+          (Nat.sub_lt (Nat.mul_pos (by norm_num)
+            (Nat.lt_of_lt_of_le (by norm_num) hpos)) (by norm_num))
+      have hlt2 := Nat.lt_of_le_of_lt hcount hlt
+      rw [hequiv] at hlt2
+      exact Nat.lt_irrefl _ hlt2
     · intro h lam
       have hP : wpoly cs r = 0 := (wpoly_eq_zero_iff cs r).mpr h
       rw [← eval_wpoly, hP]
@@ -361,7 +366,10 @@ theorem result :
         refine (natDegree_add_le _ _).trans ?_
         simp [hQ]
       apply coeff_eq_zero_of_natDegree_lt
-      omega)
+      refine Nat.lt_of_le_of_lt hdeg ?_
+      rw [h127]
+      exact Nat.lt_of_lt_of_le
+        (Nat.mul_lt_mul_left (by norm_num) (Nat.lt_succ_self _)) hk)
     refine ⟨cs, [0], hlen, fun lam ↦ ?_, ?_⟩
     · rw [← eval_wpoly, hcs, hQ]
       simp only [eval_add, eval_pow, eval_X]
@@ -382,7 +390,10 @@ theorem result :
       have h128 : (2 : ℕ) ^ 128 ≠ 1 := by
         have hpos : 1 ≤ (2 : ℕ) ^ 127 := Nat.one_le_two_pow
         have h127 : (2 : ℕ) ^ 128 = 2 * 2 ^ 127 := pow_succ' 2 127
-        omega
+        refine Nat.ne_of_gt ?_
+        rw [h127]
+        calc 1 < 2 * 1 := by norm_num
+          _ ≤ 2 * 2 ^ 127 := Nat.mul_le_mul_left 2 hpos
       simp [coeff_add, coeff_X_pow, h128] at hcoeff
 
 end Contribution
