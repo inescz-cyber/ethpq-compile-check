@@ -278,10 +278,10 @@ theorem result :
           (lambdaPowers lam cs.length) r = 0} : ℚ) / 2 ^ 128 ≤
         31 / 2 ^ 128) ∧
     (∀ (cs : List ChildClaims) (r : List E), cs.length ≤ 2 ^ 127 →
-      (∀ lam : E, batchedBytecodeWeight cs
+      ((∀ lam : E, batchedBytecodeWeight cs
           (lambdaPowers lam cs.length) r = 0) ↔
         ∀ c ∈ cs, eqEval c.freshClaim.bytecodePoint r = 0 ∧
-          eqEval c.carriedClaim.bytecodePoint r = 0) ∧
+          eqEval c.carriedClaim.bytecodePoint r = 0)) ∧
     (∀ (n : ℕ) (S : Finset E), S.card = 2 * n - 1 → 1 ≤ n →
       ∃ (cs : List ChildClaims) (r : List E), cs.length = n ∧
         (∀ lam : E, batchedBytecodeWeight cs
@@ -343,7 +343,8 @@ theorem result :
       constructor
       · rintro ⟨s, hs, hzero⟩
         simp only [eval_sub, eval_X, eval_C, sub_eq_zero] at hzero
-        rwa [hzero] at hs
+        rw [hzero]
+        exact hs
       · intro hlam
         exact ⟨lam, hlam, by simp⟩
     · intro h
