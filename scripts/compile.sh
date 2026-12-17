@@ -142,7 +142,7 @@ fi
 
 echo "lean_exit=$CODE total_seconds=$(( $(date +%s) - START ))"
 echo "----- log tail -----"
-tail -n 60 "$LOG"
+tail -n 250 "$LOG"
 {
   echo "## ethpq compile: $CANDIDATE"
   echo "- expect: $EXPECT"
