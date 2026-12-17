@@ -74,7 +74,7 @@ private theorem lambdaPowers_succ (lam : E) (n : ℕ) :
   · apply List.map_congr_left
     intro i _
     simp only [Function.comp_apply]
-    congr 1 <;> rw [← pow_add] <;> congr 1 <;> ring
+    congr 1 <;> rw [← pow_add] <;> congr 1 <;> omega
 
 /-- Evaluating the weight polynomial at `lam` is exactly the pinned
 transcript weight. -/
