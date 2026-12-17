@@ -136,7 +136,8 @@ private theorem boundary_structure (D : Domain F) {k : ℕ}
   have hEcard : E.card = t := by
     show (Finset.univ.filter
       (fun i : Fin D.n => r.get i ≠ (encode D msg).get i)).card = t
-    omega
+    have hdist_eq : hammingDist r.get (encode D msg).get = t := by omega
+    exact hdist_eq
   have hBsub : B ⊆ A ∪ E := by
     intro i hi
     simp only [hB, Finset.mem_filter, Finset.mem_univ, true_and] at hi
@@ -162,7 +163,7 @@ private theorem boundary_structure (D : Domain F) {k : ℕ}
   have : i ∈ A ∩ E := Finset.mem_inter.mpr ⟨hiA, hiE⟩
   rw [Finset.card_eq_zero] at hinter
   rw [hinter] at this
-  exact absurd this (Finset.not_mem_empty i)
+  simp at this
 
 /-- Nodal factor product over a zero set `Z`. -/
 private noncomputable def nodeProd (D : Domain F) (Z : Finset (Fin D.n)) : F[X] :=
@@ -268,7 +269,7 @@ private theorem factor_of_zeros (D : Domain F) {k : ℕ} (msg : Vector F k)
     omega
   have hg_nat : g.natDegree = 0 := by
     have h := natDegree_mul (nodeProd_monic D Z).ne_zero hg_ne
-    rw [nodeProd_natDegree, hZcard] at h
+    rw [← hg, nodeProd_natDegree, hZcard] at h
     omega
   refine ⟨g.coeff 0, ?_, ?_⟩
   · intro hα
@@ -555,7 +556,7 @@ private theorem miscorrect_count [Fintype F] (D : Domain F) {k : ℕ}
     have hPcard : P.card = Nat.choose D.n (D.n - k + 1) * (Fintype.card F - 1) *
         Nat.choose (D.n - k + 1) (t + 1) := by
       rw [hP, Finset.card_sigma]
-      have hterm : ∀ Z ∈ Finset.univ.powersetCard (k - 1),
+      have hterm : ∀ Z ∈ (Finset.univ : Finset (Fin D.n)).powersetCard (k - 1),
           ((Finset.univ.filter (fun α : F => α ≠ 0)) ×ˢ
             (Zᶜ.powersetCard (t + 1))).card
           = (Fintype.card F - 1) * Nat.choose (D.n - k + 1) (t + 1) := by
@@ -695,6 +696,7 @@ private theorem total_count [Fintype F] (D : Domain F) {k : ℕ}
         rw [Vector.getElem_ofFn hi]
         by_cases hmem : (⟨i, hi⟩ : Fin D.n) ∈ S
         · rw [dite_eq_left hmem]
+          rfl
         · rw [dite_eq_right hmem]
           by_contra hne
           apply hmem
@@ -703,7 +705,7 @@ private theorem total_count [Fintype F] (D : Domain F) {k : ℕ}
   have hQcard : Q.card
       = Nat.choose D.n (t + 1) * (Fintype.card F - 1) ^ (t + 1) := by
     rw [hQ, Finset.card_sigma]
-    have hterm : ∀ S ∈ Finset.univ.powersetCard (t + 1),
+    have hterm : ∀ S ∈ (Finset.univ : Finset (Fin D.n)).powersetCard (t + 1),
         (Fintype.piFinset (fun _ : S =>
           Finset.univ.filter (fun α : F => α ≠ 0))).card
         = (Fintype.card F - 1) ^ (t + 1) := by
