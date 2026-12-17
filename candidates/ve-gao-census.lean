@@ -275,7 +275,11 @@ private theorem factor_of_zeros (D : Domain F) {k : ℕ} (msg : Vector F k)
   · intro hα
     apply hg_ne
     rw [eq_C_of_natDegree_eq_zero hg_nat, hα, map_zero]
-  · rw [hg, eq_C_of_natDegree_eq_zero hg_nat, mul_comm]
+  · calc f = nodeProd D Z * g := hg
+      _ = nodeProd D Z * C (g.coeff 0) := by
+          congr 1
+          exact eq_C_of_natDegree_eq_zero hg_nat
+      _ = C (g.coeff 0) * nodeProd D Z := mul_comm _ _
 
 /-- Facts about a parameterized boundary word in even redundancy. -/
 private theorem param_facts (D : Domain F) {k : ℕ} (hk1 : 1 ≤ k) (hkn : k < D.n)
@@ -564,7 +568,7 @@ private theorem miscorrect_count [Fintype F] (D : Domain F) {k : ℕ}
         simp only [Finset.mem_powersetCard, Finset.mem_univ, true_and] at hZ
         rw [Finset.card_product, card_filter_ne_zero, Finset.card_powersetCard]
         congr 2
-        rw [Finset.card_compl, hZ, Fintype.card_fin]
+        rw [Finset.card_compl, hZ.2, Fintype.card_fin]
         omega
       rw [Finset.sum_congr rfl hterm, Finset.sum_const, Finset.card_powersetCard,
         Finset.card_univ, Fintype.card_fin, smul_eq_mul]
