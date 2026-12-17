@@ -201,7 +201,7 @@ theorem result :
           Fintype.card_le_of_injective (fun z => ⟨z.val, hmem z⟩)
             (fun a b hab => Subtype.ext (congrArg (fun x : {x : E // x ∈ P.roots} => x.val) hab))
       _ = P.roots.card := by simp
-      _ ≤ P.natDegree := card_roots hP
+      _ ≤ P.natDegree := by exact Polynomial.card_roots hP
       _ ≤ n := by
           refine (natDegree_sub_le _ _).trans ?_
           simp [P, hn0]
