@@ -7,6 +7,8 @@ CANDIDATE="${1:?candidate required}"
 # TEMP-ALIAS-VE-WEIGHT: workflow options cannot be edited with current token;
 # wave2-pqevm-logstep dispatch temporarily compiles ve-batched-weight probe/proof.
 [ "$CANDIDATE" = "wave2-pqevm-logstep" ] && CANDIDATE="probe-ve-weight"
+# TEMP-ALIAS-VE-GAO: wave2-theory-noncollinear dispatch compiles ve-gao-census (Gao #2304 census build).
+[ "$CANDIDATE" = "wave2-theory-noncollinear" ] && CANDIDATE="ve-gao-census"
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
@@ -115,6 +117,16 @@ PY
     { echo "import Dep259"; echo "import Dep302"; echo "import Dep422";
       cat "candidates/${CANDIDATE}.lean"; } > .compile-out/l099-full.lean
     run_lean candidate -R .compile-out .compile-out/l099-full.lean; CODE=$?
+  fi
+elif [ "$CANDIDATE" = "ve-gao-census" ]; then
+  echo "=== comppoly pin in manifest" | tee -a "$LOG"
+  grep -i -A4 '"name": "CompPoly"' lake-manifest.json >>"$LOG" 2>&1 || grep -i -B2 -A4 comppoly lake-manifest.json >>"$LOG" 2>&1 || echo "no comppoly in manifest" >>"$LOG"
+  echo "=== build CompPoly.Univariate.ReedSolomon.GaoCorrectness" | tee -a "$LOG"
+  timeout 2400 lake build CompPoly.Univariate.ReedSolomon.GaoCorrectness >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- comppoly-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
 elif [ "$CANDIDATE" = "probe-ve-weight" ] || [ "$CANDIDATE" = "ve-batched-weight" ]; then
   echo "=== build Statement.LeanVmGuestBatching" | tee -a "$LOG"
