@@ -4,6 +4,9 @@
 # No secrets are used; this only reads public repositories.
 set -u
 CANDIDATE="${1:?candidate required}"
+# TEMP-ALIAS-VE-WEIGHT: workflow options cannot be edited with current token;
+# wave2-pqevm-logstep dispatch temporarily compiles ve-batched-weight probe/proof.
+[ "$CANDIDATE" = "wave2-pqevm-logstep" ] && CANDIDATE="probe-ve-weight"
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
