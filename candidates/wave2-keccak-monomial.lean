@@ -63,6 +63,9 @@ theorem classification (k : Nat) (s : Fin k → Nat) :
     have hcoeff : coeff s (Pi.single p 1) (Pi.single q 1)
         = coeff s (Pi.single i 1) (Pi.single i 1) := by
       rw [coeff_single, coeff_single, hsum]
+      funext e
+      congr 2
+      omega
     have h1 := hD (Pi.single p 1) (Pi.single q 1) i
     have h2 := hD (Pi.single i 1) (Pi.single i 1) i
     rw [hcoeff] at h1
@@ -70,9 +73,9 @@ theorem classification (k : Nat) (s : Fin k → Nat) :
     simp only [Pi.single_eq_same, mul_one] at h2
     by_cases hp : p = i
     · have hq : q ≠ i := fun h => hne ⟨hp, h⟩
-      rw [Pi.single_eq_of_ne hq, mul_zero] at h2
+      simp only [Pi.single_apply, hq, if_false, mul_zero] at h2
       exact zero_ne_one h2
-    · rw [Pi.single_eq_of_ne hp, zero_mul] at h2
+    · simp only [Pi.single_apply, hp, if_false, zero_mul] at h2
       exact zero_ne_one h2
   · intro hap
     refine ⟨fun c i => c (2 * s i), fun a b i => ?_⟩
