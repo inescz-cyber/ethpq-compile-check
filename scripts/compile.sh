@@ -43,7 +43,15 @@ run_lean() {
 }
 
 CODE=0
-if [ "$CANDIDATE" = "go-ve-challengeof" ]; then
+if [ "$CANDIDATE" = "wave2-ve-norm-one" ]; then
+  echo "=== build LeanVM.Parameters.Field Generator" | tee -a "$LOG"
+  timeout 2400 lake build LeanVM.Parameters.Field LeanVM.Parameters.Generator >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- leanvm-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
+elif [ "$CANDIDATE" = "go-ve-challengeof" ]; then
   echo "=== build Statement.Verifier.Transcript" | tee -a "$LOG"
   timeout 2400 lake build Statement.Verifier.Transcript >>"$LOG" 2>&1
   CODE=$?
