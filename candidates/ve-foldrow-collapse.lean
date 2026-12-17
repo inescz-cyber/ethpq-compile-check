@@ -78,6 +78,12 @@ def interleave : List F → List F → List F
 def linComb (u v : F) (A B : List F) : List F :=
   List.zipWith (fun a b ↦ a * u + b * v) A B
 
+private theorem linComb_cons (u v a b : F) (A B : List F) :
+    linComb u v (a :: A) (b :: B) = (a * u + b * v) :: linComb u v A B := rfl
+
+private theorem linComb_nil (u v : F) (B : List F) :
+    linComb u v [] B = [] := by cases B <;> rfl
+
 open Classical in
 /-- The nonsingular combiners, in round order. -/
 noncomputable def nonsingular : List F → List F
@@ -162,10 +168,11 @@ private theorem interleave_length {A B : List F} (h : A.length = B.length) :
   | cons a as ih => cases B with
     | nil => simp at h
     | cons b bs =>
-        simp only [List.length_cons] at h ⊢
+        have h' : as.length = bs.length := by simpa using h
         rw [show interleave (a :: as) (b :: bs) =
           a :: b :: interleave as bs from rfl]
-        simp [ih (by omega)]; omega
+        simp only [List.length_cons]
+        rw [ih h']; omega
 
 private theorem foldPairsS_map_mul (s r : F) (t : List F) :
     foldPairsS r (t.map (s * ·)) = (foldPairsS r t).map (s * ·) := by
@@ -221,7 +228,7 @@ private theorem foldPairsS_eq_linComb (r : F) (t : List F) :
     foldPairsS r t = linComb (1 + r) r (evens t) (odds t) := by
   induction t using foldPairsS.induct with
   | case1 a b rest ih =>
-      simp only [foldPairsS, evens, odds, linComb, List.zipWith_cons_cons]
+      simp only [foldPairsS, evens, odds, linComb_cons]
       rw [ih]
   | case2 t h => cases t with
     | nil => rfl
@@ -236,7 +243,7 @@ private theorem foldPairsS_interleave (r : F) :
   | a :: as, b :: bs, h => by
       have h' : as.length = bs.length := by simpa using h
       show foldPairsS r (a :: b :: interleave as bs) = _
-      simp only [foldPairsS, linComb, List.zipWith_cons_cons]
+      simp only [foldPairsS, linComb_cons]
       rw [foldPairsS_interleave r as bs h']
   | [], _ :: _, h => by simp at h
   | _ :: _, [], h => by simp at h
@@ -248,7 +255,7 @@ private theorem foldLanesS_one_linComb (u v : F) :
   | a1 :: a2 :: A, b1 :: b2 :: B, h => by
       have h' : A.length = B.length := by
         simp only [List.length_cons] at h; omega
-      simp only [linComb, List.zipWith_cons_cons, foldLanesS]
+      simp only [linComb_cons, foldLanesS]
       rw [foldLanesS_one_linComb u v A B h']
       congr 1
       ring
@@ -265,7 +272,7 @@ private theorem evens_linComb (u v : F) :
   | a1 :: a2 :: A, b1 :: b2 :: B, h => by
       have h' : A.length = B.length := by
         simp only [List.length_cons] at h; omega
-      simp only [linComb, List.zipWith_cons_cons, evens]
+      simp only [linComb_cons, evens]
       rw [evens_linComb u v A B h']
   | [], [], _ => rfl
   | [a], [b], _ => rfl
@@ -280,7 +287,7 @@ private theorem odds_linComb (u v : F) :
   | a1 :: a2 :: A, b1 :: b2 :: B, h => by
       have h' : A.length = B.length := by
         simp only [List.length_cons] at h; omega
-      simp only [linComb, List.zipWith_cons_cons, odds]
+      simp only [linComb_cons, odds]
       rw [odds_linComb u v A B h']
   | [], [], _ => rfl
   | [_], [_], _ => rfl
@@ -301,13 +308,13 @@ private theorem interleave_linComb (u v : F) :
       | cons c cs => cases D with
         | nil => simp at hCD
         | cons d ds =>
-            simp only [linComb, List.zipWith_cons_cons, interleave]
+            simp only [linComb_cons, linComb_nil, interleave]
             rw [interleave_linComb u v [] [] cs ds rfl (by simpa using hCD)]
   | a :: as, b :: bs, [], [], hAB, _ => by
-      simp only [linComb, List.zipWith_cons_cons, interleave]
+      simp only [linComb_cons, linComb_nil, interleave]
       rw [interleave_linComb u v as bs [] [] (by simpa using hAB) rfl]
   | a :: as, b :: bs, c :: cs, d :: ds, hAB, hCD => by
-      simp only [linComb, List.zipWith_cons_cons, interleave]
+      simp only [linComb_cons, linComb_nil, interleave]
       rw [interleave_linComb u v as bs cs ds (by simpa using hAB)
         (by simpa using hCD)]
   | [], _ :: _, _, _, h, _ => by simp at h
