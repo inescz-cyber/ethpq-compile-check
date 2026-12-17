@@ -244,6 +244,141 @@ private theorem realize (n : ℕ) (P : E[X])
       exact eqEval_one_coord _
     · rw [coeff_wpoly_succ_succ, hcs, coeff_divX, coeff_divX]
 
+private theorem clause_root_prob (cs : List ChildClaims) (r : List E)
+    (h : ¬ ∀ c ∈ cs, eqEval c.freshClaim.bytecodePoint r = 0 ∧
+      eqEval c.carriedClaim.bytecodePoint r = 0) :
+    Nat.card {lam : E // batchedBytecodeWeight cs
+        (lambdaPowers lam cs.length) r = 0} ≤ 2 * cs.length - 1 ∧
+    (Nat.card {lam : E // batchedBytecodeWeight cs
+        (lambdaPowers lam cs.length) r = 0} : ℚ) / 2 ^ 128 ≤
+      (2 * cs.length - 1 : ℕ) / 2 ^ 128 := by
+  refine ⟨root_count_le cs r h, ?_⟩
+  gcongr
+  exact_mod_cast root_count_le cs r h
+
+private theorem clause_protocol (cs : List ChildClaims) (r : List E)
+    (hlen : cs.length ≤ maxRecursions)
+    (h : ¬ ∀ c ∈ cs, eqEval c.freshClaim.bytecodePoint r = 0 ∧
+      eqEval c.carriedClaim.bytecodePoint r = 0) :
+    Nat.card {lam : E // batchedBytecodeWeight cs
+        (lambdaPowers lam cs.length) r = 0} ≤ 31 ∧
+    (Nat.card {lam : E // batchedBytecodeWeight cs
+        (lambdaPowers lam cs.length) r = 0} : ℚ) / 2 ^ 128 ≤
+      31 / 2 ^ 128 := by
+  have hcount := root_count_le cs r h
+  have hmax : cs.length ≤ 16 := hlen
+  refine ⟨by omega, ?_⟩
+  have h31 : Nat.card {lam : E // batchedBytecodeWeight cs
+      (lambdaPowers lam cs.length) r = 0} ≤ 31 := by omega
+  gcongr
+  exact_mod_cast h31
+
+private theorem clause_dichotomy (cs : List ChildClaims) (r : List E)
+    (hlen : cs.length ≤ 2 ^ 127) :
+    ((∀ lam : E, batchedBytecodeWeight cs
+        (lambdaPowers lam cs.length) r = 0) ↔
+      ∀ c ∈ cs, eqEval c.freshClaim.bytecodePoint r = 0 ∧
+        eqEval c.carriedClaim.bytecodePoint r = 0) := by
+  constructor
+  · intro hall
+    by_contra h
+    have hcount := root_count_le cs r h
+    have hequiv : Nat.card {lam : E // batchedBytecodeWeight cs
+        (lambdaPowers lam cs.length) r = 0} = 2 ^ 128 := by
+      have e : {lam : E // batchedBytecodeWeight cs
+          (lambdaPowers lam cs.length) r = 0} ≃ E :=
+        ⟨Subtype.val, fun lam ↦ ⟨lam, hall lam⟩,
+         fun lam ↦ Subtype.ext rfl, fun lam ↦ rfl⟩
+      rw [Nat.card_congr e, card_E]
+    have h127 : (2 : ℕ) ^ 128 = 2 * 2 ^ 127 := pow_succ' 2 127
+    have hpos : 1 ≤ (2 : ℕ) ^ 127 := Nat.one_le_two_pow
+    have hlt : 2 * cs.length - 1 < 2 ^ 128 := by
+      have hle : 2 * cs.length - 1 ≤ 2 * 2 ^ 127 - 1 :=
+        Nat.sub_le_sub_right (Nat.mul_le_mul_left 2 hlen) 1
+      rw [h127]
+      exact Nat.lt_of_le_of_lt hle
+        (Nat.sub_lt (Nat.mul_pos (by norm_num)
+          (Nat.lt_of_lt_of_le (by norm_num) hpos)) (by norm_num))
+    have hlt2 := Nat.lt_of_le_of_lt hcount hlt
+    rw [hequiv] at hlt2
+    exact Nat.lt_irrefl _ hlt2
+  · intro h lam
+    have hP : wpoly cs r = 0 := (wpoly_eq_zero_iff cs r).mpr h
+    rw [← eval_wpoly, hP]
+    simp
+
+private theorem clause_sharpness (n : ℕ) (S : Finset E)
+    (hS : S.card = 2 * n - 1) (hn : 1 ≤ n) :
+    ∃ (cs : List ChildClaims) (r : List E), cs.length = n ∧
+      (∀ lam : E, batchedBytecodeWeight cs
+          (lambdaPowers lam cs.length) r = 0 ↔ lam ∈ S) ∧
+      ¬ ∀ c ∈ cs, eqEval c.freshClaim.bytecodePoint r = 0 ∧
+        eqEval c.carriedClaim.bytecodePoint r = 0 := by
+  set Q : E[X] := ∏ s ∈ S, (X - C s) with hQ
+  have hQmonic : Q.Monic :=
+    monic_prod_of_monic S _ (fun s _ ↦ monic_X_sub_C s)
+  have hQdeg : Q.natDegree = 2 * n - 1 := by
+    rw [hQ, natDegree_prod _ _ (fun s _ ↦ (monic_X_sub_C s).ne_zero)]
+    simp [hS]
+  obtain ⟨cs, hlen, hcs⟩ := realize n Q (fun k hk ↦
+    coeff_eq_zero_of_natDegree_lt (by omega))
+  refine ⟨cs, [0], hlen, fun lam ↦ ?_, ?_⟩
+  · rw [← eval_wpoly, hcs, hQ, eval_prod, Finset.prod_eq_zero_iff]
+    constructor
+    · rintro ⟨s, hs, hzero⟩
+      simp only [eval_sub, eval_X, eval_C, sub_eq_zero] at hzero
+      rw [hzero]
+      exact hs
+    · intro hlam
+      exact ⟨lam, hlam, by simp⟩
+  · intro h
+    have hP : wpoly cs [0] = 0 := (wpoly_eq_zero_iff cs [0]).mpr h
+    rw [hcs] at hP
+    exact hQmonic.ne_zero hP
+
+private theorem clause_threshold :
+    ∃ (cs : List ChildClaims) (r : List E), cs.length = 2 ^ 127 + 1 ∧
+      (∀ lam : E, batchedBytecodeWeight cs
+          (lambdaPowers lam cs.length) r = 0) ∧
+      ¬ ∀ c ∈ cs, eqEval c.freshClaim.bytecodePoint r = 0 ∧
+        eqEval c.carriedClaim.bytecodePoint r = 0 := by
+set Q : E[X] := X ^ (2 ^ 128) + X with hQ
+  obtain ⟨cs, hlen, hcs⟩ := realize (2 ^ 127 + 1) Q (fun k hk ↦ by
+    have h127 : (2 : ℕ) ^ 128 = 2 * 2 ^ 127 := pow_succ' 2 127
+    have hdeg : Q.natDegree ≤ 2 ^ 128 := by
+      refine (natDegree_add_le _ _).trans ?_
+      simp [hQ]
+    apply coeff_eq_zero_of_natDegree_lt
+    refine Nat.lt_of_le_of_lt hdeg ?_
+    rw [h127]
+    exact Nat.lt_of_lt_of_le
+      ((Nat.mul_lt_mul_left (by norm_num : 0 < 2)).mpr (Nat.lt_succ_self _)) hk)
+  refine ⟨cs, [0], hlen, fun lam ↦ ?_, ?_⟩
+  · rw [← eval_wpoly, hcs, hQ]
+    simp only [eval_add, eval_pow, eval_X]
+    have hfermat : lam ^ (2 ^ 128) = lam := by
+      letI := Fintype.ofFinite E
+      have h := FiniteField.pow_card lam
+      have hcard : Fintype.card E = 2 ^ 128 := by
+        rw [← Nat.card_eq_fintype_card, card_E]
+      rwa [hcard] at h
+    rw [hfermat]
+    exact add_self_E lam
+  · intro h
+    have hP : wpoly cs [0] = 0 := (wpoly_eq_zero_iff cs [0]).mpr h
+    rw [hcs] at hP
+    have hcoeff := congrArg (fun p : E[X] ↦ p.coeff 1) hP
+    simp only [coeff_zero] at hcoeff
+    rw [hQ] at hcoeff
+    have h128 : (2 : ℕ) ^ 128 ≠ 1 := by
+      have hpos : 1 ≤ (2 : ℕ) ^ 127 := Nat.one_le_two_pow
+      have h127 : (2 : ℕ) ^ 128 = 2 * 2 ^ 127 := pow_succ' 2 127
+      refine Nat.ne_of_gt ?_
+      rw [h127]
+      calc 1 < 2 * 1 := by norm_num
+        _ ≤ 2 * 2 ^ 127 := Nat.mul_le_mul_left 2 hpos
+    simp [coeff_add, coeff_X_pow, h128] at hcoeff
+
 /-- **Zero-weight lambda census of the pinned batching weight,
 exactly.** For `n` children the transcript weight, as a function of
 the Fiat-Shamir challenge `lambda`, is a polynomial of degree at
@@ -296,105 +431,11 @@ theorem result :
           (lambdaPowers lam cs.length) r = 0) ∧
       ¬ ∀ c ∈ cs, eqEval c.freshClaim.bytecodePoint r = 0 ∧
         eqEval c.carriedClaim.bytecodePoint r = 0) := by
-  refine ⟨card_E, ?_, ?_, ?_, ?_, ?_⟩
-  · intro cs r h
-    refine ⟨root_count_le cs r h, ?_⟩
-    gcongr
-    exact_mod_cast root_count_le cs r h
-  · intro cs r hlen h
-    have hcount := root_count_le cs r h
-    have hmax : cs.length ≤ 16 := hlen
-    refine ⟨by omega, ?_⟩
-    have h31 : Nat.card {lam : E // batchedBytecodeWeight cs
-        (lambdaPowers lam cs.length) r = 0} ≤ 31 := by omega
-    gcongr
-    exact_mod_cast h31
-  · intro cs r hlen
-    constructor
-    · intro hall
-      by_contra h
-      have hcount := root_count_le cs r h
-      have hequiv : Nat.card {lam : E // batchedBytecodeWeight cs
-          (lambdaPowers lam cs.length) r = 0} = 2 ^ 128 := by
-        have e : {lam : E // batchedBytecodeWeight cs
-            (lambdaPowers lam cs.length) r = 0} ≃ E :=
-          ⟨Subtype.val, fun lam ↦ ⟨lam, hall lam⟩,
-           fun lam ↦ Subtype.ext rfl, fun lam ↦ rfl⟩
-        rw [Nat.card_congr e, card_E]
-      have h127 : (2 : ℕ) ^ 128 = 2 * 2 ^ 127 := pow_succ' 2 127
-      have hpos : 1 ≤ (2 : ℕ) ^ 127 := Nat.one_le_two_pow
-      have hlt : 2 * cs.length - 1 < 2 ^ 128 := by
-        have hle : 2 * cs.length - 1 ≤ 2 * 2 ^ 127 - 1 :=
-          Nat.sub_le_sub_right (Nat.mul_le_mul_left 2 hlen) 1
-        rw [h127]
-        exact Nat.lt_of_le_of_lt hle
-          (Nat.sub_lt (Nat.mul_pos (by norm_num)
-            (Nat.lt_of_lt_of_le (by norm_num) hpos)) (by norm_num))
-      have hlt2 := Nat.lt_of_le_of_lt hcount hlt
-      rw [hequiv] at hlt2
-      exact Nat.lt_irrefl _ hlt2
-    · intro h lam
-      have hP : wpoly cs r = 0 := (wpoly_eq_zero_iff cs r).mpr h
-      rw [← eval_wpoly, hP]
-      simp
-  · intro n S hS hn
-    set Q : E[X] := ∏ s ∈ S, (X - C s) with hQ
-    have hQmonic : Q.Monic :=
-      monic_prod_of_monic S _ (fun s _ ↦ monic_X_sub_C s)
-    have hQdeg : Q.natDegree = 2 * n - 1 := by
-      rw [hQ, natDegree_prod _ _ (fun s _ ↦ (monic_X_sub_C s).ne_zero)]
-      simp [hS]
-    obtain ⟨cs, hlen, hcs⟩ := realize n Q (fun k hk ↦
-      coeff_eq_zero_of_natDegree_lt (by omega))
-    refine ⟨cs, [0], hlen, fun lam ↦ ?_, ?_⟩
-    · rw [← eval_wpoly, hcs, hQ, eval_prod, Finset.prod_eq_zero_iff]
-      constructor
-      · rintro ⟨s, hs, hzero⟩
-        simp only [eval_sub, eval_X, eval_C, sub_eq_zero] at hzero
-        rw [hzero]
-        exact hs
-      · intro hlam
-        exact ⟨lam, hlam, by simp⟩
-    · intro h
-      have hP : wpoly cs [0] = 0 := (wpoly_eq_zero_iff cs [0]).mpr h
-      rw [hcs] at hP
-      exact hQmonic.ne_zero hP
-  · set Q : E[X] := X ^ (2 ^ 128) + X with hQ
-    obtain ⟨cs, hlen, hcs⟩ := realize (2 ^ 127 + 1) Q (fun k hk ↦ by
-      have h127 : (2 : ℕ) ^ 128 = 2 * 2 ^ 127 := pow_succ' 2 127
-      have hdeg : Q.natDegree ≤ 2 ^ 128 := by
-        refine (natDegree_add_le _ _).trans ?_
-        simp [hQ]
-      apply coeff_eq_zero_of_natDegree_lt
-      refine Nat.lt_of_le_of_lt hdeg ?_
-      rw [h127]
-      exact Nat.lt_of_lt_of_le
-        ((Nat.mul_lt_mul_left (by norm_num : 0 < 2)).mpr (Nat.lt_succ_self _)) hk)
-    refine ⟨cs, [0], hlen, fun lam ↦ ?_, ?_⟩
-    · rw [← eval_wpoly, hcs, hQ]
-      simp only [eval_add, eval_pow, eval_X]
-      have hfermat : lam ^ (2 ^ 128) = lam := by
-        letI := Fintype.ofFinite E
-        have h := FiniteField.pow_card lam
-        have hcard : Fintype.card E = 2 ^ 128 := by
-          rw [← Nat.card_eq_fintype_card, card_E]
-        rwa [hcard] at h
-      rw [hfermat]
-      exact add_self_E lam
-    · intro h
-      have hP : wpoly cs [0] = 0 := (wpoly_eq_zero_iff cs [0]).mpr h
-      rw [hcs] at hP
-      have hcoeff := congrArg (fun p : E[X] ↦ p.coeff 1) hP
-      simp only [coeff_zero] at hcoeff
-      rw [hQ] at hcoeff
-      have h128 : (2 : ℕ) ^ 128 ≠ 1 := by
-        have hpos : 1 ≤ (2 : ℕ) ^ 127 := Nat.one_le_two_pow
-        have h127 : (2 : ℕ) ^ 128 = 2 * 2 ^ 127 := pow_succ' 2 127
-        refine Nat.ne_of_gt ?_
-        rw [h127]
-        calc 1 < 2 * 1 := by norm_num
-          _ ≤ 2 * 2 ^ 127 := Nat.mul_le_mul_left 2 hpos
-      simp [coeff_add, coeff_X_pow, h128] at hcoeff
+  exact ⟨card_E, fun cs r h ↦ clause_root_prob cs r h,
+    fun cs r hlen h ↦ clause_protocol cs r hlen h,
+    fun cs r hlen ↦ clause_dichotomy cs r hlen,
+    fun n S hS hn ↦ clause_sharpness n S hS hn,
+    clause_threshold⟩
 
 end Contribution
 
