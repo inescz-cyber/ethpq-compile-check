@@ -296,13 +296,13 @@ theorem result :
   refine ⟨card_E, ?_, ?_, ?_, ?_, ?_⟩
   · intro cs r h
     refine ⟨root_count_le cs r h, ?_⟩
-    rw [div_le_div_right (by positivity : (0 : ℚ) < 2 ^ 128)]
+    rw [div_le_div_right (pow_pos (by norm_num) 128 : (0 : ℚ) < 2 ^ 128)]
     exact_mod_cast root_count_le cs r h
   · intro cs r hlen h
     have hcount := root_count_le cs r h
     have hmax : cs.length ≤ 16 := hlen
     refine ⟨by omega, ?_⟩
-    rw [div_le_div_right (by positivity : (0 : ℚ) < 2 ^ 128)]
+    rw [div_le_div_right (pow_pos (by norm_num) 128 : (0 : ℚ) < 2 ^ 128)]
     have : Nat.card {lam : E // batchedBytecodeWeight cs
         (lambdaPowers lam cs.length) r = 0} ≤ 31 := by omega
     exact_mod_cast this
@@ -318,6 +318,12 @@ theorem result :
           ⟨Subtype.val, fun lam ↦ ⟨lam, hall lam⟩,
            fun lam ↦ Subtype.ext rfl, fun lam ↦ rfl⟩
         rw [Nat.card_congr e, card_E]
+      have h127 : (2 : ℕ) ^ 128 = 2 * 2 ^ 127 := pow_succ' 2 127
+      have hpos : 1 ≤ (2 : ℕ) ^ 127 := Nat.one_le_two_pow
+      have hlt : 2 * cs.length - 1 < 2 ^ 128 := by
+        have hle : 2 * cs.length - 1 ≤ 2 * 2 ^ 127 - 1 :=
+          Nat.sub_le_sub_right (Nat.mul_le_mul_left 2 hlen) 1
+        omega
       omega
     · intro h lam
       have hP : wpoly cs r = 0 := (wpoly_eq_zero_iff cs r).mpr h
@@ -346,19 +352,12 @@ theorem result :
       exact hQmonic.ne_zero hP
   · set Q : E[X] := X ^ (2 ^ 128) + X with hQ
     obtain ⟨cs, hlen, hcs⟩ := realize (2 ^ 127 + 1) Q (fun k hk ↦ by
-      have hk1 : k ≠ 1 := by
-        have h128 : (2 : ℕ) ^ 128 ≥ 2 := by
-          calc (2 : ℕ) ^ 128 ≥ 2 ^ 1 := by
-                apply Nat.pow_le_pow_right (by norm_num) (by norm_num)
-            _ = 2 := by norm_num
-        omega
-      have hk128 : k ≠ 2 ^ 128 := by
-        have h127 : (2 : ℕ) ^ 128 = 2 * 2 ^ 127 := by
-          rw [← pow_succ']
-          congr 1
-          norm_num
-        omega
-      simp [hQ, coeff_X_pow, hk1, hk128])
+      have h127 : (2 : ℕ) ^ 128 = 2 * 2 ^ 127 := pow_succ' 2 127
+      have hdeg : Q.natDegree ≤ 2 ^ 128 := by
+        refine (natDegree_add_le _ _).trans ?_
+        simp [hQ]
+      apply coeff_eq_zero_of_natDegree_lt
+      omega)
     refine ⟨cs, [0], hlen, fun lam ↦ ?_, ?_⟩
     · rw [← eval_wpoly, hcs, hQ]
       simp only [eval_add, eval_pow, eval_X]
@@ -377,8 +376,8 @@ theorem result :
       simp only [coeff_zero] at hcoeff
       rw [hQ] at hcoeff
       have h128 : (2 : ℕ) ^ 128 ≠ 1 := by
-        have : (2 : ℕ) ^ 128 ≥ 2 ^ 1 :=
-          Nat.pow_le_pow_right (by norm_num) (by norm_num)
+        have hpos : 1 ≤ (2 : ℕ) ^ 127 := Nat.one_le_two_pow
+        have h127 : (2 : ℕ) ^ 128 = 2 * 2 ^ 127 := pow_succ' 2 127
         omega
       simp [coeff_add, coeff_X_pow, h128] at hcoeff
 
