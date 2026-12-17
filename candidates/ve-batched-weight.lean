@@ -4,7 +4,7 @@ import Mathlib.Algebra.Polynomial.Roots
 
 -- SPDX-License-Identifier: CC0-1.0 OR MIT OR Apache-2.0
 
-set_option maxRecDepth 100000
+set_option maxRecDepth 1000000
 
 open LeanVM.Parameters LeanVM.Protocol.Verifier LeanVM.Node
   LeanVM.Guest.Batch Polynomial
@@ -369,7 +369,7 @@ theorem result :
       refine Nat.lt_of_le_of_lt hdeg ?_
       rw [h127]
       exact Nat.lt_of_lt_of_le
-        (Nat.mul_lt_mul_left (by norm_num) (Nat.lt_succ_self _)) hk)
+        ((Nat.mul_lt_mul_left (by norm_num : 0 < 2)).mpr (Nat.lt_succ_self _)) hk)
     refine ⟨cs, [0], hlen, fun lam ↦ ?_, ?_⟩
     · rw [← eval_wpoly, hcs, hQ]
       simp only [eval_add, eval_pow, eval_X]
