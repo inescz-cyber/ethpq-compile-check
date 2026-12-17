@@ -120,7 +120,7 @@ PY
   fi
 elif [ "$CANDIDATE" = "ve-gao-census" ]; then
   echo "=== comppoly pin in manifest" | tee -a "$LOG"
-  ls .lake/packages >>"$LOG" 2>&1; grep -i comppoly lake-manifest.json >>"$LOG" 2>&1 || echo "no comppoly string in manifest" >>"$LOG"
+  ls .lake/packages >>"$LOG" 2>&1; grep -A4 '"name": "CompPoly"' lake-manifest.json >>"$LOG" 2>&1 || echo "no comppoly string in manifest" >>"$LOG"
   echo "=== build CompPoly.Univariate.ReedSolomon.GaoCorrectness" | tee -a "$LOG"
   timeout 2400 lake build CompPoly.Univariate.ReedSolomon.GaoCorrectness >>"$LOG" 2>&1
   CODE=$?
