@@ -199,9 +199,9 @@ theorem result :
     calc Fintype.card {z : E // z ^ n = 1}
         ≤ Fintype.card {x : E // x ∈ P.roots} :=
           Fintype.card_le_of_injective (fun z => ⟨z.val, hmem z⟩)
-            (fun a b hab => Subtype.ext (congrArg Subtype.val hab))
+            (fun a b hab => Subtype.ext (congrArg (fun x : {x : E // x ∈ P.roots} => x.val) hab))
       _ = P.roots.card := by simp
-      _ ≤ P.natDegree := card_roots P
+      _ ≤ P.natDegree := card_roots hP
       _ ≤ n := by
           refine (natDegree_sub_le _ _).trans ?_
           simp [P, hn0]
@@ -209,10 +209,18 @@ theorem result :
     apply le_antisymm hle
     have h := Fintype.card_le_of_injective f hinj
     simpa using h
-  have hbij : Function.Bijective f :=
-    Fintype.bijective_iff_injective_and_card.mpr ⟨hinj, by simp [hcard]⟩
+  have hsurj : Function.Surjective f := by
+    let e : Fin n ≃ {z : E // z ^ n = 1} :=
+      (Fintype.equivFinOfCardEq hcard).symm
+    have hginj : Function.Injective (e.symm ∘ f) :=
+      e.symm.injective.comp hinj
+    have hgsurj : Function.Surjective (e.symm ∘ f) :=
+      Finite.injective_iff_surjective.mp hginj
+    intro z
+    obtain ⟨i, hi⟩ := hgsurj (e.symm z)
+    exact ⟨i, e.symm.injective hi⟩
   refine ⟨fun z hz => ?_, ?_, hdistinct, hypow⟩
-  · obtain ⟨i, hi⟩ := hbij.surjective ⟨z, hz⟩
+  · obtain ⟨i, hi⟩ := hsurj ⟨z, hz⟩
     exact ⟨i.val, i.isLt, (congrArg Subtype.val hi).symm⟩
   · rw [Nat.card_eq_fintype_card]
     exact hcard
