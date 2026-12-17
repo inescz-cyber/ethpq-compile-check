@@ -309,10 +309,8 @@ private theorem interleave_linComb (u v : F) :
         | nil => simp at hCD
         | cons d ds =>
             simp only [linComb_cons, linComb_nil, interleave]
-            rw [interleave_linComb u v [] [] cs ds rfl (by simpa using hCD)]
   | a :: as, b :: bs, [], [], hAB, _ => by
       simp only [linComb_cons, linComb_nil, interleave]
-      rw [interleave_linComb u v as bs [] [] (by simpa using hAB) rfl]
   | a :: as, b :: bs, c :: cs, d :: ds, hAB, hCD => by
       simp only [linComb_cons, linComb_nil, interleave]
       rw [interleave_linComb u v as bs cs ds (by simpa using hAB)
