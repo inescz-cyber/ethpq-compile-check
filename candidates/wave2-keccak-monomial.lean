@@ -70,8 +70,10 @@ theorem classification (k : Nat) (s : Fin k → Nat) :
     simp only [Pi.single_eq_same, mul_one] at h2
     by_cases hp : p = i
     · have hq : q ≠ i := fun h => hne ⟨hp, h⟩
-      simp [Pi.single_eq_of_ne hq] at h2
-    · simp [Pi.single_eq_of_ne hp] at h2
+      rw [Pi.single_eq_of_ne hq, mul_zero] at h2
+      exact zero_ne_one h2
+    · rw [Pi.single_eq_of_ne hp, zero_mul] at h2
+      exact zero_ne_one h2
   · intro hap
     refine ⟨fun c i => c (2 * s i), fun a b i => ?_⟩
     show coeff s a b (2 * s i) = a i * b i
