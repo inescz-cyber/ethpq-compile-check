@@ -4,7 +4,6 @@ import Mathlib.Algebra.Polynomial.Roots
 
 -- SPDX-License-Identifier: CC0-1.0 OR MIT OR Apache-2.0
 
-set_option Elab.async false
 set_option maxRecDepth 100000
 
 open LeanVM.Parameters LeanVM.Protocol.Verifier LeanVM.Node
@@ -194,11 +193,17 @@ private theorem root_count_le (cs : List ChildClaims) (r : List E)
         rw [IsRoot, eval_wpoly]
         exact lam.2⟩)
     intro a b hab
-    exact Subtype.ext (congrArg Subtype.val hab)
+    cases a with
+    | mk a ha =>
+      cases b with
+      | mk b hb =>
+        simp only [Subtype.mk.injEq] at hab
+        exact Subtype.ext hab
   calc Nat.card {lam : E // batchedBytecodeWeight cs
           (lambdaPowers lam cs.length) r = 0}
       ≤ Nat.card {x : E // x ∈ (wpoly cs r).roots.toFinset} := hle
-    _ = (wpoly cs r).roots.toFinset.card := Nat.card_coe_finset_eq _
+    _ = (wpoly cs r).roots.toFinset.card := by
+          rw [Nat.card_eq_fintype_card, Fintype.card_coe]
     _ ≤ (wpoly cs r).roots.card := Multiset.toFinset_card_le _
     _ ≤ (wpoly cs r).natDegree := card_roots' _
     _ ≤ 2 * cs.length - 1 := natDegree_wpoly_le cs r hcs
@@ -296,16 +301,16 @@ theorem result :
   refine ⟨card_E, ?_, ?_, ?_, ?_, ?_⟩
   · intro cs r h
     refine ⟨root_count_le cs r h, ?_⟩
-    rw [div_le_div_right (pow_pos (by norm_num) 128 : (0 : ℚ) < 2 ^ 128)]
+    gcongr
     exact_mod_cast root_count_le cs r h
   · intro cs r hlen h
     have hcount := root_count_le cs r h
     have hmax : cs.length ≤ 16 := hlen
     refine ⟨by omega, ?_⟩
-    rw [div_le_div_right (pow_pos (by norm_num) 128 : (0 : ℚ) < 2 ^ 128)]
-    have : Nat.card {lam : E // batchedBytecodeWeight cs
+    have h31 : Nat.card {lam : E // batchedBytecodeWeight cs
         (lambdaPowers lam cs.length) r = 0} ≤ 31 := by omega
-    exact_mod_cast this
+    gcongr
+    exact_mod_cast h31
   · intro cs r hlen
     constructor
     · intro hall
