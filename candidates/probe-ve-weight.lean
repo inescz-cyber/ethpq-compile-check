@@ -18,7 +18,7 @@ private theorem add_self_E (a : E) : a + a = 0 := by
 
 /-- The weight polynomial: coefficient `2i` is the fresh eq-weight of
 child `i`, coefficient `2i+1` its carried eq-weight. -/
-private def wpoly : List ChildClaims → List E → E[X]
+private noncomputable def wpoly : List ChildClaims → List E → E[X]
   | [], _ => 0
   | c :: cs, r =>
       C (eqEval c.freshClaim.bytecodePoint r) +
@@ -103,7 +103,7 @@ private theorem coeff_wpoly_one (c : ChildClaims) (cs : List ChildClaims)
 private theorem coeff_wpoly_succ_succ (c : ChildClaims)
     (cs : List ChildClaims) (r : List E) (k : ℕ) :
     (wpoly (c :: cs) r).coeff (k + 2) = (wpoly cs r).coeff k := by
-  simp [wpoly, coeff_add, coeff_X_pow_mul]
+  simp [wpoly, coeff_X_pow_mul]
 
 private theorem wpoly_eq_zero_iff (cs : List ChildClaims) (r : List E) :
     wpoly cs r = 0 ↔
@@ -121,7 +121,7 @@ private theorem wpoly_eq_zero_iff (cs : List ChildClaims) (r : List E) :
         have := congrArg (fun p : E[X] ↦ p.coeff 1) h
         simpa [coeff_wpoly_one] using this
       have htail : wpoly cs r = 0 := by
-        apply Polynomial.ext
+        rw [Polynomial.ext_iff]
         intro k
         have := congrArg (fun p : E[X] ↦ p.coeff (k + 2)) h
         simpa [coeff_wpoly_succ_succ] using this
@@ -227,7 +227,7 @@ private theorem realize (n : ℕ) (P : E[X])
   | zero =>
     refine ⟨[], rfl, ?_⟩
     simp only [wpoly]
-    apply Polynomial.ext
+    rw [Polynomial.ext_iff]
     intro k
     simp [hP k (Nat.zero_le k)]
   | succ n ih =>
@@ -235,7 +235,7 @@ private theorem realize (n : ℕ) (P : E[X])
       rw [coeff_divX, coeff_divX]
       exact hP (k + 1 + 1) (by omega))
     refine ⟨childOf (P.coeff 0) (P.coeff 1) :: cs, by simp [hlen], ?_⟩
-    apply Polynomial.ext
+    rw [Polynomial.ext_iff]
     intro k
     rcases k with _ | _ | k
     · rw [coeff_wpoly_zero]
