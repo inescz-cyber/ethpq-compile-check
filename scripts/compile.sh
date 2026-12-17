@@ -25,13 +25,19 @@ mkdir -p .compile-out
 LOG=".compile-out/${CANDIDATE}.log"
 : > "$LOG"
 
+echo "=== static grep audit (record only, never edits candidate)"
+grep -nE 'native_decide|sorry|partial|unsafe|maxHeartbeats 0' "candidates/${CANDIDATE}.lean" || echo "grep: no hits"
+grep -nE 'theorem|Contribution.result' "candidates/${CANDIDATE}.lean" | head -5
+
 run_lean() {
   # run_lean <label> <file> [extra lean args...]
   local label="$1"; shift
   echo "=== $label: $1" | tee -a "$LOG"
   local t0; t0=$(date +%s)
-  timeout 1200 lake env lean --trust=0 "$@" >>"$LOG" 2>&1
-  local code=$?
+  timeout 900 lake env lean --trust=0 "$@" >>"$LOG" 2>&1 &
+  local pid=$!
+  while kill -0 "$pid" 2>/dev/null; do sleep 60; kill -0 "$pid" 2>/dev/null && echo "heartbeat $label $(date -u +%H:%M:%SZ)"; done
+  wait "$pid"; local code=$?
   echo "--- $label exit=$code seconds=$(( $(date +%s) - t0 ))" | tee -a "$LOG"
   return $code
 }
