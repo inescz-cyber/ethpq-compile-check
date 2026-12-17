@@ -243,8 +243,6 @@ private theorem realize (n : ℕ) (P : E[X])
     · rw [coeff_wpoly_one]
       exact eqEval_one_coord _
     · rw [coeff_wpoly_succ_succ, hcs, coeff_divX, coeff_divX]
-      congr 1
-      omega
 
 /-- **Zero-weight lambda census of the pinned batching weight,
 exactly.** For `n` children the transcript weight, as a function of
