@@ -336,48 +336,63 @@ private theorem clause_sharpness (n : ℕ) (S : Finset E)
     rw [hcs] at hP
     exact hQmonic.ne_zero hP
 
+private theorem fermat_E (lam : E) : lam ^ (2 ^ 128) = lam := by
+  letI := Fintype.ofFinite E
+  have h := FiniteField.pow_card lam
+  have hcard : Fintype.card E = 2 ^ 128 := by
+    rw [← Nat.card_eq_fintype_card, card_E]
+  rwa [hcard] at h
+
+private theorem coeff_one_threshold :
+    (X ^ (2 ^ 128) + X : E[X]).coeff 1 = 1 := by
+  have hpos : 1 ≤ (2 : ℕ) ^ 127 := Nat.one_le_two_pow
+  have h127 : (2 : ℕ) ^ 128 = 2 * 2 ^ 127 := pow_succ' 2 127
+  have h128 : (2 : ℕ) ^ 128 ≠ 1 := by
+    refine Nat.ne_of_gt ?_
+    rw [h127]
+    calc 1 < 2 * 1 := by norm_num
+      _ ≤ 2 * 2 ^ 127 := Nat.mul_le_mul_left 2 hpos
+  rw [coeff_add, coeff_X_pow, coeff_X_one, if_neg h128, zero_add]
+
+private theorem threshold_realize :
+    ∃ cs : List ChildClaims, cs.length = 2 ^ 127 + 1 ∧
+      wpoly cs [0] = X ^ (2 ^ 128) + X := by
+  apply realize (2 ^ 127 + 1) (X ^ (2 ^ 128) + X)
+  intro k hk
+  have h127 : (2 : ℕ) ^ 128 = 2 * 2 ^ 127 := pow_succ' 2 127
+  have hdeg : (X ^ (2 ^ 128) + X : E[X]).natDegree ≤ 2 ^ 128 := by
+    refine (natDegree_add_le _ _).trans ?_
+    apply max_le
+    · exact natDegree_X_pow_le _
+    · refine Nat.le_trans natDegree_X_le ?_
+      have hpos : 1 ≤ (2 : ℕ) ^ 127 := Nat.one_le_two_pow
+      rw [h127]
+      calc 1 ≤ 2 * 1 := by norm_num
+        _ ≤ 2 * 2 ^ 127 := Nat.mul_le_mul_left 2 hpos
+  apply coeff_eq_zero_of_natDegree_lt
+  refine Nat.lt_of_le_of_lt hdeg ?_
+  rw [h127]
+  exact Nat.lt_of_lt_of_le
+    ((Nat.mul_lt_mul_left (by norm_num : 0 < 2)).mpr (Nat.lt_succ_self _)) hk
+
 private theorem clause_threshold :
     ∃ (cs : List ChildClaims) (r : List E), cs.length = 2 ^ 127 + 1 ∧
       (∀ lam : E, batchedBytecodeWeight cs
           (lambdaPowers lam cs.length) r = 0) ∧
       ¬ ∀ c ∈ cs, eqEval c.freshClaim.bytecodePoint r = 0 ∧
         eqEval c.carriedClaim.bytecodePoint r = 0 := by
-  set Q : E[X] := X ^ (2 ^ 128) + X with hQ
-  obtain ⟨cs, hlen, hcs⟩ := realize (2 ^ 127 + 1) Q (fun k hk ↦ by
-    have h127 : (2 : ℕ) ^ 128 = 2 * 2 ^ 127 := pow_succ' 2 127
-    have hdeg : Q.natDegree ≤ 2 ^ 128 := by
-      refine (natDegree_add_le _ _).trans ?_
-      simp [hQ]
-    apply coeff_eq_zero_of_natDegree_lt
-    refine Nat.lt_of_le_of_lt hdeg ?_
-    rw [h127]
-    exact Nat.lt_of_lt_of_le
-      ((Nat.mul_lt_mul_left (by norm_num : 0 < 2)).mpr (Nat.lt_succ_self _)) hk)
+  obtain ⟨cs, hlen, hcs⟩ := threshold_realize
   refine ⟨cs, [0], hlen, fun lam ↦ ?_, ?_⟩
-  · rw [← eval_wpoly, hcs, hQ]
+  · rw [← eval_wpoly, hcs]
     simp only [eval_add, eval_pow, eval_X]
-    have hfermat : lam ^ (2 ^ 128) = lam := by
-      letI := Fintype.ofFinite E
-      have h := FiniteField.pow_card lam
-      have hcard : Fintype.card E = 2 ^ 128 := by
-        rw [← Nat.card_eq_fintype_card, card_E]
-      rwa [hcard] at h
-    rw [hfermat]
+    rw [fermat_E]
     exact add_self_E lam
   · intro h
     have hP : wpoly cs [0] = 0 := (wpoly_eq_zero_iff cs [0]).mpr h
     rw [hcs] at hP
     have hcoeff := congrArg (fun p : E[X] ↦ p.coeff 1) hP
-    simp only [coeff_zero] at hcoeff
-    rw [hQ] at hcoeff
-    have h128 : (2 : ℕ) ^ 128 ≠ 1 := by
-      have hpos : 1 ≤ (2 : ℕ) ^ 127 := Nat.one_le_two_pow
-      have h127 : (2 : ℕ) ^ 128 = 2 * 2 ^ 127 := pow_succ' 2 127
-      refine Nat.ne_of_gt ?_
-      rw [h127]
-      calc 1 < 2 * 1 := by norm_num
-        _ ≤ 2 * 2 ^ 127 := Nat.mul_le_mul_left 2 hpos
-    simp [coeff_add, coeff_X_pow, h128] at hcoeff
+    rw [coeff_one_threshold, coeff_zero] at hcoeff
+    exact one_ne_zero hcoeff
 
 /-- **Zero-weight lambda census of the pinned batching weight,
 exactly.** For `n` children the transcript weight, as a function of
