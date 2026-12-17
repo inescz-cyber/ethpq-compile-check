@@ -6,7 +6,7 @@ set -u
 CANDIDATE="${1:?candidate required}"
 # TEMP-ALIAS-VE-WEIGHT: workflow options cannot be edited with current token;
 # wave2-pqevm-logstep dispatch temporarily compiles ve-batched-weight probe/proof.
-[ "$CANDIDATE" = "wave2-pqevm-logstep" ] && CANDIDATE="probe-ve-weight"
+[ "$CANDIDATE" = "wave2-pqevm-logstep" ] && CANDIDATE="ve-foldrow-collapse"
 # TEMP-ALIAS-VE-GAO: wave2-theory-noncollinear dispatch compiles ve-gao-census (Gao #2304 census build).
 [ "$CANDIDATE" = "wave2-theory-noncollinear" ] && CANDIDATE="ve-gao-census"
 EXPECT="${2:-auto}"
@@ -128,9 +128,9 @@ elif [ "$CANDIDATE" = "ve-gao-census" ]; then
   if [ $CODE -eq 0 ]; then
     run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
-elif [ "$CANDIDATE" = "probe-ve-weight" ] || [ "$CANDIDATE" = "ve-batched-weight" ]; then
-  echo "=== build Statement.LeanVmGuestBatching" | tee -a "$LOG"
-  timeout 2400 lake build Statement.LeanVmGuestBatching >>"$LOG" 2>&1
+elif [ "$CANDIDATE" = "ve-foldrow-collapse" ]; then
+  echo "=== build Statement.Verifier.Whir" | tee -a "$LOG"
+  timeout 2400 lake build Statement.Verifier.Whir >>"$LOG" 2>&1
   CODE=$?
   echo "--- statement-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
