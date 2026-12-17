@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# Compile one ethpq candidate with Lean --trust=0 in the pinned Policy v7
+# environment (Lean 4.36.0, Mathlib fc4f59e5, LeanVM b813e679).
+# No secrets are used; this only reads public repositories.
+set -u
+CANDIDATE="${1:?candidate required}"
+EXPECT="${2:-auto}"
+case "$CANDIDATE" in
+  neg-*) DEFAULT_EXPECT=fail ;;
+  *) DEFAULT_EXPECT=pass ;;
+esac
+[ "$EXPECT" = auto ] && EXPECT="$DEFAULT_EXPECT"
+echo "candidate=$CANDIDATE expect=$EXPECT"
+date -u +"start=%Y-%m-%dT%H:%M:%SZ"
+START=$(date +%s)
+
+export PATH="$HOME/.elan/bin:$PATH"
+lean --version
+
+# Resolve dependencies and fetch the Mathlib olean cache.
+lake update
+lake exe cache get
+
+mkdir -p .compile-out
+LOG=".compile-out/${CANDIDATE}.log"
+: > "$LOG"
+
+run_lean() {
+  # run_lean <label> <file> [extra lean args...]
+  local label="$1"; shift
+  echo "=== $label: $1" | tee -a "$LOG"
+  local t0; t0=$(date +%s)
+  timeout 1200 lake env lean --trust=0 "$@" >>"$LOG" 2>&1
+  local code=$?
+  echo "--- $label exit=$code seconds=$(( $(date +%s) - t0 ))" | tee -a "$LOG"
+  return $code
+}
+
+CODE=0
+if [ "$CANDIDATE" = "go-ve-challengeof" ]; then
+  echo "=== build Statement.Verifier.Transcript" | tee -a "$LOG"
+  timeout 2400 lake build Statement.Verifier.Transcript >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- statement-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
+elif [ "$CANDIDATE" = "l099-b512" ]; then
+  # Dependency chain pr-259 -> pr-302 -> pr-422, fetched from the public
+  # pqs research branch and wrapped in B_<bundle_hash> namespaces exactly
+  # as the hosted checker presents dependencies.
+  rm -rf .compile-out/pqs
+  git clone --depth 1 --branch research --filter=blob:none --sparse \
+    https://github.com/MuncleUscles/post-quantum-signatures .compile-out/pqs >>"$LOG" 2>&1
+  CODE=$?
+  if [ $CODE -eq 0 ]; then
+    git -C .compile-out/pqs sparse-checkout set research/artifacts >>"$LOG" 2>&1
+    python3 - <<'PY' >>"$LOG" 2>&1
+import json, os
+chain = [
+    ("Dep259", "slh-dsa-bundle-exact.json",
+     "cc79e1f744a89a0555868c192fb092b3681771ee742ccc3283b83d18b2a11e10", []),
+    ("Dep302", "slh-dsa-bundle-variance.json",
+     "5beabb9e5926bc8451f228ab4aae5a269325a6dca35ed22485017d41c8a8a2b5", ["Dep259"]),
+    ("Dep422", "slh-dsa-bundle-chernoff.json",
+     "e86c63eb7a4e64d536c077ca9a32816f9817e161db2d789dbbc0f94222ee2f98",
+     ["Dep259", "Dep302"]),
+]
+for mod, fname, h, deps in chain:
+    path = os.path.join(".compile-out/pqs/research/artifacts", fname)
+    art = json.load(open(path))
+    lines = [f"import {i}" for i in art["imports"]]
+    lines += [f"import {d}" for d in deps]
+    lines += ["", f"namespace B_{h}", "", art["source"].rstrip(), "", f"end B_{h}", ""]
+    open(f".compile-out/{mod}.lean", "w").write("\n".join(lines))
+    print("wrote", mod, fname)
+PY
+    CODE=$?
+  fi
+  if [ $CODE -eq 0 ]; then
+    export LEAN_PATH=".compile-out:${LEAN_PATH:-}"
+    for mod in Dep259 Dep302 Dep422; do
+      run_lean "$mod" -R .compile-out ".compile-out/${mod}.lean" -o ".compile-out/${mod}.olean"
+      CODE=$?
+      [ $CODE -ne 0 ] && break
+    done
+  fi
+  if [ $CODE -eq 0 ]; then
+    # Candidate imports the three dependency modules first.
+    { echo "import Dep259"; echo "import Dep302"; echo "import Dep422";
+      cat "candidates/${CANDIDATE}.lean"; } > .compile-out/l099-full.lean
+    run_lean candidate -R .compile-out .compile-out/l099-full.lean; CODE=$?
+  fi
+else
+  run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+fi
+
+echo "lean_exit=$CODE total_seconds=$(( $(date +%s) - START ))"
+echo "----- log tail -----"
+tail -n 60 "$LOG"
+{
+  echo "## ethpq compile: $CANDIDATE"
+  echo "- expect: $EXPECT"
+  echo "- lean exit: $CODE"
+  echo "- total seconds: $(( $(date +%s) - START ))"
+  echo '```'
+  tail -n 40 "$LOG"
+  echo '```'
+} >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+
+if [ "$EXPECT" = pass ]; then
+  [ $CODE -eq 0 ] && { echo "RESULT PASS"; exit 0; }
+  echo "RESULT FAIL (expected pass)"; exit 1
+else
+  if [ $CODE -ne 0 ] && grep -qi "decidable" "$LOG"; then
+    echo "RESULT NEGATIVE-CONTROL REPRODUCED (Decidable synthesis failure)"
+    exit 0
+  fi
+  echo "RESULT NEGATIVE-CONTROL NOT REPRODUCED"
+  exit 1
+fi
