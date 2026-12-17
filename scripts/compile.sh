@@ -113,6 +113,14 @@ PY
       cat "candidates/${CANDIDATE}.lean"; } > .compile-out/l099-full.lean
     run_lean candidate -R .compile-out .compile-out/l099-full.lean; CODE=$?
   fi
+elif [ "$CANDIDATE" = "probe-ve-weight" ] || [ "$CANDIDATE" = "ve-batched-weight" ]; then
+  echo "=== build Statement.LeanVmGuestBatching" | tee -a "$LOG"
+  timeout 2400 lake build Statement.LeanVmGuestBatching >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- statement-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
 else
   run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
 fi
