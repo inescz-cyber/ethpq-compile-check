@@ -4,6 +4,9 @@ import Mathlib.Algebra.Polynomial.Roots
 
 -- SPDX-License-Identifier: CC0-1.0 OR MIT OR Apache-2.0
 
+set_option Elab.async false
+set_option maxRecDepth 100000
+
 open LeanVM.Parameters LeanVM.Protocol.Verifier LeanVM.Node
   LeanVM.Guest.Batch Polynomial
 
@@ -326,7 +329,7 @@ theorem result :
       monic_prod_of_monic S _ (fun s _ ↦ monic_X_sub_C s)
     have hQdeg : Q.natDegree = 2 * n - 1 := by
       rw [hQ, natDegree_prod _ _ (fun s _ ↦ (monic_X_sub_C s).ne_zero)]
-      simp [natDegree_X_sub_C, hS]
+      simp [hS]
     obtain ⟨cs, hlen, hcs⟩ := realize n Q (fun k hk ↦
       coeff_eq_zero_of_natDegree_lt (by omega))
     refine ⟨cs, [0], hlen, fun lam ↦ ?_, ?_⟩
@@ -355,14 +358,16 @@ theorem result :
           congr 1
           norm_num
         omega
-      simp [hQ, coeff_add, coeff_X_pow, hk1, hk128])
+      simp [hQ, coeff_X_pow, hk1, hk128])
     refine ⟨cs, [0], hlen, fun lam ↦ ?_, ?_⟩
     · rw [← eval_wpoly, hcs, hQ]
       simp only [eval_add, eval_pow, eval_X]
       have hfermat : lam ^ (2 ^ 128) = lam := by
         letI := Fintype.ofFinite E
         have h := FiniteField.pow_card lam
-        rwa [Nat.card_eq_fintype_card, card_E] at h
+        have hcard : Fintype.card E = 2 ^ 128 := by
+          rw [← Nat.card_eq_fintype_card, card_E]
+        rwa [hcard] at h
       rw [hfermat]
       exact add_self_E lam
     · intro h
