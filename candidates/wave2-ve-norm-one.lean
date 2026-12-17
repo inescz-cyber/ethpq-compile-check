@@ -202,7 +202,11 @@ theorem result :
             (fun a b hab => Subtype.ext (congrArg (fun x : {x : E // x ∈ P.roots} => x.val) hab))
       _ ≤ P.roots.card := by
           have hfin : Fintype.card {x : E // x ∈ P.roots}
-              = P.roots.toFinset.card := by simp [Fintype.card_subtype]
+              = P.roots.toFinset.card := by
+            rw [Fintype.card_subtype]
+            congr 1
+            ext x
+            simp [Polynomial.mem_roots hP, Polynomial.IsRoot]
           rw [hfin]
           exact Multiset.toFinset_card_le _
       _ ≤ P.natDegree := Polynomial.card_roots' P
