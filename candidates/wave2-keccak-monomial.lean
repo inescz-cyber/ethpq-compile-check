@@ -38,12 +38,12 @@ theorem coeff_single {k : Nat} (s : Fin k → Nat) (p q : Fin k) :
   · rw [Finset.sum_eq_single q]
     · simp
     · intro q' _ hq'
-      simp [Pi.single_eq_of_ne (Ne.symm hq')]
+      simp [Pi.single_apply, hq']
     · simp
   · intro p' _ hp'
     apply Finset.sum_eq_zero
     intro q' _
-    simp [Pi.single_eq_of_ne (Ne.symm hp')]
+    simp [Pi.single_apply, hp']
   · simp
 
 /-- **Arbitrary-decoder classification**: a monomial encoder packs its
