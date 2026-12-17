@@ -1,0 +1,77 @@
+name: ethpq-compile
+
+# Manual only. Compiles one ethpq candidate with Lean --trust=0 in the
+# pinned Policy v7 environment. No secrets, read-only token.
+on:
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Candidate to compile
+        required: true
+        type: choice
+        options:
+          - ssz-depth
+          - l099-b512
+          - neg-2058-poseidon
+          - neg-2090-ssz-empty-layers
+          - go-ve-challengeof
+          - go-keccak-rmfe
+          - go-theory-affine
+          - revisi-1593
+          - capacity-zero
+          - wave2-ve-norm-one
+          - wave2-keccak-monomial
+          - wave2-theory-noncollinear
+          - wave2-pqevm-logstep
+      expect:
+        description: Expected result (auto = neg-* must fail)
+        required: true
+        default: auto
+        type: choice
+        options:
+          - auto
+          - pass
+          - fail
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ethpq-compile-${{ inputs.candidate }}
+  cancel-in-progress: false
+
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Cache elan and lake packages
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.elan
+            .lake
+          key: lean-4.36.0-${{ hashFiles('lean-toolchain', 'lakefile.toml') }}
+          restore-keys: |
+            lean-4.36.0-
+
+      - name: Install elan and Lean 4.36.0 (pinned, checksum verified)
+        run: |
+          set -euo pipefail
+          if [ ! -x "$HOME/.elan/bin/lean" ]; then
+            curl -fsSL -o /tmp/elan.tar.gz \
+              https://github.com/leanprover/elan/releases/download/v4.5.0/elan-x86_64-unknown-linux-gnu.tar.gz
+            echo "797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4  /tmp/elan.tar.gz" | sha256sum -c -
+            mkdir -p /tmp/elan-dist && tar -xzf /tmp/elan.tar.gz -C /tmp/elan-dist
+            /tmp/elan-dist/elan-init -y --default-toolchain leanprover/lean4:v4.36.0
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/lean" --version
+
+      - name: Compile candidate
+        run: bash scripts/compile.sh "${{ inputs.candidate }}" "${{ inputs.expect }}"
