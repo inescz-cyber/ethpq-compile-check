@@ -200,11 +200,15 @@ theorem result :
         ≤ Fintype.card {x : E // x ∈ P.roots} :=
           Fintype.card_le_of_injective (fun z => ⟨z.val, hmem z⟩)
             (fun a b hab => Subtype.ext (congrArg (fun x : {x : E // x ∈ P.roots} => x.val) hab))
-      _ = P.roots.card := by simp
+      _ ≤ P.roots.card := by
+          have hfin : Fintype.card {x : E // x ∈ P.roots}
+              = P.roots.toFinset.card := by simp [Fintype.card_subtype]
+          rw [hfin]
+          exact Multiset.toFinset_card_le _
       _ ≤ P.natDegree := Polynomial.card_roots' P
       _ ≤ n := by
           refine (natDegree_sub_le _ _).trans ?_
-          simp [hn0]
+          simp
   have hcard : Fintype.card {z : E // z ^ n = 1} = n := by
     apply le_antisymm hle
     have h := Fintype.card_le_of_injective f hinj
