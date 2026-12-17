@@ -559,7 +559,7 @@ private theorem sum_foldLanesS_one (t : List F) (ht : Even t.length) :
   | case1 f g rest ih =>
       obtain ⟨n, hn⟩ := ht
       simp only [List.length_cons] at hn
-      have hrest : Even rest.length := ⟨n - 1, by simp; omega⟩
+      have hrest : Even rest.length := ⟨n - 1, by omega⟩
       simp only [foldLanesS, List.sum_cons, ih hrest]
       ring
   | case2 t h => cases t with
@@ -596,7 +596,10 @@ private theorem collapseTable_all_singular (cs : List F)
       have e1 : collapseTable (1 :: cs) values =
           collapseTable cs (foldLanesS 1 values) := by simp [collapseTable]
       have heven : Even values.length :=
-        ⟨2 ^ cs.length, by rw [h, pow_succ]; ring⟩
+        ⟨2 ^ cs.length, by
+          have h' : values.length = 2 ^ (cs.length + 1) := by
+            simpa using h
+          rw [h', pow_succ]; ring⟩
       rw [e1, ih hcs _ hlen, sum_foldLanesS_one values heven]
 
 private theorem nonsingular_all_singular (cs : List F)
