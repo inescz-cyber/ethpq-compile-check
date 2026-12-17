@@ -98,7 +98,7 @@ private theorem coeff_wpoly_zero (c : ChildClaims) (cs : List ChildClaims)
 private theorem coeff_wpoly_one (c : ChildClaims) (cs : List ChildClaims)
     (r : List E) :
     (wpoly (c :: cs) r).coeff 1 = eqEval c.carriedClaim.bytecodePoint r := by
-  simp [wpoly]
+  simp [wpoly, coeff_X_pow_mul']
 
 private theorem coeff_wpoly_succ_succ (c : ChildClaims)
     (cs : List ChildClaims) (r : List E) (k : ℕ) :
@@ -352,7 +352,7 @@ private theorem coeff_one_threshold :
     rw [h127]
     calc 1 < 2 * 1 := by norm_num
       _ ≤ 2 * 2 ^ 127 := Nat.mul_le_mul_left 2 hpos
-  rw [coeff_add, coeff_X_pow, coeff_X_one, if_neg h128, zero_add]
+  rw [coeff_add, coeff_X_pow, coeff_X_one, if_neg (fun h ↦ h128 h.symm), zero_add]
 
 private theorem threshold_realize :
     ∃ cs : List ChildClaims, cs.length = 2 ^ 127 + 1 ∧
