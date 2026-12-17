@@ -10,10 +10,6 @@ namespace Contribution
 
 variable {F : Type*} [Field F] [BEq F] [LawfulBEq F] [DecidableEq F]
 
-#check @Finset.prod_dvd_of_coprime
-#check @Finset.prod_dvd_of_pairwise_coprime
-#check @IsCoprime.prod_left
-#check @Finset.isCoprime_prod_left_iff
 
 
 /-- The zero message encodes to the zero word. -/
@@ -313,7 +309,7 @@ private theorem param_facts (D : Domain F) {k : ℕ} (hk1 : 1 ≤ k) (hkn : k < 
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       rw [boundaryWord_get]
       by_cases hi : i ∈ S
-      · rw [if_pos hi]
+      · rw [ite_eq_left hi]
         constructor
         · intro _; exact hi
         · intro _
@@ -323,7 +319,7 @@ private theorem param_facts (D : Domain F) {k : ℕ} (hk1 : 1 ≤ k) (hkn : k < 
           have hmem := hSsub hi
           rw [Finset.mem_compl] at hmem
           exact hmem hiZ
-      · rw [if_neg hi]
+      · rw [ite_eq_right hi]
         simp [hi]
     rw [hsupp, hScard]
   · show (Finset.univ.filter (fun i : Fin D.n =>
@@ -339,9 +335,9 @@ private theorem param_facts (D : Domain F) {k : ℕ} (hk1 : 1 ≤ k) (hkn : k < 
         Finset.mem_sdiff, Finset.mem_compl]
       rw [boundaryWord_get, henc i]
       by_cases hiS : i ∈ S
-      · rw [if_pos hiS]
+      · rw [ite_eq_left hiS]
         simp [hiS]
-      · rw [if_neg hiS]
+      · rw [ite_eq_right hiS]
         by_cases hiZ : i ∈ Z
         · rw [nodeProd_eval_eq_zero D hiZ, mul_zero]
           simp [hiS, hiZ]
@@ -355,7 +351,7 @@ private theorem param_facts (D : Domain F) {k : ℕ} (hk1 : 1 ≤ k) (hkn : k < 
   · intro i
     rw [boundaryWord_get]
     by_cases hi : i ∈ S
-    · rw [if_pos hi]
+    · rw [ite_eq_left hi]
       constructor
       · intro _; exact hi
       · intro _
@@ -365,7 +361,7 @@ private theorem param_facts (D : Domain F) {k : ℕ} (hk1 : 1 ≤ k) (hkn : k < 
         have hmem := hSsub hi
         rw [Finset.mem_compl] at hmem
         exact hmem hiZ
-    · rw [if_neg hi]
+    · rw [ite_eq_right hi]
       simp [hi]
 
 private instance fintypeVector [Fintype F] {n : ℕ} : Fintype (Vector F n) :=
@@ -376,13 +372,14 @@ private instance fintypeVector [Fintype F] {n : ℕ} : Fintype (Vector F n) :=
       right_inv := fun r => by
         apply Vector.ext
         intro i hi
-        rw [Vector.getElem_ofFn hi] }
+        rw [Vector.getElem_ofFn hi]
+        rfl }
 
 private theorem card_filter_ne_zero [Fintype F] :
     (Finset.univ.filter (fun α : F => α ≠ 0)).card = Fintype.card F - 1 := by
   have h : Finset.univ.filter (fun α : F => α ≠ 0) = Finset.univ.erase 0 := by
     ext α
-    simp [Finset.mem_erase, eq_comm]
+    simp [Finset.mem_erase]
   rw [h, Finset.card_erase_of_mem (Finset.mem_univ 0), Finset.card_univ]
 
 /-- Exact count of miscorrecting boundary words: words at distance
@@ -399,11 +396,11 @@ private theorem miscorrect_count [Fintype F] (D : Domain F) {k : ℕ}
       else 0 := by
   set t := (D.n - k) / 2 with ht_def
   by_cases heven : Even (D.n - k)
-  · rw [if_pos heven]
+  · rw [ite_eq_left heven]
     have hnk : D.n - k = 2 * t := by
       obtain ⟨s, hs⟩ := heven
       omega
-    set P := (Finset.univ.powersetCard (k - 1)).sigma
+    set P := ((Finset.univ : Finset (Fin D.n)).powersetCard (k - 1)).sigma
       (fun Z => (Finset.univ.filter (fun α : F => α ≠ 0)) ×ˢ
         (Zᶜ.powersetCard (t + 1))) with hP
     set M := Finset.univ.filter (fun r : Vector F D.n =>
@@ -542,14 +539,14 @@ private theorem miscorrect_count [Fintype F] (D : Domain F) {k : ℕ}
           show (boundaryWord D Z α S).get ⟨i, hi⟩ = r.get ⟨i, hi⟩
           rw [boundaryWord_get]
           by_cases hmem : (⟨i, hi⟩ : Fin D.n) ∈ S
-          · rw [if_pos hmem]
+          · rw [ite_eq_left hmem]
             have hri : r.get ⟨i, hi⟩ ≠ 0 := by
               have := hmem
               simp only [hSdef, Finset.mem_filter, Finset.mem_univ, true_and] at this
               exact this
             rw [← hagree ⟨i, hi⟩ hri, encode_get, CPolynomial.eval_toPoly,
               hfact, eval_mul, eval_C]
-          · rw [if_neg hmem]
+          · rw [ite_eq_right hmem]
             by_contra hne
             apply hmem
             simp only [hSdef, Finset.mem_filter, Finset.mem_univ, true_and]
@@ -578,7 +575,7 @@ private theorem miscorrect_count [Fintype F] (D : Domain F) {k : ℕ}
       rw [hchoose]
       ring
     rw [← hcard, hPcard]
-  · rw [if_neg heven, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  · rw [ite_eq_right heven, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
     rintro r - ⟨hrdist, hrdec⟩
     obtain ⟨msg, hclose⟩ : ∃ msg : Vector F k,
         hammingDist r.get (encode D msg).get ≤ t := by
@@ -599,7 +596,7 @@ private theorem total_count [Fintype F] (D : Domain F) {k : ℕ}
         = (D.n - k) / 2 + 1)).card
     = Nat.choose D.n ((D.n - k) / 2 + 1) * (Fintype.card F - 1) ^ ((D.n - k) / 2 + 1) := by
   set t := (D.n - k) / 2 with ht_def
-  set Q := (Finset.univ.powersetCard (t + 1)).sigma
+  set Q := ((Finset.univ : Finset (Fin D.n)).powersetCard (t + 1)).sigma
     (fun S => Fintype.piFinset (fun _ : S =>
       Finset.univ.filter (fun α : F => α ≠ 0))) with hQ
   set B := Finset.univ.filter (fun r : Vector F D.n =>
@@ -623,14 +620,14 @@ private theorem total_count [Fintype F] (D : Domain F) {k : ℕ}
           if h : i ∈ S then v ⟨i, h⟩ else 0))[i.val] ≠ 0 ↔ i ∈ S
         rw [Vector.getElem_ofFn i.isLt]
         by_cases hi : i ∈ S
-        · rw [dif_pos hi]
+        · rw [dite_eq_left hi]
           constructor
           · intro _; exact hi
           · intro _
             have := hv ⟨i, hi⟩
             simp only [Finset.mem_filter, Finset.mem_univ, true_and] at this
             exact this
-        · rw [dif_neg hi]
+        · rw [dite_eq_right hi]
           simp [hi]
       rw [hsupp, hScard]
     · rintro ⟨S₁, v₁⟩ hp₁ ⟨S₂, v₂⟩ hp₂ heq
@@ -657,7 +654,7 @@ private theorem total_count [Fintype F] (D : Domain F) {k : ℕ}
               simp only [Finset.mem_filter, Finset.mem_univ, true_and] at this
               exact this
             have h2 := congrArg (fun r : Vector F D.n => r.get i) heq
-            rw [hget, hget, dif_pos hi₁, dif_neg hi₂] at h2
+            rw [hget, hget, dite_eq_left hi₁, dite_eq_right hi₂] at h2
             exact h1 h2
         · by_cases hi₂ : i ∈ S₂
           · exfalso
@@ -666,14 +663,14 @@ private theorem total_count [Fintype F] (D : Domain F) {k : ℕ}
               simp only [Finset.mem_filter, Finset.mem_univ, true_and] at this
               exact this
             have h1 := congrArg (fun r : Vector F D.n => r.get i) heq
-            rw [hget, hget, dif_neg hi₁, dif_pos hi₂] at h1
+            rw [hget, hget, dite_eq_right hi₁, dite_eq_left hi₂] at h1
             exact h2 h1.symm
           · simp [hi₁, hi₂]
       subst hS
       have hv : v₁ = v₂ := by
         funext ⟨i, hi⟩
         have h := congrArg (fun r : Vector F D.n => r.get i) heq
-        rw [hget, hget, dif_pos hi, dif_pos hi] at h
+        rw [hget, hget, dite_eq_left hi, dite_eq_left hi] at h
         exact h
       subst hv
       rfl
@@ -697,8 +694,8 @@ private theorem total_count [Fintype F] (D : Domain F) {k : ℕ}
           if h : j ∈ S then r.get j else 0))[i] = r[i]
         rw [Vector.getElem_ofFn hi]
         by_cases hmem : (⟨i, hi⟩ : Fin D.n) ∈ S
-        · rw [dif_pos hmem]
-        · rw [dif_neg hmem]
+        · rw [dite_eq_left hmem]
+        · rw [dite_eq_right hmem]
           by_contra hne
           apply hmem
           simp only [hSdef, Finset.mem_filter, Finset.mem_univ, true_and]
@@ -820,7 +817,7 @@ theorem result [Fintype F] (D : Domain F) {k : ℕ}
       rw [Finset.filter_filter]
       apply Finset.filter_congr
       intro r _
-      simp [not_ne_iff]
+      simp
     rw [hmisc, href, miscorrect_count D hk1 hkn, total_count D hk1] at hpart
     omega
 
