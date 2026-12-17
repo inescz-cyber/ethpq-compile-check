@@ -18,3 +18,8 @@ name = "lean-vm"
 git = "https://github.com/leanEthereum/leanVM"
 rev = "b813e6792f81be77b6b6bef8baae539a0426fe48"
 subDir = "formal/lean_vm"
+
+[[require]]
+name = "EthLib"
+git = "https://github.com/ethereum/EthLib"
+rev = "212d502f4cdecf59985e427a7c31e5a623be5416"
