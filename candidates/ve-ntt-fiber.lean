@@ -73,24 +73,15 @@ private theorem stage_pair {N i b j : ℕ} (tw a : Array K)
     have hmul : b * 2 ^ (i + 1) = 2 * (b * 2 ^ i) := by rw [hB]; ring
     omega
   have hdiv_lo : (b * 2 ^ (i + 1) + j) / 2 ^ (i + 1) = b := by
-    first
-      | omega
-      | (rw [Nat.mul_add_div _ _ (pow2_pos _), Nat.div_eq_of_lt hjB, add_zero])
-      | (apply Nat.div_eq_of_lt_le <;> omega)
+    rw [Nat.mul_add_div _ _ (pow2_pos _), Nat.div_eq_of_lt hjB, add_zero]
   have hmod_lo : (b * 2 ^ (i + 1) + j) % 2 ^ (i + 1) = j := by
     rw [Nat.mul_add_mod_of_lt hjB]
   have hdiv_hi : (b * 2 ^ (i + 1) + (j + 2 ^ i)) / 2 ^ (i + 1) = b := by
-    first
-      | omega
-      | (rw [Nat.mul_add_div _ _ (pow2_pos _), Nat.div_eq_of_lt hjaB, add_zero])
-      | (apply Nat.div_eq_of_lt_le <;> omega)
+    rw [Nat.mul_add_div _ _ (pow2_pos _), Nat.div_eq_of_lt hjaB, add_zero]
   have hmod_hi : (b * 2 ^ (i + 1) + (j + 2 ^ i)) % 2 ^ (i + 1) = j + 2 ^ i := by
     rw [Nat.mul_add_mod_of_lt hjaB]
   have hdiv_q : (b * 2 ^ i + j) / 2 ^ i = b := by
-    first
-      | omega
-      | (rw [Nat.mul_add_div _ _ (pow2_pos _), Nat.div_eq_of_lt hj, add_zero])
-      | (apply Nat.div_eq_of_lt_le <;> omega)
+    rw [Nat.mul_add_div _ _ (pow2_pos _), Nat.div_eq_of_lt hj, add_zero]
   have hmod_q : (b * 2 ^ i + j) % 2 ^ i = j := by
     rw [Nat.mul_add_mod_of_lt hj]
   have hmod_j : j % 2 ^ i = j := Nat.mod_eq_of_lt hj
@@ -101,8 +92,11 @@ private theorem stage_pair {N i b j : ℕ} (tw a : Array K)
   · unfold nttStage nttStage.nttStageAt
     rw [getD_ofFn _ _ hlo_lt]
     simp only []
-    rw [hdiv_lo, hmod_lo, hmod_j, getD_ofFn _ _ hhalf, hdiv_q, hmod_q]
-    simp [hj]
+    rw [hdiv_lo, hmod_lo, hmod_j, getD_ofFn _ _ hhalf, hdiv_q, hmod_q,
+      if_pos hj]
+    have hidx : b * 2 ^ (i + 1) + 2 ^ i + j = b * 2 ^ (i + 1) + j + 2 ^ i := by
+      ring
+    rw [hidx]
   · have hhi' : b * 2 ^ (i + 1) + (j + 2 ^ i) < 2 ^ N := by omega
     have heq : b * 2 ^ (i + 1) + j + 2 ^ i = b * 2 ^ (i + 1) + (j + 2 ^ i) := by
       ring
@@ -112,7 +106,10 @@ private theorem stage_pair {N i b j : ℕ} (tw a : Array K)
     simp only []
     rw [hdiv_hi, hmod_hi, hmod_ja, getD_ofFn _ _ hhalf, hdiv_q, hmod_q]
     have hnot : ¬ j + 2 ^ i < 2 ^ i := by omega
-    simp [hnot, heq]
+    rw [if_neg hnot]
+    have hidx : b * 2 ^ (i + 1) + 2 ^ i + j = b * 2 ^ (i + 1) + (j + 2 ^ i) := by
+      ring
+    rw [hidx, ← heq]
 
 /-- One stage is injective on arrays of the output size, for arbitrary
 twiddles: `v` is the difference of the pair entries and `u` is recovered
