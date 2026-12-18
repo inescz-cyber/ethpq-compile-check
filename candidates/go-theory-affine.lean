@@ -53,7 +53,7 @@ theorem result :
         preset.MAX_WITHDRAWALS_PER_PAYLOAD = 0 →
         getPendingPartialWithdrawals state electra withdrawalIndex prior
           = .error (.accessor (.arith (.underflow 0 1))) := by
-  refine ⟨fun preset h => by rw [h], rfl, ?_⟩
+  refine ⟨fun preset h => h.symm ▸ rfl, rfl, ?_⟩
   intro preset fork state electra withdrawalIndex prior hzero
   simp only [getPendingPartialWithdrawals, Bind.bind, Except.bind,
     liftAccessor, liftArith, Except.mapError, hzero]
