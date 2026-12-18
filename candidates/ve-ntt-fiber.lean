@@ -73,15 +73,15 @@ private theorem stage_pair {N i b j : ℕ} (tw a : Array K)
     have hmul : b * 2 ^ (i + 1) = 2 * (b * 2 ^ i) := by rw [hB]; ring
     omega
   have hdiv_lo : (b * 2 ^ (i + 1) + j) / 2 ^ (i + 1) = b := by
-    rw [Nat.mul_add_div _ _ (pow2_pos _), Nat.div_eq_of_lt hjB, add_zero]
+    rw [Nat.mul_add_div, Nat.div_eq_of_lt hjB, add_zero]
   have hmod_lo : (b * 2 ^ (i + 1) + j) % 2 ^ (i + 1) = j := by
     rw [Nat.mul_add_mod_of_lt hjB]
   have hdiv_hi : (b * 2 ^ (i + 1) + (j + 2 ^ i)) / 2 ^ (i + 1) = b := by
-    rw [Nat.mul_add_div _ _ (pow2_pos _), Nat.div_eq_of_lt hjaB, add_zero]
+    rw [Nat.mul_add_div, Nat.div_eq_of_lt hjaB, add_zero]
   have hmod_hi : (b * 2 ^ (i + 1) + (j + 2 ^ i)) % 2 ^ (i + 1) = j + 2 ^ i := by
     rw [Nat.mul_add_mod_of_lt hjaB]
   have hdiv_q : (b * 2 ^ i + j) / 2 ^ i = b := by
-    rw [Nat.mul_add_div _ _ (pow2_pos _), Nat.div_eq_of_lt hj, add_zero]
+    rw [Nat.mul_add_div, Nat.div_eq_of_lt hj, add_zero]
   have hmod_q : (b * 2 ^ i + j) % 2 ^ i = j := by
     rw [Nat.mul_add_mod_of_lt hj]
   have hmod_j : j % 2 ^ i = j := Nat.mod_eq_of_lt hj
