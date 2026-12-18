@@ -100,7 +100,7 @@ theorem result :
             ForkChoiceError.arith = .ok remaining →
         store.computeHonestFfgSupportForCurrentTarget config head
           = .error (.arith (.underflow 100 beta))) := by
-  refine ⟨fun config h => by rw [h], rfl, ?_, ?_⟩
+  refine ⟨fun config h => h.symm ▸ rfl, rfl, ?_, ?_⟩
   · intro preset fork config store head currentSlot epochStart lastSlot
       balanceSource totalActiveBalance ffgSupport ffgWeight remaining
       hthreshold hslot hstate htotal hscore hepochStart hlast hweight
