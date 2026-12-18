@@ -69,7 +69,9 @@ theorem result {fork : Fork} (evm : Evm fork StateGasMeter)
       charge ≤ evm.gas.gasLeft ∧ evm.message.isStatic = false) := by
   intro growth charge
   have hcost : logCost words.length size
-      = 375 + 8 * size.toNat + 375 * words.length := rfl
+      = 375 + 8 * size.toNat + 375 * words.length := by
+    simp [logCost, GasCosts.OPCODE_LOG_BASE, GasCosts.OPCODE_LOG_DATA_PER_BYTE,
+      GasCosts.OPCODE_LOG_TOPIC]
   have hcons := logStep_cons stack
   -- The charge under the Glamsterdam meter touches `gasLeft` only.
   have hcharge : ∀ amount : Nat,
