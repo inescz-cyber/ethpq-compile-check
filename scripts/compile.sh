@@ -136,6 +136,14 @@ elif [ "$CANDIDATE" = "ve-gao-census" ]; then
   if [ $CODE -eq 0 ]; then
     run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
+elif [ "$CANDIDATE" = "go-theory-affine" ]; then
+  echo "=== build EthLib pqevm audit modules" | tee -a "$LOG"
+  timeout 2400 lake build EthLib.Consensus.Transition.Withdrawals EthLib.Consensus.ForkChoice.FastConfirmation EthLib.Consensus.Gossip.Operations >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- ethlib-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
 elif [ "$CANDIDATE" = "ve-foldrow-collapse" ]; then
   echo "=== build Statement.Verifier.Whir" | tee -a "$LOG"
   timeout 2400 lake build Statement.Verifier.Whir >>"$LOG" 2>&1
