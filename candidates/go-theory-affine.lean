@@ -8,12 +8,12 @@ open EthLib.Execution.Blocks (Log)
 
 /-- Popping the topic words takes them top first and keeps the frame. -/
 private theorem popTopics_append {fork : Fork} {Meter : Type} [GasMeter Meter] :
-    ∀ (words rest : List U256) (evm : Evm fork Meter),
-      evm.stack.val = words ++ rest →
+    ∀ (words rest : List U256) (evm : Evm fork Meter)
+      (h : evm.stack.val = words ++ rest),
       popTopics evm words.length = .ok (words.map U256.toBeBytes,
         { evm with stack := ⟨rest, by
           have := evm.stack.property
-          rw [List.length_append] at this
+          rw [h, List.length_append] at this
           omega⟩ }) := by
   intro words
   induction words with
