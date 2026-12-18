@@ -7,8 +7,8 @@ CANDIDATE="${1:?candidate required}"
 # TEMP-ALIAS-VE-WEIGHT: workflow options cannot be edited with current token;
 # wave2-pqevm-logstep dispatch temporarily compiles ve-batched-weight probe/proof.
 [ "$CANDIDATE" = "wave2-pqevm-logstep" ] && CANDIDATE="ve-foldrow-collapse"
-# TEMP-ALIAS-VE-GAO: wave2-theory-noncollinear dispatch compiles ve-gao-census (Gao #2304 census build).
-[ "$CANDIDATE" = "wave2-theory-noncollinear" ] && CANDIDATE="ve-gao-census"
+# TEMP-ALIAS-VE-NTT: wave2-theory-noncollinear dispatch compiles ve-ntt-fiber (NTT #1161 fiber build).
+[ "$CANDIDATE" = "wave2-theory-noncollinear" ] && CANDIDATE="ve-ntt-fiber"
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
@@ -117,6 +117,14 @@ PY
     { echo "import Dep259"; echo "import Dep302"; echo "import Dep422";
       cat "candidates/${CANDIDATE}.lean"; } > .compile-out/l099-full.lean
     run_lean candidate -R .compile-out .compile-out/l099-full.lean; CODE=$?
+  fi
+elif [ "$CANDIDATE" = "ve-ntt-fiber" ]; then
+  echo "=== build Statement.Prover.Ntt" | tee -a "$LOG"
+  timeout 2400 lake build Statement.Prover.Ntt >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- statement-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
 elif [ "$CANDIDATE" = "ve-gao-census" ]; then
   echo "=== comppoly pin in manifest" | tee -a "$LOG"
