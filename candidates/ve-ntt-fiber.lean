@@ -102,7 +102,7 @@ private theorem stage_pair {N i b j : ℕ} (tw a : Array K)
     unfold nttStage nttStage.nttStageAt
     rw [getD_ofFn _ _ hhi']
     simp only []
-    rw [getD_ofFn _ _ hhalf, hdiv_hi, hmod_hi, hmod_ja, hdiv_q, hmod_q]
+    rw [hdiv_hi, hmod_hi, hmod_ja, getD_ofFn _ _ hhalf, hdiv_q, hmod_q]
     have hnot : ¬ j + 2 ^ i < 2 ^ i := by omega
     simp [hnot, heq]
 
@@ -121,8 +121,9 @@ private theorem stage_injective {N i : ℕ} (hiN : i < N) (tw : Array K)
   have hB : 2 ^ (i + 1) = 2 * 2 ^ i := by ring
   have hrB : r < 2 ^ (i + 1) := Nat.mod_lt _ (pow2_pos _)
   have hp_eq : p = b * 2 ^ (i + 1) + r := by
-    rw [hb, hr, Nat.div_add_mod]
-    ring
+    calc p = 2 ^ (i + 1) * (p / 2 ^ (i + 1)) + p % 2 ^ (i + 1) :=
+          (Nat.div_add_mod p _).symm
+      _ = b * 2 ^ (i + 1) + r := by rw [hb, hr, Nat.mul_comm]
   -- the hi index of p's pair is inside the array
   have hhi_lt : b * 2 ^ (i + 1) + r % 2 ^ i + 2 ^ i < 2 ^ N := by
     have hle : b * 2 ^ (i + 1) ≤ p := by
@@ -139,7 +140,7 @@ private theorem stage_injective {N i : ℕ} (hiN : i < N) (tw : Array K)
         rw [← hkN]
         have : b * 2 ^ (i + 1) < 2 ^ N := lt_of_le_of_lt hle hp
         rwa [Nat.mul_comm] at this
-      exact Nat.lt_of_mul_lt_mul_left hlt (Nat.zero_le _)
+      exact Nat.lt_of_mul_lt_mul_left hlt
     have hmod : r % 2 ^ i < 2 ^ i := Nat.mod_lt _ (pow2_pos _)
     have h1 : b * 2 ^ (i + 1) + r % 2 ^ i + 2 ^ i
         < b * 2 ^ (i + 1) + 2 ^ (i + 1) := by omega
@@ -173,7 +174,8 @@ private theorem stage_injective {N i : ℕ} (hiN : i < N) (tw : Array K)
     linear_combination heq_lo - tw.getD b 0 * hv
   by_cases hrlt : r < 2 ^ i
   · have hrmod : r % 2 ^ i = r := Nat.mod_eq_of_lt hrlt
-    rw [hp_eq, hrmod]
+    rw [hp_eq]
+    rw [hrmod] at hu
     exact hu
   · have hrmod : r % 2 ^ i = r - 2 ^ i := by
       rw [← Nat.mod_eq_sub_mod hrlt]
