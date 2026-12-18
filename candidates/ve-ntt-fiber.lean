@@ -30,7 +30,7 @@ private theorem getD_ofFn {n : ℕ} (f : Fin n → K) (i : ℕ) (h : i < n) :
     (Array.ofFn f).getD i 0 = f ⟨i, h⟩ := by
   simp [Array.getD, h, Array.getElem_ofFn]
 
-private theorem pow2_pos (n : ℕ) : 0 < 2 ^ n := Nat.pow_pos (by decide) n
+private theorem pow2_pos (n : ℕ) : 0 < 2 ^ n := by positivity
 
 private theorem array_ext_getD {a b : Array K} (hsize : a.size = b.size)
     (h : ∀ p, p < a.size → a.getD p 0 = b.getD p 0) : a = b := by
@@ -65,7 +65,6 @@ private theorem stage_pair {N i b j : ℕ} (tw a : Array K)
     push_neg at h
     interval_cases N
     simp at hhi
-    omega
   have hhalf : b * 2 ^ i + j < 2 ^ (N - 1) := by
     have h2N : 2 ^ (N - 1) * 2 = 2 ^ N := by
       rw [← pow_succ]
@@ -74,15 +73,24 @@ private theorem stage_pair {N i b j : ℕ} (tw a : Array K)
     have hmul : b * 2 ^ (i + 1) = 2 * (b * 2 ^ i) := by rw [hB]; ring
     omega
   have hdiv_lo : (b * 2 ^ (i + 1) + j) / 2 ^ (i + 1) = b := by
-    rw [Nat.mul_add_div_of_lt hjB]
+    first
+      | omega
+      | (rw [Nat.mul_add_div _ _ (pow2_pos _), Nat.div_eq_of_lt hjB, add_zero])
+      | (apply Nat.div_eq_of_lt_le <;> omega)
   have hmod_lo : (b * 2 ^ (i + 1) + j) % 2 ^ (i + 1) = j := by
     rw [Nat.mul_add_mod_of_lt hjB]
   have hdiv_hi : (b * 2 ^ (i + 1) + (j + 2 ^ i)) / 2 ^ (i + 1) = b := by
-    rw [Nat.mul_add_div_of_lt hjaB]
+    first
+      | omega
+      | (rw [Nat.mul_add_div _ _ (pow2_pos _), Nat.div_eq_of_lt hjaB, add_zero])
+      | (apply Nat.div_eq_of_lt_le <;> omega)
   have hmod_hi : (b * 2 ^ (i + 1) + (j + 2 ^ i)) % 2 ^ (i + 1) = j + 2 ^ i := by
     rw [Nat.mul_add_mod_of_lt hjaB]
   have hdiv_q : (b * 2 ^ i + j) / 2 ^ i = b := by
-    rw [Nat.mul_add_div_of_lt hj]
+    first
+      | omega
+      | (rw [Nat.mul_add_div _ _ (pow2_pos _), Nat.div_eq_of_lt hj, add_zero])
+      | (apply Nat.div_eq_of_lt_le <;> omega)
   have hmod_q : (b * 2 ^ i + j) % 2 ^ i = j := by
     rw [Nat.mul_add_mod_of_lt hj]
   have hmod_j : j % 2 ^ i = j := Nat.mod_eq_of_lt hj
@@ -93,7 +101,7 @@ private theorem stage_pair {N i b j : ℕ} (tw a : Array K)
   · unfold nttStage nttStage.nttStageAt
     rw [getD_ofFn _ _ hlo_lt]
     simp only []
-    rw [getD_ofFn _ _ hhalf, hdiv_lo, hmod_lo, hmod_j, hdiv_q, hmod_q]
+    rw [hdiv_lo, hmod_lo, hmod_j, getD_ofFn _ _ hhalf, hdiv_q, hmod_q]
     simp [hj]
   · have hhi' : b * 2 ^ (i + 1) + (j + 2 ^ i) < 2 ^ N := by omega
     have heq : b * 2 ^ (i + 1) + j + 2 ^ i = b * 2 ^ (i + 1) + (j + 2 ^ i) := by
@@ -178,9 +186,10 @@ private theorem stage_injective {N i : ℕ} (hiN : i < N) (tw : Array K)
     rw [hrmod] at hu
     exact hu
   · have hrmod : r % 2 ^ i = r - 2 ^ i := by
-      rw [← Nat.mod_eq_sub_mod hrlt]
-      congr 1
-      omega
+      have hr2 : r = 2 ^ i + (r - 2 ^ i) := by omega
+      conv_lhs => rw [hr2]
+      rw [Nat.add_mod_left]
+      exact Nat.mod_eq_of_lt (by omega)
     have : p = b * 2 ^ (i + 1) + r % 2 ^ i + 2 ^ i := by
       rw [hp_eq, hrmod]
       omega
