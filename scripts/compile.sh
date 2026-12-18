@@ -138,7 +138,7 @@ elif [ "$CANDIDATE" = "ve-gao-census" ]; then
   fi
 elif [ "$CANDIDATE" = "go-theory-affine" ]; then
   echo "=== build EthLib pqevm audit modules" | tee -a "$LOG"
-  timeout 2400 lake build EthLib.Consensus.Transition.Withdrawals EthLib.Consensus.ForkChoice.FastConfirmation EthLib.Consensus.Gossip.Operations >>"$LOG" 2>&1
+  timeout 2400 lake build EthLib.Execution.Proofs.Evm.Instructions.LogData >>"$LOG" 2>&1
   CODE=$?
   echo "--- ethlib-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
