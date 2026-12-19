@@ -223,6 +223,14 @@ elif [ "$CANDIDATE" = "ve-jmprel" ]; then
   if [ $CODE -eq 0 ]; then
     run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
+elif [ "$CANDIDATE" = "pqevm-history2935" ]; then
+  echo "=== build EthLib HistoryStorage LessGas" | tee -a "$LOG"
+  timeout 2400 lake build EthLib.Execution.Proofs.Blocks.SystemCall.HistoryStorage EthLib.Execution.Proofs.Evm.Logic.LessGas >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- ethlib-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
 else
   run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
 fi
