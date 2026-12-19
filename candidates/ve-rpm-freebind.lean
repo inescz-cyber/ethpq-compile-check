@@ -34,7 +34,7 @@ theorem cost_mono {Q : Type} {A : Q → Type} {α : Type} {cost : Q → Nat}
   induction c generalizing B B' with
   | pure a => trivial
   | query q k ih =>
-      exact ⟨le_trans h.1 hle, fun r => ih r (h.2 r) (Nat.sub_le_sub_right hle _)⟩
+      exact ⟨by have hq := h.1; omega, fun r => ih r (h.2 r) (Nat.sub_le_sub_right hle _)⟩
 
 theorem cost_bind {Q : Type} {A : Q → Type} {α β : Type} {cost : Q → Nat}
     (c : Free Q A α) (f : α → Free Q A β) {B B' : Nat}
@@ -75,6 +75,7 @@ theorem chain_cost (n B : Nat)
   | succ n ih =>
       have h2 := ih (B - 1) (h.2 0)
       have h1 := h.1
+      change 1 ≤ B at h1
       omega
 
 end Aux
@@ -92,7 +93,7 @@ theorem result :
       Rpm.Free.bind (Rpm.Free.bind c f) g
         = Rpm.Free.bind c (fun a => Rpm.Free.bind (f a) g))
     ∧ (∀ {Q : Type} {A : Q → Type} (cost : Q → Nat) (q : Q) (B : Nat),
-      Rpm.Free.QueryCostAtMost cost (Rpm.Free.ask q) B ↔ cost q ≤ B)
+      @Rpm.Free.QueryCostAtMost Q A (A q) cost (Rpm.Free.ask q) B ↔ cost q ≤ B)
     ∧ (∀ {Q : Type} {A : Q → Type} {α : Type} (cost : Q → Nat)
         (c : Rpm.Free Q A α) {B B' : Nat},
       Rpm.Free.QueryCostAtMost cost c B → B ≤ B'
@@ -119,11 +120,12 @@ theorem result :
     ∧ (∀ {Q : Type} {A : Q → Type} {α β : Type} (c : Rpm.Free Q A α)
         (f : α → Rpm.Free Q A β) (B : Nat),
       Rpm.Free.QueryCostAtMost (fun _ => 0) (Rpm.Free.bind c f) B) := by
-  refine ⟨fun a f => rfl, fun c => Aux.bind_pure c,
-    fun c f g => Aux.bind_assoc c f g, ?_, fun cost c h hle => Aux.cost_mono c h hle,
-    fun cost c f hc hf => Aux.cost_bind c f hc hf,
-    fun cost c f h => Aux.cost_bind_proj c f h, ?_, ?_,
-    fun c f B => Aux.cost_zero (Rpm.Free.bind c f) B⟩
+  refine ⟨fun {Q A α β} a f => rfl, fun {Q A α} c => Aux.bind_pure c,
+    fun {Q A α β γ} c f g => Aux.bind_assoc c f g, ?_,
+    fun {Q A α} cost c {B B'} h hle => Aux.cost_mono c h hle,
+    fun {Q A α β} cost c f {B B'} hc hf => Aux.cost_bind c f hc hf,
+    fun {Q A α β} cost c f {B} h => Aux.cost_bind_proj c f h, ?_, ?_,
+    fun {Q A α β} c f B => Aux.cost_zero (Rpm.Free.bind c f) B⟩
   · intro Q A cost q B
     constructor
     · intro h
@@ -134,9 +136,9 @@ theorem result :
     refine ⟨Bool, fun _ => Unit, fun b => if b then B' else B,
       Rpm.Free.query false Rpm.Free.pure,
       fun _ => Rpm.Free.query true Rpm.Free.pure, ?_, ?_, ?_⟩
-    · exact ⟨le_refl B, fun _ => trivial⟩
+    · exact ⟨Nat.le_refl B, fun _ => trivial⟩
     · intro a
-      exact ⟨le_refl B', fun _ => trivial⟩
+      exact ⟨Nat.le_refl B', fun _ => trivial⟩
     · intro h
       have h1 := h.1
       have h2 := (h.2 ()).1
@@ -149,7 +151,7 @@ theorem result :
     intro h
     obtain ⟨B, hB⟩ := h true
     have h2 := hB.2 B
-    have := Aux.chain_cost B (B - 1) h2
+    have hle := Aux.chain_cost B (B - 1) h2
     omega
 
 end Contribution
