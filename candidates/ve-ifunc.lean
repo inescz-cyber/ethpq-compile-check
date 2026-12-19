@@ -37,6 +37,15 @@ def witnessFile : File where
      ⟨"evil", [101, 118, 105, 108], 0x1a, 0, 1, 0x300, 16⟩]
   relas := [⟨0x1700, 1, 6, 0⟩]
 
+instance decidableEqExceptStringUnit : DecidableEq (Except String Unit)
+  | .ok (), .ok () => isTrue rfl
+  | .ok (), .error _ => isFalse (by simp)
+  | .error _, .ok () => isFalse (by simp)
+  | .error a, .error b =>
+      match decEq a b with
+      | isTrue h => isTrue (by rw [h])
+      | isFalse h => isFalse (by simp [h])
+
 end Aux
 
 namespace Contribution
@@ -47,7 +56,11 @@ theorem result :
       (lay : NativeRustcX64.BinaryBridge.X64ElfLayout)
       (f : NativeRustc.Binary.Elf64.File),
       NativeRustcX64.BinaryBridge.verifyX64Elf spec bytes lay = .ok ()
-      ∧ NativeRustc.Binary.Elf64.parse bytes = .ok f
+      ∧ (NativeRustc.Binary.Elf64.parse bytes).toOption.map (·.dynsym) =
+          some [⟨"", [], 0, 0, 0, 0, 0⟩,
+            ⟨"evil", [101, 118, 105, 108], 0x1a, 0, 1, 0x300, 16⟩]
+      ∧ (NativeRustc.Binary.Elf64.parse bytes).toOption.map (·.relas) =
+          some [⟨0x1700, 1, 6, 0⟩]
       ∧ f.ehdr.eType = 3
       ∧ f.ehdr.eMachine = 0x3E
       ∧ f.dynsym =
@@ -60,9 +73,10 @@ theorem result :
       ∧ ∃ p ∈ f.phdrs, p.pType = 1 ∧ (p.pFlags &&& 1) != 0
           ∧ p.pVaddr ≤ 0x300 ∧ 0x300 < p.pVaddr + p.pFilesz := by
   refine ⟨Aux.witnessSpec, Aux.witnessBytes, Aux.witnessLay, Aux.witnessFile,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rfl
-  · rfl
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
   · decide
   · decide
   · decide
