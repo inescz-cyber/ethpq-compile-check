@@ -49,7 +49,7 @@ jobs:
           echo "::notice title=RATTLE_SCORE::$SCORE mode=${{ inputs.mode }}"
           echo "$SCORE" >> "$GITHUB_STEP_SUMMARY"
           tail -c 5000 eval.log >> "$GITHUB_STEP_SUMMARY"
-          python3 -c "import pathlib; s=pathlib.Path('eval.log').read_text(errors='replace')[-4000:].replace('%','%25').replace(chr(13),'%0D').replace(chr(10),'%0A'); print('::notice title=EVAL_TAIL::'+s)"
+          python3 -c "import pathlib; s=pathlib.Path('eval.log').read_text(errors='replace')[-30000:].replace('%','%25').replace(chr(13),'%0D').replace(chr(10),'%0A'); print('::notice title=EVAL_TAIL::'+s)"
           test -n "$SCORE"
       - name: Upload eval log
         if: always()
