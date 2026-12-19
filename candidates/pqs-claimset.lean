@@ -125,18 +125,11 @@ private theorem filter_sublist_length_le {α : Type} {p : α → Prop} [Decidabl
     have hlen := h.length_le
     by_cases ha : p a <;> simp [ha] <;> omega
 
-private theorem length_filter_add_not {α : Type} (p : α → Prop) [DecidablePred p]
-    (l : List α) :
-    (l.filter p).length + (l.filter fun x => ¬ p x).length = l.length := by
+private theorem length_filter_add_not {α : Type} (q : α → Bool) (l : List α) :
+    (l.filter q).length + (l.filter fun x => !q x).length = l.length := by
   induction l with
   | nil => simp
-  | cons a l ih =>
-    have hdec : (l.filter fun x => ¬ p x) =
-        l.filter fun x => !decide (p x) := by
-      apply List.filter_congr
-      intro x _
-      simp [decide_not]
-    by_cases ha : p a <;> simp [ha, hdec] <;> omega
+  | cons a l ih => by_cases ha : q a <;> simp [ha] <;> omega
 
 private theorem sum_map_const {α : Type} (l : List α) (n : Nat) :
     (l.map fun _ => n).sum = l.length * n := by
@@ -180,7 +173,8 @@ private theorem sum_filter_le_length (claims : List XMSSClaim)
       by_cases he : entry.1 = other <;> simp [he, hne, Ne.symm hne]
     rw [hfilter] at ih'
     have hsplit := length_filter_add_not
-      (fun entry : XMSSClaim × XMSSSignature => entry.1 = claim) entries
+      (fun entry : XMSSClaim × XMSSSignature => decide (entry.1 = claim)) entries
+    simp only [decide_not] at hsplit
     simp only [List.map_cons, List.sum_cons]
     omega
 
@@ -279,7 +273,8 @@ theorem result
       have hsub : List.Sublist kept entries := List.filter_sublist
       have hlen : entries.length ≤ (kept.length + d) := by
         have hsplit := length_filter_add_not
-          (fun entry : XMSSClaim × XMSSSignature => entry.1 = claim) entries
+          (fun entry : XMSSClaim × XMSSSignature => decide (entry.1 = claim)) entries
+        simp only [decide_not] at hsplit
         simp only [hkept]
         omega
       have hacc := (accept_iff verify statements kept).mp (hres kept hsub hlen)
@@ -356,7 +351,12 @@ theorem result
           have hcount : List.count claim claims.dedup = 1 :=
             List.count_eq_one_of_mem claims.nodup_dedup (List.mem_dedup.mpr hclaim)
           rw [List.count_eq_length_filter] at hcount
-          simpa [Function.comp_def, beq_iff_eq] using hcount
+          have hbeq : (claims.dedup.filter fun x => decide (x = claim)) =
+              claims.dedup.filter fun x => x == claim := by
+            apply List.filter_congr
+            intro x _
+            simp [beq_iff_eq]
+          simpa [Function.comp_def, hbeq] using hcount
         have hfilter :
             ((List.replicate (d + 1) base).flatten.filter
               fun entry => entry.1 = claim).length = d + 1 := by
