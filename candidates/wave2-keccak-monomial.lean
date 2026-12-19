@@ -193,15 +193,20 @@ theorem binomial_classification (k : Nat) (s : Fin k → Nat) (r : Nat)
 theorem binomial_channel_support_card (s_i r : Nat) (hr : 1 ≤ r) :
     (Polynomial.X ^ s_i * (1 + Polynomial.X ^ r) :
       Polynomial (ZMod 2)).support.card = 2 := by
-  have h : (Polynomial.X ^ s_i * (1 + Polynomial.X ^ r) :
-        Polynomial (ZMod 2))
-      = Polynomial.monomial s_i 1 + Polynomial.monomial (s_i + r) 1 := by
+  have hsupp : (Polynomial.X ^ s_i * (1 + Polynomial.X ^ r) :
+        Polynomial (ZMod 2)).support = {s_i, s_i + r} := by
+    ext n
     rw [mul_add, mul_one, ← Polynomial.X_pow_add]
-    rfl
-  rw [h, Polynomial.support_add_eq (by
-    rw [Polynomial.support_monomial, Polynomial.support_monomial]
-    simp only [Finset.disjoint_singleton, Finset.mem_singleton]
-    omega), Polynomial.support_monomial, Polynomial.support_monomial]
+    simp only [Polynomial.mem_support_iff, Polynomial.coeff_add,
+      Polynomial.coeff_X_pow, Finset.mem_insert, Finset.mem_singleton]
+    by_cases h1 : n = s_i
+    · subst h1
+      simp [show s_i ≠ s_i + r by omega]
+    · by_cases h2 : n = s_i + r
+      · subst h2
+        simp [show s_i + r ≠ s_i by omega]
+      · simp [h1, h2, Ne.symm h1, Ne.symm h2]
+  rw [hsupp]
   simp [Finset.card_insert_of_not_mem]
   omega
 
@@ -221,7 +226,8 @@ theorem binomial_channel_natDegree (s_i r : Nat) (hr : 1 ≤ r) :
   rw [channel_natDegree s_i _ (one_add_X_pow_ne_zero r hr)]
   congr 1
   rw [Polynomial.natDegree_add_eq_right_of_natDegree_lt (by
-    simp [Polynomial.natDegree_one, hr])]
+    simp only [Polynomial.natDegree_one, Polynomial.natDegree_X_pow]
+    omega)]
   simp
 
 /-- Any packable common-factor encoder with at least one channel has
@@ -246,10 +252,12 @@ theorem packing_shift (k : Nat) (s : Fin k → Nat)
   · rintro (hk | ⟨hF, hap⟩)
     · exact Or.inl hk
     · refine Or.inr ⟨hF, fun i p q hsum => hap i p q ?_⟩
+      change s p + c + (s q + c) = 2 * (s i + c) at hsum
       omega
   · rintro (hk | ⟨hF, hap⟩)
     · exact Or.inl hk
     · refine Or.inr ⟨hF, fun i p q hsum => hap i p q ?_⟩
+      change s p + c + (s q + c) = 2 * (s i + c)
       omega
 
 theorem result :
