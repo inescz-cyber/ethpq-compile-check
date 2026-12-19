@@ -174,7 +174,6 @@ private theorem sum_filter_le_length (claims : List XMSSClaim)
     rw [hfilter] at ih'
     have hsplit := length_filter_add_not
       (fun entry : XMSSClaim × XMSSSignature => decide (entry.1 = claim)) entries
-    simp only [decide_not] at hsplit
     simp only [List.map_cons, List.sum_cons]
     omega
 
@@ -274,7 +273,6 @@ theorem result
       have hlen : entries.length ≤ (kept.length + d) := by
         have hsplit := length_filter_add_not
           (fun entry : XMSSClaim × XMSSSignature => decide (entry.1 = claim)) entries
-        simp only [decide_not] at hsplit
         simp only [hkept]
         omega
       have hacc := (accept_iff verify statements kept).mp (hres kept hsub hlen)
