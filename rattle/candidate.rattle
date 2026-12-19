@@ -6,7 +6,7 @@
 
 extern crate alloc;
 extern crate core;
-use core::simd::cmp::SimdPartialEq;
+use core::simd::cmp::{SimdPartialEq, SimdPartialOrd};
 use core::simd::u8x32;
 use alloc::vec::Vec;
 
@@ -16,13 +16,16 @@ use json_dom_spec::{
     TAG_STRING, WORD_FALSE, WORD_NULL, WORD_TRUE, pack_number_word0, pack_tag,
 };
 
-fn simd_probe(s: &[u8]) -> u32
-    ensures { result ≤ 4294967295 }
+fn clean_run32(s: &[u8]) -> usize
+    ensures { (specs.clean_prefix result s.now ≡ true) × (result ≤ 32) }
 {
     if s.len() >= 32 {
         let v = u8x32::from_slice(&s[..32]);
-        let bad = v.simd_eq(u8x32::splat(34)) | v.simd_eq(u8x32::splat(92));
-        bad.to_bitmask() as u32
+        let bad = v.simd_eq(u8x32::splat(34))
+            | v.simd_eq(u8x32::splat(92))
+            | v.simd_lt(u8x32::splat(0x20))
+            | v.simd_gt(u8x32::splat(0x7e));
+        bad.to_bitmask().trailing_zeros() as usize
     } else {
         0
     }
@@ -887,7 +890,7 @@ pub from Rattle.json_dom_spec.specs use
     take_utf8_4_bytes_le
 pub from Rattle.core.specs.Text.Utf8 use encode
 
-from Prim.Native.Nat use ℕ
+from Prim.Native.Nat use suc, ℕ
 from RattleOwnership.References use RefValue
 from std.Bool use Bool
 from RattleGenerated.Prelude use cond, eqb, leb, not, true, false, ◌&&◌
@@ -897,6 +900,11 @@ from std.Path use ◌≡◌
 
 abbrev pub clean_byte : ℕ → Bool
 clean_byte b = cond (leb 0x20 b && leb b 0x7e && not (eqb b 34) && not (eqb b 92)) true false
+
+abbrev pub clean_prefix : ℕ → List ℕ → Bool
+clean_prefix 0 _ = true
+clean_prefix (suc n) [] = false
+clean_prefix (suc n) (b ∷ rest) = clean_byte b && clean_prefix n rest
 
 abbrev pub bytes_of : Option (RefValue (List ℕ)) → Option (List ℕ)
 bytes_of (some slice) = some slice.now
