@@ -1062,9 +1062,9 @@ string_clean4_step (suc (suc (suc (suc (suc fuel))))) strings b0 b1 b2 b3 rest _
       ∙ ap (λ k. specs.parse_string_body_into k (strings ++ [ b0, b1, b2, b3 ]) rest) (sym fuel_eq)
 string_clean4_step zero _ _ _ _ _ _ h_fuel _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ = absurd omega
 string_clean4_step (suc zero) _ _ _ _ _ _ h_fuel _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ = absurd omega
-string_clean4_step suc (suc zero) _ _ _ _ _ _ h_fuel _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ = absurd omega
-string_clean4_step suc (suc (suc zero)) _ _ _ _ _ _ h_fuel _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ = absurd omega
-string_clean4_step suc (suc (suc (suc zero))) _ _ _ _ _ _ h_fuel _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ = absurd omega
+string_clean4_step (suc (suc zero)) _ _ _ _ _ _ h_fuel _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ = absurd omega
+string_clean4_step (suc (suc (suc zero))) _ _ _ _ _ _ h_fuel _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ = absurd omega
+string_clean4_step (suc (suc (suc (suc zero)))) _ _ _ _ _ _ h_fuel _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ = absurd omega
 
 pub ruleset default_tactic = (
   auto,
