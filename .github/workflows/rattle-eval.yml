@@ -19,29 +19,29 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Checkout arena at Stage 2 main
+      - name: Checkout arena at DOM main
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: MuncleUscles/rattle-json-ratchets
-          ref: 57c4a5fe846eccc9f127ef0a4cda6756f7eb56f1
+          ref: 1b0ecb769cdeeb7158752e1a2a67dadff115bfd0
           path: arena
           persist-credentials: false
-      - name: Checkout pnp tools at pin d2cbf9c3
+      - name: Checkout pnp tools at pin 4d8916ad
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: MuncleUscles/pnp.fun
-          ref: d2cbf9c3fc120a088feb0df3a5f70704331a8fd3
+          ref: 4d8916ad5c9fe1380514749e3148013db2aa4522
           path: rattle-pnp-tools
           persist-credentials: false
       - name: Pull pinned checker image
-        run: docker pull ghcr.io/muncleuscles/rattle-json-ratchet-v1@sha256:6a3e0c8e6a04a118c9da6f7fcd7667e6a05a9a5fe62d8e8d2dea5b26d0ca6508
-      - name: Eval
+        run: docker pull ghcr.io/muncleuscles/rattle-json-ratchet-v1@sha256:127f8c814a0c3c9563d1e4bef9bd3ecaac23a545c4eff61a23424d64c1d25b43
+      - name: Eval DOM
         run: |
           set -o pipefail
           if [ "${{ inputs.mode }}" = "candidate" ]; then
-            ./arena/eval.sh "$GITHUB_WORKSPACE/rattle/candidate.rattle" 2>&1 | tee eval.log
+            ./arena/eval-dom.sh "$GITHUB_WORKSPACE/rattle/candidate.rattle" 2>&1 | tee eval.log
           else
-            ./arena/eval.sh 2>&1 | tee eval.log
+            ./arena/eval-dom.sh 2>&1 | tee eval.log
           fi
           SCORE=$(grep -o 'NANOCLIMB_SCORE=[0-9]*' eval.log | tail -1)
           echo "::notice title=RATTLE_SCORE::$SCORE mode=${{ inputs.mode }}"
