@@ -34,7 +34,6 @@ theorem aux_out_xor : ∀ (fuel a b out : Nat),
       by_cases hodd : b % 2 = 1 <;> simp only [hodd, ↓reduceIte, Nat.zero_xor]
       · rw [ih (a <<< 1) (b >>> 1) a]
         simp [Nat.xor_assoc, xor_swap_middle]
-      · simp
 
 theorem shiftRight_one_lt (b : Nat) (hb : 1 ≤ b) : b >>> 1 < 2 ^ (b - 1) := by
   have hlt : b < 2 ^ b := Nat.lt_two_pow_self
@@ -68,7 +67,8 @@ theorem aux_eq_of_lt : ∀ (fuel a b out : Nat), b < 2 ^ fuel →
         simp only [carrylessAux, hb0, ↓reduceIte]
       have ecarry : carryless a b
           = (if b % 2 = 1 then a else 0) ^^^ carryless (a <<< 1) (b >>> 1) := by
-        conv_lhs => rw [carryless]; nth_rewrite 1 [show b = (b - 1) + 1 by omega]
+        conv_lhs => rw [carryless]
+        nth_rewrite 1 [show b = (b - 1) + 1 by omega]
         simp only [carrylessAux, hb0, ↓reduceIte, Nat.zero_xor]
         rw [aux_out_xor, aux_eq_of_lt (b - 1) (a <<< 1) (b >>> 1) 0
           (shiftRight_one_lt b hb1)]
@@ -80,7 +80,8 @@ theorem carryless_rec (a b : Nat) (hb : b ≠ 0) :
     carryless a b
       = (if b % 2 = 1 then a else 0) ^^^ carryless (a <<< 1) (b >>> 1) := by
   have hb1 : 1 ≤ b := Nat.pos_of_ne_zero hb
-  conv_lhs => rw [carryless]; nth_rewrite 1 [show b = (b - 1) + 1 by omega]
+  conv_lhs => rw [carryless]
+        nth_rewrite 1 [show b = (b - 1) + 1 by omega]
   simp only [carrylessAux, hb, ↓reduceIte, Nat.zero_xor]
   rw [aux_out_xor, aux_eq_of_lt (b - 1) (a <<< 1) (b >>> 1) 0
     (shiftRight_one_lt b hb1)]
@@ -175,7 +176,8 @@ theorem carryless_one_left : ∀ b : Nat, carryless 1 b = b := by
         exact Nat.div_lt_self (Nat.pos_of_ne_zero hb) (by norm_num)
       have h2 : carryless ((1 : Nat) <<< 1) (b >>> 1) = (b >>> 1) <<< 1 := by
         rw [shiftLeft_carryless, ih _ hlt]
-      rw [carryless_rec _ _ hb, h2, ← decomp_one b]
+      rw [carryless_rec _ _ hb, h2]
+      conv_rhs => rw [decomp_one b]
       by_cases hodd : b % 2 = 1 <;> simp [hodd, Nat.xor_comm]
 
 theorem carryless_comm : ∀ (b a : Nat), carryless a b = carryless b a := by
@@ -199,9 +201,6 @@ theorem carryless_comm : ∀ (b a : Nat), carryless a b = carryless b a := by
           have := Nat.mod_two_eq_zero_or_one b
           omega
         simp [hodd, h0, carryless_zero_left]
-
-theorem carryless_one_left (b : Nat) : carryless 1 b = b := by
-  rw [carryless_comm, carryless_one_right]
 
 theorem distrib_right (a b c : Nat) :
     carryless a (b ^^^ c) = carryless a b ^^^ carryless a c := by
@@ -244,7 +243,8 @@ theorem carryless_pow_two_right : ∀ (k a : Nat),
       ring
     rw [h2, carryless_comm ((2 ^ k) <<< 1) a, shiftLeft_carryless,
       carryless_comm a (2 ^ k), ih]
-    simp [Nat.shiftLeft_eq, pow_succ, Nat.mul_assoc, Nat.mul_comm]
+    simp only [Nat.shiftLeft_eq, pow_succ, pow_one]
+    ring
 
 /-- The parity count of set-bit pairs, as spelled in the statement. -/
 def parity (a b i : Nat) : Nat :=
