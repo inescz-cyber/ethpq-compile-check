@@ -541,7 +541,6 @@ fn parse_unescaped_into<'a>(out: &mut Vec<u8>, s: &'a [u8]) -> Option<&'a [u8]>
     }
 }
 
-#[inline]
 #[inline(always)]
 fn is_clean_byte(b: u8) -> bool
     ensures { result ≡ specs.clean_byte b }
@@ -1099,6 +1098,9 @@ pub ruleset default_tactic = (
   parse_member_key_into_le,
   parse_value_le,
 )
+
+pub parse_string_body_into-str_loop-preserved : needs.parse_string_body_into-str_loop-preserved-goal
+parse_string_body_into-str_loop-preserved k = grind (string_clean4_step, appended)
 
 pub parse_member_key_into-returns-clause-bounds : needs.parse_member_key_into-returns-clause-bounds-goal
 parse_member_key_into-returns-clause-bounds k r r_eq =
