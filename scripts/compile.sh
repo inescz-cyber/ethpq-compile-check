@@ -9,7 +9,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "wave2-pqevm-logstep" ] && CANDIDATE="ve-foldrow-collapse"
 # TEMP-ALIAS-VE-NTT: wave2-theory-noncollinear dispatch compiles ve-ntt-fiber (NTT #1161 fiber build).
 [ "$CANDIDATE" = "wave2-theory-noncollinear" ] && CANDIDATE="ve-ntt-fiber"
-[ "$CANDIDATE" = "ssz-depth" ] && CANDIDATE="ve-issubmultiset" # ve-rpm temp alias
+[ "$CANDIDATE" = "ssz-depth" ] && CANDIDATE="ve-ifunc" # ve-rpm temp alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
@@ -180,6 +180,14 @@ elif [ "$CANDIDATE" = "ve-rpm-freebind" ]; then
 elif [ "$CANDIDATE" = "ve-issubmultiset" ]; then
   echo "=== build Security.GuestSoundness" | tee -a "$LOG"
   timeout 2400 lake build Security.GuestSoundness >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- security-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
+elif [ "$CANDIDATE" = "ve-ifunc" ]; then
+  echo "=== build Bridge.Elf.X64.BinaryBridge" | tee -a "$LOG"
+  timeout 2400 lake build Bridge.Elf.X64.BinaryBridge >>"$LOG" 2>&1
   CODE=$?
   echo "--- security-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
