@@ -1175,6 +1175,11 @@ pub parse_string_body_into-str_loop-preserved : needs.parse_string_body_into-str
 parse_string_body_into-str_loop-preserved k =
     grind (string_clean_prefix_step, string_clean4_step, appended)
 
+pub parse_string_body_into-str_loop-preserved-2 :
+    needs.parse_string_body_into-str_loop-preserved-2-goal
+parse_string_body_into-str_loop-preserved-2 k =
+    grind (string_clean_prefix_step, string_clean4_step, appended)
+
 pub clean32_all-returns : needs.clean32_all-returns-goal
 unfolding zip_with replicate low_bits select_lanes test_bit clean_prefix clean_byte
 clean32_all-returns k =
