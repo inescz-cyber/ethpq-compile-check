@@ -5,6 +5,9 @@
 #![total]
 
 extern crate alloc;
+extern crate core;
+use core::simd::cmp::SimdPartialEq;
+use core::simd::u8x32;
 use alloc::vec::Vec;
 
 use json_dom_spec::{
@@ -12,6 +15,18 @@ use json_dom_spec::{
     MAX_DEPTH, MAX_INPUT_BYTES, TAG_ARRAY_CLOSE, TAG_ARRAY_OPEN, TAG_OBJECT_CLOSE, TAG_OBJECT_OPEN,
     TAG_STRING, WORD_FALSE, WORD_NULL, WORD_TRUE, pack_number_word0, pack_tag,
 };
+
+fn simd_probe(s: &[u8]) -> u32
+    ensures { result ≤ 4294967295 }
+{
+    if s.len() >= 32 {
+        let v = u8x32::from_slice(&s[..32]);
+        let bad = v.simd_eq(u8x32::splat(34)) | v.simd_eq(u8x32::splat(92));
+        bad.to_bitmask() as u32
+    } else {
+        0
+    }
+}
 
 #[inline(always)]
 fn is_ws_byte(b: u8) -> bool
@@ -26,18 +41,6 @@ fn skip_ws(mut s: &[u8]) -> &[u8]
     'ws: while let [b, rest @ ..] = s {
         if !is_ws_byte(*b) {
             return s;
-        }
-        if let [b0, b1, b2, b3, rest4 @ ..] = s {
-            if is_ws_byte(*b1) && is_ws_byte(*b2) && is_ws_byte(*b3) {
-                if let [c0, c1, c2, c3, rest8 @ ..] = rest4 {
-                    if is_ws_byte(*c0) && is_ws_byte(*c1) && is_ws_byte(*c2) && is_ws_byte(*c3) {
-                        s = rest8;
-                        continue;
-                    }
-                }
-                s = rest4;
-                continue;
-            }
         }
         s = rest;
     }
@@ -1110,35 +1113,6 @@ pub ruleset default_tactic = (
   parse_member_key_into_le,
   parse_value_le,
 )
-
-pub skip_ws1_step : (b : ℕ) (rest : List ℕ) →
-    specs.is_ws b ≡ true →
-    specs.skip_ws (b ∷ rest) ≡ specs.skip_ws rest
-skip_ws1_step b rest h = grind only h
-
-pub skip_ws4_step : (b0 b1 b2 b3 : ℕ) (rest : List ℕ) →
-    specs.is_ws b0 ≡ true → specs.is_ws b1 ≡ true →
-    specs.is_ws b2 ≡ true → specs.is_ws b3 ≡ true →
-    specs.skip_ws (b0 ∷ b1 ∷ b2 ∷ b3 ∷ rest) ≡ specs.skip_ws rest
-skip_ws4_step b0 b1 b2 b3 rest h0 h1 h2 h3 =
-    skip_ws1_step b0 (b1 ∷ b2 ∷ b3 ∷ rest) h0
-      ∙ skip_ws1_step b1 (b2 ∷ b3 ∷ rest) h1
-      ∙ skip_ws1_step b2 (b3 ∷ rest) h2
-      ∙ skip_ws1_step b3 rest h3
-
-pub skip_ws8_step : (b0 b1 b2 b3 c0 c1 c2 c3 : ℕ) (rest : List ℕ) →
-    specs.is_ws b0 ≡ true → specs.is_ws b1 ≡ true →
-    specs.is_ws b2 ≡ true → specs.is_ws b3 ≡ true →
-    specs.is_ws c0 ≡ true → specs.is_ws c1 ≡ true →
-    specs.is_ws c2 ≡ true → specs.is_ws c3 ≡ true →
-    specs.skip_ws (b0 ∷ b1 ∷ b2 ∷ b3 ∷ c0 ∷ c1 ∷ c2 ∷ c3 ∷ rest)
-      ≡ specs.skip_ws rest
-skip_ws8_step b0 b1 b2 b3 c0 c1 c2 c3 rest h0 h1 h2 h3 g0 g1 g2 g3 =
-    skip_ws4_step b0 b1 b2 b3 (c0 ∷ c1 ∷ c2 ∷ c3 ∷ rest) h0 h1 h2 h3
-      ∙ skip_ws4_step c0 c1 c2 c3 rest g0 g1 g2 g3
-
-pub skip_ws-ws-preserved : needs.skip_ws-ws-preserved-goal
-skip_ws-ws-preserved k = grind (skip_ws4_step, skip_ws8_step)
 
 pub parse_string_body_into-str_loop-preserved : needs.parse_string_body_into-str_loop-preserved-goal
 parse_string_body_into-str_loop-preserved k = grind (string_clean4_step, appended)
