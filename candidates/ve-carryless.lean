@@ -571,7 +571,7 @@ theorem aux_fuel_exact : ∀ (fuel a b out : Nat),
           have := Nat.mod_mod_of_dvd b hdvd
           rw [hzero] at this
           simp at this
-          exact h this
+          exact h this.symm
       have hbit : (b % 2 ^ (fuel + 1)) % 2 = b % 2 := by
         have hdvd : (2 : Nat) ∣ 2 ^ (fuel + 1) := by
           rw [pow_succ]
@@ -583,7 +583,6 @@ theorem aux_fuel_exact : ∀ (fuel a b out : Nat),
         have hpow : (2 : Nat) ^ (fuel + 1) = 2 ^ fuel * 2 := pow_succ 2 fuel
         have hdecomp : b = 2 * (b / 2) + b % 2 := by omega
         have hq : b / 2 = 2 ^ fuel * ((b / 2) / 2 ^ fuel) + (b / 2) % 2 ^ fuel := by
-          rw [Nat.mul_comm]
           exact (Nat.div_add_mod (b / 2) (2 ^ fuel)).symm
         have hr : (b / 2) % 2 ^ fuel < 2 ^ fuel :=
           Nat.mod_lt _ (Nat.two_pow_pos fuel)
@@ -596,7 +595,6 @@ theorem aux_fuel_exact : ∀ (fuel a b out : Nat),
           rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]
         rw [hpow, heq, Nat.add_comm (2 * ((b / 2) % 2 ^ fuel)) (b % 2),
           Nat.add_mul_div_left _ _ (by norm_num : 0 < 2), Nat.div_eq_of_lt hmod2]
-        simp
       by_cases hmodb : b % 2 ^ (fuel + 1) = 0
       · have hbit0 : b % 2 = 0 := by
           rw [← hbit, hmodb]
@@ -618,7 +616,9 @@ theorem aux_fuel_exact : ∀ (fuel a b out : Nat),
             = carrylessAux fuel (a <<< 1) ((b % 2 ^ (fuel + 1)) >>> 1)
                 (if b % 2 = 1 then 0 ^^^ a else 0) := by
           simp only [carrylessAux, hmodb, ↓reduceIte, hbit]
-        rw [e1, e2, aux_out_xor, aux_out_xor, ih (a <<< 1) (b >>> 1), hshift]
+        rw [e1, e2, aux_out_xor, aux_out_xor, ih (a <<< 1) (b >>> 1), hshift,
+          aux_out_xor]
+        simp
 
 theorem decomp_fuel (fuel b : Nat) :
     b = (b % 2 ^ fuel) ^^^ ((b >>> fuel) <<< fuel) := by
