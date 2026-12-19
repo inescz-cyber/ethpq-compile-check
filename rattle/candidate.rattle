@@ -20,6 +20,7 @@ fn is_ws_byte(b: u8) -> bool
     b == 0x20 || (b < 0x20 && (b == 0x09 || b == 0x0a || b == 0x0d))
 }
 
+#[inline]
 fn skip_ws(mut s: &[u8]) -> &[u8]
     ensures { result.now ≡ specs.skip_ws s.now }
 {
@@ -70,23 +71,6 @@ fn scan_int_digits(mut trunc: bool, mut mant: u64, mut exp_b: u64, mut s: &[u8])
     ensures { specs.scan4_of result ≡ specs.scan_int_digits trunc mant exp_b s.now }
 {
     'int_dig: while let [b, rest @ ..] = s {
-        if !trunc && mant <= 184467440736 {
-            if let [b0, b1, b2, b3, b4, b5, b6, b7, rest8 @ ..] = s {
-                if is_digit_byte(*b0) && is_digit_byte(*b1) && is_digit_byte(*b2) && is_digit_byte(*b3) && is_digit_byte(*b4) && is_digit_byte(*b5) && is_digit_byte(*b6) && is_digit_byte(*b7) {
-                    mant = mant * 100000000
-                        + ((*b0 - b'0') as u64) * 10000000
-                        + ((*b1 - b'0') as u64) * 1000000
-                        + ((*b2 - b'0') as u64) * 100000
-                        + ((*b3 - b'0') as u64) * 10000
-                        + ((*b4 - b'0') as u64) * 1000
-                        + ((*b5 - b'0') as u64) * 100
-                        + ((*b6 - b'0') as u64) * 10
-                        + ((*b7 - b'0') as u64);
-                    s = rest8;
-                    continue;
-                }
-            }
-        }
         if !trunc && mant <= 1844674407370954 {
             if let [b0, b1, b2, b3, rest4 @ ..] = s {
                 if is_digit_byte(*b0) && is_digit_byte(*b1) && is_digit_byte(*b2) && is_digit_byte(*b3) {
@@ -95,7 +79,6 @@ fn scan_int_digits(mut trunc: bool, mut mant: u64, mut exp_b: u64, mut s: &[u8])
                         + ((*b1 - b'0') as u64) * 100
                         + ((*b2 - b'0') as u64) * 10
                         + ((*b3 - b'0') as u64);
-
                     s = rest4;
                     continue;
                 }
@@ -118,6 +101,7 @@ fn scan_int_digits(mut trunc: bool, mut mant: u64, mut exp_b: u64, mut s: &[u8])
     (trunc, mant, exp_b, s)
 }
 
+#[inline]
 fn parse_int_digits(s: &[u8]) -> Option<(bool, u64, u64, &[u8])>
     ensures twin { specs.opt_scan4_of result ≡ specs.parse_int_digits s.now }
     ensures bound { (q : _) → result ≡ Some q → (specs.EXP10_MIN_BIASED ≤ q.2) × (q.2 ≤ specs.EXP10_MAX_BIASED) }
@@ -144,24 +128,6 @@ fn scan_frac_digits(mut trunc: bool, mut mant: u64, mut exp_b: u64, mut s: &[u8]
     ensures { specs.scan4_of result ≡ specs.scan_frac_digits trunc mant exp_b s.now }
 {
     'frac_dig: while let [b, rest @ ..] = s {
-        if !trunc && mant <= 184467440736 && EXP10_MIN_BIASED + 8 <= exp_b {
-            if let [b0, b1, b2, b3, b4, b5, b6, b7, rest8 @ ..] = s {
-                if is_digit_byte(*b0) && is_digit_byte(*b1) && is_digit_byte(*b2) && is_digit_byte(*b3) && is_digit_byte(*b4) && is_digit_byte(*b5) && is_digit_byte(*b6) && is_digit_byte(*b7) {
-                    mant = mant * 100000000
-                        + ((*b0 - b'0') as u64) * 10000000
-                        + ((*b1 - b'0') as u64) * 1000000
-                        + ((*b2 - b'0') as u64) * 100000
-                        + ((*b3 - b'0') as u64) * 10000
-                        + ((*b4 - b'0') as u64) * 1000
-                        + ((*b5 - b'0') as u64) * 100
-                        + ((*b6 - b'0') as u64) * 10
-                        + ((*b7 - b'0') as u64);
-                    exp_b -= 8;
-                    s = rest8;
-                    continue;
-                }
-            }
-        }
         if !trunc && mant <= 1844674407370954 && EXP10_MIN_BIASED + 4 <= exp_b {
             if let [b0, b1, b2, b3, rest4 @ ..] = s {
                 if is_digit_byte(*b0) && is_digit_byte(*b1) && is_digit_byte(*b2) && is_digit_byte(*b3) {
@@ -193,6 +159,7 @@ fn scan_frac_digits(mut trunc: bool, mut mant: u64, mut exp_b: u64, mut s: &[u8]
     (trunc, mant, exp_b, s)
 }
 
+#[inline]
 fn parse_frac_digits<'a>(trunc: bool, mant: u64, exp_b: u64, s: &'a [u8]) -> Option<(bool, bool, u64, u64, &'a [u8])>
     requires { (specs.EXP10_MIN_BIASED ≤ exp_b) × (exp_b ≤ specs.EXP10_MAX_BIASED) }
     ensures twin { specs.opt_frac5_of result ≡ specs.parse_frac_digits trunc mant exp_b s.now }
@@ -253,6 +220,7 @@ fn apply_exp_mag(eneg: bool, exp_b: u64, emag: u64) -> u64
     }
 }
 
+#[inline]
 fn take_exp_digits<'a>(eneg: bool, exp_b: u64, s: &'a [u8]) -> Option<(bool, u64, &'a [u8])>
     requires { (specs.EXP10_MIN_BIASED ≤ exp_b) × (exp_b ≤ specs.EXP10_MAX_BIASED) }
     ensures { specs.opt_exp3_of result ≡ specs.take_exp_digits eneg exp_b s.now }
@@ -265,6 +233,7 @@ fn take_exp_digits<'a>(eneg: bool, exp_b: u64, s: &'a [u8]) -> Option<(bool, u64
     }
 }
 
+#[inline]
 fn parse_exp_digits<'a>(exp_b: u64, s: &'a [u8]) -> Option<(bool, u64, &'a [u8])>
     requires { (specs.EXP10_MIN_BIASED ≤ exp_b) × (exp_b ≤ specs.EXP10_MAX_BIASED) }
     ensures twin { specs.opt_exp3_of result ≡ specs.parse_exp_digits exp_b s.now }
@@ -400,6 +369,7 @@ fn simple_escape_byte(b: u8) -> Option<u8>
     }
 }
 
+#[inline]
 fn parse_low_surrogate_into<'a>(out: &mut Vec<u8>, u: u32, s: &'a [u8]) -> Option<&'a [u8]>
     requires { (0xd800 ≤ u) × (u ≤ 0xdbff) }
     ensures { specs.MatchesStrStep (specs.apply_byte_step out.old (specs.parse_low_surrogate_bytes u s.now)) out.new result }
@@ -423,6 +393,7 @@ fn parse_low_surrogate_into<'a>(out: &mut Vec<u8>, u: u32, s: &'a [u8]) -> Optio
     }
 }
 
+#[inline]
 fn parse_u_escape_into<'a>(out: &mut Vec<u8>, s: &'a [u8]) -> Option<&'a [u8]>
     ensures { specs.MatchesStrStep (specs.apply_byte_step out.old (specs.parse_u_escape_bytes s.now)) out.new result }
 {
@@ -584,6 +555,7 @@ fn is_clean_byte(b: u8) -> bool
     b >= 0x20 && b <= 0x7e && b != b'"' && b != b'\\'
 }
 
+#[inline]
 fn parse_string_body_into<'a>(mut fuel: usize, out_strings: &mut Vec<u8>, mut s: &'a [u8]) -> Option<&'a [u8]>
     ensures { specs.MatchesStrStep (specs.parse_string_body_into fuel out_strings.old s.now) out_strings.new result }
 {
@@ -621,6 +593,7 @@ fn parse_string_body_into<'a>(mut fuel: usize, out_strings: &mut Vec<u8>, mut s:
     None
 }
 
+#[inline]
 fn parse_string_into<'a>(out_strings: &mut Vec<u8>, s: &'a [u8]) -> Option<&'a [u8]>
     ensures { specs.MatchesStrStep (specs.parse_string_into out_strings.old s.now) out_strings.new result }
 {
@@ -634,6 +607,7 @@ fn parse_string_into<'a>(out_strings: &mut Vec<u8>, s: &'a [u8]) -> Option<&'a [
     }
 }
 
+#[inline]
 fn parse_member_key_into<'a>(out_tape: &mut Vec<u64>, out_strings: &mut Vec<u8>, s: &'a [u8]) -> Option<&'a [u8]>
     requires { length out_strings.old + length s.now < 70000000000000000 }
     ensures twin {
