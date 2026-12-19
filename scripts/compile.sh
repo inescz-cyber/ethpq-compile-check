@@ -10,6 +10,7 @@ CANDIDATE="${1:?candidate required}"
 # TEMP-ALIAS-VE-NTT: wave2-theory-noncollinear dispatch compiles ve-ntt-fiber (NTT #1161 fiber build).
 [ "$CANDIDATE" = "wave2-theory-noncollinear" ] && CANDIDATE="ve-ntt-fiber"
 [ "$CANDIDATE" = "capacity-zero" ] && CANDIDATE="ve-gao-census" # ve-gao-3171 temp alias
+[ "$CANDIDATE" = "ssz-depth" ] && CANDIDATE="ve-rpm-freebind" # ve-rpm temp alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
@@ -166,6 +167,14 @@ elif [ "$CANDIDATE" = "ve-foldrow-collapse" ]; then
   timeout 2400 lake build Statement.Verifier.Whir >>"$LOG" 2>&1
   CODE=$?
   echo "--- statement-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
+elif [ "$CANDIDATE" = "ve-rpm-freebind" ]; then
+  echo "=== build Security.Probability" | tee -a "$LOG"
+  timeout 2400 lake build Security.Probability >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- security-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
     run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
