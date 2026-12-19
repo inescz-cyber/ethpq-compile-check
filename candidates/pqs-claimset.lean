@@ -1,4 +1,5 @@
 import EthLib.Cryptography.Proofs.Xmss.ClaimSet
+import Mathlib.Tactic
 
 namespace Contribution
 
@@ -119,7 +120,7 @@ private theorem filter_sublist_length_le {α : Type} {p : α → Prop} [Decidabl
   | slnil => simp
   | cons a h ih =>
     by_cases ha : p a <;> simp [ha] <;> omega
-  | cons₂ a h ih =>
+  | cons_cons a h ih =>
     by_cases ha : p a <;> simp [ha] <;> omega
 
 private theorem length_filter_add_not {α : Type} (p : α → Prop) [DecidablePred p]
@@ -148,16 +149,16 @@ private theorem sum_filter_le_length (claims : List XMSSClaim)
       exact absurd (hmem entry (by simp)) (by simp)
   | cons claim claims ih =>
     rw [List.nodup_cons] at hnodup
-    have ih' := ih hnodup.2 (entries := entries.filter fun entry => entry.1 ≠ claim)
+    have ih' := ih hnodup.2 (entries := entries.filter fun entry => ¬ entry.1 = claim)
       (by
         intro entry hentry
         rw [List.mem_filter] at hentry
         have h := hmem entry hentry.1
         rw [List.mem_cons] at h
-        exact h.resolve_left (fun he => (of_decide_eq_true hentry.2) he.symm))
+        exact h.resolve_left (fun he => (of_decide_eq_true hentry.2) he))
     have hfilter :
         (claims.map fun other =>
-          ((entries.filter fun entry => entry.1 ≠ claim).filter
+          ((entries.filter fun entry => ¬ entry.1 = claim).filter
             fun entry => entry.1 = other).length) =
         claims.map fun other =>
           (entries.filter fun entry => entry.1 = other).length := by
@@ -266,7 +267,7 @@ theorem result
       intro claim hclaim
       by_contra hle
       push_neg at hle
-      set kept := entries.filter fun entry => entry.1 ≠ claim with hkept
+      set kept := entries.filter fun entry => ¬ entry.1 = claim with hkept
       have hsub : List.Sublist kept entries := List.filter_sublist
       have hlen : entries.length ≤ (kept.length + d) := by
         have hsplit := length_filter_add_not
@@ -276,7 +277,7 @@ theorem result
       have hacc := (accept_iff verify statements kept).mp (hres kept hsub hlen)
       obtain ⟨entry, hentry, hclaim'⟩ := hacc.2 claim hclaim
       rw [hkept, List.mem_filter] at hentry
-      exact hentry.2 hclaim'
+      exact (of_decide_eq_true hentry.2) hclaim'
     · rintro ⟨hvalid, hmult⟩ kept hsub hlen
       rw [accept_iff]
       refine ⟨fun entry hentry => hvalid entry (hsub.subset hentry), ?_⟩
@@ -284,7 +285,7 @@ theorem result
       by_contra hnone
       push_neg at hnone
       have hfilter0 : (kept.filter fun entry => entry.1 = claim).length = 0 := by
-        rw [List.length_eq_zero, List.filter_eq_nil_iff]
+        rw [List.length_eq_zero_iff, List.filter_eq_nil_iff]
         intro entry hentry hEq
         exact hnone entry hentry hEq
       have hle := filter_sublist_length_le (p := fun entry => entry.1 = claim) hsub
