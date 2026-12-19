@@ -9,6 +9,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "wave2-pqevm-logstep" ] && CANDIDATE="ve-foldrow-collapse"
 # TEMP-ALIAS-VE-NTT: wave2-theory-noncollinear dispatch compiles ve-ntt-fiber (NTT #1161 fiber build).
 [ "$CANDIDATE" = "wave2-theory-noncollinear" ] && CANDIDATE="ve-ntt-fiber"
+[ "$CANDIDATE" = "ssz-depth" ] && CANDIDATE="pqtheory-t5-johnson-saturation"
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
@@ -220,6 +221,61 @@ tail -n 250 "$LOG"
 if [ "$EXPECT" = pass ]; then
   [ $CODE -eq 0 ] && { echo "RESULT PASS"; exit 0; }
   echo "RESULT FAIL (expected pass)"; exit 1
+elif [ "$CANDIDATE" = "pqtheory-t5-johnson-saturation" ]; then
+  echo "=== clone ArkLib@08dd9464 CompPoly@ab99722d VCVio@a67dc14a" | tee -a "$LOG"
+  rm -rf .compile-out/arklib .compile-out/compoly .compile-out/vcvio
+  git clone -q --filter=blob:none https://github.com/Verified-zkEVM/ArkLib .compile-out/arklib >>"$LOG" 2>&1 && git -C .compile-out/arklib checkout -q 08dd9464aa25b80202f3877103676d59f24aa013 >>"$LOG" 2>&1
+  CODE=$?
+  if [ $CODE -eq 0 ]; then
+    git clone -q --filter=blob:none https://github.com/Verified-zkEVM/CompPoly .compile-out/compoly >>"$LOG" 2>&1 && git -C .compile-out/compoly checkout -q ab99722d732540d50314d07589c202266ed0b845 >>"$LOG" 2>&1
+    CODE=$?
+  fi
+  if [ $CODE -eq 0 ]; then
+    git clone -q --filter=blob:none https://github.com/Verified-zkEVM/VCVio .compile-out/vcvio >>"$LOG" 2>&1 && git -C .compile-out/vcvio checkout -q a67dc14a18c8fb0327b8d23d7207652d5f318c29 >>"$LOG" 2>&1
+    CODE=$?
+  fi
+  if [ $CODE -eq 0 ]; then
+    cat > .compile-out/build_cone.py <<'PYEOF'
+import os, re, subprocess, sys
+ROOTS = {"ArkLib": ".compile-out/arklib", "CompPoly": ".compile-out/compoly", "VCVio": ".compile-out/vcvio"}
+def modfile(mod):
+    pre = mod.split(".")[0]
+    return ROOTS[pre], os.path.join(ROOTS[pre], mod.replace(".", "/") + ".lean")
+seen, order = set(), []
+def visit(mod):
+    if mod in seen: return
+    seen.add(mod)
+    root, f = modfile(mod)
+    if not os.path.exists(f):
+        print("MISSING", mod, f); sys.exit(1)
+    for line in open(f):
+        m = re.match(r"(?:public\s+)?import\s+((?:ArkLib|CompPoly|VCVio)\.[\w.]+)", line)
+        if m: visit(m.group(1))
+    order.append(mod)
+visit("ArkLib.Data.CodingTheory.ReedSolomon.Agreement")
+print("cone modules:", len(order))
+for m in order: print(" cone", m)
+env = dict(os.environ)
+env["LEAN_PATH"] = ":".join([os.path.abspath(r) for r in ROOTS.values()] + ([env["LEAN_PATH"]] if env.get("LEAN_PATH") else []))
+for mod in order:
+    root, f = modfile(mod)
+    olean = f[:-5] + ".olean"
+    if os.path.exists(olean):
+        print("cached", mod); continue
+    print("build", mod, flush=True)
+    r = subprocess.run(["lake", "env", "lean", "--trust=0", "-R", root, f, "-o", olean, "--ilean=" + f[:-5] + ".ilean"], env=env, capture_output=True, text=True, timeout=1800)
+    if r.returncode != 0:
+        print(r.stdout[-4000:]); print(r.stderr[-4000:]); print("FAILED", mod, r.returncode); sys.exit(1)
+print("cone build ok")
+PYEOF
+    timeout 3600 python3 .compile-out/build_cone.py >>"$LOG" 2>&1
+    CODE=$?
+    echo "--- cone-build exit=$CODE" | tee -a "$LOG"
+  fi
+  if [ $CODE -eq 0 ]; then
+    export LEAN_PATH="$PWD/.compile-out/arklib:$PWD/.compile-out/compoly:$PWD/.compile-out/vcvio:${LEAN_PATH:-}"
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
 else
   if [ $CODE -ne 0 ] && grep -qi "decidable" "$LOG"; then
     echo "RESULT NEGATIVE-CONTROL REPRODUCED (Decidable synthesis failure)"
