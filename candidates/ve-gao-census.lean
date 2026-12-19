@@ -829,6 +829,6 @@ theorem result [Fintype F] (D : Domain F) {k : ℕ}
 
 end Contribution
 set_option pp.all true in
-set_option pp.width 1000000 in
+set_option format.width 1000000 in
 #check @Contribution.result
 #print axioms Contribution.result
