@@ -43,10 +43,7 @@ theorem result
     have hentry := congrFun (congrFun h (x, H x)) (x, 0)
     rw [oracleUnitary_apply, oracleUnitary_apply] at hentry
     simp only [zero_add] at hentry
-    rw [if_pos rfl, if_neg] at hentry
-    · exact one_ne_zero hentry
-    · intro hcon
-      exact hne (Prod.ext_iff.mp hcon).2
+    simp [Prod.ext_iff, hne] at hentry
   refine ⟨⟨hinj, fun h => by rw [h]⟩, ⟨?_, fun h => by rw [h]⟩, ?_, ?_⟩
   · intro h
     funext x
@@ -60,10 +57,7 @@ theorem result
     have hentry := congrFun (congrFun hmat (x, H x)) (x, H x)
     rw [Matrix.single_apply, Matrix.single_apply] at hentry
     simp only [and_self] at hentry
-    rw [if_pos rfl, if_neg] at hentry
-    · exact one_ne_zero hentry
-    · intro hcon
-      exact hne (Prod.ext_iff.mp hcon).2
+    simp [Prod.ext_iff, hne] at hentry
   · intro S
     constructor
     · intro h x hx
@@ -75,14 +69,7 @@ theorem result
       simp only [add_sub_cancel_right] at hentry
       rw [Matrix.single_apply, Matrix.single_apply] at hentry
       simp only [and_self] at hentry
-      rw [if_pos rfl, if_neg] at hentry
-      · exact one_ne_zero hentry
-      · intro hcon
-        have h2 := (Prod.ext_iff.mp hcon).2
-        have heq : H x = H' x := by
-          have h3 := congrArg (· + H' x) h2
-          simpa using h3
-        exact hne heq
+      simp [Prod.ext_iff, sub_eq_zero, hne] at hentry
     · intro hEq ρ hρ
       exact conj_oracleUnitary_congr hEq hρ
   · rw [Matrix.trace]
