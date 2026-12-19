@@ -245,7 +245,10 @@ private theorem specExact (hfork : .shapella ≤ fork)
         intro evm hh
         refine ⟨fun hne => absurd h hne, fun hh2 => absurd hh2.2 (by omega),
           fun hh3 => absurd hh3.2.2 (by omega), fun _ => ?_⟩
-        exact halted_gas (by omega) hh
+        refine halted_gas ?_ hh
+        rw [Nat.sub_sub]
+        congr 1
+        omega
       · have hc2 : greaterThan (sub (BitVec.ofNat 256 message.blockEnv.number)
             (loadWord message.data 0 32)) 8191#256 ≠ 0 := by
           rw [greaterThan, hdiff]
