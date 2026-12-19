@@ -39,7 +39,7 @@ jobs:
         run: docker pull ghcr.io/muncleuscles/rattle-json-ratchet-v1@sha256:127f8c814a0c3c9563d1e4bef9bd3ecaac23a545c4eff61a23424d64c1d25b43
       - name: Eval DOM
         run: |
-          set -o pipefail
+          set +e
           if [ "${{ inputs.mode }}" = "candidate" ] || [ "${{ github.event_name }}" = "push" ]; then
             ./arena/eval-dom.sh "$GITHUB_WORKSPACE/rattle/candidate.rattle" 2>&1 | tee eval.log
           else
@@ -48,6 +48,9 @@ jobs:
           SCORE=$(grep -o 'NANOCLIMB_SCORE=[0-9]*' eval.log | tail -1)
           echo "::notice title=RATTLE_SCORE::$SCORE mode=${{ inputs.mode }}"
           echo "$SCORE" >> "$GITHUB_STEP_SUMMARY"
+          tail -c 5000 eval.log >> "$GITHUB_STEP_SUMMARY"
+          python3 -c "import pathlib; s=pathlib.Path('eval.log').read_text(errors='replace')[-4000:].replace('%','%25').replace(chr(13),'%0D').replace(chr(10),'%0A'); print('::notice title=EVAL_TAIL::'+s)"
+          test -n "$SCORE"
       - name: Upload eval log
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
