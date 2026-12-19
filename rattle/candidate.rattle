@@ -1185,9 +1185,7 @@ pub clean8_all-returns : needs.clean8_all-returns-goal
 unfolding zip_with replicate low_bits select_lanes test_bit clean_prefix clean_byte
 clean8_all-returns k =
     elim k.if-len-ge8.branch [
-      | inl way ↦ let probe : ℕ = lanes in grind only (clean_prefix_of_all_clean, way.index.ensures.value,
-            way.from_slice-v.ensures.value, way.to_bitmask.ensures.bits, way.value-is,
-            k.ranges.s-items, way.index.range-items, way.from_slice-v.range-lanes, k.len.ensures.value, way.if-len-ge8)
+      | inl way ↦ grind (lanes, clean_prefix_of_all_clean, way)
       | inr way ↦ grind
     ]
 
