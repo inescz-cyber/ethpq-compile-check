@@ -1207,7 +1207,7 @@ pub ruleset default_tactic = (
 
 pub parse_string_body_into-str_loop-preserved : needs.parse_string_body_into-str_loop-preserved-goal
 parse_string_body_into-str_loop-preserved k =
-    grind (clean_prefix_append8, string_clean_prefix_step, string_clean4_step, appended)
+    grind (string_clean_prefix_step 16, appended)
 
 pub parse_string_body_into-str_loop-preserved-2 :
     needs.parse_string_body_into-str_loop-preserved-2-goal
