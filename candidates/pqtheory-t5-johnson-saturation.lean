@@ -116,7 +116,7 @@ theorem result
   have hq_natDegree : ∀ S : Finset ι,
       (∏ i ∈ S, (X - C (domain i)) : F[X]).natDegree = #S := by
     intro S
-    rw [natDegree_prod_of_monic (fun i _ => monic_X_sub_C _)]
+    rw [natDegree_prod_of_monic (s := S) (f := fun i => X - C (domain i)) (fun i _ => monic_X_sub_C _)]
     simp
   have hq_eval : ∀ (S : Finset ι) (i : ι),
       (∏ j ∈ S, (X - C (domain j)) : F[X]).eval (domain i) = 0 ↔ i ∈ S := by
@@ -140,7 +140,7 @@ theorem result
     have hqne : q ≠ 0 := (hq_monic S).ne_zero
     have hdvd : q ∣ p := by
       have hqeq : q = ((S.map domain).val.map fun a => X - C a).prod := by
-        rw [hq, Finset.prod_map]
+        rw [hq, ← Finset.prod_map]
         rfl
       rw [hqeq, Multiset.prod_X_sub_C_dvd_iff_le_roots hp]
       rw [Multiset.le_iff_count]
@@ -148,11 +148,11 @@ theorem result
       by_cases ha : a ∈ S.map domain
       · obtain ⟨i, hi, rfl⟩ := Finset.mem_map.mp ha
         have hcount : Multiset.count (domain i) (S.map domain).val = 1 :=
-          Multiset.Nodup.count_eq_one_of_mem (S.map domain).nodup (Finset.mem_map.mpr ⟨i, hi, rfl⟩)
+          Multiset.count_eq_one_of_mem (S.map domain).nodup (Finset.mem_map.mpr ⟨i, hi, rfl⟩)
         rw [hcount]
         exact Multiset.count_pos.mpr ((mem_roots hp).mpr (hroots i hi))
       · have hcount : Multiset.count a (S.map domain).val = 0 :=
-          Multiset.count_eq_zero_of_not_mem ha
+          Multiset.count_eq_zero_of_notMem ha
         rw [hcount]
         exact Nat.zero_le _
     obtain ⟨r, hr⟩ := hdvd
@@ -197,7 +197,7 @@ theorem result
     -- The full first-coordinate agreement set has card ≤ d by the upstream
     -- bound applied to the pairs (F₀, 0), (F₁, 0) against (eval F₀, 0).
     have hbound := ReedSolomon.card_inter_commonPolynomialAgreementSet_le domain
-      (fun i => F₀.eval (domain i)) (fun _ => 0) hF₀ (degree_le_of_natDegree_le (by simp)) hF₁ (degree_le_of_natDegree_le (by simp))
+      (fun i => F₀.eval (domain i)) (fun _ => 0) hF₀ (degree_le_of_natDegree_le (by rw [natDegree_zero])) hF₁ (degree_le_of_natDegree_le (by rw [natDegree_zero]))
       (fun h => hne (Prod.mk.inj h).1)
     have hset : ReedSolomon.commonPolynomialAgreementSet domain
           (fun i => F₀.eval (domain i)) (fun _ => 0) F₀ 0 ∩
@@ -255,11 +255,11 @@ theorem result
   refine ⟨?_, heq_first, heq_second, ?_, ?_, ?_⟩
   · -- (1) Pairwise sharpness.
     intro d hd
-    obtain ⟨S, -, hS⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset ι))
+    obtain ⟨S, -, hS⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset ι)) (n := d)
       (by rwa [Finset.card_univ])
     obtain ⟨hdeg, hset⟩ := hsharp_data d S hS
     refine ⟨fun _ => 0, fun _ => 0, 0, 0, ∏ i ∈ S, (X - C (domain i)), 0,
-      degree_le_of_natDegree_le (by simp), degree_le_of_natDegree_le (by simp), hdeg, degree_le_of_natDegree_le (by simp), ?_, by rw [hset, hS]⟩
+      degree_le_of_natDegree_le (by rw [natDegree_zero]), degree_le_of_natDegree_le (by rw [natDegree_zero]), hdeg, degree_le_of_natDegree_le (by rw [natDegree_zero]), ?_, by rw [hset, hS]⟩
     intro h
     exact (hq_monic S).ne_zero (Prod.mk.inj h).1.symm
   · -- (4) Interleaved sharpness iff κ nonempty.
@@ -273,17 +273,17 @@ theorem result
       have hG : G₀ = G₁ := funext fun r => (hκ.false r).elim
       rw [hF, hG]
     · rintro ⟨r₀⟩ d hd
-      obtain ⟨S, -, hS⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset ι))
+      obtain ⟨S, -, hS⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset ι)) (n := d)
         (by rwa [Finset.card_univ])
       obtain ⟨hdeg, -⟩ := hsharp_data d S hS
       set q : F[X] := ∏ i ∈ S, (X - C (domain i)) with hq
       refine ⟨fun _ _ => 0, fun _ _ => 0, fun _ => 0, fun _ => 0,
         Function.update (fun _ => 0) r₀ q, fun _ => 0,
-        fun _ => degree_le_of_natDegree_le (by simp), fun _ => degree_le_of_natDegree_le (by simp), ?_, fun _ => degree_le_of_natDegree_le (by simp), ?_, ?_⟩
+        fun _ => degree_le_of_natDegree_le (by rw [natDegree_zero]), fun _ => degree_le_of_natDegree_le (by rw [natDegree_zero]), ?_, fun _ => degree_le_of_natDegree_le (by rw [natDegree_zero]), ?_, ?_⟩
       · intro r
         by_cases hr : r = r₀
         · rw [hr, Function.update_self]; exact hdeg
-        · rw [Function.update_noteq hr]; exact degree_le_of_natDegree_le (by simp)
+        · rw [Function.update_of_ne hr]; exact degree_le_of_natDegree_le (by rw [natDegree_zero])
       · intro h
         have h1 := congrFun (Prod.mk.inj h).1 r₀
         rw [Function.update_self] at h1
@@ -306,7 +306,7 @@ theorem result
             by_cases hr : r = r₀
             · rw [hr, Function.update_self]
               exact (hq_eval S i).mpr hi
-            · rw [Function.update_noteq hr]; rfl
+            · rw [Function.update_of_ne hr]; rfl
         rw [hset, hS]
   · -- (5) Interleaved saturation, first coordinate of a row.
     intro d f g F₀ G₀ F₁ G₁ r hF₀ hG₀ hF₁ hG₁ hcard hne
