@@ -300,11 +300,12 @@ theorem aux_testBit : ∀ (fuel a b out i : Nat), b < 2 ^ fuel →
           simp [hmod, hbodd]
       rw [hbit]
       have hpar := Nat.mod_two_eq_zero_or_one (parity (a <<< 1) (b >>> 1) i)
-      by_cases hcond : a.testBit i && b.testBit 0 <;>
+      cases ha : a.testBit i <;> cases hb0' : b.testBit 0 <;>
         rcases hpar with h | h <;>
-        simp [hcond, h, Bool.xor_assoc,
+        simp [ha, hb0', h, Bool.xor_assoc,
           show (parity (a <<< 1) (b >>> 1) i + 1) % 2
-            = if parity (a <<< 1) (b >>> 1) i % 2 = 0 then 1 else 0 by omega]
+            = if parity (a <<< 1) (b >>> 1) i % 2 = 0 then 1 else 0 by
+            by_cases hp : parity (a <<< 1) (b >>> 1) i % 2 = 0 <;> simp [hp] <;> omega]
 
 theorem carryless_testBit (a b i : Nat) :
     (carryless a b).testBit i = decide (parity a b i % 2 = 1) := by
@@ -369,25 +370,36 @@ theorem carryless_lt (a b : Nat) :
   have ha : a < 2 ^ (a.log2 + 1) := by
     by_cases h : a = 0
     · subst h; simp
-    · exact Nat.lt_pow_succ_log2 (Nat.pos_of_ne_zero h)
+    · exact lt_pow_succ_log2' (Nat.pos_of_ne_zero h)
   have hb : b < 2 ^ (b.log2 + 1) := by
     by_cases h : b = 0
     · subst h; simp
-    · exact Nat.lt_pow_succ_log2 (Nat.pos_of_ne_zero h)
+    · exact lt_pow_succ_log2' (Nat.pos_of_ne_zero h)
   have h := aux_lt b a b 0 (a.log2 + 1) (b.log2 + 1) 0 ha hb (by simp)
   have hmax : max 0 (a.log2 + 1 + (b.log2 + 1) - 1) = a.log2 + b.log2 + 1 := by
     omega
   rwa [hmax] at h
 
+theorem pow_log2_le (x : Nat) (hx : x ≠ 0) : 2 ^ x.log2 ≤ x :=
+  (Nat.le_log2 (Nat.pos_of_ne_zero hx)).mp (Nat.le_refl _)
+
+theorem lt_pow_succ_log2' (x : Nat) (hx : 0 < x) : x < 2 ^ (x.log2 + 1) :=
+  (Nat.log2_lt hx).mp (Nat.lt_succ_self _)
+
+theorem log2_unique' (x k : Nat) (hx : 0 < x) (h1 : 2 ^ k ≤ x)
+    (h2 : x < 2 ^ (k + 1)) : x.log2 = k :=
+  Nat.le_antisymm ((Nat.log2_lt hx).mpr h2) ((Nat.le_log2 hx).mpr h1)
+
 theorem log2_shiftLeft_one (a : Nat) (ha : a ≠ 0) :
     (a <<< 1).log2 = a.log2 + 1 := by
-  apply Nat.log2_unique
+  apply log2_unique'
+  · rw [Nat.shiftLeft_eq]; simp [ha]
   · rw [Nat.shiftLeft_eq, pow_succ]
-    have h := Nat.pow_log2_le_self ha
+    have h := pow_log2_le ha
     simp only [pow_one]
     omega
   · rw [Nat.shiftLeft_eq]
-    have h := Nat.lt_pow_succ_log2 (Nat.pos_of_ne_zero ha)
+    have h := lt_pow_succ_log2' (Nat.pos_of_ne_zero ha)
     have hpow : (2 : Nat) ^ (a.log2 + 1 + 1) = 2 ^ (a.log2 + 1) * 2 := pow_succ 2 _
     simp only [pow_one]
     omega
@@ -398,19 +410,20 @@ theorem log2_shiftRight_one (b : Nat) (hb : 2 ≤ b) :
   have hlog : 1 ≤ b.log2 := by
     by_contra h
     interval_cases h2 : b.log2
-    · have := Nat.lt_pow_succ_log2 (Nat.pos_of_ne_zero hb0)
+    · have := lt_pow_succ_log2' (Nat.pos_of_ne_zero hb0)
       rw [h2] at this
       simp at this
       omega
-  apply Nat.log2_unique
-  · have h := Nat.pow_log2_le_self hb0
+  apply log2_unique'
+  · omega
+  · have h := pow_log2_le hb0
     have hpow : (2 : Nat) ^ b.log2 = 2 ^ (b.log2 - 1) * 2 := by
       conv_lhs => rw [← Nat.sub_add_cancel hlog]
       rw [pow_succ]
     rw [Nat.shiftRight_eq_div_pow]
     simp only [pow_one]
     omega
-  · have h := Nat.lt_pow_succ_log2 (Nat.pos_of_ne_zero hb0)
+  · have h := lt_pow_succ_log2' (Nat.pos_of_ne_zero hb0)
     have hpow1 : (2 : Nat) ^ (b.log2 + 1) = 2 ^ b.log2 * 2 := pow_succ 2 _
     have hpow2 : (2 : Nat) ^ (b.log2 - 1 + 1) = 2 ^ b.log2 := by
       rw [Nat.sub_add_cancel hlog]
@@ -419,8 +432,8 @@ theorem log2_shiftRight_one (b : Nat) (hb : 2 ≤ b) :
     omega
 
 theorem testBit_log2 (x : Nat) (hx : x ≠ 0) : x.testBit x.log2 = true := by
-  have h1 : 2 ^ x.log2 ≤ x := Nat.pow_log2_le_self hx
-  have h2 : x < 2 ^ (x.log2 + 1) := Nat.lt_pow_succ_log2 (Nat.pos_of_ne_zero hx)
+  have h1 : 2 ^ x.log2 ≤ x := pow_log2_le hx
+  have h2 : x < 2 ^ (x.log2 + 1) := lt_pow_succ_log2' (Nat.pos_of_ne_zero hx)
   have hpow : (2 : Nat) ^ (x.log2 + 1) = 2 ^ x.log2 * 2 := pow_succ 2 _
   have hdiv : x / 2 ^ x.log2 = 1 := by
     apply Nat.div_eq_of_lt_le
@@ -456,40 +469,50 @@ theorem log2_carryless : ∀ (b a : Nat), a ≠ 0 → b ≠ 0 →
         have hlogb : 1 ≤ b.log2 := by
           by_contra h
           interval_cases h2 : b.log2
-          have := Nat.lt_pow_succ_log2 (Nat.pos_of_ne_zero hb)
+          have := lt_pow_succ_log2' (Nat.pos_of_ne_zero hb)
           rw [h2] at this
           simp at this
           omega
         omega
+      have hxne : carryless (a <<< 1) (b >>> 1) ≠ 0 :=
+        carryless_ne_zero _ _ ha' hb'
+      have hxbit : (carryless (a <<< 1) (b >>> 1)).testBit (a.log2 + b.log2)
+          = true := by
+        rw [← hlogx]
+        exact testBit_log2 _ hxne
+      have hlogb : 1 ≤ b.log2 := by
+        by_contra h
+        interval_cases h2 : b.log2
+        have := lt_pow_succ_log2' (Nat.pos_of_ne_zero hb)
+        rw [h2] at this
+        simp at this
+        omega
+      have hbitfalse : (if b % 2 = 1 then a else 0).testBit (a.log2 + b.log2)
+          = false := by
+        by_cases hodd : b % 2 = 1
+        · rw [if_pos hodd]
+          apply Nat.testBit_lt_two_pow
+          have h1 := lt_pow_succ_log2' (Nat.pos_of_ne_zero ha)
+          have h2 : (2 : Nat) ^ (a.log2 + 1) ≤ 2 ^ (a.log2 + b.log2) :=
+            Nat.pow_le_pow_right (by norm_num) (by omega)
+          omega
+        · rw [if_neg hodd]
+          simp
       rw [carryless_rec _ _ hb]
-      apply Nat.log2_unique
-      · -- 2 ^ (a.log2 + b.log2) ≤ bit ^^^ x, via the top bit
+      have hlower : 2 ^ (a.log2 + b.log2)
+          ≤ (if b % 2 = 1 then a else 0) ^^^ carryless (a <<< 1) (b >>> 1) := by
         by_contra hlt2
         push_neg at hlt2
         have hbit := Nat.testBit_lt_two_pow hlt2
-        rw [Nat.testBit_xor] at hbit
-        have hxbit : (carryless (a <<< 1) (b >>> 1)).testBit (a.log2 + b.log2)
-            = true := by
-          rw [← hlogx]
-          exact testBit_log2 _ (by
-            intro hzero
-            rw [hzero] at hlogx
-            simp at hlogx
-            have hlogb : 1 ≤ b.log2 := by
-              by_contra h
-              interval_cases h2 : b.log2
-              have := Nat.lt_pow_succ_log2 (Nat.pos_of_ne_zero hb)
-              rw [h2] at this
-              simp at this
-              omega
-            omega)
-        rw [hxbit] at hbit
+        rw [Nat.testBit_xor, hbitfalse, hxbit] at hbit
         simp at hbit
-      · have hbound := carryless_lt a b
+      have hupper : (if b % 2 = 1 then a else 0) ^^^ carryless (a <<< 1) (b >>> 1)
+          < 2 ^ (a.log2 + b.log2 + 1) := by
+        have hbound := carryless_lt a b
         rw [carryless_rec _ _ hb] at hbound
-        have hpow : (2 : Nat) ^ (a.log2 + b.log2 + 1)
-            = 2 ^ (a.log2 + b.log2) * 2 := pow_succ 2 _
-        omega
+        exact hbound
+      exact log2_unique' _ _ (Nat.lt_of_lt_of_le (Nat.two_pow_pos _) hlower)
+        hlower hupper
 
 theorem carryless_ne_zero (a b : Nat) (ha : a ≠ 0) (hb : b ≠ 0) :
     carryless a b ≠ 0 := by
@@ -504,7 +527,7 @@ theorem carryless_ne_zero (a b : Nat) (ha : a ≠ 0) (hb : b ≠ 0) :
   · have hloga : 1 ≤ a.log2 := by
       by_contra hh
       interval_cases h2 : a.log2
-      have := Nat.lt_pow_succ_log2 (Nat.pos_of_ne_zero ha)
+      have := lt_pow_succ_log2' (Nat.pos_of_ne_zero ha)
       rw [h2] at this
       simp at this
       omega
@@ -517,8 +540,10 @@ theorem aux_fuel_exact : ∀ (fuel a b out : Nat),
     Nat.mod_lt b (Nat.two_pow_pos fuel)
   rw [aux_out_xor]
   congr 1
-  rw [← aux_eq_of_lt fuel a (b % 2 ^ fuel) 0 hmod]
-  simp only [Nat.zero_xor]
+  have key : carryless a (b % 2 ^ fuel) = carrylessAux fuel a (b % 2 ^ fuel) 0 := by
+    rw [aux_eq_of_lt fuel a (b % 2 ^ fuel) 0 hmod]
+    simp
+  rw [key]
   -- carrylessAux fuel a b 0 = carrylessAux fuel a (b % 2^fuel) 0
   induction fuel generalizing a b with
   | zero => simp [carrylessAux]
@@ -697,7 +722,7 @@ theorem result :
     fun fuel a b => Aux.aux_fuel_sharp fuel a b⟩
   have h := Aux.log2_carryless b a ha hb
   have hne := Aux.carryless_ne_zero a b ha hb
-  have hle := Nat.pow_log2_le_self hne
+  have hle := pow_log2_le hne
   rwa [h] at hle
 
 end Contribution
