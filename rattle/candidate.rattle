@@ -87,6 +87,20 @@ fn scan_int_digits(mut trunc: bool, mut mant: u64, mut exp_b: u64, mut s: &[u8])
                 }
             }
         }
+        if !trunc && mant <= 1844674407370954 {
+            if let [b0, b1, b2, b3, rest4 @ ..] = s {
+                if is_digit_byte(*b0) && is_digit_byte(*b1) && is_digit_byte(*b2) && is_digit_byte(*b3) {
+                    mant = mant * 10000
+                        + ((*b0 - b'0') as u64) * 1000
+                        + ((*b1 - b'0') as u64) * 100
+                        + ((*b2 - b'0') as u64) * 10
+                        + ((*b3 - b'0') as u64);
+
+                    s = rest4;
+                    continue;
+                }
+            }
+        }
         if !is_digit_byte(*b) {
             return (trunc, mant, exp_b, s);
         }
@@ -144,6 +158,20 @@ fn scan_frac_digits(mut trunc: bool, mut mant: u64, mut exp_b: u64, mut s: &[u8]
                         + ((*b7 - b'0') as u64);
                     exp_b -= 8;
                     s = rest8;
+                    continue;
+                }
+            }
+        }
+        if !trunc && mant <= 1844674407370954 && EXP10_MIN_BIASED + 4 <= exp_b {
+            if let [b0, b1, b2, b3, rest4 @ ..] = s {
+                if is_digit_byte(*b0) && is_digit_byte(*b1) && is_digit_byte(*b2) && is_digit_byte(*b3) {
+                    mant = mant * 10000
+                        + ((*b0 - b'0') as u64) * 1000
+                        + ((*b1 - b'0') as u64) * 100
+                        + ((*b2 - b'0') as u64) * 10
+                        + ((*b3 - b'0') as u64);
+                    exp_b -= 4;
+                    s = rest4;
                     continue;
                 }
             }
