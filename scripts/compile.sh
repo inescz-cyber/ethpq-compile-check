@@ -10,6 +10,7 @@ CANDIDATE="${1:?candidate required}"
 # TEMP-ALIAS-VE-NTT: wave2-theory-noncollinear dispatch compiles ve-ntt-fiber (NTT #1161 fiber build).
 [ "$CANDIDATE" = "wave2-theory-noncollinear" ] && CANDIDATE="ve-ntt-fiber"
 [ "$CANDIDATE" = "capacity-zero" ] && CANDIDATE="ve-ifunc" # ve-ifunc-fix3466 alias
+[ "$CANDIDATE" = "ssz-depth" ] && CANDIDATE="ve-tlsdesc" # ve-tlsdesc temp alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
@@ -228,6 +229,14 @@ elif [ "$CANDIDATE" = "pqevm-history2935" ]; then
   timeout 2400 lake build EthLib.Execution.Proofs.Blocks.SystemCall.HistoryStorage EthLib.Execution.Proofs.Evm.Logic.LessGas >>"$LOG" 2>&1
   CODE=$?
   echo "--- ethlib-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
+elif [ "$CANDIDATE" = "ve-tlsdesc" ]; then
+  echo "=== build Bridge.Elf.Binary.Elf64" | tee -a "$LOG"
+  timeout 2400 lake build Bridge.Elf.Binary.Elf64 >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- bridge-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
     run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
