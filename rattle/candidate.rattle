@@ -542,17 +542,20 @@ fn parse_unescaped_into<'a>(out: &mut Vec<u8>, s: &'a [u8]) -> Option<&'a [u8]>
 }
 
 #[inline]
+#[inline(always)]
+fn is_clean_byte(b: u8) -> bool
+    ensures { result ≡ specs.clean_byte b }
+{
+    b >= 0x20 && b <= 0x7e && b != b'"' && b != b'\\'
+}
+
 fn parse_string_body_into<'a>(mut fuel: usize, out_strings: &mut Vec<u8>, mut s: &'a [u8]) -> Option<&'a [u8]>
     ensures { specs.MatchesStrStep (specs.parse_string_body_into fuel out_strings.old s.now) out_strings.new result }
 {
     'str_loop: while fuel > 0 {
         if fuel > 4 {
             if let [b0, b1, b2, b3, rest4 @ ..] = s {
-                if *b0 >= 0x20 && *b0 <= 0x7e && *b0 != b'"' && *b0 != b'\\'
-                    && *b1 >= 0x20 && *b1 <= 0x7e && *b1 != b'"' && *b1 != b'\\'
-                    && *b2 >= 0x20 && *b2 <= 0x7e && *b2 != b'"' && *b2 != b'\\'
-                    && *b3 >= 0x20 && *b3 <= 0x7e && *b3 != b'"' && *b3 != b'\\'
-                {
+                if is_clean_byte(*b0) && is_clean_byte(*b1) && is_clean_byte(*b2) && is_clean_byte(*b3) {
                     out_strings.extend_from_slice(&[*b0, *b1, *b2, *b3]);
                     s = rest4;
                     fuel -= 4;
@@ -877,6 +880,9 @@ from std.List use List, ◌++◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
 
+abbrev pub clean_byte : ℕ → Bool
+clean_byte b = cond (leb 0x20 b && leb b 0x7e && not (eqb b 34) && not (eqb b 92)) true false
+
 abbrev pub bytes_of : Option (RefValue (List ℕ)) → Option (List ℕ)
 bytes_of (some slice) = some slice.now
 bytes_of none = none
@@ -1021,6 +1027,7 @@ from native.List use drop, elements, length, lengths
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌
 from std.Option use none, some
+from RattleGenerated.Prelude use true
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 pub appended : {old more new : List ℕ} → Appends Equal old more new → new ≡ old ++ more
@@ -1035,36 +1042,35 @@ string_clean1_step fuel strings b rest h_lo h_hi h_quote h_backslash =
 
 pub string_clean4_step : (fuel : ℕ) (strings : List ℕ) (b0 b1 b2 b3 : ℕ) (rest : List ℕ) →
     4 < fuel →
-    0x20 ≤ b0 → b0 ≤ 0x7e → b0 ≢ 34 → b0 ≢ 92 →
-    0x20 ≤ b1 → b1 ≤ 0x7e → b1 ≢ 34 → b1 ≢ 92 →
-    0x20 ≤ b2 → b2 ≤ 0x7e → b2 ≢ 34 → b2 ≢ 92 →
-    0x20 ≤ b3 → b3 ≤ 0x7e → b3 ≢ 34 → b3 ≢ 92 →
+    specs.clean_byte b0 ≡ true → specs.clean_byte b1 ≡ true →
+    specs.clean_byte b2 ≡ true → specs.clean_byte b3 ≡ true →
     specs.parse_string_body_into fuel strings (b0 ∷ b1 ∷ b2 ∷ b3 ∷ rest)
       ≡ specs.parse_string_body_into (fuel - 4) (strings ++ [ b0, b1, b2, b3 ]) rest
 string_clean4_step (suc (suc (suc (suc (suc fuel))))) strings b0 b1 b2 b3 rest _
-    h0_lo h0_hi h0_quote h0_backslash
-    h1_lo h1_hi h1_quote h1_backslash
-    h2_lo h2_hi h2_quote h2_backslash
-    h3_lo h3_hi h3_quote h3_backslash =
+    hc0 hc1 hc2 hc3 =
+    let h0 : (0x20 ≤ b0) × (b0 ≤ 0x7e) × (b0 ≢ 34) × (b0 ≢ 92) = grind only hc0 in
+    let h1 : (0x20 ≤ b1) × (b1 ≤ 0x7e) × (b1 ≢ 34) × (b1 ≢ 92) = grind only hc1 in
+    let h2 : (0x20 ≤ b2) × (b2 ≤ 0x7e) × (b2 ≢ 34) × (b2 ≢ 92) = grind only hc2 in
+    let h3 : (0x20 ≤ b3) × (b3 ≤ 0x7e) × (b3 ≢ 34) × (b3 ≢ 92) = grind only hc3 in
     let append_eq : (((strings ++ [ b0 ]) ++ [ b1 ]) ++ [ b2 ]) ++ [ b3 ]
           ≡ strings ++ [ b0, b1, b2, b3 ] =
         simp append_assoc refl in
     let fuel_eq : suc (suc (suc (suc (suc fuel)))) - 4 ≡ suc fuel = omega in
     string_clean1_step (suc (suc (suc (suc fuel)))) strings b0 (b1 ∷ b2 ∷ b3 ∷ rest)
-        h0_lo h0_hi h0_quote h0_backslash
+        h0.0 h0.1 h0.2 h0.3
       ∙ string_clean1_step (suc (suc (suc fuel))) (strings ++ [ b0 ]) b1 (b2 ∷ b3 ∷ rest)
-          h1_lo h1_hi h1_quote h1_backslash
+          h1.0 h1.1 h1.2 h1.3
       ∙ string_clean1_step (suc (suc fuel)) ((strings ++ [ b0 ]) ++ [ b1 ]) b2 (b3 ∷ rest)
-          h2_lo h2_hi h2_quote h2_backslash
+          h2.0 h2.1 h2.2 h2.3
       ∙ string_clean1_step (suc fuel) (((strings ++ [ b0 ]) ++ [ b1 ]) ++ [ b2 ]) b3 rest
-          h3_lo h3_hi h3_quote h3_backslash
+          h3.0 h3.1 h3.2 h3.3
       ∙ ap (λ xs. specs.parse_string_body_into (suc fuel) xs rest) append_eq
       ∙ ap (λ k. specs.parse_string_body_into k (strings ++ [ b0, b1, b2, b3 ]) rest) (sym fuel_eq)
-string_clean4_step zero _ _ _ _ _ _ h_fuel _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ = absurd omega
-string_clean4_step (suc zero) _ _ _ _ _ _ h_fuel _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ = absurd omega
-string_clean4_step (suc (suc zero)) _ _ _ _ _ _ h_fuel _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ = absurd omega
-string_clean4_step (suc (suc (suc zero))) _ _ _ _ _ _ h_fuel _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ = absurd omega
-string_clean4_step (suc (suc (suc (suc zero)))) _ _ _ _ _ _ h_fuel _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ = absurd omega
+string_clean4_step zero _ _ _ _ _ _ h_fuel _ _ _ _ = absurd omega
+string_clean4_step (suc zero) _ _ _ _ _ _ h_fuel _ _ _ _ = absurd omega
+string_clean4_step (suc (suc zero)) _ _ _ _ _ _ h_fuel _ _ _ _ = absurd omega
+string_clean4_step (suc (suc (suc zero))) _ _ _ _ _ _ h_fuel _ _ _ _ = absurd omega
+string_clean4_step (suc (suc (suc (suc zero)))) _ _ _ _ _ _ h_fuel _ _ _ _ = absurd omega
 
 pub ruleset default_tactic = (
   auto,
