@@ -3,265 +3,306 @@ import Mathlib.Tactic
 
 -- SPDX-License-Identifier: CC0-1.0 OR MIT OR Apache-2.0
 
-open EthLib.Cryptography.Hash.Keccak Finset Polynomial
+open EthLib.Cryptography.Hash.Keccak Finset
 
 namespace Contribution
 
-/-- Monomial encoding of `a : Fin k → ZMod 2` with exponents `s`. -/
-noncomputable def monoEncode {k : Nat} (s : Fin k → Nat) (a : Fin k → ZMod 2) :
-    Polynomial (ZMod 2) :=
-  ∑ i, Polynomial.C (a i) * Polynomial.X ^ (s i)
+/-- Inputs to `R` independent Keccak chi rows, over GF(2). -/
+abbrev Inp (R : Nat) : Type := Fin R → Fin 5 → ZMod 2
 
-/-- Common-factor sparse encoding: every channel polynomial is
-`X ^ (s i) * F` for one fixed factor `F`. For `F = 1 + X ^ r` with
-`r ≥ 1` every channel has exactly two terms; for general `F` every
-channel has exactly `F.support.card` terms. -/
-noncomputable def encode {k : Nat} (s : Fin k → Nat) (F : Polynomial (ZMod 2))
-    (a : Fin k → ZMod 2) : Polynomial (ZMod 2) :=
-  monoEncode s a * F
+/-- One chi output bit: `x i + (1 + x (i+1)) * x (i+2)`. -/
+def chiBit {R : Nat} (x : Inp R) (r : Fin R) (i : Fin 5) : ZMod 2 :=
+  x r i + (1 + x r (i + 1)) * x r (i + 2)
 
-/-- A common-factor encoder packs `k` binary channels against an
-**arbitrary** decoder: some function `D` of the single polynomial
-product alone (no linearity assumed) recovers every coordinatewise
-product `a i * b i`. -/
-def Packing {k : Nat} (s : Fin k → Nat) (F : Polynomial (ZMod 2)) :
-    Prop :=
-  ∃ D : Polynomial (ZMod 2) → Fin k → ZMod 2,
-    ∀ a b : Fin k → ZMod 2, ∀ i : Fin k,
-      D (encode s F a * encode s F b) i = a i * b i
+/-- Adjacent-output difference `chi(x) i + chi(x) (i+1)` (GF(2) xor). -/
+def diff {R : Nat} (x : Inp R) (r : Fin R) (i : Fin 5) : ZMod 2 :=
+  chiBit x r i + chiBit x r (i + 1)
 
-/-- No three-term arithmetic progression among the exponents,
-repetitions allowed in the statement (so this also forces `s`
-injective when `k ≥ 1`). -/
-def APFree {k : Nat} (s : Fin k → Nat) : Prop :=
-  ∀ i p q : Fin k, s p + s q = 2 * s i → p = i ∧ q = i
+/-- Parity of one chi output row. -/
+def parity {R : Nat} (x : Inp R) (r : Fin R) : ZMod 2 :=
+  ∑ i, chiBit x r i
 
-/-- The factored product is the monomial product times `F ^ 2`. -/
-theorem encode_mul_encode {k : Nat} (s : Fin k → Nat)
-    (F : Polynomial (ZMod 2)) (a b : Fin k → ZMod 2) :
-    encode s F a * encode s F b
-      = (monoEncode s a * monoEncode s b) * F ^ 2 := by
-  unfold encode
-  ring
+/-- The quadratic monomial in one chi output bit. -/
+def mono {R : Nat} (x : Inp R) (r : Fin R) (i : Fin 5) : ZMod 2 :=
+  x r (i + 1) * x r (i + 2)
 
-/-- Monomial encoding of a basis input is a single monomial. -/
-theorem monoEncode_single {k : Nat} (s : Fin k → Nat) (p : Fin k) :
-    monoEncode s (Pi.single p 1) = Polynomial.X ^ (s p) := by
-  unfold monoEncode
-  rw [Finset.sum_eq_single p]
-  · simp
-  · intro q _ hq
-    simp [Pi.single_apply, hq]
-  · simp
+/-- `f` is an affine combination of the inputs and the gates `g`:
+free XOR/affine readout in the XOR-AND circuit model. -/
+def InSpan {R m : Nat} (g : Fin m → Inp R → ZMod 2)
+    (f : Inp R → ZMod 2) : Prop :=
+  ∃ c0 : ZMod 2, ∃ cx : Fin R → Fin 5 → ZMod 2, ∃ cg : Fin m → ZMod 2,
+    ∀ x, f x = c0 + (∑ r, ∑ i, cx r i * x r i) + ∑ j, cg j * g j x
 
-/-- Coefficient of the monomial product at `2 * s i` under the AP-free
-hypothesis is exactly the diagonal product `a i * b i`. -/
-theorem mono_coeff_diag {k : Nat} (s : Fin k → Nat) (hap : APFree s)
-    (a b : Fin k → ZMod 2) (i : Fin k) :
-    (monoEncode s a * monoEncode s b).coeff (2 * s i) = a i * b i := by
-  have hcoeff : ∀ e : Nat,
-      (monoEncode s a * monoEncode s b).coeff e
-        = ∑ p, ∑ q, if s p + s q = e then a p * b q else 0 := by
-    intro e
-    unfold monoEncode
-    rw [Finset.sum_mul_sum]
-    simp only [← Polynomial.lcoeff_apply, map_sum]
-    refine Finset.sum_congr rfl fun p _ => ?_
-    refine Finset.sum_congr rfl fun q _ => ?_
-    have hterm : Polynomial.C (a p) * Polynomial.X ^ s p
-          * (Polynomial.C (b q) * Polynomial.X ^ s q)
-        = Polynomial.monomial (s p + s q) (a p * b q) := by
-      conv_rhs => rw [← Polynomial.C_mul_X_pow_eq_monomial]
-      simp only [Polynomial.C_mul]
-      ring
-    rw [hterm, Polynomial.lcoeff_apply, Polynomial.coeff_monomial]
-    by_cases h : s p + s q = e
-    · simp [h]
-    · simp [h]
-  rw [hcoeff]
-  rw [Finset.sum_eq_single i]
-  · rw [Finset.sum_eq_single i]
-    · rw [if_pos (by omega : s i + s i = 2 * s i)]
-    · intro q _ hq
-      by_cases hsum : s i + s q = 2 * s i
-      · exact absurd (hap i i q hsum).2 hq
-      · simp [hsum]
-    · simp
-  · intro p _ hp
-    apply Finset.sum_eq_zero
-    intro q _
-    by_cases hsum : s p + s q = 2 * s i
-    · exact absurd (hap i p q hsum).1 hp
-    · simp [hsum]
-  · simp
+/-- `f` is an affine combination of the inputs and gates before `j`. -/
+def AffineBefore {R m : Nat} (g : Fin m → Inp R → ZMod 2) (j : Fin m)
+    (f : Inp R → ZMod 2) : Prop :=
+  ∃ c0 : ZMod 2, ∃ cx : Fin R → Fin 5 → ZMod 2, ∃ cg : Fin m → ZMod 2,
+    (∀ t, j ≤ t → cg t = 0) ∧
+    ∀ x, f x = c0 + (∑ r, ∑ i, cx r i * x r i) + ∑ t, cg t * g t x
 
-/-- **Common-factor classification.** A common-factor sparse encoder
-packs its channels against an arbitrary decoder iff either there are
-no channels, or the factor is nonzero and the exponents are
-three-term-AP-free. In particular the number of terms per channel —
-one, two, or more — is irrelevant: multiplying every channel by a
-common factor `F` buys exactly nothing, and the only obstruction is
-the monomial AP-free obstruction. This closes the common-factor
-subclass (including every common-shift binomial encoder
-`X ^ (s i) * (1 + X ^ r)`, exactly two terms per channel) of the
-`>= 2` terms-per-channel half of the limitation recorded in merged
-keccak-proving PR #1686. -/
-theorem classification (k : Nat) (s : Fin k → Nat)
-    (F : Polynomial (ZMod 2)) :
-    Packing s F ↔ k = 0 ∨ (F ≠ 0 ∧ APFree s) := by
-  constructor
-  · intro hpack
-    by_cases hk : k = 0
-    · exact Or.inl hk
-    · right
-      obtain ⟨D, hD⟩ := hpack
-      have hF : F ≠ 0 := by
-        intro hF0
-        obtain ⟨i⟩ : Nonempty (Fin k) := by
-          rw [← Fin.pos_iff_nonempty]
-          omega
-        have h1 := hD (Pi.single i 1) (Pi.single i 1) i
-        have h2 := hD 0 0 i
-        simp [encode, monoEncode, hF0] at h1 h2
-        rw [h2] at h1
-        simp at h1
-      refine ⟨hF, fun i p q hsum => ?_⟩
-      by_contra hne
-      have hprod : encode s F (Pi.single p 1) * encode s F (Pi.single q 1)
-          = encode s F (Pi.single i 1) * encode s F (Pi.single i 1) := by
-        rw [encode_mul_encode, encode_mul_encode, monoEncode_single,
-          monoEncode_single, monoEncode_single,
-          ← pow_add, ← pow_add, hsum]
-        congr 2
-        omega
-      have h1 := hD (Pi.single p 1) (Pi.single q 1) i
-      have h2 := hD (Pi.single i 1) (Pi.single i 1) i
-      rw [hprod] at h1
-      rw [h1] at h2
-      simp only [Pi.single_eq_same, mul_one] at h2
-      by_cases hp : p = i
-      · have hq : q ≠ i := fun h => hne ⟨hp, h⟩
-        simp only [Pi.single_apply, show i ≠ q from Ne.symm hq, if_false,
-          mul_zero] at h2
-        exact zero_ne_one h2
-      · simp only [Pi.single_apply, show i ≠ p from Ne.symm hp, if_false,
-          zero_mul] at h2
-        exact zero_ne_one h2
-  · rintro (rfl | ⟨hF, hap⟩)
-    · exact ⟨fun _ i => i.elim0, fun a b i => i.elim0⟩
-    · -- Decoder: divide out `F ^ 2` (unique when it exists), then read
-      -- the diagonal coefficient of the monomial product.
-      classical
-      refine ⟨fun P i =>
-        if h : ∃ Q : Polynomial (ZMod 2), P = Q * F ^ 2 then
-          (Classical.choose h).coeff (2 * s i)
-        else 0, fun a b i => ?_⟩
-      have hex : ∃ Q : Polynomial (ZMod 2),
-          encode s F a * encode s F b = Q * F ^ 2 :=
-        ⟨monoEncode s a * monoEncode s b, encode_mul_encode s F a b⟩
-      dsimp only
-      rw [dif_pos hex]
-      have hchoose : Classical.choose hex
-          = monoEncode s a * monoEncode s b := by
-        have hspec := Classical.choose_spec hex
-        exact mul_right_cancel₀ (pow_ne_zero 2 hF) (by
-          rw [← hspec]
-          exact encode_mul_encode s F a b)
-      rw [hchoose]
-      exact mono_coeff_diag s hap a b i
+/-- Every gate is the AND (product over GF(2)) of two affine
+combinations of the inputs and earlier gates. Arbitrary depth,
+sharing and fan-out; XOR/affine operations are free. -/
+def GateValid {R m : Nat} (g : Fin m → Inp R → ZMod 2) : Prop :=
+  ∀ j, ∃ A B : Inp R → ZMod 2,
+    AffineBefore g j A ∧ AffineBefore g j B ∧ ∀ x, g j x = A x * B x
 
-/-- The binomial factor is nonzero for `r ≥ 1`. -/
-theorem one_add_X_pow_ne_zero (r : Nat) (hr : 1 ≤ r) :
-    (1 + Polynomial.X ^ r : Polynomial (ZMod 2)) ≠ 0 := by
-  intro h0
-  have hcoeff := congrArg (fun P : Polynomial (ZMod 2) => P.coeff r) h0
-  simp [Polynomial.coeff_add, Polynomial.coeff_one, Polynomial.coeff_X_pow,
-    show r ≠ 0 by omega] at hcoeff
+/-- The circuit jointly reads out every adjacent-output difference
+and every row parity of the chi layer, by affine readout. -/
+def Computes {R m : Nat} (g : Fin m → Inp R → ZMod 2) : Prop :=
+  (∀ r i, InSpan g (fun x => diff x r i)) ∧
+  ∀ r, InSpan g (fun x => parity x r)
 
-/-- Binomial specialization: the common-shift two-term encoder
-`X ^ (s i) * (1 + X ^ r)`, `r ≥ 1`, packs against an arbitrary
-decoder iff the exponents are AP-free (for `k ≥ 1`). Two terms per
-channel buy exactly nothing over one term. -/
-theorem binomial_classification (k : Nat) (s : Fin k → Nat) (r : Nat)
-    (hr : 1 ≤ r) :
-    Packing s (1 + Polynomial.X ^ r) ↔ k = 0 ∨ APFree s := by
-  rw [classification]
-  constructor
-  · rintro (hk | ⟨-, hap⟩)
-    · exact Or.inl hk
-    · exact Or.inr hap
-  · rintro (hk | hap)
-    · exact Or.inl hk
-    · exact Or.inr ⟨one_add_X_pow_ne_zero r hr, hap⟩
+theorem InSpan.congr {R m : Nat} {g : Fin m → Inp R → ZMod 2}
+    {f h : Inp R → ZMod 2} (hf : InSpan g f) (hfh : ∀ x, f x = h x) :
+    InSpan g h := by
+  obtain ⟨c0, cx, cg, hf⟩ := hf
+  exact ⟨c0, cx, cg, fun x => by rw [← hfh x]; exact hf x⟩
 
-/-- Every binomial channel polynomial has exactly two terms. -/
-theorem binomial_channel_support_card (s_i r : Nat) (hr : 1 ≤ r) :
-    (Polynomial.X ^ s_i * (1 + Polynomial.X ^ r) :
-      Polynomial (ZMod 2)).support.card = 2 := by
-  have hsupp : (Polynomial.X ^ s_i * (1 + Polynomial.X ^ r) :
-        Polynomial (ZMod 2)).support = {s_i, s_i + r} := by
-    ext n
-    rw [mul_add, mul_one, ← pow_add]
-    simp only [Polynomial.mem_support_iff, Polynomial.coeff_add,
-      Polynomial.coeff_X_pow, Finset.mem_insert, Finset.mem_singleton]
-    by_cases h1 : n = s_i
-    · simp [h1, show r ≠ 0 by omega]
-    · by_cases h2 : n = s_i + r
-      · simp [h2, h1, show r ≠ 0 by omega]
-      · simp [h1, h2]
-  rw [hsupp]
-  exact Finset.card_pair (by omega)
-
-/-- The exact degree cost of the common factor: channel `i` has
-degree `s i + F.natDegree`, so a two-term common-shift channel costs
-exactly `r` more degree than the monomial channel and buys nothing. -/
-theorem channel_natDegree (s_i : Nat) (F : Polynomial (ZMod 2))
-    (hF : F ≠ 0) :
-    (Polynomial.X ^ s_i * F : Polynomial (ZMod 2)).natDegree
-      = s_i + F.natDegree := by
-  rw [Polynomial.natDegree_mul (pow_ne_zero _ Polynomial.X_ne_zero) hF,
-    Polynomial.natDegree_X_pow]
-
-theorem binomial_channel_natDegree (s_i r : Nat) (hr : 1 ≤ r) :
-    (Polynomial.X ^ s_i * (1 + Polynomial.X ^ r) :
-      Polynomial (ZMod 2)).natDegree = s_i + r := by
-  rw [channel_natDegree s_i _ (one_add_X_pow_ne_zero r hr)]
-  congr 1
-  rw [Polynomial.natDegree_add_eq_right_of_natDegree_lt (by
-    simp only [Polynomial.natDegree_one, Polynomial.natDegree_X_pow]
-    omega)]
+theorem inSpan_const {R m : Nat} (g : Fin m → Inp R → ZMod 2) (c : ZMod 2) :
+    InSpan g (fun _ => c) := by
+  refine ⟨c, 0, 0, fun x => ?_⟩
   simp
 
-/-- Any packable common-factor encoder with at least one channel has
-distinct exponents, even against an arbitrary decoder. -/
-theorem packing_injective (k : Nat) (s : Fin k → Nat)
-    (F : Polynomial (ZMod 2)) (h : Packing s F) (hk : k ≠ 0) :
-    Function.Injective s := by
-  have hap : APFree s := by
-    rcases (classification k s F).mp h with hk0 | ⟨-, hap⟩
-    · exact absurd hk0 hk
-    · exact hap
-  intro p q hpq
-  exact (hap q p q (by omega)).1
+theorem inSpan_input {R m : Nat} (g : Fin m → Inp R → ZMod 2)
+    (r : Fin R) (i : Fin 5) :
+    InSpan g (fun x => x r i) := by
+  refine ⟨0, fun s t => if s = r ∧ t = i then 1 else 0, 0, fun x => ?_⟩
+  simp only [Pi.zero_apply, zero_mul, Finset.sum_const_zero, add_zero,
+    zero_add]
+  rw [Finset.sum_eq_single r]
+  · rw [Finset.sum_eq_single i]
+    · simp
+    · intro t _ ht
+      simp [show ¬(r = r ∧ t = i) from fun h => ht h.2]
+    · simp
+  · intro s _ hs
+    apply Finset.sum_eq_zero
+    intro t _
+    simp [show ¬(s = r ∧ t = i) from fun h => hs h.1]
+  · simp
 
-/-- Translation invariance: shifting all exponents by a constant
-preserves packability for every common factor. -/
-theorem packing_shift (k : Nat) (s : Fin k → Nat)
-    (F : Polynomial (ZMod 2)) (c : Nat) :
-    Packing (fun i => s i + c) F ↔ Packing s F := by
-  rw [classification, classification]
-  constructor
-  · rintro (hk | ⟨hF, hap⟩)
-    · exact Or.inl hk
-    · refine Or.inr ⟨hF, fun i p q hsum => hap i p q ?_⟩
-      dsimp only
-      omega
-  · rintro (hk | ⟨hF, hap⟩)
-    · exact Or.inl hk
-    · refine Or.inr ⟨hF, fun i p q hsum => hap i p q ?_⟩
-      dsimp only at hsum
-      omega
+theorem inSpan_gate {R m : Nat} (g : Fin m → Inp R → ZMod 2) (j : Fin m) :
+    InSpan g (g j) := by
+  refine ⟨0, 0, fun t => if t = j then 1 else 0, fun x => ?_⟩
+  simp only [Pi.zero_apply, zero_mul, Finset.sum_const_zero, add_zero,
+    zero_add]
+  rw [Finset.sum_eq_single j]
+  · simp
+  · intro t _ ht
+    simp [ht]
+  · simp
 
+theorem InSpan.add {R m : Nat} {g : Fin m → Inp R → ZMod 2}
+    {f h : Inp R → ZMod 2} (hf : InSpan g f) (hh : InSpan g h) :
+    InSpan g (fun x => f x + h x) := by
+  obtain ⟨c0, cx, cg, hf⟩ := hf
+  obtain ⟨d0, dx, dg, hh⟩ := hh
+  refine ⟨c0 + d0, fun r i => cx r i + dx r i, fun j => cg j + dg j,
+    fun x => ?_⟩
+  rw [hf x, hh x]
+  simp only [add_mul, Finset.sum_add_distrib]
+  abel
+
+/-- Parity plus two adjacent differences recover the chi bit itself:
+the readout determines each row, unlike differences alone. -/
+theorem chiBit_eq_parity_add_diffs {R : Nat} (x : Inp R) (r : Fin R)
+    (i : Fin 5) :
+    chiBit x r i = parity x r + diff x r (i + 1) + diff x r (i + 3) := by
+  fin_cases i <;> simp [parity, diff, Fin.sum_univ_five] <;> ring
+
+theorem mono_eq {R : Nat} (x : Inp R) (r : Fin R) (i : Fin 5) :
+    mono x r i = chiBit x r i + x r i + x r (i + 2) := by
+  simp only [mono, chiBit]
+  ring
+
+/-- Every quadratic chi monomial is in the affine span of the
+inputs and gates of any circuit computing differences plus parity. -/
+theorem inSpan_mono {R m : Nat} {g : Fin m → Inp R → ZMod 2}
+    (hg : Computes g) (r : Fin R) (i : Fin 5) :
+    InSpan g (fun x => mono x r i) := by
+  have hchi : InSpan g (fun x => chiBit x r i) := by
+    apply InSpan.congr
+      (((hg.2 r).add (hg.1 r (i + 1))).add (hg.1 r (i + 3)))
+    intro x
+    exact (chiBit_eq_parity_add_diffs x r i).symm
+  apply InSpan.congr ((hchi.add (inSpan_input g r i)).add
+    (inSpan_input g r (i + 2)))
+  intro x
+  exact (mono_eq x r i).symm
+
+/-- Flip one input coordinate. -/
+def bump {R : Nat} (x : Inp R) (r : Fin R) (i : Fin 5) : Inp R :=
+  Function.update x r (Function.update (x r) i (x r i + 1))
+
+theorem bump_apply {R : Nat} (x : Inp R) (r s : Fin R) (i t : Fin 5) :
+    bump x r i s t = if s = r ∧ t = i then x r i + 1 else x s t := by
+  by_cases hs : s = r
+  · subst hs
+    by_cases ht : t = i
+    · subst ht
+      simp [bump]
+    · simp [bump, Function.update_apply, ht]
+  · simp [bump, Function.update_apply, hs]
+
+/-- Second finite difference in directions `(r, i+1)` and `(r, i+2)`,
+evaluated at zero. This is the extraction functional for `mono r i`. -/
+def Q {R : Nat} (f : Inp R → ZMod 2) (r : Fin R) (i : Fin 5) : ZMod 2 :=
+  f (bump (bump 0 r (i + 1)) r (i + 2)) + f (bump 0 r (i + 1)) +
+    f (bump 0 r (i + 2)) + f 0
+
+theorem Q_add {R : Nat} (f h : Inp R → ZMod 2) (r : Fin R) (i : Fin 5) :
+    Q (fun x => f x + h x) r i = Q f r i + Q h r i := by
+  simp only [Q]
+  abel
+
+theorem Q_const {R : Nat} (c : ZMod 2) (r : Fin R) (i : Fin 5) :
+    Q (fun _ => c) r i = 0 := by
+  simp only [Q]
+  rw [← add_assoc, CharTwo.add_self, zero_add, CharTwo.add_self]
+
+theorem Q_smul {R : Nat} (c : ZMod 2) (f : Inp R → ZMod 2)
+    (r : Fin R) (i : Fin 5) :
+    Q (fun x => c * f x) r i = c * Q f r i := by
+  simp only [Q, mul_add]
+
+theorem Q_sum {R : Nat} {ι : Type} (s : Finset ι)
+    (F : ι → Inp R → ZMod 2) (r : Fin R) (i : Fin 5) :
+    Q (fun x => ∑ t ∈ s, F t x) r i = ∑ t ∈ s, Q (F t) r i := by
+  induction s using Finset.induction with
+  | empty => simp [Q_const]
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, Finset.sum_insert ha, ← ih]
+    exact Q_add _ _ r i
+
+theorem Q_input {R : Nat} (s r : Fin R) (t i : Fin 5) :
+    Q (fun x => x s t) r i = 0 := by
+  by_cases hs : s = r
+  · subst hs
+    fin_cases i <;> fin_cases t <;>
+      simp [Q, bump, Function.update_apply]
+  · simp [Q, bump_apply, hs]
+
+theorem Q_mono {R : Nat} (s r : Fin R) (j i : Fin 5) :
+    Q (fun x => mono x s j) r i = if s = r ∧ j = i then 1 else 0 := by
+  by_cases hs : s = r
+  · subst hs
+    fin_cases i <;> fin_cases j <;>
+      simp [Q, mono, bump, Function.update_apply]
+  · simp [Q, mono, bump_apply, hs]
+
+/-- Applying the extraction functional to an affine-span
+representation kills the constant and input parts. -/
+theorem exists_coeff_Q {R m : Nat} {g : Fin m → Inp R → ZMod 2}
+    {f : Inp R → ZMod 2} (hf : InSpan g f) :
+    ∃ cg : Fin m → ZMod 2, ∀ r i, Q f r i = ∑ j, cg j * Q (g j) r i := by
+  obtain ⟨c0, cx, cg, hf⟩ := hf
+  refine ⟨cg, fun r i => ?_⟩
+  have hfun : f = fun x => c0 + (∑ s, ∑ t, cx s t * x s t) +
+      ∑ j, cg j * g j x := funext hf
+  rw [hfun, Q_add, Q_add, Q_const, Q_sum]
+  simp only [Q_sum, Q_smul, Q_input, mul_zero, Finset.sum_const_zero,
+    add_zero, zero_add]
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [Q_smul]
+
+/-- Lower bound: differences plus parity need at least `5R` AND
+gates. The `5R` monomial extraction functionals factor the identity
+through the gate coefficients, so `5R ≤ m` by rank. -/
+theorem lower_bound {R m : Nat} {g : Fin m → Inp R → ZMod 2}
+    (hg : Computes g) : 5 * R ≤ m := by
+  have hex : ∀ u : Fin R × Fin 5, ∃ cg : Fin m → ZMod 2,
+      ∀ v : Fin R × Fin 5,
+        (if u = v then (1 : ZMod 2) else 0) =
+          ∑ j, cg j * Q (g j) v.1 v.2 := by
+    intro u
+    obtain ⟨cg, hcg⟩ := exists_coeff_Q (inSpan_mono hg u.1 u.2)
+    refine ⟨cg, fun v => ?_⟩
+    rw [← hcg v.1 v.2, Q_mono]
+    by_cases h : u = v
+    · subst h
+      simp
+    · simp [h, show ¬(u.1 = v.1 ∧ u.2 = v.2) from
+        fun hh => h (Prod.ext hh.1 hh.2)]
+  choose cg hcg using hex
+  let C : Matrix (Fin R × Fin 5) (Fin m) (ZMod 2) := fun u j => cg u j
+  let Qm : Matrix (Fin m) (Fin R × Fin 5) (ZMod 2) :=
+    fun j v => Q (g j) v.1 v.2
+  have hmul : C * Qm = 1 := by
+    ext u v
+    simp only [C, Qm, Matrix.mul_apply, Matrix.one_apply]
+    exact (hcg u v).symm
+  have hcard : Fintype.card (Fin R × Fin 5) ≤ m := by
+    calc Fintype.card (Fin R × Fin 5)
+        = (1 : Matrix (Fin R × Fin 5) (Fin R × Fin 5) (ZMod 2)).rank :=
+          (Matrix.rank_id _).symm
+      _ = (C * Qm).rank := by rw [hmul]
+      _ ≤ C.rank := Matrix.rank_mul_le_left C Qm
+      _ ≤ Fintype.card (Fin m) := Matrix.rank_le_card_height C
+      _ = m := Fintype.card_fin m
+  simpa [Fintype.card_prod, mul_comm] using hcard
+
+theorem affineBefore_input {R m : Nat} (g : Fin m → Inp R → ZMod 2)
+    (j : Fin m) (r : Fin R) (i : Fin 5) :
+    AffineBefore g j (fun x => x r i) := by
+  obtain ⟨c0, cx, cg, hf⟩ := inSpan_input (m := m) g r i
+  exact ⟨c0, cx, 0, fun t _ => rfl, fun x => by simpa using hf x⟩
+
+/-- Upper bound: the `5R` chi monomials themselves are AND gates,
+and differences plus parity are affine in inputs and monomials. -/
+theorem upper_bound (R : Nat) :
+    ∃ g : Fin (5 * R) → Inp R → ZMod 2, GateValid g ∧ Computes g := by
+  classical
+  let dec : Fin (5 * R) → Fin R × Fin 5 := fun j =>
+    (⟨j.val / 5, by have hj := j.isLt; omega⟩, ⟨j.val % 5, by omega⟩)
+  let g : Fin (5 * R) → Inp R → ZMod 2 := fun j x =>
+    mono x (dec j).1 (dec j).2
+  have hchi : ∀ (r : Fin R) (i : Fin 5),
+      InSpan g (fun x => chiBit x r i) := by
+    intro r i
+    have hgate : InSpan g (fun x => mono x r i) := by
+      have hidx : dec ⟨5 * r.val + i.val, by
+          have hr := r.isLt
+          have hi := i.isLt
+          omega⟩ = (r, i) := by
+        apply Prod.ext <;> simp [dec] <;> omega
+      have h := inSpan_gate g ⟨5 * r.val + i.val, by
+        have hr := r.isLt
+        have hi := i.isLt
+        omega⟩
+      apply InSpan.congr h
+      intro x
+      simp only [g, hidx]
+    apply InSpan.congr
+      (((inSpan_input g r i).add (inSpan_input g r (i + 2))).add hgate)
+    intro x
+    simp only [chiBit, mono]
+    ring
+  refine ⟨g, ?_, ?_, ?_⟩
+  · intro j
+    refine ⟨fun x => x (dec j).1 ((dec j).2 + 1),
+      fun x => x (dec j).1 ((dec j).2 + 2),
+      affineBefore_input g j _ _, affineBefore_input g j _ _, fun x => rfl⟩
+  · intro r i
+    apply InSpan.congr ((hchi r i).add (hchi r (i + 1)))
+    intro x
+    rfl
+  · intro r
+    apply InSpan.congr
+      (((((hchi r 0).add (hchi r 1)).add (hchi r 2)).add (hchi r 3)).add
+        (hchi r 4))
+    intro x
+    simp [parity, Fin.sum_univ_five]
+    abel
+
+/-- **Exact joint frontier.** Adjacent-output differences alone cost
+`4R` AND gates and do not recover row parity (merged #2028). Adding
+the parity of every row raises the exact cost to `5R`: parity is
+exactly the missing bit, the joint readout is equivalent to the full
+chi layer, and no sharing across rows helps. For the 320-row
+Keccak-f[1600] chi layer the exact joint cost is `1600` AND gates,
+exactly `320` above the differences-only readout. -/
 theorem result :
     (∀ A : State,
       (chi A).a0 = A.a0 ^^^ (~~~A.a1 &&& A.a2)
@@ -269,33 +310,17 @@ theorem result :
       ∧ (chi A).a2 = A.a2 ^^^ (~~~A.a3 &&& A.a4)
       ∧ (chi A).a3 = A.a3 ^^^ (~~~A.a4 &&& A.a0)
       ∧ (chi A).a4 = A.a4 ^^^ (~~~A.a0 &&& A.a1))
-    ∧ (∀ (k : Nat) (s : Fin k → Nat) (F : Polynomial (ZMod 2)),
-        Packing s F ↔ k = 0 ∨ (F ≠ 0 ∧ APFree s))
-    ∧ (∀ (k : Nat) (s : Fin k → Nat) (r : Nat), 1 ≤ r →
-        (Packing s (1 + Polynomial.X ^ r) ↔ k = 0 ∨ APFree s))
-    ∧ (∀ (s_i r : Nat), 1 ≤ r →
-        (Polynomial.X ^ s_i * (1 + Polynomial.X ^ r) :
-          Polynomial (ZMod 2)).support.card = 2)
-    ∧ (∀ (s_i r : Nat), 1 ≤ r →
-        (Polynomial.X ^ s_i * (1 + Polynomial.X ^ r) :
-          Polynomial (ZMod 2)).natDegree = s_i + r)
-    ∧ (∀ (k : Nat) (s : Fin k → Nat) (F : Polynomial (ZMod 2)) (c : Nat),
-        Packing (fun i => s i + c) F ↔ Packing s F)
-    ∧ (∀ (k : Nat) (s : Fin k → Nat) (F : Polynomial (ZMod 2)),
-        Packing s F → k ≠ 0 → Function.Injective s)
-    ∧ (∀ r : Nat, 1 ≤ r →
-        ¬ Packing (fun i : Fin 3 => i.val) (1 + Polynomial.X ^ r)) :=
+    ∧ (∀ R : Nat,
+        (∃ g : Fin (5 * R) → Inp R → ZMod 2, GateValid g ∧ Computes g)
+        ∧ ∀ (m : Nat) (g : Fin m → Inp R → ZMod 2),
+            GateValid g → Computes g → 5 * R ≤ m)
+    ∧ (∃ g : Fin 1600 → Inp 320 → ZMod 2, GateValid g ∧ Computes g)
+    ∧ (∀ (m : Nat) (g : Fin m → Inp 320 → ZMod 2),
+        GateValid g → Computes g → 1600 ≤ m) :=
   ⟨fun _ => ⟨rfl, rfl, rfl, rfl, rfl⟩,
-   classification,
-   fun k s r hr => binomial_classification k s r hr,
-   fun s_i r hr => binomial_channel_support_card s_i r hr,
-   fun s_i r hr => binomial_channel_natDegree s_i r hr,
-   packing_shift,
-   packing_injective,
-   fun r hr hpack => by
-     rcases (binomial_classification 3 _ r hr).mp hpack with hk | hap
-     · exact absurd hk (by decide)
-     · exact absurd (hap 1 0 2 (by decide)).1 (by decide)⟩
+   fun R => ⟨upper_bound R, fun m g _ hg => lower_bound hg⟩,
+   upper_bound 320,
+   fun m g _ hg => lower_bound hg⟩
 
 end Contribution
 
