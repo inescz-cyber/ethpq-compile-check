@@ -243,7 +243,7 @@ for mod in order:
     if os.path.exists(olean):
         print("cached", mod); continue
     print("build", mod, flush=True)
-    r = subprocess.run(["lake", "env", "lean", "--trust=0", "-R", root, f, "-o", olean, "--ilean=" + f[:-5] + ".ilean"], env=env, capture_output=True, text=True, timeout=1800)
+    r = subprocess.run(["lake", "env", "lean", "--trust=0", "-R", root, f, "-o", olean, "-i", f[:-5] + ".ilean"], env=env, capture_output=True, text=True, timeout=1800)
     if r.returncode != 0:
         print(r.stdout[-4000:]); print(r.stderr[-4000:]); print("FAILED", mod, r.returncode); sys.exit(1)
 print("cone build ok")
