@@ -43,7 +43,7 @@ fn skip_ws(mut s: &[u8]) -> &[u8]
     ensures { result.now ≡ specs.skip_ws s.now }
 {
     'ws: while let [b, rest @ ..] = s {
-        if s.len() >= 8 && ws8_all(s) {
+        if is_ws_byte(*b) && s.len() >= 8 && ws8_all(s) {
             s = &s[8..];
             continue;
         }
