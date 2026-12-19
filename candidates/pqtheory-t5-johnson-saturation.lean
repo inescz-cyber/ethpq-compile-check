@@ -314,9 +314,11 @@ theorem result
       (f r) (g r) (hF₀ r) (hG₀ r) (hF₁ r) (hG₁ r)
       (fun h => hne (Prod.mk.inj h).1)
     have hJI : J = I := Finset.eq_of_subset_of_card_le hsub (by rw [hcard]; exact hbound)
+    have hcardJ : #J = d := by rw [hJI]; exact hcard
     have h := heq_first d (f r) (g r) (F₀ r) (G₀ r) (F₁ r) (G₁ r)
-      (hF₀ r) (hG₀ r) (hF₁ r) (hG₁ r) (by rw [hJI]; exact hcard) hne
-    rwa [hJI] at h
+      (hF₀ r) (hG₀ r) (hF₁ r) (hG₁ r) hcardJ hne
+    rw [← hJ, hJI] at h
+    exact h
   · -- (6) Interleaved saturation, second coordinate of a row.
     intro d f g F₀ G₀ F₁ G₁ r hF₀ hG₀ hF₁ hG₁ hcard hne
     set I := ReedSolomon.interleavedCommonAgreementSet domain f g F₀ G₀ ∩
@@ -336,9 +338,11 @@ theorem result
       (f r) (g r) (hF₀ r) (hG₀ r) (hF₁ r) (hG₁ r)
       (fun h => hne (Prod.mk.inj h).2)
     have hJI : J = I := Finset.eq_of_subset_of_card_le hsub (by rw [hcard]; exact hbound)
+    have hcardJ : #J = d := by rw [hJI]; exact hcard
     have h := heq_second d (f r) (g r) (F₀ r) (G₀ r) (F₁ r) (G₁ r)
-      (hF₀ r) (hG₀ r) (hF₁ r) (hG₁ r) (by rw [hJI]; exact hcard) hne
-    rwa [hJI] at h
+      (hF₀ r) (hG₀ r) (hF₁ r) (hG₁ r) hcardJ hne
+    rw [← hJ, hJI] at h
+    exact h
 
 #print axioms Contribution.result
 
