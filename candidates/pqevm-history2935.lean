@@ -234,7 +234,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
           have h2 : ¬ message.blockEnv.number ≤ (loadWord message.data 0 32).toNat := by omega
           have h3 : ¬ (loadWord message.data 0 32).toNat + HISTORY_SERVE_WINDOW <
               message.blockEnv.number := by omega
-          have := hgas; rw [if_neg hne, if_neg h2, if_neg h3] at this; exact this
+          have := hgas; simp only [hne, h2, h3, ↓reduceIte] at this; exact this
         have hc2 : greaterThan (sub (BitVec.ofNat 256 message.blockEnv.number)
             (loadWord message.data 0 32)) 8191#256 = 0 := by
           rw [greaterThan, ite_eq_right_iff, hdiff]
