@@ -8,9 +8,8 @@ open scoped ENNReal
 /-- Pointwise law of the uniform law on a finite type, in inverse-card form. -/
 private theorem uniform_apply {B : Type} [Fintype B] [SampleableType B] (b : B) :
     Pr{let x ← $ᵗ B}[x = b] = (Fintype.card B : ℝ≥0∞)⁻¹ := by
-  classical
-  rw [SampleableType.prEvent_uniformSample]
-  simp [div_eq_mul_inv]
+  rw [prEvent_eq_evalDist_singleton,
+    SampleableType.evalDist_uniformSample_singleton]
 
 /-- The cardinality of `B` is the sum of the fiber cardinalities of any
 map `ψ : B → A` between finite types. -/
@@ -179,10 +178,10 @@ theorem result {A B : Type} [DecidableEq A] [Fintype A] [Fintype B]
     refine ⟨a₀, b₀, hb₀, hmin, hmass, ?_, ?_, ?_⟩
     · intro b
       rw [hpoint b, hmass]
-      exact mul_le_mul_left' (ENNReal.inv_le_inv.mpr
+      exact mul_le_mul le_rfl (ENNReal.inv_le_inv.mpr
         (by exact_mod_cast hmin (ψ b) :
           (Fintype.card (Preimage ψ a₀) : ℝ≥0∞)
-            ≤ Fintype.card (Preimage ψ (ψ b)))) _
+            ≤ Fintype.card (Preimage ψ (ψ b)))) zero_le _
     · have hle : Fintype.card A * Fintype.card (Preimage ψ a₀)
           ≤ Fintype.card B := by
         rw [hsum_fiber]
@@ -194,14 +193,14 @@ theorem result {A B : Type} [DecidableEq A] [Fintype A] [Fintype B]
       have hprod : (Fintype.card A : ℝ≥0∞)⁻¹ *
             (Fintype.card (Preimage ψ a₀) : ℝ≥0∞)⁻¹
           = ((Fintype.card A * Fintype.card (Preimage ψ a₀) : ℕ) : ℝ≥0∞)⁻¹ := by
-        rw [Nat.cast_mul, mul_inv_rev, mul_comm]
+        rw [Nat.cast_mul, ENNReal.mul_inv]
       rw [hmass, hprod]
       exact ENNReal.inv_le_inv.mpr (by exact_mod_cast hle)
     · intro heq a a'
       have hprod : (Fintype.card A : ℝ≥0∞)⁻¹ *
             (Fintype.card (Preimage ψ a₀) : ℝ≥0∞)⁻¹
           = ((Fintype.card A * Fintype.card (Preimage ψ a₀) : ℕ) : ℝ≥0∞)⁻¹ := by
-        rw [Nat.cast_mul, mul_inv_rev, mul_comm]
+        rw [Nat.cast_mul, ENNReal.mul_inv]
       rw [hmass, hprod] at heq
       have hcard_eq : Fintype.card A * Fintype.card (Preimage ψ a₀)
           = Fintype.card B := by
@@ -238,10 +237,10 @@ theorem result {A B : Type} [DecidableEq A] [Fintype A] [Fintype B]
     refine ⟨a₁, b₁, hb₁, hmax, hmass, ?_, ?_⟩
     · intro b
       rw [hpoint b, hmass]
-      exact mul_le_mul_left' (ENNReal.inv_le_inv.mpr
+      exact mul_le_mul le_rfl (ENNReal.inv_le_inv.mpr
         (by exact_mod_cast hmax (ψ b) :
           (Fintype.card (Preimage ψ (ψ b)) : ℝ≥0∞)
-            ≤ Fintype.card (Preimage ψ a₁))) _
+            ≤ Fintype.card (Preimage ψ a₁))) zero_le _
     · have hle : Fintype.card B
           ≤ Fintype.card A * Fintype.card (Preimage ψ a₁) := by
         rw [hsum_fiber]
@@ -253,7 +252,7 @@ theorem result {A B : Type} [DecidableEq A] [Fintype A] [Fintype B]
       have hprod : (Fintype.card A : ℝ≥0∞)⁻¹ *
             (Fintype.card (Preimage ψ a₁) : ℝ≥0∞)⁻¹
           = ((Fintype.card A * Fintype.card (Preimage ψ a₁) : ℕ) : ℝ≥0∞)⁻¹ := by
-        rw [Nat.cast_mul, mul_inv_rev, mul_comm]
+        rw [Nat.cast_mul, ENNReal.mul_inv]
       rw [hmass, hprod]
       exact ENNReal.inv_le_inv.mpr (by exact_mod_cast hle)
 
