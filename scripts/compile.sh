@@ -236,14 +236,16 @@ visit("ArkLib.Data.CodingTheory.ReedSolomon.Agreement")
 print("cone modules:", len(order))
 for m in order: print(" cone", m)
 env = dict(os.environ)
-env["LEAN_PATH"] = ":".join([os.path.abspath(r) for r in ROOTS.values()] + ([env["LEAN_PATH"]] if env.get("LEAN_PATH") else []))
+base = subprocess.run(["lake","env","printenv","LEAN_PATH"],capture_output=True,text=True).stdout.strip()
+base = [p for p in base.split(":") if not any(x in p.lower() for x in ("/compoly/","/arklib/","/vcvio/"))]
+env["LEAN_PATH"] = ":".join([os.path.abspath(r) for r in ROOTS.values()] + base)
 for mod in order:
     root, f = modfile(mod)
     olean = f[:-5] + ".olean"
     if os.path.exists(olean):
         print("cached", mod); continue
     print("build", mod, flush=True)
-    r = subprocess.run(["lake", "env", "lean", "--trust=0", "-R", root, f, "-o", olean, "-i", f[:-5] + ".ilean"], env=env, capture_output=True, text=True, timeout=1800)
+    r = subprocess.run(["lean", "--trust=0", "-R", root, f, "-o", olean, "-i", f[:-5] + ".ilean"], env=env, capture_output=True, text=True, timeout=1800)
     if r.returncode != 0:
         print(r.stdout[-4000:]); print(r.stderr[-4000:]); print("FAILED", mod, r.returncode); sys.exit(1)
 print("cone build ok")
@@ -253,8 +255,13 @@ PYEOF
     echo "--- cone-build exit=$CODE" | tee -a "$LOG"
   fi
   if [ $CODE -eq 0 ]; then
-    export LEAN_PATH="$PWD/.compile-out/arklib:$PWD/.compile-out/compoly:$PWD/.compile-out/vcvio:${LEAN_PATH:-}"
-    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+    BASE_PATH=$(lake env printenv LEAN_PATH | tr ':' '
+' | grep -v -i '/compoly/\|/arklib/\|/vcvio/' | paste -sd: -)
+    export LEAN_PATH="$PWD/.compile-out/arklib:$PWD/.compile-out/compoly:$PWD/.compile-out/vcvio:$BASE_PATH"
+    echo "=== candidate direct lean" | tee -a "$LOG"
+    timeout 900 lean --trust=0 "candidates/${CANDIDATE}.lean" >>"$LOG" 2>&1
+    CODE=$?
+    echo "--- candidate exit=$CODE" | tee -a "$LOG"
   fi
 else
   run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
