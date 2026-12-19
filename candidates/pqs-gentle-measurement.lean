@@ -156,10 +156,10 @@ theorem result {d : Type*} [Fintype d] [DecidableEq d]
     intro hP0
     constructor
     · rw [he]; simp [hP0]
-    · have hXρ : X = ρ := by simp [hX, hP0]
-      have h1 : traceNormH ρ hρ.isHermitian = 1 :=
+    · have h1 : traceNormH ρ hρ.isHermitian = 1 :=
         traceNormH_density ρ hρ htr hρ.isHermitian
-      rwa [hXρ] at h1 ⊢
+      simp only [hP0, zero_mul, mul_zero, sub_zero]
+      exact h1
   · -- Identity projector endpoint: `e = 0`, disturbance exactly `0`.
     intro hP1
     constructor
@@ -167,11 +167,11 @@ theorem result {d : Type*} [Fintype d] [DecidableEq d]
         rw [hP1, one_mul, htr]
         simp
       rw [he]; simp [hacc]
-    · have hX0 : X = 0 := by simp [hX, hP1]
-      have h0 : traceNormH (0 : Matrix d d ℂ)
+    · have h0 : traceNormH (0 : Matrix d d ℂ)
           (Matrix.isHermitian_zero) = 0 :=
         traceNormH_zero Matrix.isHermitian_zero
-      rwa [hX0] at h0 ⊢
+      simp only [hP1, one_mul, mul_one, sub_self]
+      exact h0
 
 end Contribution
 
