@@ -890,7 +890,7 @@ pub from Rattle.json_dom_spec.specs use
     take_utf8_4_bytes_le
 pub from Rattle.core.specs.Text.Utf8 use encode
 
-from Prim.Native.Nat use suc, ℕ
+from Prim.Native.Nat use suc, zero, ℕ
 from RattleOwnership.References use RefValue
 from std.Bool use Bool
 from RattleGenerated.Prelude use cond, eqb, leb, not, true, false, ◌&&◌
@@ -902,7 +902,7 @@ abbrev pub clean_byte : ℕ → Bool
 clean_byte b = cond (leb 0x20 b && leb b 0x7e && not (eqb b 34) && not (eqb b 92)) true false
 
 abbrev pub clean_prefix : ℕ → List ℕ → Bool
-clean_prefix 0 _ = true
+clean_prefix zero _ = true
 clean_prefix (suc n) [] = false
 clean_prefix (suc n) (b ∷ rest) = clean_byte b && clean_prefix n rest
 
