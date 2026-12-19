@@ -1054,7 +1054,7 @@ from Rattle.json_dom_candidate.specs use
     scan_exp_digits_bounds, scan_frac_digits_bounds, scan_int_digits_bounds, skip_ws_le,
     take_exp_digits_bounds
 from native.List use drop, elements, get_elem?, length, lengths, take
-from Rattle.core.specs.Lemmas.Numbers.Simd use lanes
+from Rattle.core.specs.Lemmas.Numbers.Simd use lanes.zzzprobe
 from Rattle.core.specs.Numbers.Simd use low_bits, select_lanes
 from native.Bits use test_bit
 from Rattle.json_dom_candidate.specs use clean_byte, clean_prefix
