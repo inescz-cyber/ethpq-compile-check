@@ -83,8 +83,8 @@ theorem aux_invariant : ∀ (fuel1 fuel2 a b out : Nat),
 
 theorem aux_eq_of_lt (fuel a b out : Nat) (hb : b < 2 ^ fuel) :
     carrylessAux fuel a b out = out ^^^ carryless a b := by
-  rw [aux_out_xor, aux_invariant fuel b a b 0 hb (Nat.lt_two_pow_self b)]
-  rfl
+  have hb2 : b < 2 ^ b := Nat.lt_two_pow_self
+  rw [aux_out_xor, aux_invariant fuel b a b 0 hb hb2]
 
 theorem carryless_rec (a b : Nat) (hb : b ≠ 0) :
     carryless a b
@@ -261,7 +261,8 @@ theorem carryless_pow_two_right : ∀ (k a : Nat),
       ring
     rw [h2, carryless_comm ((2 ^ k) <<< 1) a, shiftLeft_carryless,
       carryless_comm a (2 ^ k), ih]
-    simp only [Nat.shiftLeft_eq, pow_succ, pow_one]
+    simp only [Nat.shiftLeft_eq, pow_succ, pow_zero, pow_one]
+    ring
 
 /-- The parity count of set-bit pairs, as spelled in the statement. -/
 def parity (a b i : Nat) : Nat :=
