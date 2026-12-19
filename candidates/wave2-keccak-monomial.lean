@@ -128,7 +128,7 @@ theorem classification (k : Nat) (s : Fin k → Nat)
       have hprod : encode s F (Pi.single p 1) * encode s F (Pi.single q 1)
           = encode s F (Pi.single i 1) * encode s F (Pi.single i 1) := by
         rw [encode_mul_encode, encode_mul_encode, monoEncode_single,
-          monoEncode_single, monoEncode_single, monoEncode_single,
+          monoEncode_single,
           ← Polynomial.X_pow_add, ← Polynomial.X_pow_add, hsum]
         congr 2
         omega
@@ -165,6 +165,14 @@ theorem classification (k : Nat) (s : Fin k → Nat)
       rw [hchoose]
       exact mono_coeff_diag s hap a b i
 
+/-- The binomial factor is nonzero for `r ≥ 1`. -/
+theorem one_add_X_pow_ne_zero (r : Nat) (hr : 1 ≤ r) :
+    (1 + Polynomial.X ^ r : Polynomial (ZMod 2)) ≠ 0 := by
+  intro h0
+  have hcoeff := congrArg (fun P : Polynomial (ZMod 2) => P.coeff r) h0
+  simp [Polynomial.coeff_add, Polynomial.coeff_one, Polynomial.coeff_X_pow,
+    show r ≠ 0 by omega] at hcoeff
+
 /-- Binomial specialization: the common-shift two-term encoder
 `X ^ (s i) * (1 + X ^ r)`, `r ≥ 1`, packs against an arbitrary
 decoder iff the exponents are AP-free (for `k ≥ 1`). Two terms per
@@ -179,11 +187,7 @@ theorem binomial_classification (k : Nat) (s : Fin k → Nat) (r : Nat)
     · exact Or.inr hap
   · rintro (hk | hap)
     · exact Or.inl hk
-    · refine Or.inr ⟨?_, hap⟩
-      intro h0
-      have hcoeff := congrArg (fun P : Polynomial (ZMod 2) => P.coeff 0) h0
-      simp [Polynomial.coeff_one, Polynomial.coeff_X_pow] at hcoeff
-      omega
+    · exact Or.inr ⟨one_add_X_pow_ne_zero r hr, hap⟩
 
 /-- Every binomial channel polynomial has exactly two terms. -/
 theorem binomial_channel_support_card (s_i r : Nat) (hr : 1 ≤ r) :
@@ -194,11 +198,12 @@ theorem binomial_channel_support_card (s_i r : Nat) (hr : 1 ≤ r) :
       = Polynomial.monomial s_i 1 + Polynomial.monomial (s_i + r) 1 := by
     rw [mul_add, mul_one, ← Polynomial.X_pow_add]
     rfl
-  rw [h, Polynomial.support_add_eq]
-  · simp [Polynomial.support_monomial]
-  · rw [Polynomial.support_monomial, Polynomial.support_monomial]
-    simp [Finset.disjoint_singleton]
-    omega
+  rw [h, Polynomial.support_add_eq (by
+    rw [Polynomial.support_monomial, Polynomial.support_monomial]
+    simp only [Finset.disjoint_singleton, Finset.mem_singleton]
+    omega), Polynomial.support_monomial, Polynomial.support_monomial]
+  simp [Finset.card_insert_of_not_mem]
+  omega
 
 /-- The exact degree cost of the common factor: channel `i` has
 degree `s i + F.natDegree`, so a two-term common-shift channel costs
@@ -213,15 +218,11 @@ theorem channel_natDegree (s_i : Nat) (F : Polynomial (ZMod 2))
 theorem binomial_channel_natDegree (s_i r : Nat) (hr : 1 ≤ r) :
     (Polynomial.X ^ s_i * (1 + Polynomial.X ^ r) :
       Polynomial (ZMod 2)).natDegree = s_i + r := by
-  rw [channel_natDegree s_i _ (by
-    intro h0
-    have hcoeff := congrArg (fun P : Polynomial (ZMod 2) => P.coeff 0) h0
-    simp [Polynomial.coeff_one, Polynomial.coeff_X_pow] at hcoeff
-    omega)]
+  rw [channel_natDegree s_i _ (one_add_X_pow_ne_zero r hr)]
   congr 1
-  rw [Polynomial.natDegree_add_eq_right_of_natDegree_lt]
-  · simp
-  · simp [Polynomial.natDegree_one, hr]
+  rw [Polynomial.natDegree_add_eq_right_of_natDegree_lt (by
+    simp [Polynomial.natDegree_one, hr])]
+  simp
 
 /-- Any packable common-factor encoder with at least one channel has
 distinct exponents, even against an arbitrary decoder. -/
@@ -233,7 +234,7 @@ theorem packing_injective (k : Nat) (s : Fin k → Nat)
     · exact absurd hk0 hk
     · exact hap
   intro p q hpq
-  exact (hap q p q (by omega)).1.symm
+  exact (hap q p q (by omega)).1
 
 /-- Translation invariance: shifting all exponents by a constant
 preserves packability for every common factor. -/
@@ -245,12 +246,10 @@ theorem packing_shift (k : Nat) (s : Fin k → Nat)
   · rintro (hk | ⟨hF, hap⟩)
     · exact Or.inl hk
     · refine Or.inr ⟨hF, fun i p q hsum => hap i p q ?_⟩
-      simp only at hsum
       omega
   · rintro (hk | ⟨hF, hap⟩)
     · exact Or.inl hk
     · refine Or.inr ⟨hF, fun i p q hsum => hap i p q ?_⟩
-      simp only at hsum ⊢
       omega
 
 theorem result :
@@ -263,7 +262,7 @@ theorem result :
     ∧ (∀ (k : Nat) (s : Fin k → Nat) (F : Polynomial (ZMod 2)),
         Packing s F ↔ k = 0 ∨ (F ≠ 0 ∧ APFree s))
     ∧ (∀ (k : Nat) (s : Fin k → Nat) (r : Nat), 1 ≤ r →
-        Packing s (1 + Polynomial.X ^ r) ↔ k = 0 ∨ APFree s)
+        (Packing s (1 + Polynomial.X ^ r) ↔ k = 0 ∨ APFree s))
     ∧ (∀ (s_i r : Nat), 1 ≤ r →
         (Polynomial.X ^ s_i * (1 + Polynomial.X ^ r) :
           Polynomial (ZMod 2)).support.card = 2)
