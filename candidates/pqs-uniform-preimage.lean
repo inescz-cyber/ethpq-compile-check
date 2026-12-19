@@ -182,7 +182,7 @@ theorem result {A B : Type} [DecidableEq A] [Fintype A] [Fintype B]
       exact mul_le_mul le_rfl (ENNReal.inv_le_inv.mpr
         (by exact_mod_cast hmin (ψ b) :
           (Fintype.card (Preimage ψ a₀) : ℝ≥0∞)
-            ≤ Fintype.card (Preimage ψ (ψ b)))) zero_le ((Fintype.card A : ℝ≥0∞)⁻¹)
+            ≤ Fintype.card (Preimage ψ (ψ b)))) (zero_le ((Fintype.card A : ℝ≥0∞)⁻¹))
     · have hle : Fintype.card A * Fintype.card (Preimage ψ a₀)
           ≤ Fintype.card B := by
         rw [hsum_fiber]
@@ -209,7 +209,8 @@ theorem result {A B : Type} [DecidableEq A] [Fintype A] [Fintype B]
       rw [hmass, hprod] at heq
       have hcard_eq : Fintype.card A * Fintype.card (Preimage ψ a₀)
           = Fintype.card B := by
-        have h := ENNReal.inv_inj.mp heq
+        have h := congrArg Inv.inv heq
+        simp only [inv_inv] at h
         exact_mod_cast h
       have hall : ∀ x : A, Fintype.card (Preimage ψ x)
           = Fintype.card (Preimage ψ a₀) := by
@@ -245,7 +246,7 @@ theorem result {A B : Type} [DecidableEq A] [Fintype A] [Fintype B]
       exact mul_le_mul le_rfl (ENNReal.inv_le_inv.mpr
         (by exact_mod_cast hmax (ψ b) :
           (Fintype.card (Preimage ψ (ψ b)) : ℝ≥0∞)
-            ≤ Fintype.card (Preimage ψ a₁))) zero_le ((Fintype.card A : ℝ≥0∞)⁻¹)
+            ≤ Fintype.card (Preimage ψ a₁))) (zero_le ((Fintype.card A : ℝ≥0∞)⁻¹))
     · have hle : Fintype.card B
           ≤ Fintype.card A * Fintype.card (Preimage ψ a₁) := by
         rw [hsum_fiber]
