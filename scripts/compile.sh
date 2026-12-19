@@ -11,7 +11,6 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "wave2-theory-noncollinear" ] && CANDIDATE="ve-ntt-fiber"
 [ "$CANDIDATE" = "capacity-zero" ] && CANDIDATE="ve-ifunc" # ve-ifunc-fix3466 alias
 [ "$CANDIDATE" = "go-theory-affine" ] && CANDIDATE="pqs-claimset" # pqs-claimset alias
-[ "$CANDIDATE" = "ssz-depth" ] && CANDIDATE="ve-jmprel" # ve-jmprel temp alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
