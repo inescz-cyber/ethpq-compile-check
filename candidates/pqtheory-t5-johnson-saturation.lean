@@ -197,7 +197,7 @@ theorem result
     -- The full first-coordinate agreement set has card ≤ d by the upstream
     -- bound applied to the pairs (F₀, 0), (F₁, 0) against (eval F₀, 0).
     have hbound := ReedSolomon.card_inter_commonPolynomialAgreementSet_le domain
-      (fun i => F₀.eval (domain i)) (fun _ => 0) hF₀ (degree_le_of_natDegree_le (by rw [natDegree_zero])) hF₁ (degree_le_of_natDegree_le (by rw [natDegree_zero]))
+      (fun i => F₀.eval (domain i)) (fun _ => 0) hF₀ (degree_le_of_natDegree_le (by rw [natDegree_zero]; exact Nat.zero_le d)) hF₁ (degree_le_of_natDegree_le (by rw [natDegree_zero]; exact Nat.zero_le d))
       (fun h => hne (Prod.mk.inj h).1)
     have hset : ReedSolomon.commonPolynomialAgreementSet domain
           (fun i => F₀.eval (domain i)) (fun _ => 0) F₀ 0 ∩
@@ -259,7 +259,7 @@ theorem result
       (by rwa [Finset.card_univ])
     obtain ⟨hdeg, hset⟩ := hsharp_data d S hS
     refine ⟨fun _ => 0, fun _ => 0, 0, 0, ∏ i ∈ S, (X - C (domain i)), 0,
-      degree_le_of_natDegree_le (by rw [natDegree_zero]), degree_le_of_natDegree_le (by rw [natDegree_zero]), hdeg, degree_le_of_natDegree_le (by rw [natDegree_zero]), ?_, by rw [hset, hS]⟩
+      degree_le_of_natDegree_le (by rw [natDegree_zero]; exact Nat.zero_le d), degree_le_of_natDegree_le (by rw [natDegree_zero]; exact Nat.zero_le d), hdeg, degree_le_of_natDegree_le (by rw [natDegree_zero]; exact Nat.zero_le d), ?_, by rw [hset, hS]⟩
     intro h
     exact (hq_monic S).ne_zero (Prod.mk.inj h).1.symm
   · -- (4) Interleaved sharpness iff κ nonempty.
@@ -279,11 +279,11 @@ theorem result
       set q : F[X] := ∏ i ∈ S, (X - C (domain i)) with hq
       refine ⟨fun _ _ => 0, fun _ _ => 0, fun _ => 0, fun _ => 0,
         Function.update (fun _ => 0) r₀ q, fun _ => 0,
-        fun _ => degree_le_of_natDegree_le (by rw [natDegree_zero]), fun _ => degree_le_of_natDegree_le (by rw [natDegree_zero]), ?_, fun _ => degree_le_of_natDegree_le (by rw [natDegree_zero]), ?_, ?_⟩
+        fun _ => degree_le_of_natDegree_le (by rw [natDegree_zero]; exact Nat.zero_le d), fun _ => degree_le_of_natDegree_le (by rw [natDegree_zero]; exact Nat.zero_le d), ?_, fun _ => degree_le_of_natDegree_le (by rw [natDegree_zero]; exact Nat.zero_le d), ?_, ?_⟩
       · intro r
         by_cases hr : r = r₀
         · rw [hr, Function.update_self]; exact hdeg
-        · rw [Function.update_of_ne hr]; exact degree_le_of_natDegree_le (by rw [natDegree_zero])
+        · rw [Function.update_of_ne hr]; exact degree_le_of_natDegree_le (by rw [natDegree_zero]; exact Nat.zero_le d)
       · intro h
         have h1 := congrFun (Prod.mk.inj h).1 r₀
         rw [Function.update_self] at h1
