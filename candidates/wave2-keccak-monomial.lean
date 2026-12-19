@@ -109,12 +109,14 @@ the readout determines each row, unlike differences alone. -/
 theorem chiBit_eq_parity_add_diffs {R : Nat} (x : Inp R) (r : Fin R)
     (i : Fin 5) :
     chiBit x r i = parity x r + diff x r (i + 1) + diff x r (i + 3) := by
-  fin_cases i <;> simp [parity, diff, Fin.sum_univ_five] <;> ring
+  fin_cases i <;> simp [parity, diff, Fin.sum_univ_five] <;> ring_nf <;>
+    simp
 
 theorem mono_eq {R : Nat} (x : Inp R) (r : Fin R) (i : Fin 5) :
     mono x r i = chiBit x r i + x r i + x r (i + 2) := by
   simp only [mono, chiBit]
-  ring
+  ring_nf
+  simp
 
 /-- Every quadratic chi monomial is in the affine span of the
 inputs and gates of any circuit computing differences plus parity. -/
@@ -158,15 +160,14 @@ theorem Q_add {R : Nat} (f h : Inp R → ZMod 2) (r : Fin R) (i : Fin 5) :
 
 theorem Q_const {R : Nat} (c : ZMod 2) (r : Fin R) (i : Fin 5) :
     Q (fun _ => c) r i = 0 := by
-  simp only [Q]
-  rw [← add_assoc, CharTwo.add_self, zero_add, CharTwo.add_self]
+  simp only [Q, add_assoc, CharTwo.add_self, add_zero, zero_add]
 
 theorem Q_smul {R : Nat} (c : ZMod 2) (f : Inp R → ZMod 2)
     (r : Fin R) (i : Fin 5) :
     Q (fun x => c * f x) r i = c * Q f r i := by
   simp only [Q, mul_add]
 
-theorem Q_sum {R : Nat} {ι : Type} (s : Finset ι)
+theorem Q_sum {R : Nat} {ι : Type} [DecidableEq ι] (s : Finset ι)
     (F : ι → Inp R → ZMod 2) (r : Fin R) (i : Fin 5) :
     Q (fun x => ∑ t ∈ s, F t x) r i = ∑ t ∈ s, Q (F t) r i := by
   induction s using Finset.induction with
@@ -180,7 +181,7 @@ theorem Q_input {R : Nat} (s r : Fin R) (t i : Fin 5) :
   by_cases hs : s = r
   · subst hs
     fin_cases i <;> fin_cases t <;>
-      simp [Q, bump, Function.update_apply]
+      simp [Q, bump, Function.update_apply, CharTwo.add_self]
   · simp [Q, bump_apply, hs]
 
 theorem Q_mono {R : Nat} (s r : Fin R) (j i : Fin 5) :
@@ -203,9 +204,6 @@ theorem exists_coeff_Q {R m : Nat} {g : Fin m → Inp R → ZMod 2}
   rw [hfun, Q_add, Q_add, Q_const, Q_sum]
   simp only [Q_sum, Q_smul, Q_input, mul_zero, Finset.sum_const_zero,
     add_zero, zero_add]
-  apply Finset.sum_congr rfl
-  intro j _
-  rw [Q_smul]
 
 /-- Lower bound: differences plus parity need at least `5R` AND
 gates. The `5R` monomial extraction functionals factor the identity
@@ -226,28 +224,50 @@ theorem lower_bound {R m : Nat} {g : Fin m → Inp R → ZMod 2}
     · simp [h, show ¬(u.1 = v.1 ∧ u.2 = v.2) from
         fun hh => h (Prod.ext hh.1 hh.2)]
   choose cg hcg using hex
-  let C : Matrix (Fin R × Fin 5) (Fin m) (ZMod 2) := fun u j => cg u j
-  let Qm : Matrix (Fin m) (Fin R × Fin 5) (ZMod 2) :=
-    fun j v => Q (g j) v.1 v.2
-  have hmul : C * Qm = 1 := by
-    ext u v
-    simp only [C, Qm, Matrix.mul_apply, Matrix.one_apply]
-    exact (hcg u v).symm
+  have hli : LinearIndependent (ZMod 2) (fun u : Fin R × Fin 5 => cg u) := by
+    rw [Fintype.linearIndependent_iff]
+    intro μ hμ v
+    have hcoord : ∀ j, ∑ u, μ u * cg u j = 0 := by
+      intro j
+      have hj := congrFun hμ j
+      simpa [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using hj
+    calc μ v = ∑ u, μ u * (if u = v then (1 : ZMod 2) else 0) := by simp
+      _ = ∑ u, μ u * (∑ j, cg u j * Q (g j) v.1 v.2) := by
+          apply Finset.sum_congr rfl
+          intro u _
+          rw [hcg u v]
+      _ = ∑ j, (∑ u, μ u * cg u j) * Q (g j) v.1 v.2 := by
+          rw [Finset.sum_comm]
+          apply Finset.sum_congr rfl
+          intro j _
+          rw [Finset.sum_mul]
+          apply Finset.sum_congr rfl
+          intro u _
+          ring
+      _ = 0 := by simp [hcoord]
   have hcard : Fintype.card (Fin R × Fin 5) ≤ m := by
-    calc Fintype.card (Fin R × Fin 5)
-        = (1 : Matrix (Fin R × Fin 5) (Fin R × Fin 5) (ZMod 2)).rank :=
-          (Matrix.rank_id _).symm
-      _ = (C * Qm).rank := by rw [hmul]
-      _ ≤ C.rank := Matrix.rank_mul_le_left C Qm
-      _ ≤ Fintype.card (Fin m) := Matrix.rank_le_card_height C
-      _ = m := Fintype.card_fin m
+    have h := hli.fintype_card_le_finrank
+    simpa using h
   simpa [Fintype.card_prod, mul_comm] using hcard
 
 theorem affineBefore_input {R m : Nat} (g : Fin m → Inp R → ZMod 2)
     (j : Fin m) (r : Fin R) (i : Fin 5) :
     AffineBefore g j (fun x => x r i) := by
-  obtain ⟨c0, cx, cg, hf⟩ := inSpan_input (m := m) g r i
-  exact ⟨c0, cx, 0, fun t _ => rfl, fun x => by simpa using hf x⟩
+  refine ⟨0, fun s t => if s = r ∧ t = i then 1 else 0, 0,
+    fun t _ => rfl, fun x => ?_⟩
+  simp only [Pi.zero_apply, zero_mul, Finset.sum_const_zero, add_zero,
+    zero_add]
+  rw [Finset.sum_eq_single r]
+  · rw [Finset.sum_eq_single i]
+    · simp
+    · intro t _ ht
+      simp [show ¬(r = r ∧ t = i) from fun h => ht h.2]
+    · simp
+  · intro s _ hs
+    apply Finset.sum_eq_zero
+    intro t _
+    simp [show ¬(s = r ∧ t = i) from fun h => hs h.1]
+  · simp
 
 /-- Upper bound: the `5R` chi monomials themselves are AND gates,
 and differences plus parity are affine in inputs and monomials. -/
@@ -266,6 +286,8 @@ theorem upper_bound (R : Nat) :
           have hr := r.isLt
           have hi := i.isLt
           omega⟩ = (r, i) := by
+        have hr := r.isLt
+        have hi := i.isLt
         apply Prod.ext <;> simp [dec] <;> omega
       have h := inSpan_gate g ⟨5 * r.val + i.val, by
         have hr := r.isLt
@@ -294,7 +316,6 @@ theorem upper_bound (R : Nat) :
         (hchi r 4))
     intro x
     simp [parity, Fin.sum_univ_five]
-    abel
 
 /-- **Exact joint frontier.** Adjacent-output differences alone cost
 `4R` AND gates and do not recover row parity (merged #2028). Adding
