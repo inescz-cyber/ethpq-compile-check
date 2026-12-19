@@ -571,6 +571,13 @@ fn parse_string_body_into<'a>(mut fuel: usize, out_strings: &mut Vec<u8>, mut s:
     ensures { specs.MatchesStrStep (specs.parse_string_body_into fuel out_strings.old s.now) out_strings.new result }
 {
     'str_loop: while fuel > 0 {
+        if fuel > 16 && s.len() >= 16 && clean8_all(s) && clean8_all(&s[8..]) {
+            out_strings.extend_from_slice(&s[..8]);
+            out_strings.extend_from_slice(&s[8..16]);
+            s = &s[16..];
+            fuel -= 16;
+            continue;
+        }
         if fuel > 8 && s.len() >= 8 && clean8_all(s) {
             out_strings.extend_from_slice(&s[..8]);
             s = &s[8..];
