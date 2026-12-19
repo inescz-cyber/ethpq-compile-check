@@ -207,8 +207,7 @@ theorem binomial_channel_support_card (s_i r : Nat) (hr : 1 ≤ r) :
         simp [show s_i + r ≠ s_i by omega]
       · simp [h1, h2, Ne.symm h1, Ne.symm h2]
   rw [hsupp]
-  simp [Finset.card_insert_of_not_mem]
-  omega
+  exact Finset.card_pair (by omega)
 
 /-- The exact degree cost of the common factor: channel `i` has
 degree `s i + F.natDegree`, so a two-term common-shift channel costs
@@ -252,12 +251,12 @@ theorem packing_shift (k : Nat) (s : Fin k → Nat)
   · rintro (hk | ⟨hF, hap⟩)
     · exact Or.inl hk
     · refine Or.inr ⟨hF, fun i p q hsum => hap i p q ?_⟩
-      change s p + c + (s q + c) = 2 * (s i + c) at hsum
+      have hsum' : s p + c + (s q + c) = 2 * (s i + c) := hsum
       omega
   · rintro (hk | ⟨hF, hap⟩)
     · exact Or.inl hk
     · refine Or.inr ⟨hF, fun i p q hsum => hap i p q ?_⟩
-      change s p + c + (s q + c) = 2 * (s i + c)
+      show s p + c + (s q + c) = 2 * (s i + c)
       omega
 
 theorem result :
