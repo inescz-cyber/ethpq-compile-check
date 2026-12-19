@@ -50,7 +50,15 @@ run_lean() {
 }
 
 CODE=0
-if [ "$CANDIDATE" = "wave2-keccak-monomial" ]; then
+if [ "$CANDIDATE" = "pqs-uniform-preimage" ]; then
+  echo "=== build VCVio.OracleComp.Constructions.UniformPreimage" | tee -a "$LOG"
+  timeout 3600 lake build VCVio.OracleComp.Constructions.UniformPreimage >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- vcvio-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
+elif [ "$CANDIDATE" = "wave2-keccak-monomial" ]; then
   echo "=== build EthLib.Cryptography.Hash.Keccak" | tee -a "$LOG"
   timeout 2400 lake build EthLib.Cryptography.Hash.Keccak >>"$LOG" 2>&1
   CODE=$?
