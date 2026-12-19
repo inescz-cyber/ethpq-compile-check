@@ -23,3 +23,8 @@ subDir = "formal/lean_vm"
 name = "EthLib"
 git = "https://github.com/ethereum/EthLib"
 rev = "212d502f4cdecf59985e427a7c31e5a623be5416"
+
+[[require]]
+name = "VCVio"
+git = "https://github.com/Verified-zkEVM/VCVio"
+rev = "de1c84d6a948a3f7f6b379d94dd4358904188b34"
