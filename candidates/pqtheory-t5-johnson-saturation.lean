@@ -284,7 +284,8 @@ theorem result
       · intro h
         have h1 := congrFun (Prod.mk.inj h).1 r₀
         rw [Function.update_self] at h1
-        exact (hq_monic S).ne_zero h1.symm
+        have hqne : q ≠ 0 := (hq_monic S).ne_zero
+        exact hqne h1.symm
       · have hset : ReedSolomon.interleavedCommonAgreementSet domain
               (fun _ _ => 0) (fun _ _ => 0) (fun _ => 0) (fun _ => 0) ∩
               ReedSolomon.interleavedCommonAgreementSet domain
