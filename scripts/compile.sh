@@ -68,11 +68,15 @@ elif [ "$CANDIDATE" = "pqs-gentle-measurement" ]; then
   fi
 elif [ "$CANDIDATE" = "pqs-claimset" ]; then
   echo "=== build EthLib.Cryptography.Proofs.Xmss.ClaimSet" | tee -a "$LOG"
-  timeout 3600 lake build EthLib.Cryptography.Proofs.Xmss.ClaimSet >>"$LOG" 2>&1
-  CODE=$?
-  echo "--- ethlib-claimset-build exit=$CODE" | tee -a "$LOG"
+  UP=candidates/pqs-claimset-upstream
+  export LEAN_PATH="$UP:${LEAN_PATH:-}"
+  CODE=0
+  for mod in EthLib/Base/Bytes EthLib/Cryptography/Xmss/Types EthLib/Cryptography/Xmss/Checks EthLib/Cryptography/Proofs/Xmss/Checks EthLib/Cryptography/Proofs/Xmss/ClaimSet; do
+    run_lean "upstream-$mod" -R "$UP" "$UP/$mod.lean" -o "$UP/$mod.olean"; CODE=$?
+    [ $CODE -ne 0 ] && break
+  done
   if [ $CODE -eq 0 ]; then
-    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+    run_lean candidate -R "$UP" "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
 elif [ "$CANDIDATE" = "wave2-keccak-monomial" ]; then
   echo "=== build EthLib.Cryptography.Hash.Keccak" | tee -a "$LOG"
