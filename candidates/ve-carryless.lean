@@ -44,46 +44,59 @@ theorem shiftRight_one_lt (b : Nat) (hb : 1 ≤ b) : b >>> 1 < 2 ^ (b - 1) := by
   simp only [pow_one]
   omega
 
-theorem aux_eq_of_lt : ∀ (fuel a b out : Nat), b < 2 ^ fuel →
-    carrylessAux fuel a b out = out ^^^ carryless a b := by
-  intro fuel
-  induction fuel with
+theorem aux_zero_b : ∀ (fuel a out : Nat), carrylessAux fuel a 0 out = out := by
+  intro fuel a out
+  cases fuel with
+  | zero => rfl
+  | succ fuel => simp [carrylessAux]
+
+theorem aux_invariant : ∀ (fuel1 fuel2 a b out : Nat),
+    b < 2 ^ fuel1 → b < 2 ^ fuel2 →
+    carrylessAux fuel1 a b out = carrylessAux fuel2 a b out := by
+  intro fuel1
+  induction fuel1 with
   | zero =>
-    intro a b out hb
-    interval_cases b <;> simp [carrylessAux, carryless]
-  | succ fuel ih =>
-    intro a b out hb
+    intro fuel2 a b out hb1 hb2
+    interval_cases b
+    simp [carrylessAux, aux_zero_b]
+  | succ fuel1 ih =>
+    intro fuel2 a b out hb1 hb2
     by_cases hb0 : b = 0
-    · subst hb0; simp [carrylessAux, carryless]
-    · have hb1 : 1 ≤ b := Nat.pos_of_ne_zero hb0
-      have hlt : b >>> 1 < 2 ^ fuel := by
-        have hpow : (2 : Nat) ^ (fuel + 1) = 2 ^ fuel * 2 := pow_succ 2 fuel
-        rw [Nat.shiftRight_eq_div_pow]
-        simp only [pow_one]
+    · subst hb0; simp [aux_zero_b]
+    · cases fuel2 with
+      | zero =>
+        simp at hb2
         omega
-      have e1 : carrylessAux (fuel + 1) a b out
-          = carrylessAux fuel (a <<< 1) (b >>> 1)
-              (if b % 2 = 1 then out ^^^ a else out) := by
+      | succ fuel2 =>
+        have hlt1 : b >>> 1 < 2 ^ fuel1 := by
+          have hpow : (2 : Nat) ^ (fuel1 + 1) = 2 ^ fuel1 * 2 := pow_succ 2 fuel1
+          rw [Nat.shiftRight_eq_div_pow]
+          simp only [pow_one]
+          omega
+        have hlt2 : b >>> 1 < 2 ^ fuel2 := by
+          have hpow : (2 : Nat) ^ (fuel2 + 1) = 2 ^ fuel2 * 2 := pow_succ 2 fuel2
+          rw [Nat.shiftRight_eq_div_pow]
+          simp only [pow_one]
+          omega
         simp only [carrylessAux, hb0, ↓reduceIte]
-      have ecarry : carryless a b
-          = (if b % 2 = 1 then a else 0) ^^^ carryless (a <<< 1) (b >>> 1) := by
-        conv_lhs => rw [carryless]
-        nth_rewrite 1 [show b = (b - 1) + 1 by omega]
-        simp only [carrylessAux, hb0, ↓reduceIte, Nat.zero_xor]
-        rw [aux_out_xor, aux_eq_of_lt (b - 1) (a <<< 1) (b >>> 1) 0
-          (shiftRight_one_lt b hb1)]
-        simp
-      rw [e1, ih _ _ _ hlt, ecarry]
-      by_cases hodd : b % 2 = 1 <;> simp [hodd, Nat.xor_assoc, xor_swap_middle]
+        exact ih fuel2 (a <<< 1) (b >>> 1) _ hlt1 hlt2
+
+theorem aux_eq_of_lt (fuel a b out : Nat) (hb : b < 2 ^ fuel) :
+    carrylessAux fuel a b out = out ^^^ carryless a b := by
+  rw [aux_out_xor, aux_invariant fuel b a b 0 hb (Nat.lt_two_pow_self b)]
+  rfl
 
 theorem carryless_rec (a b : Nat) (hb : b ≠ 0) :
     carryless a b
       = (if b % 2 = 1 then a else 0) ^^^ carryless (a <<< 1) (b >>> 1) := by
   have hb1 : 1 ≤ b := Nat.pos_of_ne_zero hb
-  conv_lhs => rw [carryless]
-        nth_rewrite 1 [show b = (b - 1) + 1 by omega]
-  simp only [carrylessAux, hb, ↓reduceIte, Nat.zero_xor]
-  rw [aux_out_xor, aux_eq_of_lt (b - 1) (a <<< 1) (b >>> 1) 0
+  have e1 : carryless a b
+      = carrylessAux (b - 1) (a <<< 1) (b >>> 1)
+          (if b % 2 = 1 then a else 0) := by
+    show carrylessAux b a b 0 = _
+    nth_rewrite 1 [show b = (b - 1) + 1 by omega]
+    simp only [carrylessAux, hb, ↓reduceIte, Nat.zero_xor]
+  rw [e1, aux_out_xor, aux_eq_of_lt (b - 1) (a <<< 1) (b >>> 1) 0
     (shiftRight_one_lt b hb1)]
   simp
 
@@ -178,7 +191,12 @@ theorem carryless_one_left : ∀ b : Nat, carryless 1 b = b := by
         rw [shiftLeft_carryless, ih _ hlt]
       rw [carryless_rec _ _ hb, h2]
       conv_rhs => rw [decomp_one b]
-      by_cases hodd : b % 2 = 1 <;> simp [hodd, Nat.xor_comm]
+      by_cases hodd : b % 2 = 1
+      · simp [hodd, Nat.xor_comm]
+      · have h0 : b % 2 = 0 := by
+          have := Nat.mod_two_eq_zero_or_one b
+          omega
+        simp [hodd, h0]
 
 theorem carryless_comm : ∀ (b a : Nat), carryless a b = carryless b a := by
   intro b
@@ -244,7 +262,6 @@ theorem carryless_pow_two_right : ∀ (k a : Nat),
     rw [h2, carryless_comm ((2 ^ k) <<< 1) a, shiftLeft_carryless,
       carryless_comm a (2 ^ k), ih]
     simp only [Nat.shiftLeft_eq, pow_succ, pow_one]
-    ring
 
 /-- The parity count of set-bit pairs, as spelled in the statement. -/
 def parity (a b i : Nat) : Nat :=
@@ -552,12 +569,6 @@ theorem carryless_ne_zero (a b : Nat) (ha : a ≠ 0) (hb : b ≠ 0) :
       simp at this
       omega
     omega
-
-theorem aux_zero_b : ∀ (fuel a out : Nat), carrylessAux fuel a 0 out = out := by
-  intro fuel a out
-  cases fuel with
-  | zero => rfl
-  | succ fuel => simp [carrylessAux]
 
 theorem aux_fuel_exact : ∀ (fuel a b out : Nat),
     carrylessAux fuel a b out = out ^^^ carryless a (b % 2 ^ fuel) := by
