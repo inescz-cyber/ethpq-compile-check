@@ -816,7 +816,7 @@ theorem result [Fintype F] (D : Domain F) {k : ℕ}
       apply Finset.filter_congr
       intro r _
       rw [hconv, ht]
-    rw [hfilter, hn]
+    rw [hfilter]
     exact miscorrect_count D hk1 hkn
   · have hfilter : (Finset.univ.filter (fun r : Vector F n =>
           hammingDist r.get (fun _ => (0 : F)) = t + 1))
@@ -826,7 +826,7 @@ theorem result [Fintype F] (D : Domain F) {k : ℕ}
       apply Finset.filter_congr
       intro r _
       rw [hconv, ht]
-    rw [hfilter, hn]
+    rw [hfilter]
     exact total_count D hk1
 
 end Contribution
