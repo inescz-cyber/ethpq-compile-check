@@ -23,6 +23,7 @@ fn is_ws_byte(b: u8) -> bool
     b == 0x20 || (b < 0x20 && (b == 0x09 || b == 0x0a || b == 0x0d))
 }
 
+#[inline(always)]
 fn skip_ws(mut s: &[u8]) -> &[u8]
     ensures { result.now ≡ specs.skip_ws s.now }
 {
@@ -567,23 +568,10 @@ fn clean8_all(s: &[u8]) -> bool
     }
 }
 
-#[inline(always)]
-fn clean16_all(s: &[u8]) -> bool
-    ensures { result ≡ true → specs.clean_prefix 16 s.now ≡ true }
-{
-    s.len() >= 16 && clean8_all(s) && clean8_all(&s[8..])
-}
-
 fn parse_string_body_into<'a>(mut fuel: usize, out_strings: &mut Vec<u8>, mut s: &'a [u8]) -> Option<&'a [u8]>
     ensures { specs.MatchesStrStep (specs.parse_string_body_into fuel out_strings.old s.now) out_strings.new result }
 {
     'str_loop: while fuel > 0 {
-        if fuel > 16 && clean16_all(s) {
-            out_strings.extend_from_slice(&s[..16]);
-            s = &s[16..];
-            fuel -= 16;
-            continue;
-        }
         if fuel > 8 && s.len() >= 8 && clean8_all(s) {
             out_strings.extend_from_slice(&s[..8]);
             s = &s[8..];
@@ -623,6 +611,7 @@ fn parse_string_body_into<'a>(mut fuel: usize, out_strings: &mut Vec<u8>, mut s:
     None
 }
 
+#[inline(always)]
 fn parse_string_into<'a>(out_strings: &mut Vec<u8>, s: &'a [u8]) -> Option<&'a [u8]>
     ensures { specs.MatchesStrStep (specs.parse_string_into out_strings.old s.now) out_strings.new result }
 {
@@ -636,6 +625,7 @@ fn parse_string_into<'a>(out_strings: &mut Vec<u8>, s: &'a [u8]) -> Option<&'a [
     }
 }
 
+#[inline(always)]
 fn parse_member_key_into<'a>(out_tape: &mut Vec<u64>, out_strings: &mut Vec<u8>, s: &'a [u8]) -> Option<&'a [u8]>
     requires { length out_strings.old + length s.now < 70000000000000000 }
     ensures twin {
@@ -1158,26 +1148,6 @@ string_clean_prefix_step (suc n) (suc fuel) strings (b ∷ rest) h_fuel h_clean 
       ∙ ap (λ xs. specs.parse_string_body_into (fuel - n) xs (drop n rest)) append_eq
       ∙ grind only (append_assoc)
 
-pub clean_prefix_append : (m n : ℕ) (bytes : List ℕ) →
-    specs.clean_prefix m bytes ≡ true →
-    specs.clean_prefix n (drop m bytes) ≡ true →
-    specs.clean_prefix (m + n) bytes ≡ true
-clean_prefix_append zero n bytes _ h = grind only h
-clean_prefix_append (suc m) n [] h _ = grind only h
-clean_prefix_append (suc m) n (b ∷ rest) h h_drop =
-    let h_b : specs.clean_byte b ≡ true = grind only h in
-    let h_rest : specs.clean_prefix m rest ≡ true = grind only h in
-    let ih : specs.clean_prefix (m + n) rest ≡ true =
-        clean_prefix_append m n rest h_rest h_drop in
-    grind only (h_b, ih)
-
-pub clean_prefix_append8 : (bytes : List ℕ) →
-    specs.clean_prefix 8 bytes ≡ true →
-    specs.clean_prefix 8 (drop 8 bytes) ≡ true →
-    specs.clean_prefix 16 bytes ≡ true
-clean_prefix_append8 bytes h_first h_second =
-    clean_prefix_append 8 8 bytes h_first h_second
-
 pub ruleset default_tactic = (
   auto,
   with_elements,
@@ -1207,17 +1177,12 @@ pub ruleset default_tactic = (
 
 pub parse_string_body_into-str_loop-preserved : needs.parse_string_body_into-str_loop-preserved-goal
 parse_string_body_into-str_loop-preserved k =
-    grind (string_clean_prefix_step, appended, k)
+    grind (string_clean_prefix_step, string_clean4_step, appended)
 
 pub parse_string_body_into-str_loop-preserved-2 :
     needs.parse_string_body_into-str_loop-preserved-2-goal
 parse_string_body_into-str_loop-preserved-2 k =
-    grind (clean_prefix_append8, string_clean_prefix_step, string_clean4_step, appended)
-
-pub parse_string_body_into-str_loop-preserved-3 :
-    needs.parse_string_body_into-str_loop-preserved-3-goal
-parse_string_body_into-str_loop-preserved-3 k =
-    grind (clean_prefix_append8, string_clean_prefix_step, string_clean4_step, appended)
+    grind (string_clean_prefix_step, string_clean4_step, appended)
 
 pub clean8_all-returns : needs.clean8_all-returns-goal
 unfolding zip_with replicate low_bits select_lanes test_bit clean_prefix clean_byte
@@ -1226,9 +1191,6 @@ clean8_all-returns k =
       | inl way ↦ grind (lanes, clean_prefix_of_all_clean, way)
       | inr way ↦ grind
     ]
-
-pub clean16_all-returns : needs.clean16_all-returns-goal
-clean16_all-returns k = grind (clean_prefix_append8)
 
 pub parse_member_key_into-returns-clause-bounds : needs.parse_member_key_into-returns-clause-bounds-goal
 parse_member_key_into-returns-clause-bounds k r r_eq =
