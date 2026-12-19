@@ -1035,6 +1035,7 @@ mod proofs {𝓁} ⦃this_target : ThisTarget⦄ where
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 pub from Rattle.core.specs.Lemmas.Auto use auto, with_elements, with_lists
+from Rattle.core.specs.Lemmas.Numbers.Simd use lanes
 from Rattle.core.specs.Lemmas.Traits.Clone use equal_clones
 from Rattle.core.specs.Traits.Clone use Appends, Equal
 use Rattle.json_dom_candidate.crate.needs {𝓁} as needs
@@ -1121,6 +1122,9 @@ pub ruleset default_tactic = (
   parse_member_key_into_le,
   parse_value_le,
 )
+
+pub clean_run32-returns : needs.clean_run32-returns-goal
+clean_run32-returns k = grind (lanes)
 
 pub parse_string_body_into-str_loop-preserved : needs.parse_string_body_into-str_loop-preserved-goal
 parse_string_body_into-str_loop-preserved k = grind (string_clean4_step, appended)
