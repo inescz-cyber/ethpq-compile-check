@@ -201,26 +201,6 @@ elif [ "$CANDIDATE" = "ve-carryless" ]; then
   if [ $CODE -eq 0 ]; then
     run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
-else
-  run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
-fi
-
-echo "lean_exit=$CODE total_seconds=$(( $(date +%s) - START ))"
-echo "----- log tail -----"
-tail -n 250 "$LOG"
-{
-  echo "## ethpq compile: $CANDIDATE"
-  echo "- expect: $EXPECT"
-  echo "- lean exit: $CODE"
-  echo "- total seconds: $(( $(date +%s) - START ))"
-  echo '```'
-  tail -n 40 "$LOG"
-  echo '```'
-} >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
-
-if [ "$EXPECT" = pass ]; then
-  [ $CODE -eq 0 ] && { echo "RESULT PASS"; exit 0; }
-  echo "RESULT FAIL (expected pass)"; exit 1
 elif [ "$CANDIDATE" = "pqtheory-t5-johnson-saturation" ]; then
   echo "=== clone ArkLib@08dd9464 CompPoly@ab99722d VCVio@a67dc14a" | tee -a "$LOG"
   rm -rf .compile-out/arklib .compile-out/compoly .compile-out/vcvio
@@ -276,6 +256,26 @@ PYEOF
     export LEAN_PATH="$PWD/.compile-out/arklib:$PWD/.compile-out/compoly:$PWD/.compile-out/vcvio:${LEAN_PATH:-}"
     run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
+else
+  run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+fi
+
+echo "lean_exit=$CODE total_seconds=$(( $(date +%s) - START ))"
+echo "----- log tail -----"
+tail -n 250 "$LOG"
+{
+  echo "## ethpq compile: $CANDIDATE"
+  echo "- expect: $EXPECT"
+  echo "- lean exit: $CODE"
+  echo "- total seconds: $(( $(date +%s) - START ))"
+  echo '```'
+  tail -n 40 "$LOG"
+  echo '```'
+} >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+
+if [ "$EXPECT" = pass ]; then
+  [ $CODE -eq 0 ] && { echo "RESULT PASS"; exit 0; }
+  echo "RESULT FAIL (expected pass)"; exit 1
 else
   if [ $CODE -ne 0 ] && grep -qi "decidable" "$LOG"; then
     echo "RESULT NEGATIVE-CONTROL REPRODUCED (Decidable synthesis failure)"
