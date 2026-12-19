@@ -8,7 +8,7 @@ open EthLib.Cryptography.Hash.Keccak Finset Polynomial
 namespace Contribution
 
 /-- Monomial encoding of `a : Fin k → ZMod 2` with exponents `s`. -/
-def monoEncode {k : Nat} (s : Fin k → Nat) (a : Fin k → ZMod 2) :
+noncomputable def monoEncode {k : Nat} (s : Fin k → Nat) (a : Fin k → ZMod 2) :
     Polynomial (ZMod 2) :=
   ∑ i, Polynomial.C (a i) * Polynomial.X ^ (s i)
 
@@ -16,7 +16,7 @@ def monoEncode {k : Nat} (s : Fin k → Nat) (a : Fin k → ZMod 2) :
 `X ^ (s i) * F` for one fixed factor `F`. For `F = 1 + X ^ r` with
 `r ≥ 1` every channel has exactly two terms; for general `F` every
 channel has exactly `F.support.card` terms. -/
-def encode {k : Nat} (s : Fin k → Nat) (F : Polynomial (ZMod 2))
+noncomputable def encode {k : Nat} (s : Fin k → Nat) (F : Polynomial (ZMod 2))
     (a : Fin k → ZMod 2) : Polynomial (ZMod 2) :=
   monoEncode s a * F
 
@@ -65,9 +65,9 @@ theorem mono_coeff_diag {k : Nat} (s : Fin k → Nat) (hap : APFree s)
     intro e
     unfold monoEncode
     rw [Finset.sum_mul_sum]
-    rw [Polynomial.finset_sum_coeff]
+    rw [Polynomial.coeff_finset_sum]
     refine Finset.sum_congr rfl fun p _ => ?_
-    rw [Polynomial.finset_sum_coeff]
+    rw [Polynomial.coeff_finset_sum]
     refine Finset.sum_congr rfl fun q _ => ?_
     rw [mul_assoc, ← Polynomial.C_mul_X_pow_eq_monomial,
       ← Polynomial.C_mul_X_pow_eq_monomial, Polynomial.monomial_mul_monomial]
@@ -129,7 +129,7 @@ theorem classification (k : Nat) (s : Fin k → Nat)
           = encode s F (Pi.single i 1) * encode s F (Pi.single i 1) := by
         rw [encode_mul_encode, encode_mul_encode, monoEncode_single,
           monoEncode_single,
-          ← Polynomial.X_pow_add, ← Polynomial.X_pow_add, hsum]
+          ← pow_add, ← pow_add, hsum]
         congr 2
         omega
       have h1 := hD (Pi.single p 1) (Pi.single q 1) i
@@ -149,6 +149,7 @@ theorem classification (k : Nat) (s : Fin k → Nat)
     · exact ⟨fun _ i => i.elim0, fun a b i => i.elim0⟩
     · -- Decoder: divide out `F ^ 2` (unique when it exists), then read
       -- the diagonal coefficient of the monomial product.
+      classical
       refine ⟨fun P i =>
         if h : ∃ Q : Polynomial (ZMod 2), P = Q * F ^ 2 then
           (Classical.choose h).coeff (2 * s i)
@@ -196,7 +197,7 @@ theorem binomial_channel_support_card (s_i r : Nat) (hr : 1 ≤ r) :
   have hsupp : (Polynomial.X ^ s_i * (1 + Polynomial.X ^ r) :
         Polynomial (ZMod 2)).support = {s_i, s_i + r} := by
     ext n
-    rw [mul_add, mul_one, ← Polynomial.X_pow_add]
+    rw [mul_add, mul_one, ← pow_add]
     simp only [Polynomial.mem_support_iff, Polynomial.coeff_add,
       Polynomial.coeff_X_pow, Finset.mem_insert, Finset.mem_singleton]
     by_cases h1 : n = s_i
