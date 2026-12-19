@@ -1054,7 +1054,7 @@ from Rattle.json_dom_candidate.specs use
     scan_exp_digits_bounds, scan_frac_digits_bounds, scan_int_digits_bounds, skip_ws_le,
     take_exp_digits_bounds
 from native.List use drop, elements, get_elem?, length, lengths, take
-from Rattle.core.specs.Lemmas.Numbers.Simd use lanes.zzzprobe
+from Rattle.core.specs.Lemmas.Numbers.Simd use lanes
 from Rattle.core.specs.Numbers.Simd use low_bits, select_lanes
 from native.Bits use test_bit
 from Rattle.json_dom_candidate.specs use clean_byte, clean_prefix
@@ -1185,7 +1185,7 @@ pub clean8_all-returns : needs.clean8_all-returns-goal
 unfolding zip_with replicate low_bits select_lanes test_bit clean_prefix clean_byte
 clean8_all-returns k =
     elim k.if-len-ge8.branch [
-      | inl way ↦ search (lanes, clean_prefix_of_all_clean, way.index.ensures.value,
+      | inl way ↦ let probe : ℕ = lanes in grind only (clean_prefix_of_all_clean, way.index.ensures.value,
             way.from_slice-v.ensures.value, way.to_bitmask.ensures.bits, way.value-is,
             k.ranges.s-items, way.index.range-items, way.from_slice-v.range-lanes, k.len.ensures.value, way.if-len-ge8)
       | inr way ↦ grind
