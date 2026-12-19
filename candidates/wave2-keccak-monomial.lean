@@ -43,6 +43,15 @@ noncomputable def span {k : Nat} (s : Fin k → Nat) : Nat :=
         exact Finset.univ_nonempty_iff.mpr ⟨⟨0, h⟩⟩)
   else 0
 
+
+/-- Span unfolds to max minus min for nonempty channel sets. -/
+theorem span_eq {k : Nat} (s : Fin k → Nat) (hk : 0 < k)
+    (hne : (Finset.univ.image s).Nonempty) :
+    span s = (Finset.univ.image s).max' hne
+      - (Finset.univ.image s).min' hne := by
+  unfold span
+  rw [dif_pos hk]
+
 /-- Monomial encoding of a basis input is a single monomial. -/
 theorem encode_single {k : Nat} (s : Fin k → Nat) (p : Fin k) :
     encode s (Pi.single p 1) = Polynomial.X ^ (s p) := by
@@ -80,7 +89,7 @@ theorem coeff_diag {k : Nat} (s t : Fin k → Nat) (hcross : CrossAPFree s t)
   rw [hcoeff]
   rw [Finset.sum_eq_single i]
   · rw [Finset.sum_eq_single i]
-    · rw [if_pos rfl]
+    · simp
     · intro q _ hq
       by_cases hsum : s i + t q = s i + t i
       · exact absurd (hcross i i q hsum).2 hq
@@ -178,11 +187,10 @@ theorem span_ge {k : Nat} {s : Fin k → Nat} (hk : 0 < k)
     exact ⟨Finset.min'_le _ _ hx, Finset.le_max' _ _ hx⟩
   have hle := Finset.card_le_card hsub
   rw [Nat.card_Icc, hcard] at hle
+  obtain ⟨x, hx⟩ := hne
   have hminmax : A.min' hne ≤ A.max' hne :=
-    le_trans (Finset.min'_le _ _ hne.some_mem)
-      (Finset.le_max' _ _ hne.some_mem)
-  unfold span
-  rw [dif_pos hk]
+    le_trans (Finset.min'_le _ _ hx) (Finset.le_max' _ _ hx)
+  rw [span_eq s hk hne]
   omega
 
 /-- **Width frontier.** A cross-AP-free pair with `k ≥ 1` channels
@@ -227,14 +235,16 @@ theorem width_equality (k : Nat) (s t : Fin k → Nat) (hk : 0 < k)
   have hcardB : B.card = k := by
     rw [hB, Finset.card_image_of_injective _ ht, Finset.card_univ,
       Fintype.card_fin]
-  have hspanA : A.max' hneA - A.min' hneA = k - 1 := hspan_s
-  have hspanB : B.max' hneB - B.min' hneB = k - 1 := hspan_t
+  have hspanA : A.max' hneA - A.min' hneA = k - 1 := by
+    rw [← span_eq s hk hneA]; exact hspan_s
+  have hspanB : B.max' hneB - B.min' hneB = k - 1 := by
+    rw [← span_eq t hk hneB]; exact hspan_t
+  obtain ⟨xA, hxA⟩ := hneA
+  obtain ⟨xB, hxB⟩ := hneB
   have hminmaxA : A.min' hneA ≤ A.max' hneA :=
-    le_trans (Finset.min'_le _ _ hneA.some_mem)
-      (Finset.le_max' _ _ hneA.some_mem)
+    le_trans (Finset.min'_le _ _ hxA) (Finset.le_max' _ _ hxA)
   have hminmaxB : B.min' hneB ≤ B.max' hneB :=
-    le_trans (Finset.min'_le _ _ hneB.some_mem)
-      (Finset.le_max' _ _ hneB.some_mem)
+    le_trans (Finset.min'_le _ _ hxB) (Finset.le_max' _ _ hxB)
   have hAeq : A = Finset.Icc (A.min' hneA) (A.max' hneA) := by
     apply Finset.eq_of_subset_of_card_le
     · intro x hx
@@ -319,7 +329,7 @@ theorem base_k (k : Nat) :
         Nat.add_mul_mod_self_left i.val k i.val
       rw [h] at e1
       rw [e1] at e2
-      exact e2.symm
+      exact e1.symm.trans e2
     rw [Nat.mod_eq_of_lt p.isLt, Nat.mod_eq_of_lt i.isLt] at hmod
     have hpi : p = i := Fin.ext hmod
     refine ⟨hpi, Fin.ext ?_⟩
