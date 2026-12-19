@@ -192,6 +192,14 @@ elif [ "$CANDIDATE" = "ve-ifunc" ]; then
   if [ $CODE -eq 0 ]; then
     run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
+elif [ "$CANDIDATE" = "ve-carryless" ]; then
+  echo "=== build Security.CostMachine" | tee -a "$LOG"
+  timeout 2400 lake build Security.CostMachine >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- security-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
 else
   run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
 fi
