@@ -741,30 +741,32 @@ refusing. The zero codeword is written `fun _ => 0`, its pointwise
 form. -/
 theorem result [Fintype F] (D : Domain F) {k : ℕ}
     (hk1 : 1 ≤ k) (hkn : k < D.n) :
-    let t := (D.n - k) / 2
-    (∀ r : Vector F D.n,
+    let n := D.n
+    let t := (n - k) / 2
+    (∀ r : Vector F n,
       hammingDist r.get (fun _ => 0) = t + 1 →
       (Gao.decode k D r = none ↔
         ∀ msg : Vector F k, t < hammingDist r.get (encode D msg).get) ∧
       (∀ msg : Vector F k,
         hammingDist r.get (encode D msg).get ≤ t →
         Gao.decode k D r = some (messagePoly msg) ∧
-        Even (D.n - k) ∧
+        Even (n - k) ∧
         hammingDist r.get (encode D msg).get = t ∧
-        hammingDist (fun _ => 0) (encode D msg).get = D.n - k + 1 ∧
-        ∀ i : Fin D.n, r.get i ≠ 0 → (encode D msg).get i = r.get i) ∧
-      (Odd (D.n - k) → Gao.decode k D r = none)) ∧
-    (Finset.univ.filter (fun r : Vector F D.n =>
+        hammingDist (fun _ => 0) (encode D msg).get = n - k + 1 ∧
+        ∀ i : Fin n, r.get i ≠ 0 → (encode D msg).get i = r.get i) ∧
+      (Odd (n - k) → Gao.decode k D r = none)) ∧
+    (Finset.univ.filter (fun r : Vector F n =>
       hammingDist r.get (fun _ => 0) = t + 1 ∧
       Gao.decode k D r ≠ none)).card
-    = (if Even (D.n - k) then
-        Nat.choose D.n (D.n - k + 1) * (Fintype.card F - 1) *
-          Nat.choose (D.n - k + 1) (t + 1)
+    = (if Even (n - k) then
+        Nat.choose n (n - k + 1) * (Fintype.card F - 1) *
+          Nat.choose (n - k + 1) (t + 1)
       else 0) ∧
-    (Finset.univ.filter (fun r : Vector F D.n =>
+    (Finset.univ.filter (fun r : Vector F n =>
       hammingDist r.get (fun _ => 0) = t + 1)).card
-    = Nat.choose D.n (t + 1) * (Fintype.card F - 1) ^ (t + 1) := by
-  intro t
+    = Nat.choose n (t + 1) * (Fintype.card F - 1) ^ (t + 1) := by
+  intro n t
+  have hn : n = D.n := rfl
   have ht : t = (D.n - k) / 2 := rfl
   have h0eq : (encode D (0 : Vector F k)).get = fun _ => (0 : F) :=
     funext fun i => enc_zero D hk1 i
@@ -805,7 +807,7 @@ theorem result [Fintype F] (D : Domain F) {k : ℕ}
       obtain ⟨a, ha⟩ := heven
       obtain ⟨b, hb⟩ := hodd
       omega
-  · have hfilter : (Finset.univ.filter (fun r : Vector F D.n =>
+  · have hfilter : (Finset.univ.filter (fun r : Vector F n =>
           hammingDist r.get (fun _ => (0 : F)) = t + 1 ∧
           Gao.decode k D r ≠ none))
         = Finset.univ.filter (fun r : Vector F D.n =>
@@ -814,9 +816,9 @@ theorem result [Fintype F] (D : Domain F) {k : ℕ}
       apply Finset.filter_congr
       intro r _
       rw [hconv, ht]
-    rw [hfilter]
+    rw [hfilter, hn]
     exact miscorrect_count D hk1 hkn
-  · have hfilter : (Finset.univ.filter (fun r : Vector F D.n =>
+  · have hfilter : (Finset.univ.filter (fun r : Vector F n =>
           hammingDist r.get (fun _ => (0 : F)) = t + 1))
         = Finset.univ.filter (fun r : Vector F D.n =>
           hammingDist r.get (encode D (0 : Vector F k)).get
@@ -824,11 +826,8 @@ theorem result [Fintype F] (D : Domain F) {k : ℕ}
       apply Finset.filter_congr
       intro r _
       rw [hconv, ht]
-    rw [hfilter]
+    rw [hfilter, hn]
     exact total_count D hk1
 
 end Contribution
-set_option pp.all true in
-set_option format.width 1000000 in
-#check @Contribution.result
 #print axioms Contribution.result
