@@ -1,11 +1,18 @@
 import Security.CostMachine
 import Mathlib.Tactic
+import Mathlib.Data.Nat.Log
+import Mathlib.Data.Nat.Bitwise.Basic
+import Mathlib.Data.List.Range
 
 -- SPDX-License-Identifier: CC0-1.0 OR MIT OR Apache-2.0
 
 open LeanVM.CostMachine
 
 namespace Aux
+
+theorem xor_swap_middle (x y z : Nat) : x ^^^ (y ^^^ z) = y ^^^ (x ^^^ z) := by
+  rw [← Nat.xor_assoc, Nat.xor_comm x y, Nat.xor_assoc]
+
 
 theorem aux_out_xor : ∀ (fuel a b out : Nat),
     carrylessAux fuel a b out = out ^^^ carrylessAux fuel a b 0 := by
@@ -25,7 +32,7 @@ theorem aux_out_xor : ∀ (fuel a b out : Nat),
               (if b % 2 = 1 then a else 0) := by
         simp only [carrylessAux, hb, ↓reduceIte, Nat.zero_xor]
       rw [e1, e2, ih, ih]
-      by_cases hodd : b % 2 = 1 <;> simp [hodd, Nat.xor_assoc, Nat.xor_left_comm]
+      by_cases hodd : b % 2 = 1 <;> simp [hodd, Nat.xor_assoc, xor_swap_middle]
 
 theorem shiftRight_one_lt (b : Nat) (hb : 1 ≤ b) : b >>> 1 < 2 ^ (b - 1) := by
   have hlt : b < 2 ^ b := Nat.lt_two_pow_self
@@ -66,7 +73,7 @@ theorem aux_eq_of_lt : ∀ (fuel a b out : Nat), b < 2 ^ fuel →
           (shiftRight_one_lt b hb1)]
         simp
       rw [e1, ih _ _ _ hlt, ecarry]
-      by_cases hodd : b % 2 = 1 <;> simp [hodd, Nat.xor_assoc, Nat.xor_left_comm]
+      by_cases hodd : b % 2 = 1 <;> simp [hodd, Nat.xor_assoc, xor_swap_middle]
 
 theorem carryless_rec (a b : Nat) (hb : b ≠ 0) :
     carryless a b
@@ -136,7 +143,7 @@ theorem distrib_left : ∀ (b a₁ a₂ : Nat),
       rw [carryless_rec _ _ hb, carryless_rec _ _ hb, carryless_rec _ _ hb,
         xor_shiftLeft_one, ih _ hlt]
       by_cases hodd : b % 2 = 1 <;>
-        simp [hodd, Nat.xor_assoc, Nat.xor_left_comm, Nat.xor_comm]
+        simp [hodd, Nat.xor_assoc, xor_swap_middle]
 
 theorem decomp_one (b : Nat) : b = ((b >>> 1) <<< 1) ^^^ (b % 2) := by
   apply Nat.eq_of_testBit_eq
@@ -154,7 +161,7 @@ theorem decomp_one (b : Nat) : b = ((b >>> 1) <<< 1) ^^^ (b % 2) := by
         _ ≤ 2 ^ (i + 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
       omega
     simp [Nat.testBit_xor, Nat.testBit_shiftLeft, Nat.testBit_shiftRight,
-      Nat.testBit_lt_two_pow hlt]
+      Nat.testBit_lt_two_pow hlt, Nat.add_comm]
 
 theorem carryless_comm : ∀ (b a : Nat), carryless a b = carryless b a := by
   intro b
@@ -172,7 +179,7 @@ theorem carryless_comm : ∀ (b a : Nat), carryless a b = carryless b a := by
       rw [carryless_rec _ _ hb, distrib_left, shiftLeft_carryless, ih _ hlt a,
         shiftLeft_carryless]
       by_cases hodd : b % 2 = 1
-      · simp [hodd, carryless_one_right, Nat.xor_comm]
+      · simp [hodd, carryless_comm a 1, carryless_one_right, Nat.xor_comm]
       · have h0 : b % 2 = 0 := by
           have := Nat.mod_two_eq_zero_or_one b
           omega
@@ -183,8 +190,8 @@ theorem carryless_one_left (b : Nat) : carryless 1 b = b := by
 
 theorem distrib_right (a b c : Nat) :
     carryless a (b ^^^ c) = carryless a b ^^^ carryless a c := by
-  rw [carryless_comm a (b ^^^ c), distrib_left, carryless_comm b a,
-    carryless_comm c a]
+  rw [carryless_comm (b ^^^ c) a, distrib_left, carryless_comm a b,
+    carryless_comm a c]
 
 theorem carryless_assoc : ∀ (c a b : Nat),
     carryless (carryless a b) c = carryless a (carryless b c) := by
@@ -198,11 +205,14 @@ theorem carryless_assoc : ∀ (c a b : Nat),
         rw [Nat.shiftRight_eq_div_pow]
         simp only [pow_one]
         exact Nat.div_lt_self (Nat.pos_of_ne_zero hc) (by norm_num)
-      rw [carryless_rec _ _ hc, carryless_rec b c hc, distrib_right,
-        ← shiftLeft_carryless (c >>> 1) (carryless a b),
-        ← shiftLeft_carryless (c >>> 1) a, ih _ hlt (a <<< 1) b,
-        carryless_comm (a <<< 1) (carryless b (c >>> 1)),
-        ← shiftLeft_carryless (c >>> 1) b]
+      have hleft : carryless ((carryless a b) <<< 1) (c >>> 1)
+          = (carryless a (carryless b (c >>> 1))) <<< 1 := by
+        rw [shiftLeft_carryless, ih _ hlt a b]
+      have hright : carryless a (carryless (b <<< 1) (c >>> 1))
+          = (carryless a (carryless b (c >>> 1))) <<< 1 := by
+        rw [shiftLeft_carryless, carryless_comm ((carryless b (c >>> 1)) <<< 1) a,
+          shiftLeft_carryless, carryless_comm a (carryless b (c >>> 1))]
+      rw [carryless_rec _ _ hc, carryless_rec b c hc, distrib_right, hleft, hright]
       by_cases hodd : c % 2 = 1
       · simp [hodd, Nat.xor_comm]
       · simp [hodd, carryless_zero_right]
@@ -217,8 +227,8 @@ theorem carryless_pow_two_right : ∀ (k a : Nat),
     have h2 : (2 : Nat) ^ (k + 1) = (2 ^ k) <<< 1 := by
       rw [Nat.shiftLeft_eq, pow_succ]
       ring
-    rw [h2, carryless_comm a ((2 ^ k) <<< 1), shiftLeft_carryless,
-      carryless_comm (2 ^ k) a, ih]
+    rw [h2, carryless_comm ((2 ^ k) <<< 1) a, shiftLeft_carryless,
+      carryless_comm a (2 ^ k), ih]
     rw [Nat.shiftLeft_eq, Nat.shiftLeft_eq, pow_succ]
     ring
 
@@ -232,10 +242,10 @@ theorem parity_rec (a b i : Nat) :
   set q : Nat → Bool := fun j => a.testBit j && b.testBit (i - j) with hq
   have h1 : parity a b i
       = ((List.range i).filter q).length + (if q i then 1 else 0) := by
-    rw [parity, List.range_succ, List.filter_append, List.length_append]
+    rw [parity, List.range_succ, List.filter_append, List.length_append, ← hq]
     by_cases hi : q i <;> simp [hi]
   have h2 : parity (a <<< 1) (b >>> 1) i = ((List.range i).filter q).length := by
-    rw [parity, List.range_succ']
+    rw [parity, List.range_succ_eq_map]
     have h0 : ((a <<< 1).testBit 0 && (b >>> 1).testBit (i - 0)) = false := by
       simp [Nat.testBit_shiftLeft]
     rw [List.filter_cons_of_neg (by simp [h0]), List.filter_map, List.length_map]
@@ -244,7 +254,7 @@ theorem parity_rec (a b i : Nat) :
     intro j hj
     rw [List.mem_range] at hj
     have hidx : 1 + (i - (j + 1)) = i - j := by omega
-    simp only [Function.comp_apply, hq]
+    simp only [Function.comp_apply, hq, Nat.succ_eq_add_one]
     rw [Nat.testBit_shiftLeft, Nat.testBit_shiftRight, hidx]
     simp
   rw [h1, h2]
@@ -292,7 +302,10 @@ theorem aux_testBit : ∀ (fuel a b out i : Nat), b < 2 ^ fuel →
       rw [hbit]
       have hpar := Nat.mod_two_eq_zero_or_one (parity (a <<< 1) (b >>> 1) i)
       by_cases hcond : a.testBit i && b.testBit 0 <;>
-        simp [hcond] <;> omega
+        rcases hpar with h | h <;>
+        simp [hcond, h, Bool.xor_assoc,
+          show (parity (a <<< 1) (b >>> 1) i + 1) % 2
+            = if parity (a <<< 1) (b >>> 1) i % 2 = 0 then 1 else 0 by omega]
 
 theorem carryless_testBit (a b i : Nat) :
     (carryless a b).testBit i = decide (parity a b i % 2 = 1) := by
@@ -503,8 +516,9 @@ theorem aux_fuel_exact : ∀ (fuel a b out : Nat),
   intro fuel a b out
   have hmod : b % 2 ^ fuel < 2 ^ fuel :=
     Nat.mod_lt b (Nat.two_pow_pos fuel)
-  rw [aux_out_xor, aux_eq_of_lt fuel a (b % 2 ^ fuel) 0 hmod]
+  rw [aux_out_xor]
   congr 1
+  rw [← aux_eq_of_lt fuel a (b % 2 ^ fuel) 0 hmod]
   simp only [Nat.zero_xor]
   -- carrylessAux fuel a b 0 = carrylessAux fuel a (b % 2^fuel) 0
   induction fuel generalizing a b with
@@ -571,7 +585,7 @@ theorem decomp_fuel (fuel b : Nat) :
       rw [Nat.testBit_mod_two_pow]
       simp [hi]
     rw [h1]
-    simp [hi]
+    simp [show ¬ fuel ≤ i by omega]
   · have h1 : (b % 2 ^ fuel).testBit i = false := by
       apply Nat.testBit_lt_two_pow
       have hmod : b % 2 ^ fuel < 2 ^ fuel := Nat.mod_lt b (Nat.two_pow_pos fuel)
@@ -579,7 +593,7 @@ theorem decomp_fuel (fuel b : Nat) :
         Nat.pow_le_pow_right (by norm_num) (by omega)
       omega
     rw [h1]
-    simp [hi, Nat.add_sub_cancel' (by omega : fuel ≤ i)]
+    simp [show fuel ≤ i by omega, Nat.add_sub_cancel' (by omega : fuel ≤ i)]
 
 theorem aux_fuel_sharp (fuel a b : Nat) :
     (carrylessAux fuel a b 0 = carryless a b) ↔ a = 0 ∨ b < 2 ^ fuel := by
@@ -602,7 +616,7 @@ theorem aux_fuel_sharp (fuel a b : Nat) :
       rw [distrib_right]
       congr 1
       have hshift : (b >>> fuel) <<< fuel = carryless (2 ^ fuel) (b >>> fuel) := by
-        rw [carryless_pow_two_right]
+        rw [carryless_comm (b >>> fuel) (2 ^ fuel), carryless_pow_two_right]
       rw [hshift, ← carryless_assoc, carryless_pow_two_right]
     rw [aux_fuel_exact] at h
     simp only [Nat.zero_xor] at h
@@ -615,7 +629,11 @@ theorem aux_fuel_sharp (fuel a b : Nat) :
         = carryless a (b % 2 ^ fuel) ^^^ 0 := by
       rw [Nat.xor_zero]
       exact h.symm
-    exact hne (Nat.xor_left_cancel this)
+    have hcancel : carryless (a <<< fuel) (b >>> fuel) = 0 := by
+      have h2 := congrArg (carryless a (b % 2 ^ fuel) ^^^ ·) this
+      simp only [← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor] at h2
+      exact h2
+    exact hne hcancel
   · rintro (rfl | hb)
     · simp [carryless_zero_left]
       have h : ∀ fuel out : Nat, carrylessAux fuel 0 b out = out := by
