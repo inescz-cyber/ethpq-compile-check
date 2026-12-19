@@ -1,7 +1,6 @@
 import Security.CostMachine
 import Mathlib.Tactic
 import Mathlib.Data.Nat.Log
-import Mathlib.Data.Nat.Bitwise.Basic
 import Mathlib.Data.List.Range
 
 -- SPDX-License-Identifier: CC0-1.0 OR MIT OR Apache-2.0
