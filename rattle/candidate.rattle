@@ -13,11 +13,11 @@ use json_dom_spec::{
     TAG_STRING, WORD_FALSE, WORD_NULL, WORD_TRUE, pack_number_word0, pack_tag,
 };
 
-#[inline]
+#[inline(always)]
 fn is_ws_byte(b: u8) -> bool
     ensures { result ≡ specs.is_ws b }
 {
-    b == 0x20 || b == 0x09 || b == 0x0a || b == 0x0d
+    b == 0x20 || (b < 0x20 && (b == 0x09 || b == 0x0a || b == 0x0d))
 }
 
 fn skip_ws(mut s: &[u8]) -> &[u8]
@@ -32,21 +32,21 @@ fn skip_ws(mut s: &[u8]) -> &[u8]
     s
 }
 
-#[inline]
+#[inline(always)]
 fn is_digit_byte(b: u8) -> bool
     ensures { result ≡ specs.is_digit b }
 {
     b >= b'0' && b <= b'9'
 }
 
-#[inline]
+#[inline(always)]
 fn is_digit1_9_byte(b: u8) -> bool
     ensures { result ≡ specs.is_digit1_9 b }
 {
     b >= b'1' && b <= b'9'
 }
 
-#[inline]
+#[inline(always)]
 fn starts_with_digit(s: &[u8]) -> bool
     ensures { result ≡ specs.starts_with_digit s.now }
 {
@@ -56,7 +56,7 @@ fn starts_with_digit(s: &[u8]) -> bool
     }
 }
 
-#[inline]
+#[inline(always)]
 fn can_push_digit(trunc: bool, mant: u64, d: u64) -> bool
     ensures twin { result ≡ specs.can_push_digit trunc mant d }
     ensures bound { d ≤ 9 → result ≡ true → mant * 10 + d < 2 ^ 64 }
@@ -64,11 +64,25 @@ fn can_push_digit(trunc: bool, mant: u64, d: u64) -> bool
     !trunc && (mant < MANT_MAX_DIV10 || (mant == MANT_MAX_DIV10 && d <= MANT_MAX_REM10))
 }
 
+#[inline]
 fn scan_int_digits(mut trunc: bool, mut mant: u64, mut exp_b: u64, mut s: &[u8]) -> (bool, u64, u64, &[u8])
     requires { (specs.EXP10_MIN_BIASED ≤ exp_b) × (exp_b ≤ specs.EXP10_MAX_BIASED) }
     ensures { specs.scan4_of result ≡ specs.scan_int_digits trunc mant exp_b s.now }
 {
     'int_dig: while let [b, rest @ ..] = s {
+        if !trunc && mant <= 1844674407370954 {
+            if let [b0, b1, b2, b3, rest4 @ ..] = s {
+                if is_digit_byte(*b0) && is_digit_byte(*b1) && is_digit_byte(*b2) && is_digit_byte(*b3) {
+                    mant = mant * 10000
+                        + ((*b0 - b'0') as u64) * 1000
+                        + ((*b1 - b'0') as u64) * 100
+                        + ((*b2 - b'0') as u64) * 10
+                        + ((*b3 - b'0') as u64);
+                    s = rest4;
+                    continue;
+                }
+            }
+        }
         if !is_digit_byte(*b) {
             return (trunc, mant, exp_b, s);
         }
@@ -106,11 +120,26 @@ fn parse_int_digits(s: &[u8]) -> Option<(bool, u64, u64, &[u8])>
     }
 }
 
+#[inline]
 fn scan_frac_digits(mut trunc: bool, mut mant: u64, mut exp_b: u64, mut s: &[u8]) -> (bool, u64, u64, &[u8])
     requires { (specs.EXP10_MIN_BIASED ≤ exp_b) × (exp_b ≤ specs.EXP10_MAX_BIASED) }
     ensures { specs.scan4_of result ≡ specs.scan_frac_digits trunc mant exp_b s.now }
 {
     'frac_dig: while let [b, rest @ ..] = s {
+        if !trunc && mant <= 1844674407370954 && EXP10_MIN_BIASED + 4 <= exp_b {
+            if let [b0, b1, b2, b3, rest4 @ ..] = s {
+                if is_digit_byte(*b0) && is_digit_byte(*b1) && is_digit_byte(*b2) && is_digit_byte(*b3) {
+                    mant = mant * 10000
+                        + ((*b0 - b'0') as u64) * 1000
+                        + ((*b1 - b'0') as u64) * 100
+                        + ((*b2 - b'0') as u64) * 10
+                        + ((*b3 - b'0') as u64);
+                    exp_b -= 4;
+                    s = rest4;
+                    continue;
+                }
+            }
+        }
         if !is_digit_byte(*b) {
             return (trunc, mant, exp_b, s);
         }
@@ -148,6 +177,7 @@ fn parse_frac_digits<'a>(trunc: bool, mant: u64, exp_b: u64, s: &'a [u8]) -> Opt
     }
 }
 
+#[inline]
 fn scan_exp_digits(mut emag: u64, mut s: &[u8]) -> (u64, &[u8])
     requires { emag ≤ 10 * specs.EXP10_MAX_MAG + 9 }
     ensures { specs.scan2_of result ≡ specs.scan_exp_digits emag s.now }
@@ -223,6 +253,7 @@ fn parse_exp_digits<'a>(exp_b: u64, s: &'a [u8]) -> Option<(bool, u64, &'a [u8])
     }
 }
 
+#[inline]
 fn parse_number_dom(s: &[u8]) -> Option<((u64, u64), &[u8])>
     ensures { specs.opt_num_of result ≡ specs.parse_number_dom s.now }
 {
@@ -375,6 +406,7 @@ fn parse_u_escape_into<'a>(out: &mut Vec<u8>, s: &'a [u8]) -> Option<&'a [u8]>
     }
 }
 
+#[inline]
 fn parse_escape_into<'a>(out: &mut Vec<u8>, s: &'a [u8]) -> Option<&'a [u8]>
     ensures { specs.MatchesStrStep (specs.apply_byte_step out.old (specs.parse_escape_bytes s.now)) out.new result }
 {
@@ -421,6 +453,7 @@ fn check_encode_4(c: u32, b0: u8, b1: u8, b2: u8, b3: u8) -> bool
         && (0x80 + c % 0x40) == (b3 as u32)
 }
 
+#[inline]
 fn take_utf8_2_into<'a>(out: &mut Vec<u8>, b0: u8, s: &'a [u8]) -> Option<&'a [u8]>
     requires { (0xc2 ≤ b0) × (b0 ≤ 0xdf) }
     ensures { specs.MatchesStrStep (specs.apply_byte_step out.old (specs.take_utf8_2_bytes b0 s.now)) out.new result }
@@ -433,14 +466,14 @@ fn take_utf8_2_into<'a>(out: &mut Vec<u8>, b0: u8, s: &'a [u8]) -> Option<&'a [u
     }
     let c = ((b0 as u32) - 0xc0) * 0x40 + ((*b1 as u32) - 0x80);
     if is_scalar_u32(c) && check_encode_2(c, b0, *b1) {
-        out.push(b0);
-        out.push(*b1);
+        out.extend_from_slice(&[b0, *b1]);
         Some(rest)
     } else {
         None
     }
 }
 
+#[inline]
 fn take_utf8_3_into<'a>(out: &mut Vec<u8>, b0: u8, s: &'a [u8]) -> Option<&'a [u8]>
     requires { (0xe0 ≤ b0) × (b0 ≤ 0xef) }
     ensures { specs.MatchesStrStep (specs.apply_byte_step out.old (specs.take_utf8_3_bytes b0 s.now)) out.new result }
@@ -453,15 +486,14 @@ fn take_utf8_3_into<'a>(out: &mut Vec<u8>, b0: u8, s: &'a [u8]) -> Option<&'a [u
     }
     let c = ((b0 as u32) - 0xe0) * 0x1000 + ((*b1 as u32) - 0x80) * 0x40 + ((*b2 as u32) - 0x80);
     if is_scalar_u32(c) && check_encode_3(c, b0, *b1, *b2) {
-        out.push(b0);
-        out.push(*b1);
-        out.push(*b2);
+        out.extend_from_slice(&[b0, *b1, *b2]);
         Some(rest)
     } else {
         None
     }
 }
 
+#[inline]
 fn take_utf8_4_into<'a>(out: &mut Vec<u8>, b0: u8, s: &'a [u8]) -> Option<&'a [u8]>
     requires { (0xf0 ≤ b0) × (b0 ≤ 0xf4) }
     ensures { specs.MatchesStrStep (specs.apply_byte_step out.old (specs.take_utf8_4_bytes b0 s.now)) out.new result }
@@ -484,6 +516,7 @@ fn take_utf8_4_into<'a>(out: &mut Vec<u8>, b0: u8, s: &'a [u8]) -> Option<&'a [u
     }
 }
 
+#[inline]
 fn parse_unescaped_into<'a>(out: &mut Vec<u8>, s: &'a [u8]) -> Option<&'a [u8]>
     ensures { specs.MatchesStrStep (specs.apply_byte_step out.old (specs.parse_unescaped_bytes s.now)) out.new result }
 {
@@ -508,10 +541,25 @@ fn parse_unescaped_into<'a>(out: &mut Vec<u8>, s: &'a [u8]) -> Option<&'a [u8]>
     }
 }
 
+#[inline]
 fn parse_string_body_into<'a>(mut fuel: usize, out_strings: &mut Vec<u8>, mut s: &'a [u8]) -> Option<&'a [u8]>
     ensures { specs.MatchesStrStep (specs.parse_string_body_into fuel out_strings.old s.now) out_strings.new result }
 {
     'str_loop: while fuel > 0 {
+        if fuel > 4 {
+            if let [b0, b1, b2, b3, rest4 @ ..] = s {
+                if *b0 >= 0x20 && *b0 <= 0x7e && *b0 != b'"' && *b0 != b'\\'
+                    && *b1 >= 0x20 && *b1 <= 0x7e && *b1 != b'"' && *b1 != b'\\'
+                    && *b2 >= 0x20 && *b2 <= 0x7e && *b2 != b'"' && *b2 != b'\\'
+                    && *b3 >= 0x20 && *b3 <= 0x7e && *b3 != b'"' && *b3 != b'\\'
+                {
+                    out_strings.extend_from_slice(&[*b0, *b1, *b2, *b3]);
+                    s = rest4;
+                    fuel -= 4;
+                    continue;
+                }
+            }
+        }
         let [b, rest @ ..] = s else {
             return None;
         };
