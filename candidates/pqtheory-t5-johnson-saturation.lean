@@ -140,7 +140,7 @@ theorem result
     have hqne : q ≠ 0 := (hq_monic S).ne_zero
     have hdvd : q ∣ p := by
       have hqeq : q = ((S.map domain).val.map fun a => X - C a).prod := by
-        rw [hq, ← Finset.prod_map]
+        rw [hq, ← Finset.prod_map S domain (fun a => X - C a)]
         rfl
       rw [hqeq, Multiset.prod_X_sub_C_dvd_iff_le_roots hp]
       rw [Multiset.le_iff_count]
@@ -205,11 +205,7 @@ theorem result
             (fun i => F₀.eval (domain i)) (fun _ => 0) F₁ 0 =
         Finset.univ.filter fun i => F₀.eval (domain i) = F₁.eval (domain i) := by
       ext i
-      simp only [Finset.mem_inter, ReedSolomon.mem_commonPolynomialAgreementSet,
-        eval_zero, Finset.mem_filter, Finset.mem_univ, true_and]
-      constructor
-      · rintro ⟨⟨-, -⟩, h, -⟩; exact h.symm
-      · intro h; exact ⟨⟨rfl, rfl⟩, h.symm, rfl⟩
+      simp [ReedSolomon.mem_commonPolynomialAgreementSet, eq_comm]
     rw [hset] at hbound
     have hsubI : I ⊆ Finset.univ.filter fun i => F₀.eval (domain i) = F₁.eval (domain i) := by
       intro i hi
