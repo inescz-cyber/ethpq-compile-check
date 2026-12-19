@@ -70,15 +70,19 @@ fn scan_int_digits(mut trunc: bool, mut mant: u64, mut exp_b: u64, mut s: &[u8])
     ensures { specs.scan4_of result ≡ specs.scan_int_digits trunc mant exp_b s.now }
 {
     'int_dig: while let [b, rest @ ..] = s {
-        if !trunc && mant <= 1844674407370954 {
-            if let [b0, b1, b2, b3, rest4 @ ..] = s {
-                if is_digit_byte(*b0) && is_digit_byte(*b1) && is_digit_byte(*b2) && is_digit_byte(*b3) {
-                    mant = mant * 10000
-                        + ((*b0 - b'0') as u64) * 1000
-                        + ((*b1 - b'0') as u64) * 100
-                        + ((*b2 - b'0') as u64) * 10
-                        + ((*b3 - b'0') as u64);
-                    s = rest4;
+        if !trunc && mant <= 184467440736 {
+            if let [b0, b1, b2, b3, b4, b5, b6, b7, rest8 @ ..] = s {
+                if is_digit_byte(*b0) && is_digit_byte(*b1) && is_digit_byte(*b2) && is_digit_byte(*b3) && is_digit_byte(*b4) && is_digit_byte(*b5) && is_digit_byte(*b6) && is_digit_byte(*b7) {
+                    mant = mant * 100000000
+                        + ((*b0 - b'0') as u64) * 10000000
+                        + ((*b1 - b'0') as u64) * 1000000
+                        + ((*b2 - b'0') as u64) * 100000
+                        + ((*b3 - b'0') as u64) * 10000
+                        + ((*b4 - b'0') as u64) * 1000
+                        + ((*b5 - b'0') as u64) * 100
+                        + ((*b6 - b'0') as u64) * 10
+                        + ((*b7 - b'0') as u64);
+                    s = rest8;
                     continue;
                 }
             }
@@ -126,16 +130,20 @@ fn scan_frac_digits(mut trunc: bool, mut mant: u64, mut exp_b: u64, mut s: &[u8]
     ensures { specs.scan4_of result ≡ specs.scan_frac_digits trunc mant exp_b s.now }
 {
     'frac_dig: while let [b, rest @ ..] = s {
-        if !trunc && mant <= 1844674407370954 && EXP10_MIN_BIASED + 4 <= exp_b {
-            if let [b0, b1, b2, b3, rest4 @ ..] = s {
-                if is_digit_byte(*b0) && is_digit_byte(*b1) && is_digit_byte(*b2) && is_digit_byte(*b3) {
-                    mant = mant * 10000
-                        + ((*b0 - b'0') as u64) * 1000
-                        + ((*b1 - b'0') as u64) * 100
-                        + ((*b2 - b'0') as u64) * 10
-                        + ((*b3 - b'0') as u64);
-                    exp_b -= 4;
-                    s = rest4;
+        if !trunc && mant <= 184467440736 && EXP10_MIN_BIASED + 8 <= exp_b {
+            if let [b0, b1, b2, b3, b4, b5, b6, b7, rest8 @ ..] = s {
+                if is_digit_byte(*b0) && is_digit_byte(*b1) && is_digit_byte(*b2) && is_digit_byte(*b3) && is_digit_byte(*b4) && is_digit_byte(*b5) && is_digit_byte(*b6) && is_digit_byte(*b7) {
+                    mant = mant * 100000000
+                        + ((*b0 - b'0') as u64) * 10000000
+                        + ((*b1 - b'0') as u64) * 1000000
+                        + ((*b2 - b'0') as u64) * 100000
+                        + ((*b3 - b'0') as u64) * 10000
+                        + ((*b4 - b'0') as u64) * 1000
+                        + ((*b5 - b'0') as u64) * 100
+                        + ((*b6 - b'0') as u64) * 10
+                        + ((*b7 - b'0') as u64);
+                    exp_b -= 8;
+                    s = rest8;
                     continue;
                 }
             }
@@ -552,12 +560,12 @@ fn parse_string_body_into<'a>(mut fuel: usize, out_strings: &mut Vec<u8>, mut s:
     ensures { specs.MatchesStrStep (specs.parse_string_body_into fuel out_strings.old s.now) out_strings.new result }
 {
     'str_loop: while fuel > 0 {
-        if fuel > 16 {
-            if let [b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, rest16 @ ..] = s {
-                if is_clean_byte(*b0) && is_clean_byte(*b1) && is_clean_byte(*b2) && is_clean_byte(*b3) && is_clean_byte(*b4) && is_clean_byte(*b5) && is_clean_byte(*b6) && is_clean_byte(*b7) && is_clean_byte(*b8) && is_clean_byte(*b9) && is_clean_byte(*b10) && is_clean_byte(*b11) && is_clean_byte(*b12) && is_clean_byte(*b13) && is_clean_byte(*b14) && is_clean_byte(*b15) {
-                    out_strings.extend_from_slice(&[*b0, *b1, *b2, *b3, *b4, *b5, *b6, *b7, *b8, *b9, *b10, *b11, *b12, *b13, *b14, *b15]);
-                    s = rest16;
-                    fuel -= 16;
+        if fuel > 4 {
+            if let [b0, b1, b2, b3, rest4 @ ..] = s {
+                if is_clean_byte(*b0) && is_clean_byte(*b1) && is_clean_byte(*b2) && is_clean_byte(*b3) {
+                    out_strings.extend_from_slice(&[*b0, *b1, *b2, *b3]);
+                    s = rest4;
+                    fuel -= 4;
                     continue;
                 }
             }
@@ -1072,27 +1080,6 @@ string_clean4_step (suc (suc zero)) _ _ _ _ _ _ h_fuel _ _ _ _ = absurd omega
 string_clean4_step (suc (suc (suc zero))) _ _ _ _ _ _ h_fuel _ _ _ _ = absurd omega
 string_clean4_step (suc (suc (suc (suc zero)))) _ _ _ _ _ _ h_fuel _ _ _ _ = absurd omega
 
-pub string_clean16_step : (fuel : ℕ) (strings : List ℕ) (b0 b1 b2 b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 b14 b15 : ℕ) (rest : List ℕ) →
-    16 < fuel →
-    specs.clean_byte b0 ≡ true → specs.clean_byte b1 ≡ true → specs.clean_byte b2 ≡ true → specs.clean_byte b3 ≡ true → specs.clean_byte b4 ≡ true → specs.clean_byte b5 ≡ true → specs.clean_byte b6 ≡ true → specs.clean_byte b7 ≡ true → specs.clean_byte b8 ≡ true → specs.clean_byte b9 ≡ true → specs.clean_byte b10 ≡ true → specs.clean_byte b11 ≡ true → specs.clean_byte b12 ≡ true → specs.clean_byte b13 ≡ true → specs.clean_byte b14 ≡ true → specs.clean_byte b15 ≡ true →
-    specs.parse_string_body_into fuel strings (b0 ∷ b1 ∷ b2 ∷ b3 ∷ b4 ∷ b5 ∷ b6 ∷ b7 ∷ b8 ∷ b9 ∷ b10 ∷ b11 ∷ b12 ∷ b13 ∷ b14 ∷ b15 ∷ rest)
-      ≡ specs.parse_string_body_into (fuel - 16) (strings ++ [ b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 ]) rest
-string_clean16_step fuel strings b0 b1 b2 b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 b14 b15 rest h_fuel hc0 hc1 hc2 hc3 hc4 hc5 hc6 hc7 hc8 hc9 hc10 hc11 hc12 hc13 hc14 hc15 =
-    let append_eq : (((strings ++ [ b0, b1, b2, b3 ]) ++ [ b4, b5, b6, b7 ]) ++ [ b8, b9, b10, b11 ]) ++ [ b12, b13, b14, b15 ]
-          ≡ strings ++ [ b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 ] =
-        simp append_assoc refl in
-    let fuel_eq : fuel - 4 - 4 - 4 - 4 ≡ fuel - 16 = omega in
-    string_clean4_step fuel strings b0 b1 b2 b3 (b4 ∷ b5 ∷ b6 ∷ b7 ∷ b8 ∷ b9 ∷ b10 ∷ b11 ∷ b12 ∷ b13 ∷ b14 ∷ b15 ∷ rest)
-        (omega) hc0 hc1 hc2 hc3
-      ∙ string_clean4_step (fuel - 4) (strings ++ [ b0, b1, b2, b3 ]) b4 b5 b6 b7 (b8 ∷ b9 ∷ b10 ∷ b11 ∷ b12 ∷ b13 ∷ b14 ∷ b15 ∷ rest)
-        (omega) hc4 hc5 hc6 hc7
-      ∙ string_clean4_step (fuel - 4 - 4) ((strings ++ [ b0, b1, b2, b3 ]) ++ [ b4, b5, b6, b7 ]) b8 b9 b10 b11 (b12 ∷ b13 ∷ b14 ∷ b15 ∷ rest)
-        (omega) hc8 hc9 hc10 hc11
-      ∙ string_clean4_step (fuel - 4 - 4 - 4) (((strings ++ [ b0, b1, b2, b3 ]) ++ [ b4, b5, b6, b7 ]) ++ [ b8, b9, b10, b11 ]) b12 b13 b14 b15 rest
-        (omega) hc12 hc13 hc14 hc15
-      ∙ ap (λ xs. specs.parse_string_body_into (fuel - 4 - 4 - 4 - 4) xs rest) append_eq
-      ∙ ap (λ k. specs.parse_string_body_into k (strings ++ [ b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15 ]) rest) fuel_eq
-
 pub ruleset default_tactic = (
   auto,
   with_elements,
@@ -1121,7 +1108,7 @@ pub ruleset default_tactic = (
 )
 
 pub parse_string_body_into-str_loop-preserved : needs.parse_string_body_into-str_loop-preserved-goal
-parse_string_body_into-str_loop-preserved k = grind (string_clean16_step, appended)
+parse_string_body_into-str_loop-preserved k = grind (string_clean4_step, appended)
 
 pub parse_member_key_into-returns-clause-bounds : needs.parse_member_key_into-returns-clause-bounds-goal
 parse_member_key_into-returns-clause-bounds k r r_eq =
