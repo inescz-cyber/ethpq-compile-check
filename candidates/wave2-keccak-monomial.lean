@@ -251,12 +251,12 @@ theorem packing_shift (k : Nat) (s : Fin k → Nat)
   · rintro (hk | ⟨hF, hap⟩)
     · exact Or.inl hk
     · refine Or.inr ⟨hF, fun i p q hsum => hap i p q ?_⟩
-      have hsum' : s p + c + (s q + c) = 2 * (s i + c) := hsum
+      dsimp only
       omega
   · rintro (hk | ⟨hF, hap⟩)
     · exact Or.inl hk
     · refine Or.inr ⟨hF, fun i p q hsum => hap i p q ?_⟩
-      show s p + c + (s q + c) = 2 * (s i + c)
+      dsimp only at hsum
       omega
 
 theorem result :
