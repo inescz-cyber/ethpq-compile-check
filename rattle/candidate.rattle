@@ -541,10 +541,25 @@ fn parse_unescaped_into<'a>(out: &mut Vec<u8>, s: &'a [u8]) -> Option<&'a [u8]>
     }
 }
 
+#[inline]
 fn parse_string_body_into<'a>(mut fuel: usize, out_strings: &mut Vec<u8>, mut s: &'a [u8]) -> Option<&'a [u8]>
     ensures { specs.MatchesStrStep (specs.parse_string_body_into fuel out_strings.old s.now) out_strings.new result }
 {
     'str_loop: while fuel > 0 {
+        if fuel > 4 {
+            if let [b0, b1, b2, b3, rest4 @ ..] = s {
+                if *b0 >= 0x20 && *b0 <= 0x7e && *b0 != b'"' && *b0 != b'\\'
+                    && *b1 >= 0x20 && *b1 <= 0x7e && *b1 != b'"' && *b1 != b'\\'
+                    && *b2 >= 0x20 && *b2 <= 0x7e && *b2 != b'"' && *b2 != b'\\'
+                    && *b3 >= 0x20 && *b3 <= 0x7e && *b3 != b'"' && *b3 != b'\\'
+                {
+                    out_strings.extend_from_slice(&[*b0, *b1, *b2, *b3]);
+                    s = rest4;
+                    fuel -= 4;
+                    continue;
+                }
+            }
+        }
         let [b, rest @ ..] = s else {
             return None;
         };
@@ -989,7 +1004,7 @@ parse_value = record {
 from RattleGenerated.Prelude use ThisTarget
 mod proofs {𝓁} ⦃this_target : ThisTarget⦄ where
 
-from Prim.Native.Nat use suc, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 pub from Rattle.core.specs.Lemmas.Auto use auto, with_elements, with_lists
 from Rattle.core.specs.Lemmas.Traits.Clone use equal_clones
 from Rattle.core.specs.Traits.Clone use Appends, Equal
@@ -1003,13 +1018,53 @@ from Rattle.json_dom_candidate.specs use
     scan_exp_digits_bounds, scan_frac_digits_bounds, scan_int_digits_bounds, skip_ws_le,
     take_exp_digits_bounds
 from native.List use drop, elements, length, lengths
-from std.List use List, append-nil, append_assoc, ◌++◌
-from std.Logic use inl, inr
+from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
+from std.Logic use inl, inr, ◌≢◌
 from std.Option use none, some
-from std.Path use ap, subst, ◌∙◌, ◌≡◌
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 pub appended : {old more new : List ℕ} → Appends Equal old more new → new ≡ old ++ more
 appended {old} {more} (copy, same, is) = is ∙ ap (old ++◌) (equal_clones more copy same)
+
+pub string_clean1_step : (fuel : ℕ) (strings : List ℕ) (b : ℕ) (rest : List ℕ) →
+    0x20 ≤ b → b ≤ 0x7e → b ≢ 34 → b ≢ 92 →
+    specs.parse_string_body_into (suc fuel) strings (b ∷ rest)
+      ≡ specs.parse_string_body_into fuel (strings ++ [ b ]) rest
+string_clean1_step fuel strings b rest h_lo h_hi h_quote h_backslash =
+    grind only (h_lo, h_hi, h_quote, h_backslash)
+
+pub string_clean4_step : (fuel : ℕ) (strings : List ℕ) (b0 b1 b2 b3 : ℕ) (rest : List ℕ) →
+    4 < fuel →
+    0x20 ≤ b0 → b0 ≤ 0x7e → b0 ≢ 34 → b0 ≢ 92 →
+    0x20 ≤ b1 → b1 ≤ 0x7e → b1 ≢ 34 → b1 ≢ 92 →
+    0x20 ≤ b2 → b2 ≤ 0x7e → b2 ≢ 34 → b2 ≢ 92 →
+    0x20 ≤ b3 → b3 ≤ 0x7e → b3 ≢ 34 → b3 ≢ 92 →
+    specs.parse_string_body_into fuel strings (b0 ∷ b1 ∷ b2 ∷ b3 ∷ rest)
+      ≡ specs.parse_string_body_into (fuel - 4) (strings ++ [ b0, b1, b2, b3 ]) rest
+string_clean4_step (suc (suc (suc (suc (suc fuel))))) strings b0 b1 b2 b3 rest _
+    h0_lo h0_hi h0_quote h0_backslash
+    h1_lo h1_hi h1_quote h1_backslash
+    h2_lo h2_hi h2_quote h2_backslash
+    h3_lo h3_hi h3_quote h3_backslash =
+    let append_eq : (((strings ++ [ b0 ]) ++ [ b1 ]) ++ [ b2 ]) ++ [ b3 ]
+          ≡ strings ++ [ b0, b1, b2, b3 ] =
+        simp append_assoc refl in
+    let fuel_eq : suc (suc (suc (suc (suc fuel)))) - 4 ≡ suc fuel = omega in
+    string_clean1_step (suc (suc (suc (suc fuel)))) strings b0 (b1 ∷ b2 ∷ b3 ∷ rest)
+        h0_lo h0_hi h0_quote h0_backslash
+      ∙ string_clean1_step (suc (suc (suc fuel))) (strings ++ [ b0 ]) b1 (b2 ∷ b3 ∷ rest)
+          h1_lo h1_hi h1_quote h1_backslash
+      ∙ string_clean1_step (suc (suc fuel)) ((strings ++ [ b0 ]) ++ [ b1 ]) b2 (b3 ∷ rest)
+          h2_lo h2_hi h2_quote h2_backslash
+      ∙ string_clean1_step (suc fuel) (((strings ++ [ b0 ]) ++ [ b1 ]) ++ [ b2 ]) b3 rest
+          h3_lo h3_hi h3_quote h3_backslash
+      ∙ ap (λ xs. specs.parse_string_body_into (suc fuel) xs rest) append_eq
+      ∙ ap (λ k. specs.parse_string_body_into k (strings ++ [ b0, b1, b2, b3 ]) rest) (sym fuel_eq)
+string_clean4_step zero _ _ _ _ _ _ h_fuel _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ = absurd omega
+string_clean4_step (suc zero) _ _ _ _ _ _ h_fuel _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ = absurd omega
+string_clean4_step suc (suc zero) _ _ _ _ _ _ h_fuel _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ = absurd omega
+string_clean4_step suc (suc (suc zero)) _ _ _ _ _ _ h_fuel _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ = absurd omega
+string_clean4_step suc (suc (suc (suc zero))) _ _ _ _ _ _ h_fuel _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ = absurd omega
 
 pub ruleset default_tactic = (
   auto,
@@ -1020,6 +1075,7 @@ pub ruleset default_tactic = (
   append-nil,
   append_assoc,
   appended,
+  string_clean4_step,
   encode_len_le4,
   skip_ws_le,
   can_push_digit_lt,
