@@ -264,4 +264,6 @@ theorem result {A B : Type} [DecidableEq A] [Fintype A] [Fintype B]
       rw [hmass, hprod]
       exact ENNReal.inv_le_inv.mpr (by exact_mod_cast hle)
 
-#print axioms result
+end Contribution
+
+#print axioms Contribution.result
