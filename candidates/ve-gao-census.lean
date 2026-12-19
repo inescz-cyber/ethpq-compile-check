@@ -846,24 +846,13 @@ run_cmd do
     | .lit (.strVal s) => s.length + 2
     | .fvar _ => 5
     | .mvar _ => 5
-  let rec collect : Expr → List (Nat × String)
-    | e@(.app f a) => (sz e, (e.getAppFn.constName?.map Name.toString).getD "?") :: (collect f ++ collect a)
-    | .lam _ t b _ => collect t ++ collect b
-    | .forallE _ t b _ => collect t ++ collect b
-    | .letE _ t v b _ => collect t ++ collect v ++ collect b
-    | .mdata _ e => collect e
-    | .proj _ _ e => collect e
-    | _ => []
-  for nm in [`Contribution.result, `Contribution.fintypeVector] do
+  for nm in [`Contribution.result, `Contribution.fintypeVector, `Contribution.miscorrect_count, `Contribution.total_count] do
     match env.find? nm with
     | some ci =>
       logInfo m!"CANON {nm} typeApprox={sz ci.type}"
       match ci.value? with
       | some v => logInfo m!"CANON {nm} valueApprox={sz v}"
       | none => logInfo m!"CANON {nm} no value"
-      let top := (collect ci.type).toArray.qsort (fun a b => a.1 > b.1)
-      for (s, h) in top.extract 0 25 do
-        logInfo m!"CANON sub {s} {h}"
     | none => logInfo m!"CANON {nm} missing"
 
 #print axioms Contribution.result
