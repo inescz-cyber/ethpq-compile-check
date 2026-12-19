@@ -48,6 +48,8 @@ end Aux
 
 namespace Contribution
 
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
 theorem result :
     ∃ (spec : NativeRustcX64.BinaryBridge.X64ElfSpec)
       (bytes : ByteArray)
@@ -72,9 +74,9 @@ theorem result :
           ∧ p.pVaddr ≤ 0x300 ∧ 0x300 < p.pVaddr + p.pFilesz := by
   refine ⟨Aux.witnessSpec, Aux.witnessBytes, Aux.witnessLay, Aux.witnessFile,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  · rfl
+  · rfl
+  · rfl
   · decide
   · decide
   · decide
