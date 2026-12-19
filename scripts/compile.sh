@@ -9,6 +9,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "wave2-pqevm-logstep" ] && CANDIDATE="ve-foldrow-collapse"
 # TEMP-ALIAS-VE-NTT: wave2-theory-noncollinear dispatch compiles ve-ntt-fiber (NTT #1161 fiber build).
 [ "$CANDIDATE" = "wave2-theory-noncollinear" ] && CANDIDATE="ve-ntt-fiber"
+[ "$CANDIDATE" = "go-theory-affine" ] && CANDIDATE="pqs-gentle-measurement"
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
@@ -53,6 +54,14 @@ if [ "$CANDIDATE" = "pqs-uniform-preimage" ]; then
   timeout 3600 lake build VCVio.OracleComp.Constructions.UniformPreimage >>"$LOG" 2>&1
   CODE=$?
   echo "--- vcvio-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
+elif [ "$CANDIDATE" = "pqs-gentle-measurement" ]; then
+  echo "=== build QuantumFoundations.GentleMeasurement" | tee -a "$LOG"
+  timeout 3600 lake build QuantumFoundations.GentleMeasurement >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- qf-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
     run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
