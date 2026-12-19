@@ -1,0 +1,54 @@
+name: rattle-eval
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: incumbent or candidate (rattle/candidate.rattle in this repo)
+        required: true
+        default: incumbent
+        type: choice
+        options: [incumbent, candidate]
+permissions:
+  contents: read
+jobs:
+  eval:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout compile-check (candidate source)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Checkout arena at Stage 2 main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: MuncleUscles/rattle-json-ratchets
+          ref: 57c4a5fe846eccc9f127ef0a4cda6756f7eb56f1
+          path: arena
+          persist-credentials: false
+      - name: Checkout pnp tools at pin d2cbf9c3
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: MuncleUscles/pnp.fun
+          ref: d2cbf9c3fc120a088feb0df3a5f70704331a8fd3
+          path: rattle-pnp-tools
+          persist-credentials: false
+      - name: Pull pinned checker image
+        run: docker pull ghcr.io/muncleuscles/rattle-json-ratchet-v1@sha256:6a3e0c8e6a04a118c9da6f7fcd7667e6a05a9a5fe62d8e8d2dea5b26d0ca6508
+      - name: Eval
+        run: |
+          set -o pipefail
+          if [ "${{ inputs.mode }}" = "candidate" ]; then
+            ./arena/eval.sh "$GITHUB_WORKSPACE/rattle/candidate.rattle" 2>&1 | tee eval.log
+          else
+            ./arena/eval.sh 2>&1 | tee eval.log
+          fi
+          SCORE=$(grep -o 'NANOCLIMB_SCORE=[0-9]*' eval.log | tail -1)
+          echo "::notice title=RATTLE_SCORE::$SCORE mode=${{ inputs.mode }}"
+          echo "$SCORE" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload eval log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rattle-eval-log
+          path: eval.log
