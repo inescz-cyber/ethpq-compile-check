@@ -40,3 +40,9 @@ name = "security"
 git = "https://github.com/leanEthereum/leanVM"
 rev = "1dc254984ed1ec6e8256bced8fe210871df777e2"
 subDir = "formal/Security"
+
+[[require]]
+name = "bridge"
+git = "https://github.com/leanEthereum/leanVM"
+rev = "1dc254984ed1ec6e8256bced8fe210871df777e2"
+subDir = "formal/Bridge"
