@@ -172,6 +172,12 @@ private theorem sum_filter_le_length (claims : List XMSSClaim)
       intro entry _
       by_cases he : entry.1 = other <;> simp [he, hne, Ne.symm hne]
     rw [hfilter] at ih'
+    have hdec : (entries.filter fun entry => ¬ entry.1 = claim) =
+        entries.filter fun entry => !decide (entry.1 = claim) := by
+      apply List.filter_congr
+      intro entry _
+      simp [decide_not]
+    rw [hdec] at ih'
     have hsplit := length_filter_add_not
       (fun entry : XMSSClaim × XMSSSignature => decide (entry.1 = claim)) entries
     simp only [List.map_cons, List.sum_cons]
@@ -273,7 +279,12 @@ theorem result
       have hlen : entries.length ≤ (kept.length + d) := by
         have hsplit := length_filter_add_not
           (fun entry : XMSSClaim × XMSSSignature => decide (entry.1 = claim)) entries
-        simp only [hkept]
+        have hdec : (entries.filter fun entry => ¬ entry.1 = claim) =
+            entries.filter fun entry => !decide (entry.1 = claim) := by
+          apply List.filter_congr
+          intro entry _
+          simp [decide_not]
+        simp only [hkept, hdec]
         omega
       have hacc := (accept_iff verify statements kept).mp (hres kept hsub hlen)
       obtain ⟨entry, hentry, hclaim'⟩ := hacc.2 claim hclaim
@@ -353,7 +364,7 @@ theorem result
               claims.dedup.filter fun x => x == claim := by
             apply List.filter_congr
             intro x _
-            simp [beq_iff_eq]
+            by_cases h : x = claim <;> simp [h]
           simpa [Function.comp_def, hbeq] using hcount
         have hfilter :
             ((List.replicate (d + 1) base).flatten.filter
