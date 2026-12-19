@@ -1186,7 +1186,7 @@ clean32_all-returns k =
     elim k.if-len-ge32.branch [
       | inl way ↦ grind only (lanes, clean_prefix_of_all_clean, way.index.ensures.value,
             way.from_slice-v.ensures.value, way.to_bitmask.ensures.bits, way.value-is,
-            way.zzz)
+            k.ranges.s-items, way.index.range-items, way.from_slice-v.range-lanes, k.len.ensures.value, way.if-len-ge32)
       | inr way ↦ grind
     ]
 
