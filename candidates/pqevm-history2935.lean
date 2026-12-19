@@ -248,7 +248,8 @@ private theorem specExact (hfork : .shapella ≤ fork)
         refine halted_gas ?_ hh
         rw [Nat.sub_sub]
         congr 1
-        omega
+        by_cases hc : U256.toBeBytes (slot (loadWord message.data 0 32).toNat) ∈
+            substate.accessedStorageKeys.getD message.currentTarget ∅ <;> simp [hc]
       · have hc2 : greaterThan (sub (BitVec.ofNat 256 message.blockEnv.number)
             (loadWord message.data 0 32)) 8191#256 ≠ 0 := by
           rw [greaterThan, hdiff]
