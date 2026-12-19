@@ -828,6 +828,34 @@ theorem result [Fintype F] (D : Domain F) {k : ℕ}
     exact total_count D hk1
 
 end Contribution
-set_option pp.all true in
-#check @Contribution.result
+
+open Lean in
+def canonSz : Nat → Expr → Nat
+    | 0, _ => 0
+    | fuel + 1, .app f a => 7 + canonSz fuel f + canonSz fuel a
+    | fuel + 1, .lam _ t b bi => 10 + (toString bi).length + canonSz fuel t + canonSz fuel b
+    | fuel + 1, .forallE _ t b bi => 11 + (toString bi).length + canonSz fuel t + canonSz fuel b
+    | fuel + 1, .letE _ t v b _ => 9 + canonSz fuel t + canonSz fuel v + canonSz fuel b
+    | _ + 1, .const n us => n.toString.length + (if us.isEmpty then 0 else 4 + 2 * us.length)
+    | _ + 1, .bvar i => 2 + (toString i).length
+    | _ + 1, .sort _ => 7
+    | fuel + 1, .mdata _ e => canonSz fuel e
+    | fuel + 1, .proj n i e => 9 + n.toString.length + (toString i).length + canonSz fuel e
+    | _ + 1, .lit (.natVal n) => (toString n).length
+    | _ + 1, .lit (.strVal s) => s.length + 2
+    | _ + 1, .fvar _ => 5
+    | _ + 1, .mvar _ => 5
+open Lean Elab Command in
+elab "canonprobe" : command => do
+  let env ← getEnv
+  for nm in [`Contribution.result, `Contribution.fintypeVector] do
+    match env.find? nm with
+    | some ci =>
+      logInfo m!"CANON {nm} typeApprox={canonSz 10000 ci.type}"
+      match ci.value? with
+      | some v => logInfo m!"CANON {nm} valueApprox={canonSz 10000 v}"
+      | none => logInfo m!"CANON {nm} no value"
+    | none => logInfo m!"CANON {nm} missing"
+canonprobe
+
 #print axioms Contribution.result
