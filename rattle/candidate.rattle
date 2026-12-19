@@ -1150,6 +1150,19 @@ string_clean_prefix_step (suc n) (suc fuel) strings (b ∷ rest) h_fuel h_clean 
       ∙ ap (λ xs. specs.parse_string_body_into (fuel - n) xs (drop n rest)) append_eq
       ∙ grind only (append_assoc)
 
+
+pub string_clean8x2_step : (fuel : ℕ) (strings bytes : List ℕ) →
+    16 < fuel → specs.clean_prefix 8 bytes ≡ true →
+    specs.clean_prefix 8 (drop 8 bytes) ≡ true →
+    specs.parse_string_body_into fuel strings bytes
+      ≡ specs.parse_string_body_into (fuel - 16)
+          ((strings ++ take 8 bytes) ++ take 8 (drop 8 bytes)) (drop 16 bytes)
+string_clean8x2_step fuel strings bytes h_fuel h1 h2 =
+    string_clean_prefix_step 8 fuel strings bytes (omega) h1
+      ∙ string_clean_prefix_step 8 (fuel - 8) (strings ++ take 8 bytes) (drop 8 bytes)
+          (omega) h2
+      ∙ grind only (append_assoc)
+
 pub ruleset default_tactic = (
   auto,
   with_elements,
@@ -1179,7 +1192,7 @@ pub ruleset default_tactic = (
 
 pub parse_string_body_into-str_loop-preserved : needs.parse_string_body_into-str_loop-preserved-goal
 parse_string_body_into-str_loop-preserved k =
-    grind (string_clean_prefix_step, string_clean4_step, appended)
+    grind (string_clean8x2_step, string_clean_prefix_step, string_clean4_step, appended)
 
 pub parse_string_body_into-str_loop-preserved-2 :
     needs.parse_string_body_into-str_loop-preserved-2-goal
