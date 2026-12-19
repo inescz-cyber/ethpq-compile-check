@@ -22,7 +22,7 @@ subDir = "formal/lean_vm"
 [[require]]
 name = "EthLib"
 git = "https://github.com/ethereum/EthLib"
-rev = "7e6e4b9152463e04e21d1597bcfcd17cd3ca823c"
+rev = "212d502f4cdecf59985e427a7c31e5a623be5416"
 
 [[require]]
 name = "VCVio"
