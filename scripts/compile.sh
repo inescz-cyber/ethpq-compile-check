@@ -10,6 +10,7 @@ CANDIDATE="${1:?candidate required}"
 # TEMP-ALIAS-VE-NTT: wave2-theory-noncollinear dispatch compiles ve-ntt-fiber (NTT #1161 fiber build).
 [ "$CANDIDATE" = "wave2-theory-noncollinear" ] && CANDIDATE="ve-ntt-fiber"
 [ "$CANDIDATE" = "go-theory-affine" ] && CANDIDATE="pqs-gentle-measurement"
+[ "$CANDIDATE" = "ssz-depth" ] && CANDIDATE="pqtheory-oracle-unitary"
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
@@ -189,6 +190,14 @@ tail -n 250 "$LOG"
 if [ "$EXPECT" = pass ]; then
   [ $CODE -eq 0 ] && { echo "RESULT PASS"; exit 0; }
   echo "RESULT FAIL (expected pass)"; exit 1
+elif [ "$CANDIDATE" = "pqtheory-oracle-unitary" ]; then
+  echo "=== build QuantumFoundations.Oracle.Unitary" | tee -a "$LOG"
+  timeout 3600 lake build QuantumFoundations.Oracle.Unitary >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- qf-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
 else
   if [ $CODE -ne 0 ] && grep -qi "decidable" "$LOG"; then
     echo "RESULT NEGATIVE-CONTROL REPRODUCED (Decidable synthesis failure)"
