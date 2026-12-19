@@ -193,14 +193,18 @@ theorem result {A B : Type} [DecidableEq A] [Fintype A] [Fintype B]
       have hprod : (Fintype.card A : ℝ≥0∞)⁻¹ *
             (Fintype.card (Preimage ψ a₀) : ℝ≥0∞)⁻¹
           = ((Fintype.card A * Fintype.card (Preimage ψ a₀) : ℕ) : ℝ≥0∞)⁻¹ := by
-        rw [Nat.cast_mul, ENNReal.mul_inv]
+        rw [Nat.cast_mul, ENNReal.mul_inv
+          (Or.inl (Nat.cast_ne_zero.mpr Fintype.card_pos.ne'))
+          (Or.inr (ENNReal.natCast_ne_top _))]
       rw [hmass, hprod]
       exact ENNReal.inv_le_inv.mpr (by exact_mod_cast hle)
     · intro heq a a'
       have hprod : (Fintype.card A : ℝ≥0∞)⁻¹ *
             (Fintype.card (Preimage ψ a₀) : ℝ≥0∞)⁻¹
           = ((Fintype.card A * Fintype.card (Preimage ψ a₀) : ℕ) : ℝ≥0∞)⁻¹ := by
-        rw [Nat.cast_mul, ENNReal.mul_inv]
+        rw [Nat.cast_mul, ENNReal.mul_inv
+          (Or.inl (Nat.cast_ne_zero.mpr Fintype.card_pos.ne'))
+          (Or.inr (ENNReal.natCast_ne_top _))]
       rw [hmass, hprod] at heq
       have hcard_eq : Fintype.card A * Fintype.card (Preimage ψ a₀)
           = Fintype.card B := by
@@ -252,7 +256,9 @@ theorem result {A B : Type} [DecidableEq A] [Fintype A] [Fintype B]
       have hprod : (Fintype.card A : ℝ≥0∞)⁻¹ *
             (Fintype.card (Preimage ψ a₁) : ℝ≥0∞)⁻¹
           = ((Fintype.card A * Fintype.card (Preimage ψ a₁) : ℕ) : ℝ≥0∞)⁻¹ := by
-        rw [Nat.cast_mul, ENNReal.mul_inv]
+        rw [Nat.cast_mul, ENNReal.mul_inv
+          (Or.inl (Nat.cast_ne_zero.mpr Fintype.card_pos.ne'))
+          (Or.inr (ENNReal.natCast_ne_top _))]
       rw [hmass, hprod]
       exact ENNReal.inv_le_inv.mpr (by exact_mod_cast hle)
 
