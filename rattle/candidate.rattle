@@ -893,7 +893,7 @@ pub from Rattle.core.specs.Text.Utf8 use encode
 from Prim.Native.Nat use suc, zero, ℕ
 from RattleOwnership.References use RefValue
 from std.Bool use Bool
-from RattleGenerated.Prelude use cond, eqb, leb, not, true, false, ◌&&◌
+from RattleGenerated.Prelude use cond, eqb, leb, not, true, false, [], ◌&&◌, ◌∷◌
 from std.List use List, ◌++◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
