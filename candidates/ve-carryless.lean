@@ -283,7 +283,8 @@ theorem aux_testBit : ∀ (fuel a b out i : Nat), b < 2 ^ fuel →
           = carrylessAux fuel (a <<< 1) (b >>> 1)
               (if b % 2 = 1 then out ^^^ a else out) := by
         simp only [carrylessAux, hb0, ↓reduceIte]
-      rw [e1, ih _ _ _ _ hlt, parity_rec]
+      rw [e1, ih _ _ _ _ hlt]
+      conv_rhs => rw [parity_rec]
       have hbit : (if b % 2 = 1 then out ^^^ a else out).testBit i
           = Bool.xor (out.testBit i) (decide (a.testBit i && b.testBit 0)) := by
         by_cases hbodd : b.testBit 0 = true
@@ -619,9 +620,8 @@ theorem aux_fuel_exact : ∀ (fuel a b out : Nat),
         rw [e1, e2, aux_out_xor, aux_out_xor, ih (a <<< 1) (b >>> 1), hshift,
           aux_out_xor]
         by_cases hodd : b % 2 = 1 <;> simp only [hodd, ↓reduceIte, Nat.zero_xor]
-        · nth_rewrite 2 [aux_out_xor]
-          simp
-        · simp
+        nth_rewrite 2 [aux_out_xor]
+        simp
 
 theorem decomp_fuel (fuel b : Nat) :
     b = (b % 2 ^ fuel) ^^^ ((b >>> fuel) <<< fuel) := by
