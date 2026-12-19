@@ -11,6 +11,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "wave2-theory-noncollinear" ] && CANDIDATE="ve-ntt-fiber"
 [ "$CANDIDATE" = "capacity-zero" ] && CANDIDATE="ve-ifunc" # ve-ifunc-fix3466 alias
 [ "$CANDIDATE" = "go-theory-affine" ] && CANDIDATE="pqs-claimset" # pqs-claimset alias
+[ "$CANDIDATE" = "ssz-depth" ] && CANDIDATE="ve-jmprel" # ve-jmprel temp alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
@@ -211,6 +212,14 @@ elif [ "$CANDIDATE" = "ve-carryless" ]; then
   timeout 2400 lake build Security.CostMachine >>"$LOG" 2>&1
   CODE=$?
   echo "--- security-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
+elif [ "$CANDIDATE" = "ve-jmprel" ]; then
+  echo "=== build Bridge.Elf.X64.BinaryBridge" | tee -a "$LOG"
+  timeout 2400 lake build Bridge.Elf.X64.BinaryBridge >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- bridge-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
     run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
