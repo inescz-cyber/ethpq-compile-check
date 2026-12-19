@@ -72,6 +72,7 @@ theorem mono_coeff_diag {k : Nat} (s : Fin k → Nat) (hap : APFree s)
           * (Polynomial.C (b q) * Polynomial.X ^ s q)
         = Polynomial.monomial (s p + s q) (a p * b q) := by
       conv_rhs => rw [← Polynomial.C_mul_X_pow_eq_monomial]
+      simp only [← Polynomial.C_mul]
       ring
     rw [hterm, Polynomial.lcoeff_apply, Polynomial.coeff_monomial]
     by_cases h : s p + s q = e
