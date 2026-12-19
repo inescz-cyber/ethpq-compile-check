@@ -22,7 +22,7 @@ private theorem traceNormH_density {d : Type*} [Fintype d] [DecidableEq d]
   unfold traceNormH
   rw [← hsum]
   exact Finset.sum_congr rfl fun i _ =>
-    (abs_of_nonneg (hρ.eigenvalues_nonneg i)).symm
+    abs_of_nonneg (hρ.eigenvalues_nonneg i)
 
 /-- **Two-sided gentle-measurement frontier.**
 
@@ -139,8 +139,11 @@ theorem result {d : Type*} [Fintype d] [DecidableEq d]
         intro i
         exact abs_eq_zero.mp (this i (Finset.mem_univ i))
       have hX0 : X = 0 := by
-        rw [h_herm.spectral_theorem]
-        simp [heig]
+        have hdiag : diagonal (Complex.ofReal ∘ h_herm.eigenvalues) = 0 := by
+          ext i j
+          by_cases hij : i = j <;> simp [diagonal, hij, heig]
+        rw [h_herm.spectral_theorem, hdiag]
+        simp
       have : ρ = P.val * ρ * P.val := by
         have h2 : ρ - P.val * ρ * P.val = 0 := hX0
         exact sub_eq_zero.mp h2
