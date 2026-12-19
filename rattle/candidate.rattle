@@ -1277,7 +1277,7 @@ clean8_all-returns k =
     ]
 
 pub digit8_all-returns : needs.digit8_all-returns-goal
-unfolding zip_with replicate low_bits select_lanes test_bit digit_prefix is_digit
+unfolding zip_with replicate low_bits select_lanes test_bit digit_prefix
 digit8_all-returns k =
     elim k.if-len-ge8.branch [
       | inl way ↦ grind (lanes, digit_prefix_of_all_digit, way)
