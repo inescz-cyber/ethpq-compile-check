@@ -1128,7 +1128,7 @@ pub string_clean_prefix_step : (n fuel : ℕ) (strings bytes : List ℕ) →
     specs.parse_string_body_into fuel strings bytes
       ≡ specs.parse_string_body_into (fuel - n) (strings ++ take n bytes) (drop n bytes)
 string_clean_prefix_step zero fuel strings bytes _ _ = grind (append-nil)
-string_clean_prefix_step (suc n) zero strings bytes _ _ = absurd omega
+string_clean_prefix_step (suc n) zero strings bytes h_fuel _ = absurd omega
 string_clean_prefix_step (suc n) (suc fuel) strings [] _ h_clean = grind only h_clean
 string_clean_prefix_step (suc n) (suc fuel) strings (b ∷ rest) h_fuel h_clean =
     let h_b : specs.clean_byte b ≡ true = grind only h_clean in
@@ -1184,8 +1184,9 @@ pub clean32_all-returns : needs.clean32_all-returns-goal
 unfolding zip_with replicate low_bits select_lanes test_bit clean_prefix clean_byte
 clean32_all-returns k =
     elim k.if-len-ge32.branch [
-      | inl way ↦ grind (lanes, clean_prefix_of_all_clean, way.index.ensures.value,
-            way.from_slice-v.ensures.value, way.to_bitmask.ensures.bits, way.value-is)
+      | inl way ↦ grind only (lanes, clean_prefix_of_all_clean, way.index.ensures.value,
+            way.from_slice-v.ensures.value, way.to_bitmask.ensures.bits, way.value-is,
+            k.ranges.s-items, way.index.range-items, way.from_slice-v.range-lanes)
       | inr way ↦ grind
     ]
 
