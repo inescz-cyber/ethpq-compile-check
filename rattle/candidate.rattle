@@ -1244,7 +1244,7 @@ clean8_all-returns k =
     ]
 
 pub ws8_all-returns : needs.ws8_all-returns-goal
-unfolding zip_with replicate low_bits select_lanes test_bit ws_prefix is_ws
+unfolding zip_with replicate low_bits select_lanes test_bit ws_prefix
 ws8_all-returns k =
     elim k.if-len-ge8.branch [
       | inl way ↦ grind (lanes, ws_prefix_of_all_ws, way)
