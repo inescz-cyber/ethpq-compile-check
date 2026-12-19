@@ -3,119 +3,255 @@ import Mathlib.Tactic
 
 -- SPDX-License-Identifier: CC0-1.0 OR MIT OR Apache-2.0
 
-open EthLib.Cryptography.Hash.Keccak Finset
+open EthLib.Cryptography.Hash.Keccak Finset Polynomial
 
 namespace Contribution
 
-/-- Coefficient function of the product of the two monomial encodings
-`∑ p, a p • X^(s p)` and `∑ q, b q • X^(s q)` over `GF(2) = ZMod 2`:
-the coefficient at exponent `e` is the sum over ordered channel pairs
-with `s p + s q = e` of `a p * b q`. -/
-def coeff {k : Nat} (s : Fin k → Nat) (a b : Fin k → ZMod 2) (e : Nat) :
-    ZMod 2 :=
-  ∑ p, ∑ q, if s p + s q = e then a p * b q else 0
+/-- Monomial encoding of `a : Fin k → ZMod 2` with exponents `s`. -/
+def monoEncode {k : Nat} (s : Fin k → Nat) (a : Fin k → ZMod 2) :
+    Polynomial (ZMod 2) :=
+  ∑ i, Polynomial.C (a i) * Polynomial.X ^ (s i)
 
-/-- A monomial encoder with exponents `s` packs `k` binary channels
-against an **arbitrary** decoder: some function `D` of the product
-coefficient function alone (no linearity assumed) recovers every
-coordinatewise product `a i * b i`. -/
-def ArbitraryPacking {k : Nat} (s : Fin k → Nat) : Prop :=
-  ∃ D : (Nat → ZMod 2) → Fin k → ZMod 2,
-    ∀ a b : Fin k → ZMod 2, ∀ i : Fin k, D (coeff s a b) i = a i * b i
+/-- Common-factor sparse encoding: every channel polynomial is
+`X ^ (s i) * F` for one fixed factor `F`. For `F = 1 + X ^ r` with
+`r ≥ 1` every channel has exactly two terms; for general `F` every
+channel has exactly `F.support.card` terms. -/
+def encode {k : Nat} (s : Fin k → Nat) (F : Polynomial (ZMod 2))
+    (a : Fin k → ZMod 2) : Polynomial (ZMod 2) :=
+  monoEncode s a * F
 
-/-- No three-term arithmetic progression among the exponents, repetitions
-allowed in the statement (so this also forces `s` injective). -/
+/-- A common-factor encoder packs `k` binary channels against an
+**arbitrary** decoder: some function `D` of the single polynomial
+product alone (no linearity assumed) recovers every coordinatewise
+product `a i * b i`. -/
+def Packing {k : Nat} (s : Fin k → Nat) (F : Polynomial (ZMod 2)) :
+    Prop :=
+  ∃ D : Polynomial (ZMod 2) → Fin k → ZMod 2,
+    ∀ a b : Fin k → ZMod 2, ∀ i : Fin k,
+      D (encode s F a * encode s F b) i = a i * b i
+
+/-- No three-term arithmetic progression among the exponents,
+repetitions allowed in the statement (so this also forces `s`
+injective when `k ≥ 1`). -/
 def APFree {k : Nat} (s : Fin k → Nat) : Prop :=
   ∀ i p q : Fin k, s p + s q = 2 * s i → p = i ∧ q = i
 
-/-- Coefficient function for basis inputs: a single monomial. -/
-theorem coeff_single {k : Nat} (s : Fin k → Nat) (p q : Fin k) :
-    coeff s (Pi.single p 1) (Pi.single q 1)
-      = fun e => if s p + s q = e then 1 else 0 := by
-  funext e
-  unfold coeff
+/-- The factored product is the monomial product times `F ^ 2`. -/
+theorem encode_mul_encode {k : Nat} (s : Fin k → Nat)
+    (F : Polynomial (ZMod 2)) (a b : Fin k → ZMod 2) :
+    encode s F a * encode s F b
+      = (monoEncode s a * monoEncode s b) * F ^ 2 := by
+  unfold encode
+  ring
+
+/-- Monomial encoding of a basis input is a single monomial. -/
+theorem monoEncode_single {k : Nat} (s : Fin k → Nat) (p : Fin k) :
+    monoEncode s (Pi.single p 1) = Polynomial.X ^ (s p) := by
+  unfold monoEncode
   rw [Finset.sum_eq_single p]
-  · rw [Finset.sum_eq_single q]
-    · simp
-    · intro q' _ hq'
-      simp [Pi.single_apply, hq']
-    · simp
-  · intro p' _ hp'
-    apply Finset.sum_eq_zero
-    intro q' _
-    simp [Pi.single_apply, hp']
+  · simp
+  · intro q _ hq
+    simp [Pi.single_apply, hq]
   · simp
 
-/-- **Arbitrary-decoder classification**: a monomial encoder packs its
-channels against some decoder function of the product coefficients —
-linear or not — iff its exponents are three-term-AP-free. Nonlinearity
-of the decoder buys exactly nothing for monomial encoders. This closes
-the nonlinear-decoder half of the limitation recorded in merged
-keccak-proving PR #1686 ("Classification is for monomial encoders only
-(exactly one term per channel) with linear decoders; it does not bound
-general sparse encoders with >=2 terms per channel, nor nonlinear
-decoders"). -/
-theorem classification (k : Nat) (s : Fin k → Nat) :
-    ArbitraryPacking s ↔ APFree s := by
-  constructor
-  · rintro ⟨D, hD⟩ i p q hsum
-    by_contra hne
-    have hcoeff : coeff s (Pi.single p 1) (Pi.single q 1)
-        = coeff s (Pi.single i 1) (Pi.single i 1) := by
-      rw [coeff_single, coeff_single, hsum]
-      funext e
-      congr 2
-      omega
-    have h1 := hD (Pi.single p 1) (Pi.single q 1) i
-    have h2 := hD (Pi.single i 1) (Pi.single i 1) i
-    rw [hcoeff] at h1
-    rw [h1] at h2
-    simp only [Pi.single_eq_same, mul_one] at h2
-    by_cases hp : p = i
-    · have hq : q ≠ i := fun h => hne ⟨hp, h⟩
-      simp only [Pi.single_apply, show i ≠ q from Ne.symm hq, if_false,
-        mul_zero] at h2
-      exact zero_ne_one h2
-    · simp only [Pi.single_apply, show i ≠ p from Ne.symm hp, if_false,
-        zero_mul] at h2
-      exact zero_ne_one h2
-  · intro hap
-    refine ⟨fun c i => c (2 * s i), fun a b i => ?_⟩
-    show coeff s a b (2 * s i) = a i * b i
-    unfold coeff
-    rw [Finset.sum_eq_single i]
-    · rw [Finset.sum_eq_single i]
-      · rw [if_pos (by omega : s i + s i = 2 * s i)]
-      · intro q _ hq
-        by_cases hsum : s i + s q = 2 * s i
-        · exact absurd (hap i i q hsum).2 hq
-        · simp [hsum]
-      · simp
-    · intro p _ hp
-      apply Finset.sum_eq_zero
-      intro q _
-      by_cases hsum : s p + s q = 2 * s i
-      · exact absurd (hap i p q hsum).1 hp
+/-- Coefficient of the monomial product at `2 * s i` under the AP-free
+hypothesis is exactly the diagonal product `a i * b i`. -/
+theorem mono_coeff_diag {k : Nat} (s : Fin k → Nat) (hap : APFree s)
+    (a b : Fin k → ZMod 2) (i : Fin k) :
+    (monoEncode s a * monoEncode s b).coeff (2 * s i) = a i * b i := by
+  have hcoeff : ∀ e : Nat,
+      (monoEncode s a * monoEncode s b).coeff e
+        = ∑ p, ∑ q, if s p + s q = e then a p * b q else 0 := by
+    intro e
+    unfold monoEncode
+    rw [Finset.sum_mul_sum]
+    rw [Polynomial.finset_sum_coeff]
+    refine Finset.sum_congr rfl fun p _ => ?_
+    rw [Polynomial.finset_sum_coeff]
+    refine Finset.sum_congr rfl fun q _ => ?_
+    rw [mul_assoc, ← Polynomial.C_mul_X_pow_eq_monomial,
+      ← Polynomial.C_mul_X_pow_eq_monomial, Polynomial.monomial_mul_monomial]
+    by_cases h : s p + s q = e
+    · rw [if_pos h, ← h, Polynomial.coeff_monomial]
+      simp
+    · rw [if_neg h, Polynomial.coeff_monomial]
+      simp [Ne.symm h]
+  rw [hcoeff]
+  rw [Finset.sum_eq_single i]
+  · rw [Finset.sum_eq_single i]
+    · rw [if_pos (by omega : s i + s i = 2 * s i)]
+    · intro q _ hq
+      by_cases hsum : s i + s q = 2 * s i
+      · exact absurd (hap i i q hsum).2 hq
       · simp [hsum]
     · simp
+  · intro p _ hp
+    apply Finset.sum_eq_zero
+    intro q _
+    by_cases hsum : s p + s q = 2 * s i
+    · exact absurd (hap i p q hsum).1 hp
+    · simp [hsum]
+  · simp
 
-/-- Any packable monomial encoder has distinct exponents, even against
-an arbitrary decoder. -/
+/-- **Common-factor classification.** A common-factor sparse encoder
+packs its channels against an arbitrary decoder iff either there are
+no channels, or the factor is nonzero and the exponents are
+three-term-AP-free. In particular the number of terms per channel —
+one, two, or more — is irrelevant: multiplying every channel by a
+common factor `F` buys exactly nothing, and the only obstruction is
+the monomial AP-free obstruction. This closes the common-factor
+subclass (including every common-shift binomial encoder
+`X ^ (s i) * (1 + X ^ r)`, exactly two terms per channel) of the
+`>= 2` terms-per-channel half of the limitation recorded in merged
+keccak-proving PR #1686. -/
+theorem classification (k : Nat) (s : Fin k → Nat)
+    (F : Polynomial (ZMod 2)) :
+    Packing s F ↔ k = 0 ∨ (F ≠ 0 ∧ APFree s) := by
+  constructor
+  · intro hpack
+    by_cases hk : k = 0
+    · exact Or.inl hk
+    · right
+      obtain ⟨D, hD⟩ := hpack
+      have hF : F ≠ 0 := by
+        intro hF0
+        obtain ⟨i⟩ : Nonempty (Fin k) := by
+          rw [← Fin.pos_iff_nonempty]
+          omega
+        have h1 := hD (Pi.single i 1) (Pi.single i 1) i
+        have h2 := hD 0 0 i
+        simp [encode, monoEncode, hF0] at h1 h2
+        rw [h2] at h1
+        simp at h1
+      refine ⟨hF, fun i p q hsum => ?_⟩
+      by_contra hne
+      have hprod : encode s F (Pi.single p 1) * encode s F (Pi.single q 1)
+          = encode s F (Pi.single i 1) * encode s F (Pi.single i 1) := by
+        rw [encode_mul_encode, encode_mul_encode, monoEncode_single,
+          monoEncode_single, monoEncode_single, monoEncode_single,
+          ← Polynomial.X_pow_add, ← Polynomial.X_pow_add, hsum]
+        congr 2
+        omega
+      have h1 := hD (Pi.single p 1) (Pi.single q 1) i
+      have h2 := hD (Pi.single i 1) (Pi.single i 1) i
+      rw [hprod] at h1
+      rw [h1] at h2
+      simp only [Pi.single_eq_same, mul_one] at h2
+      by_cases hp : p = i
+      · have hq : q ≠ i := fun h => hne ⟨hp, h⟩
+        simp only [Pi.single_apply, show i ≠ q from Ne.symm hq, if_false,
+          mul_zero] at h2
+        exact zero_ne_one h2
+      · simp only [Pi.single_apply, show i ≠ p from Ne.symm hp, if_false,
+          zero_mul] at h2
+        exact zero_ne_one h2
+  · rintro (rfl | ⟨hF, hap⟩)
+    · exact ⟨fun _ i => i.elim0, fun a b i => i.elim0⟩
+    · -- Decoder: divide out `F ^ 2` (unique when it exists), then read
+      -- the diagonal coefficient of the monomial product.
+      refine ⟨fun P i =>
+        if h : ∃ Q : Polynomial (ZMod 2), P = Q * F ^ 2 then
+          (Classical.choose h).coeff (2 * s i)
+        else 0, fun a b i => ?_⟩
+      have hex : ∃ Q : Polynomial (ZMod 2),
+          encode s F a * encode s F b = Q * F ^ 2 :=
+        ⟨monoEncode s a * monoEncode s b, encode_mul_encode s F a b⟩
+      rw [dif_pos hex]
+      have hchoose : Classical.choose hex
+          = monoEncode s a * monoEncode s b := by
+        have hspec := Classical.choose_spec hex
+        rw [encode_mul_encode] at hspec
+        exact mul_right_cancel₀ (pow_ne_zero 2 hF) hspec.symm
+      rw [hchoose]
+      exact mono_coeff_diag s hap a b i
+
+/-- Binomial specialization: the common-shift two-term encoder
+`X ^ (s i) * (1 + X ^ r)`, `r ≥ 1`, packs against an arbitrary
+decoder iff the exponents are AP-free (for `k ≥ 1`). Two terms per
+channel buy exactly nothing over one term. -/
+theorem binomial_classification (k : Nat) (s : Fin k → Nat) (r : Nat)
+    (hr : 1 ≤ r) :
+    Packing s (1 + Polynomial.X ^ r) ↔ k = 0 ∨ APFree s := by
+  rw [classification]
+  constructor
+  · rintro (hk | ⟨-, hap⟩)
+    · exact Or.inl hk
+    · exact Or.inr hap
+  · rintro (hk | hap)
+    · exact Or.inl hk
+    · refine Or.inr ⟨?_, hap⟩
+      intro h0
+      have hcoeff := congrArg (fun P : Polynomial (ZMod 2) => P.coeff 0) h0
+      simp [Polynomial.coeff_one, Polynomial.coeff_X_pow] at hcoeff
+      omega
+
+/-- Every binomial channel polynomial has exactly two terms. -/
+theorem binomial_channel_support_card (s_i r : Nat) (hr : 1 ≤ r) :
+    (Polynomial.X ^ s_i * (1 + Polynomial.X ^ r) :
+      Polynomial (ZMod 2)).support.card = 2 := by
+  have h : (Polynomial.X ^ s_i * (1 + Polynomial.X ^ r) :
+        Polynomial (ZMod 2))
+      = Polynomial.monomial s_i 1 + Polynomial.monomial (s_i + r) 1 := by
+    rw [mul_add, mul_one, ← Polynomial.X_pow_add]
+    rfl
+  rw [h, Polynomial.support_add_eq]
+  · simp [Polynomial.support_monomial]
+  · rw [Polynomial.support_monomial, Polynomial.support_monomial]
+    simp [Finset.disjoint_singleton]
+    omega
+
+/-- The exact degree cost of the common factor: channel `i` has
+degree `s i + F.natDegree`, so a two-term common-shift channel costs
+exactly `r` more degree than the monomial channel and buys nothing. -/
+theorem channel_natDegree (s_i : Nat) (F : Polynomial (ZMod 2))
+    (hF : F ≠ 0) :
+    (Polynomial.X ^ s_i * F : Polynomial (ZMod 2)).natDegree
+      = s_i + F.natDegree := by
+  rw [Polynomial.natDegree_mul (pow_ne_zero _ Polynomial.X_ne_zero) hF,
+    Polynomial.natDegree_X_pow]
+
+theorem binomial_channel_natDegree (s_i r : Nat) (hr : 1 ≤ r) :
+    (Polynomial.X ^ s_i * (1 + Polynomial.X ^ r) :
+      Polynomial (ZMod 2)).natDegree = s_i + r := by
+  rw [channel_natDegree s_i _ (by
+    intro h0
+    have hcoeff := congrArg (fun P : Polynomial (ZMod 2) => P.coeff 0) h0
+    simp [Polynomial.coeff_one, Polynomial.coeff_X_pow] at hcoeff
+    omega)]
+  congr 1
+  rw [Polynomial.natDegree_add_eq_right_of_natDegree_lt]
+  · simp
+  · simp [Polynomial.natDegree_one, hr]
+
+/-- Any packable common-factor encoder with at least one channel has
+distinct exponents, even against an arbitrary decoder. -/
 theorem packing_injective (k : Nat) (s : Fin k → Nat)
-    (h : ArbitraryPacking s) : Function.Injective s := by
+    (F : Polynomial (ZMod 2)) (h : Packing s F) (hk : k ≠ 0) :
+    Function.Injective s := by
+  have hap : APFree s := by
+    rcases (classification k s F).mp h with hk0 | ⟨-, hap⟩
+    · exact absurd hk0 hk
+    · exact hap
   intro p q hpq
-  exact ((classification k s).mp h p q q (by omega)).1.symm
+  exact (hap q p q (by omega)).1.symm
 
-/-- Translation invariance against arbitrary decoders. -/
-theorem packing_shift (k : Nat) (s : Fin k → Nat) (c : Nat) :
-    ArbitraryPacking (fun i => s i + c) ↔ ArbitraryPacking s := by
+/-- Translation invariance: shifting all exponents by a constant
+preserves packability for every common factor. -/
+theorem packing_shift (k : Nat) (s : Fin k → Nat)
+    (F : Polynomial (ZMod 2)) (c : Nat) :
+    Packing (fun i => s i + c) F ↔ Packing s F := by
   rw [classification, classification]
   constructor
-  · intro h i p q hsum
-    exact h i p q (by simp only; omega)
-  · intro h i p q hsum
-    simp only at hsum
-    exact h i p q (by omega)
+  · rintro (hk | ⟨hF, hap⟩)
+    · exact Or.inl hk
+    · refine Or.inr ⟨hF, fun i p q hsum => hap i p q ?_⟩
+      simp only at hsum
+      omega
+  · rintro (hk | ⟨hF, hap⟩)
+    · exact Or.inl hk
+    · refine Or.inr ⟨hF, fun i p q hsum => hap i p q ?_⟩
+      simp only at hsum ⊢
+      omega
 
 theorem result :
     (∀ A : State,
@@ -124,18 +260,33 @@ theorem result :
       ∧ (chi A).a2 = A.a2 ^^^ (~~~A.a3 &&& A.a4)
       ∧ (chi A).a3 = A.a3 ^^^ (~~~A.a4 &&& A.a0)
       ∧ (chi A).a4 = A.a4 ^^^ (~~~A.a0 &&& A.a1))
-    ∧ (∀ (k : Nat) (s : Fin k → Nat), ArbitraryPacking s ↔ APFree s)
-      ∧ ¬ ArbitraryPacking (fun i : Fin 3 => i.val)
-      ∧ (∀ (k : Nat) (s : Fin k → Nat) (c : Nat),
-          ArbitraryPacking (fun i => s i + c) ↔ ArbitraryPacking s)
-      ∧ (∀ (k : Nat) (s : Fin k → Nat),
-          ArbitraryPacking s → Function.Injective s) :=
+    ∧ (∀ (k : Nat) (s : Fin k → Nat) (F : Polynomial (ZMod 2)),
+        Packing s F ↔ k = 0 ∨ (F ≠ 0 ∧ APFree s))
+    ∧ (∀ (k : Nat) (s : Fin k → Nat) (r : Nat), 1 ≤ r →
+        Packing s (1 + Polynomial.X ^ r) ↔ k = 0 ∨ APFree s)
+    ∧ (∀ (s_i r : Nat), 1 ≤ r →
+        (Polynomial.X ^ s_i * (1 + Polynomial.X ^ r) :
+          Polynomial (ZMod 2)).support.card = 2)
+    ∧ (∀ (s_i r : Nat), 1 ≤ r →
+        (Polynomial.X ^ s_i * (1 + Polynomial.X ^ r) :
+          Polynomial (ZMod 2)).natDegree = s_i + r)
+    ∧ (∀ (k : Nat) (s : Fin k → Nat) (F : Polynomial (ZMod 2)) (c : Nat),
+        Packing (fun i => s i + c) F ↔ Packing s F)
+    ∧ (∀ (k : Nat) (s : Fin k → Nat) (F : Polynomial (ZMod 2)),
+        Packing s F → k ≠ 0 → Function.Injective s)
+    ∧ (∀ r : Nat, 1 ≤ r →
+        ¬ Packing (fun i : Fin 3 => i.val) (1 + Polynomial.X ^ r)) :=
   ⟨fun _ => ⟨rfl, rfl, rfl, rfl, rfl⟩,
    classification,
-   fun hpack => absurd ((classification 3 _).mp hpack 1 0 2 (by decide)).1
-     (by decide),
+   fun k s r hr => binomial_classification k s r hr,
+   fun s_i r hr => binomial_channel_support_card s_i r hr,
+   fun s_i r hr => binomial_channel_natDegree s_i r hr,
    packing_shift,
-   packing_injective⟩
+   packing_injective,
+   fun r hr hpack => by
+     rcases (binomial_classification 3 _ r hr).mp hpack with hk | hap
+     · exact absurd hk (by decide)
+     · exact absurd (hap 1 0 2 (by decide)).1 (by decide)⟩
 
 end Contribution
 
