@@ -830,29 +830,30 @@ theorem result [Fintype F] (D : Domain F) {k : ℕ}
 end Contribution
 
 open Lean in
-partial def canonSz : Expr → Nat
-    | .app f a => 7 + canonSz f + canonSz a
-    | .lam _ t b bi => 10 + (toString bi).length + canonSz t + canonSz b
-    | .forallE _ t b bi => 11 + (toString bi).length + canonSz t + canonSz b
-    | .letE _ t v b _ => 9 + canonSz t + canonSz v + canonSz b
-    | .const n us => n.toString.length + (if us.isEmpty then 0 else 4 + 2 * us.length)
-    | .bvar i => 2 + (toString i).length
-    | .sort _ => 7
-    | .mdata _ e => canonSz e
-    | .proj n i e => 9 + n.toString.length + (toString i).length + canonSz e
-    | .lit (.natVal n) => (toString n).length
-    | .lit (.strVal s) => s.length + 2
-    | .fvar _ => 5
-    | .mvar _ => 5
+def canonSz : Nat → Expr → Nat
+    | 0, _ => 0
+    | fuel + 1, .app f a => 7 + canonSz fuel f + canonSz fuel a
+    | fuel + 1, .lam _ t b bi => 10 + (toString bi).length + canonSz fuel t + canonSz fuel b
+    | fuel + 1, .forallE _ t b bi => 11 + (toString bi).length + canonSz fuel t + canonSz fuel b
+    | fuel + 1, .letE _ t v b _ => 9 + canonSz fuel t + canonSz fuel v + canonSz fuel b
+    | _ + 1, .const n us => n.toString.length + (if us.isEmpty then 0 else 4 + 2 * us.length)
+    | _ + 1, .bvar i => 2 + (toString i).length
+    | _ + 1, .sort _ => 7
+    | fuel + 1, .mdata _ e => canonSz fuel e
+    | fuel + 1, .proj n i e => 9 + n.toString.length + (toString i).length + canonSz fuel e
+    | _ + 1, .lit (.natVal n) => (toString n).length
+    | _ + 1, .lit (.strVal s) => s.length + 2
+    | _ + 1, .fvar _ => 5
+    | _ + 1, .mvar _ => 5
 open Lean Meta Elab Command in
 run_cmd do
   let env ← getEnv
   for nm in [`Contribution.result, `Contribution.fintypeVector, `Contribution.miscorrect_count, `Contribution.total_count] do
     match env.find? nm with
     | some ci =>
-      logInfo m!"CANON {nm} typeApprox={canonSz ci.type}"
+      logInfo m!"CANON {nm} typeApprox={canonSz 10000 ci.type}"
       match ci.value? with
-      | some v => logInfo m!"CANON {nm} valueApprox={canonSz v}"
+      | some v => logInfo m!"CANON {nm} valueApprox={canonSz 10000 v}"
       | none => logInfo m!"CANON {nm} no value"
     | none => logInfo m!"CANON {nm} missing"
 
