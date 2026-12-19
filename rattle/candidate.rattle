@@ -7,7 +7,7 @@
 extern crate alloc;
 extern crate core;
 use core::simd::cmp::{SimdPartialEq, SimdPartialOrd};
-use core::simd::u8x32;
+use core::simd::u8x8;
 use alloc::vec::Vec;
 
 use json_dom_spec::{
@@ -16,15 +16,15 @@ use json_dom_spec::{
     TAG_STRING, WORD_FALSE, WORD_NULL, WORD_TRUE, pack_number_word0, pack_tag,
 };
 
-fn clean_run32(s: &[u8]) -> usize
-    ensures { (specs.clean_prefix result s.now ≡ true) × (result ≤ 32) }
+fn clean_run8(s: &[u8]) -> usize
+    ensures { (specs.clean_prefix result s.now ≡ true) × (result ≤ 8) }
 {
-    if s.len() >= 32 {
-        let v = u8x32::from_slice(&s[..32]);
-        let bad = v.simd_eq(u8x32::splat(34))
-            | v.simd_eq(u8x32::splat(92))
-            | v.simd_lt(u8x32::splat(0x20))
-            | v.simd_gt(u8x32::splat(0x7e));
+    if s.len() >= 8 {
+        let v = u8x8::from_slice(&s[..8]);
+        let bad = v.simd_eq(u8x8::splat(34))
+            | v.simd_eq(u8x8::splat(92))
+            | v.simd_lt(u8x8::splat(0x20))
+            | v.simd_gt(u8x8::splat(0x7e));
         bad.to_bitmask().trailing_zeros() as usize
     } else {
         0
@@ -1126,10 +1126,10 @@ pub ruleset default_tactic = (
   parse_value_le,
 )
 
-pub clean_run32-returns : needs.clean_run32-returns-goal
+pub clean_run8-returns : needs.clean_run8-returns-goal
 unfolding zip_with replicate low_bits
-clean_run32-returns k =
-    elim k.if-len-ge32.branch [
+clean_run8-returns k =
+    elim k.if-len-ge8.branch [
       | inl way ↦ grind (lanes)
       | inr way ↦ grind
     ]
