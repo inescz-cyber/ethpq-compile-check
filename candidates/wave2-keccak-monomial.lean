@@ -67,7 +67,6 @@ theorem mono_coeff_diag {k : Nat} (s : Fin k → Nat) (hap : APFree s)
     rw [Finset.sum_mul_sum]
     simp only [← Polynomial.lcoeff_apply, map_sum]
     refine Finset.sum_congr rfl fun p _ => ?_
-    simp only [← Polynomial.lcoeff_apply, map_sum]
     refine Finset.sum_congr rfl fun q _ => ?_
     rw [mul_assoc, ← Polynomial.C_mul_X_pow_eq_monomial,
       ← Polynomial.C_mul_X_pow_eq_monomial, Polynomial.monomial_mul_monomial]
