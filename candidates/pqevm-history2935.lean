@@ -31,11 +31,12 @@ private theorem revertExact {stack : List U256} (hfork : .shapella ≤ fork)
   refine SpecG.seq (push0G hfork (by evm_code [CODE, CODE_NUMBER])
     (by evm_code [CODE, CODE_NUMBER]) (by omega)
     (by simp only [STACK_LIMIT, List.length_cons]; omega)) ?_
-  refine SpecG.consequence (revertG (code := CODE) (pc := 69) (gas := gas - 5) (Nat.le_trans (by decide) hfork)
+  refine SpecG.consequence (revertG (code := CODE) (pc := 69) (gas := gas - 5) (start := 0) (size := 0) (rest := stack) (memory := .empty) (message := message) (state := state) (substate := substate) (returnData := returnData) (Nat.le_trans (by decide) hfork)
     (by evm_code [CODE, CODE_NUMBER]) (by evm_code [CODE, CODE_NUMBER])
     (by rw [extendMemory_of_length_eq_zero]; exact Nat.zero_le _)) (fun _ h => h) ?_
   intro evm h
   rw [extendMemory_of_length_eq_zero] at h
+  dsimp only at h
   refine halted_gas (by omega) ?_
   obtain ⟨h1, h2, h3, h4, h5, h6⟩ := h
   refine ⟨h1, h2, ?_, h4, h5, h6⟩
@@ -62,11 +63,12 @@ private theorem returnExact {word : U256} (hfork : .shapella ≤ fork) (hgas : 1
     (by evm_code [CODE, CODE_NUMBER]) (by omega) (by simp [STACK_LIMIT])) ?_
   have hle : extendMemory (wordBytes word).size [(0, BitVec.ofNat 256 (0x20 : UInt8).toNat)] =
       ⟨0, 0⟩ := extendMemory_of_le (by rw [size_wordBytes]; decide)
-  refine SpecG.consequence (returnG (code := CODE) (pc := 65) (gas := gas - 13) (by evm_code [CODE, CODE_NUMBER])
+  refine SpecG.consequence (returnG (code := CODE) (pc := 65) (gas := gas - 13) (start := 0) (size := BitVec.ofNat 256 32) (rest := []) (message := message) (state := state) (substate := substate) (returnData := returnData) (by evm_code [CODE, CODE_NUMBER])
     (by evm_code [CODE, CODE_NUMBER])
     (by rw [hle]; exact Nat.zero_le _)) (fun _ h => h) ?_
   intro evm h
   rw [hle] at h
+  dsimp only at h
   refine halted_gas (by omega) ?_
   obtain ⟨h1, h2, h3, h4, h5, h6⟩ := h
   refine ⟨h1, h2, ?_, h4, h5, h6⟩
@@ -142,7 +144,16 @@ private theorem specExact (hfork : .shapella ≤ fork)
               ((substate.accessedStorageKeys.getD message.currentTarget ∅).insert
                 (U256.toBeBytes (slot (inputWord message.data).toNat)))) } evm) := by
   simp only [inputWord] at hgas ⊢
-  have hc := EthLib.Execution.Blocks.SystemContract.equal_SYSTEM_ADDRESS_of_ne hcaller
+  have hc : equal (BitVec.ofNat 256 0xfffffffffffffffffffffffffffffffffffffffe)
+      message.caller.toU256 = 0 := by
+    rw [equal, ite_eq_right_iff]
+    intro e
+    apply hcaller
+    apply EthLib.Base.Address.toU256_injective
+    rw [← e]
+    apply BitVec.eq_of_toNat_eq
+    rw [SYSTEM_ADDRESS, EthLib.Base.toNat_toU256_toAddressMasked]
+    rfl
   have h47 : 47 ≤ gas := by
     by_cases h1 : message.data.size ≠ 32
     · simpa [h1] using hgas
