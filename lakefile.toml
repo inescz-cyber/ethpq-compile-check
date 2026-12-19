@@ -38,3 +38,9 @@ rev = "5ecbeec205ce3e9e4a5b7cb900c181884856ba19"
 name = "CompPoly"
 git = "https://github.com/Verified-zkEVM/CompPoly"
 rev = "afb9b1363984a70f10e24bd597f6ff40ebc8afbb"
+
+[[require]]
+name = "security"
+git = "https://github.com/leanEthereum/leanVM"
+rev = "1dc254984ed1ec6e8256bced8fe210871df777e2"
+subDir = "formal/Security"
