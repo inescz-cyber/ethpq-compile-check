@@ -7,6 +7,10 @@ open EthLib.Cryptography.Hash.Keccak Finset
 
 namespace Contribution
 
+theorem add_self_two (a : ZMod 2) : a + a = 0 := by
+  revert a
+  decide
+
 /-- Inputs to `R` independent Keccak chi rows, over GF(2). -/
 abbrev Inp (R : Nat) : Type := Fin R → Fin 5 → ZMod 2
 
@@ -110,13 +114,13 @@ theorem chiBit_eq_parity_add_diffs {R : Nat} (x : Inp R) (r : Fin R)
     (i : Fin 5) :
     chiBit x r i = parity x r + diff x r (i + 1) + diff x r (i + 3) := by
   fin_cases i <;> simp [parity, diff, Fin.sum_univ_five] <;> ring_nf <;>
-    simp
+    simp [mul_two, add_self_two]
 
 theorem mono_eq {R : Nat} (x : Inp R) (r : Fin R) (i : Fin 5) :
     mono x r i = chiBit x r i + x r i + x r (i + 2) := by
   simp only [mono, chiBit]
   ring_nf
-  simp
+  simp [mul_two, add_self_two]
 
 /-- Every quadratic chi monomial is in the affine span of the
 inputs and gates of any circuit computing differences plus parity. -/
@@ -160,7 +164,7 @@ theorem Q_add {R : Nat} (f h : Inp R → ZMod 2) (r : Fin R) (i : Fin 5) :
 
 theorem Q_const {R : Nat} (c : ZMod 2) (r : Fin R) (i : Fin 5) :
     Q (fun _ => c) r i = 0 := by
-  simp only [Q, add_assoc, CharTwo.add_self, add_zero, zero_add]
+  simp only [Q, add_assoc, add_self_two, add_zero, zero_add]
 
 theorem Q_smul {R : Nat} (c : ZMod 2) (f : Inp R → ZMod 2)
     (r : Fin R) (i : Fin 5) :
@@ -173,7 +177,11 @@ theorem Q_sum {R : Nat} {ι : Type} [DecidableEq ι] (s : Finset ι)
   induction s using Finset.induction with
   | empty => simp [Q_const]
   | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha, ← ih]
+    rw [Finset.sum_insert ha, ← ih]
+    have hfun : (fun x => ∑ t ∈ insert a s, F t x) =
+        (fun x => F a x + ∑ t ∈ s, F t x) :=
+      funext fun x => Finset.sum_insert ha
+    rw [hfun]
     exact Q_add _ _ r i
 
 theorem Q_input {R : Nat} (s r : Fin R) (t i : Fin 5) :
@@ -181,7 +189,7 @@ theorem Q_input {R : Nat} (s r : Fin R) (t i : Fin 5) :
   by_cases hs : s = r
   · subst hs
     fin_cases i <;> fin_cases t <;>
-      simp [Q, bump, Function.update_apply, CharTwo.add_self]
+      simp [Q, bump, Function.update_apply, add_self_two]
   · simp [Q, bump_apply, hs]
 
 theorem Q_mono {R : Nat} (s r : Fin R) (j i : Fin 5) :
@@ -237,6 +245,7 @@ theorem lower_bound {R m : Nat} {g : Fin m → Inp R → ZMod 2}
           intro u _
           rw [hcg u v]
       _ = ∑ j, (∑ u, μ u * cg u j) * Q (g j) v.1 v.2 := by
+          simp only [Finset.mul_sum]
           rw [Finset.sum_comm]
           apply Finset.sum_congr rfl
           intro j _
@@ -261,12 +270,14 @@ theorem affineBefore_input {R m : Nat} (g : Fin m → Inp R → ZMod 2)
   · rw [Finset.sum_eq_single i]
     · simp
     · intro t _ ht
-      simp [show ¬(r = r ∧ t = i) from fun h => ht h.2]
+      rw [if_neg (show ¬(r = r ∧ t = i) from fun h => ht h.2)]
+      simp
     · simp
   · intro s _ hs
     apply Finset.sum_eq_zero
     intro t _
-    simp [show ¬(s = r ∧ t = i) from fun h => hs h.1]
+    rw [if_neg (show ¬(s = r ∧ t = i) from fun h => hs h.1)]
+    simp
   · simp
 
 /-- Upper bound: the `5R` chi monomials themselves are AND gates,
@@ -288,7 +299,7 @@ theorem upper_bound (R : Nat) :
           omega⟩ = (r, i) := by
         have hr := r.isLt
         have hi := i.isLt
-        apply Prod.ext <;> simp [dec] <;> omega
+        apply Prod.ext <;> apply Fin.ext <;> simp only [dec] <;> omega
       have h := inSpan_gate g ⟨5 * r.val + i.val, by
         have hr := r.isLt
         have hi := i.isLt
