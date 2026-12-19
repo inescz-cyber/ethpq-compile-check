@@ -2,7 +2,7 @@ import EthLib.Cryptography.Proofs.Xmss.ClaimSet
 
 namespace Contribution
 
-open EthLib.Cryptography.Xmss
+open EthLib.Base EthLib.Cryptography.Xmss
 
 private theorem decode_nil : decodeClaimEntries [] = some [] := by
   rw [decodeClaimEntries]
@@ -114,7 +114,7 @@ private theorem accept_iff
 private theorem filter_sublist_length_le {α : Type} {p : α → Prop} [DecidablePred p]
     {small big : List α} (h : small <+ big) :
     (big.filter p).length ≤
-      (small.filter p).length + (big.length - small.length) := by
+      ((small.filter p).length + (big.length - small.length)) := by
   induction h with
   | slnil => simp
   | cons a h ih =>
@@ -127,7 +127,7 @@ private theorem sum_filter_le_length (claims : List XMSSClaim)
     (hmem : ∀ entry ∈ entries, entry.1 ∈ claims) :
     (claims.map fun claim =>
       (entries.filter fun entry => entry.1 = claim).length).sum ≤ entries.length := by
-  induction claims with
+  induction claims generalizing entries with
   | nil =>
     cases entries with
     | nil => simp
@@ -172,7 +172,7 @@ private theorem bytes_length (entries : List (XMSSClaim × XMSSSignature)) :
     intro entry _
     rw [encode_length]
     decide
-  rw [h, List.sum_const, smul_eq_mul, List.length_map]
+  rw [h]; simp [List.map_const, List.sum_replicate, smul_eq_mul]
 
 /-- **Exact erasure-redundancy frontier for leanXMSS claim-set proofs.**
 
@@ -204,7 +204,7 @@ theorem result
     (statements : Array XMSSAggregateStatement) (d : Nat) :
     (∀ entries : List (XMSSClaim × XMSSSignature),
       (∀ kept : List (XMSSClaim × XMSSSignature), kept <+ entries →
-        entries.length ≤ kept.length + d →
+        entries.length ≤ (kept.length + d) →
         (XMSSChecks.claimSet verify).verifyAggregates statements
           ⟨(kept.flatMap encodeClaimEntry).toArray⟩ = true) ↔
       (∀ entry ∈ entries,
@@ -214,7 +214,7 @@ theorem result
         d < (entries.filter fun entry => entry.1 = claim).length) ∧
     (∀ entries : List (XMSSClaim × XMSSSignature),
       (∀ kept : List (XMSSClaim × XMSSSignature), kept <+ entries →
-        entries.length ≤ kept.length + d →
+        entries.length ≤ (kept.length + d) →
         (XMSSChecks.claimSet verify).verifyAggregates statements
           ⟨(kept.flatMap encodeClaimEntry).toArray⟩ = true) →
       (d + 1) * (XMSSAggregateStatement.claims statements).dedup.length ≤
@@ -231,14 +231,14 @@ theorem result
             1620 * (d + 1) *
               (XMSSAggregateStatement.claims statements).dedup.length ∧
           ∀ kept : List (XMSSClaim × XMSSSignature), kept <+ entries →
-            entries.length ≤ kept.length + d →
+            entries.length ≤ (kept.length + d) →
             (XMSSChecks.claimSet verify).verifyAggregates statements
               ⟨(kept.flatMap encodeClaimEntry).toArray⟩ = true) := by
   classical
   set claims := XMSSAggregateStatement.claims statements with hclaims
   have hiff : ∀ entries : List (XMSSClaim × XMSSSignature),
       (∀ kept : List (XMSSClaim × XMSSSignature), kept <+ entries →
-        entries.length ≤ kept.length + d →
+        entries.length ≤ (kept.length + d) →
         (XMSSChecks.claimSet verify).verifyAggregates statements
           ⟨(kept.flatMap encodeClaimEntry).toArray⟩ = true) ↔
       (∀ entry ∈ entries, entry.1 ∈ claims ∧
@@ -256,7 +256,7 @@ theorem result
       push_neg at hle
       set kept := entries.filter fun entry => entry.1 ≠ claim with hkept
       have hsub : kept <+ entries := List.filter_sublist
-      have hlen : entries.length ≤ kept.length + d := by
+      have hlen : entries.length ≤ (kept.length + d) := by
         have hsplit := List.length_filter_add_length_filter_not
           (p := fun entry : XMSSClaim × XMSSSignature => entry.1 = claim) entries
         simp only [hkept]
@@ -295,7 +295,7 @@ theorem result
         rw [List.mem_map] at hx
         obtain ⟨claim, hclaim, rfl⟩ := hx
         exact hmult claim (List.mem_dedup.mp hclaim)
-      simpa [List.sum_const, smul_eq_mul, List.length_map] using hconst
+      simpa [List.map_const, List.sum_replicate, smul_eq_mul] using hconst
     have hentries : (d + 1) * claims.dedup.length ≤ entries.length :=
       le_trans hge hsum
     refine ⟨hentries, bytes_length entries, ?_⟩
@@ -316,10 +316,10 @@ theorem result
     set base := claims.dedup.map fun claim => (claim, sig claim) with hbase
     refine ⟨(List.replicate (d + 1) base).flatten, ?_, ?_, ?_⟩
     · rw [List.length_flatten]
-      simp [hbase, List.sum_const, smul_eq_mul]
+      simp [hbase, List.map_const, List.sum_replicate, smul_eq_mul]
       ring
     · rw [bytes_length, List.length_flatten]
-      simp [hbase, List.sum_const, smul_eq_mul]
+      simp [hbase, List.map_const, List.sum_replicate, smul_eq_mul]
       ring
     · rw [hiff]
       constructor
