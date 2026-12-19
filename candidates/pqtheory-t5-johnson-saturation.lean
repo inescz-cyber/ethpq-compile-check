@@ -168,6 +168,7 @@ theorem result
       rw [eq_C_of_natDegree_eq_zero hr0, hc, map_zero]
     · have hrC : r = C (r.coeff 0) := eq_C_of_natDegree_eq_zero hr0
       rw [hr, hrC, mul_comm]
+      simp
   -- Saturation classification, first coordinate (second follows by swapping).
   have heq_first : ∀ (d : ℕ) (f g : ι → F) (F₀ G₀ F₁ G₁ : F[X]),
       F₀.degree ≤ d → G₀.degree ≤ d → F₁.degree ≤ d → G₁.degree ≤ d →
