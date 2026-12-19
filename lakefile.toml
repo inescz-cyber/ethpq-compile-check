@@ -33,3 +33,8 @@ rev = "de1c84d6a948a3f7f6b379d94dd4358904188b34"
 name = "QuantumFoundations"
 git = "https://github.com/lean-crypto-foundations/QuantumFoundations"
 rev = "5ecbeec205ce3e9e4a5b7cb900c181884856ba19"
+
+[[require]]
+name = "CompPoly"
+git = "https://github.com/Verified-zkEVM/CompPoly"
+rev = "afb9b1363984a70f10e24bd597f6ff40ebc8afbb"
