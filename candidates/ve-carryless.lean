@@ -433,7 +433,7 @@ theorem log2_shiftRight_one (b : Nat) (hb : 2 ≤ b) :
     omega
 
 theorem testBit_log2 (x : Nat) (hx : x ≠ 0) : x.testBit x.log2 = true := by
-  have h1 : 2 ^ x.log2 ≤ x := pow_log2_le hx
+  have h1 : 2 ^ x.log2 ≤ x := pow_log2_le _ hx
   have h2 : x < 2 ^ (x.log2 + 1) := lt_pow_succ_log2' _ (Nat.pos_of_ne_zero hx)
   have hpow : (2 : Nat) ^ (x.log2 + 1) = 2 ^ x.log2 * 2 := pow_succ 2 _
   have hdiv : x / 2 ^ x.log2 = 1 := by
@@ -554,7 +554,7 @@ theorem aux_fuel_exact : ∀ (fuel a b out : Nat),
     rw [aux_eq_of_lt fuel a (b % 2 ^ fuel) 0 hmod]
     simp
   rw [key]
-  -- carrylessAux fuel a b 0 = carrylessAux fuel a (b % 2^fuel) 0
+  clear hmod key
   induction fuel generalizing a b with
   | zero => simp [carrylessAux]
   | succ fuel ih =>
@@ -567,7 +567,7 @@ theorem aux_fuel_exact : ∀ (fuel a b out : Nat),
           intro hzero
           have hdvd : (2 : Nat) ∣ 2 ^ (fuel + 1) := by
             rw [pow_succ]
-            exact Dvd.intro _ rfl
+            exact ⟨2 ^ fuel, by ring⟩
           have := Nat.mod_mod_of_dvd b hdvd
           rw [hzero] at this
           simp at this
@@ -575,7 +575,7 @@ theorem aux_fuel_exact : ∀ (fuel a b out : Nat),
       have hbit : (b % 2 ^ (fuel + 1)) % 2 = b % 2 := by
         have hdvd : (2 : Nat) ∣ 2 ^ (fuel + 1) := by
           rw [pow_succ]
-          exact Dvd.intro _ rfl
+          exact ⟨2 ^ fuel, by ring⟩
         exact Nat.mod_mod_of_dvd b hdvd
       have hshift : (b % 2 ^ (fuel + 1)) >>> 1 = (b >>> 1) % 2 ^ fuel := by
         rw [Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow]
@@ -583,7 +583,8 @@ theorem aux_fuel_exact : ∀ (fuel a b out : Nat),
         have hpow : (2 : Nat) ^ (fuel + 1) = 2 ^ fuel * 2 := pow_succ 2 fuel
         have hdecomp : b = 2 * (b / 2) + b % 2 := by omega
         have hq : b / 2 = 2 ^ fuel * ((b / 2) / 2 ^ fuel) + (b / 2) % 2 ^ fuel := by
-          omega
+          rw [Nat.mul_comm]
+          exact (Nat.div_add_mod (b / 2) (2 ^ fuel)).symm
         have hr : (b / 2) % 2 ^ fuel < 2 ^ fuel :=
           Nat.mod_lt _ (Nat.two_pow_pos fuel)
         have hmod2 : b % 2 < 2 := Nat.mod_lt b (by norm_num)
@@ -742,7 +743,7 @@ theorem result :
     fun fuel a b => Aux.aux_fuel_sharp fuel a b⟩
   have h := Aux.log2_carryless b a ha hb
   have hne := Aux.carryless_ne_zero a b ha hb
-  have hle := pow_log2_le _ hne
+  have hle := Aux.pow_log2_le _ hne
   rwa [h] at hle
 
 end Contribution
