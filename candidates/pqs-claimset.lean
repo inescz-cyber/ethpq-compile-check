@@ -119,8 +119,10 @@ private theorem filter_sublist_length_le {α : Type} {p : α → Prop} [Decidabl
   induction h with
   | slnil => simp
   | cons a h ih =>
+    have hlen := h.length_le
     by_cases ha : p a <;> simp [ha] <;> omega
   | cons_cons a h ih =>
+    have hlen := h.length_le
     by_cases ha : p a <;> simp [ha] <;> omega
 
 private theorem length_filter_add_not {α : Type} (p : α → Prop) [DecidablePred p]
@@ -128,7 +130,7 @@ private theorem length_filter_add_not {α : Type} (p : α → Prop) [DecidablePr
     (l.filter p).length + (l.filter fun x => ¬ p x).length = l.length := by
   induction l with
   | nil => simp
-  | cons a l ih => by_cases ha : p a <;> simp [ha] <;> omega
+  | cons a l ih => by_cases ha : p a <;> simp [ha, decide_not] <;> omega
 
 private theorem sum_map_const {α : Type} (l : List α) (n : Nat) :
     (l.map fun _ => n).sum = l.length * n := by
@@ -287,7 +289,7 @@ theorem result
       have hfilter0 : (kept.filter fun entry => entry.1 = claim).length = 0 := by
         rw [List.length_eq_zero_iff, List.filter_eq_nil_iff]
         intro entry hentry hEq
-        exact hnone entry hentry hEq
+        exact hnone entry hentry (of_decide_eq_true hEq)
       have hle := filter_sublist_length_le (p := fun entry => entry.1 = claim) hsub
       have hmult' := hmult claim hclaim
       have hsublen := hsub.length_le
@@ -305,10 +307,8 @@ theorem result
             (entries.filter fun entry => entry.1 = claim).length).sum := by
         apply List.sum_le_sum
         intro x hx
-        rw [List.mem_map] at hx
-        obtain ⟨claim, hclaim, rfl⟩ := hx
-        exact hmult claim (List.mem_dedup.mp hclaim)
-      simpa [sum_map_const] using hconst
+        exact hmult x (List.mem_dedup.mp hx)
+      simpa [sum_map_const, Nat.mul_comm] using hconst
     have hentries : (d + 1) * claims.dedup.length ≤ entries.length :=
       le_trans hge hsum
     refine ⟨hentries, bytes_length entries, ?_⟩
@@ -330,7 +330,6 @@ theorem result
     refine ⟨(List.replicate (d + 1) base).flatten, ?_, ?_, ?_⟩
     · rw [List.length_flatten]
       simp [hbase, sum_map_const]
-      ring
     · rw [bytes_length, List.length_flatten]
       simp [hbase, sum_map_const]
       ring
@@ -340,7 +339,7 @@ theorem result
         rw [List.mem_flatten] at hentry
         obtain ⟨part, hpart, hentry⟩ := hentry
         rw [List.mem_replicate] at hpart
-        subst hpart.2
+        obtain ⟨-, rfl⟩ := hpart
         rw [hbase, List.mem_map] at hentry
         obtain ⟨claim, hclaim, rfl⟩ := hentry
         exact ⟨List.mem_dedup.mp hclaim, hsig claim (List.mem_dedup.mp hclaim)⟩
@@ -350,8 +349,8 @@ theorem result
           rw [hbase, List.filter_map]
           have hcount : List.count claim claims.dedup = 1 :=
             List.count_eq_one_of_mem claims.nodup_dedup (List.mem_dedup.mpr hclaim)
-          rw [← List.count_eq_length_filter] at hcount
-          simpa using hcount
+          rw [List.count_eq_length_filter] at hcount
+          simpa [beq_iff_eq] using hcount
         have hfilter :
             ((List.replicate (d + 1) base).flatten.filter
               fun entry => entry.1 = claim).length = d + 1 := by
