@@ -1036,7 +1036,7 @@ mod proofs {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 pub from Rattle.core.specs.Lemmas.Auto use auto, with_elements, with_lists
 from Rattle.core.specs.Lemmas.Numbers.Simd use lanes
-from Rattle.core.specs.Numbers.Simd use low_bits, select_lanes
+from Rattle.core.specs.Numbers.Simd use bitmask, equal, gives, less, low_bits, select_lanes
 from native.Bits use test_bit
 from Rattle.json_dom_candidate.specs use clean_byte, clean_prefix
 from std.List use zip_with
@@ -1129,7 +1129,7 @@ pub ruleset default_tactic = (
 )
 
 pub clean_run8-returns : needs.clean_run8-returns-goal
-unfolding zip_with replicate low_bits select_lanes test_bit clean_prefix clean_byte
+unfolding zip_with replicate low_bits select_lanes test_bit clean_prefix clean_byte bitmask equal less gives
 clean_run8-returns k =
     elim k.if-len-ge8.branch [
       | inl way ↦ grind (lanes, way.index.ensures.value, k.len.ensures.value, way.from_slice-v.ensures.value, way.to_bitmask.ensures.bits, way.trailing_zeros.ensures.value, way.value-is)
