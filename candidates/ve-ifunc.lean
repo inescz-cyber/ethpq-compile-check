@@ -38,6 +38,7 @@ end Aux
 
 namespace Contribution
 
+set_option maxRecDepth 100000 in
 theorem result :
     ∃ (spec : NativeRustcX64.BinaryBridge.X64ElfSpec)
       (bytes : ByteArray)
