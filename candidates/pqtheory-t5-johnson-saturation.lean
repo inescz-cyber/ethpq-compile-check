@@ -3,6 +3,7 @@ import ArkLib.Data.CodingTheory.ReedSolomon.Agreement
 namespace Contribution
 
 open Polynomial
+open scoped Finset
 
 /-- **Johnson pairwise-agreement saturation frontier for ArkLib Reed--Solomon
 common agreement sets** (Summit T5, ArkLib pin 08dd9464).
