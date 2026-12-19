@@ -65,9 +65,9 @@ theorem mono_coeff_diag {k : Nat} (s : Fin k → Nat) (hap : APFree s)
     intro e
     unfold monoEncode
     rw [Finset.sum_mul_sum]
-    rw [Polynomial.coeff_sum]
+    simp only [← Polynomial.lcoeff_apply, map_sum]
     refine Finset.sum_congr rfl fun p _ => ?_
-    rw [Polynomial.coeff_sum]
+    simp only [← Polynomial.lcoeff_apply, map_sum]
     refine Finset.sum_congr rfl fun q _ => ?_
     rw [mul_assoc, ← Polynomial.C_mul_X_pow_eq_monomial,
       ← Polynomial.C_mul_X_pow_eq_monomial, Polynomial.monomial_mul_monomial]
@@ -162,8 +162,9 @@ theorem classification (k : Nat) (s : Fin k → Nat)
       have hchoose : Classical.choose hex
           = monoEncode s a * monoEncode s b := by
         have hspec := Classical.choose_spec hex
-        rw [encode_mul_encode] at hspec
-        exact mul_right_cancel₀ (pow_ne_zero 2 hF) hspec.symm
+        exact mul_right_cancel₀ (pow_ne_zero 2 hF) (by
+          rw [← hspec]
+          exact encode_mul_encode s F a b)
       rw [hchoose]
       exact mono_coeff_diag s hap a b i
 
@@ -202,9 +203,9 @@ theorem binomial_channel_support_card (s_i r : Nat) (hr : 1 ≤ r) :
     simp only [Polynomial.mem_support_iff, Polynomial.coeff_add,
       Polynomial.coeff_X_pow, Finset.mem_insert, Finset.mem_singleton]
     by_cases h1 : n = s_i
-    · simp [h1, show n ≠ s_i + r by omega]
+    · simp [h1, show r ≠ 0 by omega]
     · by_cases h2 : n = s_i + r
-      · simp [h2, h1]
+      · simp [h2, h1, show r ≠ 0 by omega]
       · simp [h1, h2]
   rw [hsupp]
   exact Finset.card_pair (by omega)
