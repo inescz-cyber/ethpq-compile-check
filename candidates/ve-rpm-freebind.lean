@@ -152,6 +152,8 @@ theorem result :
     obtain ⟨B, hB⟩ := h true
     have h2 := hB.2 B
     have hle := Aux.chain_cost B (B - 1) h2
+    have h1 := hB.1
+    change 1 ≤ B at h1
     omega
 
 end Contribution
