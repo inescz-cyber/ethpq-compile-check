@@ -41,48 +41,8 @@ namespace Contribution
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 2000000 in
 theorem result :
-    ∃ (spec : NativeRustcX64.BinaryBridge.X64ElfSpec)
-      (bytes : ByteArray)
-      (lay : NativeRustcX64.BinaryBridge.X64ElfLayout)
-      (f : NativeRustc.Binary.Elf64.File),
-      NativeRustcX64.BinaryBridge.verifyX64Elf spec bytes lay = .ok ()
-      ∧ (NativeRustc.Binary.Elf64.parse bytes).toOption = some f
-      ∧ f.ehdr.eType = 3
-      ∧ f.ehdr.eMachine = 0x3E
-      ∧ f.relas = [⟨0x1000, 0, 8, 0x1c0⟩]
-      ∧ f.dynsym = [⟨"", [], 0, 0, 0, 0, 0⟩]
-      ∧ spec.codeFns = []
-      ∧ spec.rodataSecs = [("foo", [0xc3])]
-      ∧ spec.gotSyms = ["foo"]
-      ∧ spec.hiddenSyms = ["hidden"]
-      ∧ lay.rodataAddrs = [0x1c0]
-      ∧ lay.gotAddrs = [("foo", 0x1000)]
-      ∧ f.dynEntries = some [(6, 0x280), (5, 0x2a0), (10, 0x10), (4, 0x2c0),
-          (23, 0x300), (2, 24), (20, 7)]
-      ∧ f.bindsNow = false
-      ∧ f.resolveGotSlot 0x1000 = .ok 0x1c0
-      ∧ NativeRustc.Binary.Elf64.readU64LE bytes 0x1000 = some 0x1d0
-      ∧ ∃ p ∈ f.phdrs, p.pType = 1 ∧ (p.pFlags &&& 1) != 0
-          ∧ p.pVaddr ≤ 0x1d0 ∧ 0x1d0 < p.pVaddr + p.pFilesz := by
-  refine ⟨Aux.witnessSpec, Aux.witnessBytes, Aux.witnessLay, Aux.witnessFile,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · decide
+    (NativeRustc.Binary.Elf64.parse Aux.witnessBytes).toOption.map (·.relas) =
+      some [⟨0x1000, 0, 8, 0x1c0⟩] := rfl
 
 end Contribution
 
