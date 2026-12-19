@@ -241,7 +241,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
           simp only [BitVec.toNat_ofNat, HISTORY_SERVE_WINDOW] at hle ⊢
           omega
         evm_stepG [CODE, CODE_NUMBER]
-        refine SpecG.consequence (loadExact hfork (by omega)) (fun _ hh => hh) ?_
+        refine SpecG.consequence (loadExact (gas := gas - 101) hfork (by omega)) (fun _ hh => hh) ?_
         intro evm hh
         refine ⟨fun hne => absurd h hne, fun hh2 => absurd hh2.2 (by omega),
           fun hh3 => absurd hh3.2.2 (by omega), fun _ => ?_⟩
@@ -254,7 +254,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
               8191 % 2 ^ 256 := by omega
           simp [hgt]
         evm_stepG [CODE, CODE_NUMBER]
-        refine SpecG.consequence (revertExact hfork (by simp) (by omega)) (fun _ hh => hh) ?_
+        refine SpecG.consequence (revertExact (gas := gas - 101) hfork (by simp) (by omega)) (fun _ hh => hh) ?_
         intro evm hh
         refine ⟨fun hne => absurd h hne, fun hh2 => absurd hh2.2 (by omega),
           fun _ => halted_gas (by omega) hh, fun hh4 => absurd hh4.2.2 (by omega)⟩
@@ -265,7 +265,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
         simp [hgt]
       evm_stepG [CODE, CODE_NUMBER]
       evm_stepG [CODE, CODE_NUMBER]
-      refine SpecG.consequence (revertExact hfork (by simp) (by omega)) (fun _ hh => hh) ?_
+      refine SpecG.consequence (revertExact (gas := gas - 74) hfork (by simp) (by omega)) (fun _ hh => hh) ?_
       intro evm hh
       refine ⟨fun hne => absurd h hne, fun _ => halted_gas (by omega) hh,
         fun hh3 => absurd hh3.2.1 hlt, fun hh4 => absurd hh4.2.1 hlt⟩
@@ -275,7 +275,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
       simp [sub, BitVec.toNat_sub, Nat.mod_eq_of_lt hsize] at this
       omega
     evm_stepG [CODE, CODE_NUMBER]
-    refine SpecG.consequence (revertExact hfork (by simp) (by omega)) (fun _ hh => hh) ?_
+    refine SpecG.consequence (revertExact (gas := gas - 42) hfork (by simp) (by omega)) (fun _ hh => hh) ?_
     intro evm hh
     refine ⟨fun _ => halted_gas (by omega) hh, fun hh2 => absurd hh2.1 h,
       fun hh3 => absurd hh3.1 h, fun hh4 => absurd hh4.1 h⟩
