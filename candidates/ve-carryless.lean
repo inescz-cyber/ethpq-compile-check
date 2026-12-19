@@ -259,7 +259,6 @@ theorem carryless_pow_two_right : ∀ (k a : Nat),
     intro a
     have h2 : (2 : Nat) ^ (k + 1) = (2 ^ k) <<< 1 := by
       rw [Nat.shiftLeft_eq, pow_succ]
-      ring
     rw [h2, carryless_comm ((2 ^ k) <<< 1) a, shiftLeft_carryless,
       carryless_comm a (2 ^ k), ih]
     simp [Nat.shiftLeft_eq, pow_succ, Nat.mul_assoc]
