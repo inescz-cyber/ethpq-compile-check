@@ -599,7 +599,6 @@ theorem aux_fuel_exact : ∀ (fuel a b out : Nat),
       by_cases hmodb : b % 2 ^ (fuel + 1) = 0
       · have hbit0 : b % 2 = 0 := by
           rw [← hbit, hmodb]
-          simp
         have hshift0 : (b >>> 1) % 2 ^ fuel = 0 := by
           rw [← hshift, hmodb]
           rfl
@@ -619,7 +618,7 @@ theorem aux_fuel_exact : ∀ (fuel a b out : Nat),
           simp only [carrylessAux, hmodb, ↓reduceIte, hbit]
         rw [e1, e2, aux_out_xor, aux_out_xor, ih (a <<< 1) (b >>> 1), hshift,
           aux_out_xor]
-        by_cases hodd : b % 2 = 1 <;> simp [hodd]
+        by_cases hodd : b % 2 = 1 <;> simp [hodd, aux_out_xor]
 
 theorem decomp_fuel (fuel b : Nat) :
     b = (b % 2 ^ fuel) ^^^ ((b >>> fuel) <<< fuel) := by
