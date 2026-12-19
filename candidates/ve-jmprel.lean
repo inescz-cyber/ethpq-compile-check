@@ -39,6 +39,7 @@ end Aux
 namespace Contribution
 
 set_option maxRecDepth 100000 in
+set_option maxHeartbeats 8000000 in
 theorem result :
     ∃ (spec : NativeRustcX64.BinaryBridge.X64ElfSpec)
       (bytes : ByteArray)
