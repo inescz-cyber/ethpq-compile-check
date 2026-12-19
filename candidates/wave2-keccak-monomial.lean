@@ -3,342 +3,340 @@ import Mathlib.Tactic
 
 -- SPDX-License-Identifier: CC0-1.0 OR MIT OR Apache-2.0
 
-open EthLib.Cryptography.Hash.Keccak Finset
+open EthLib.Cryptography.Hash.Keccak Finset Polynomial
 
 namespace Contribution
 
-theorem add_self_two (a : ZMod 2) : a + a = 0 := by
-  have h : (2 : ZMod 2) = 0 := rfl
-  calc a + a = 2 * a := by ring
-    _ = 0 := by rw [h]; simp
+/-- Monomial encoding of `a : Fin k → ZMod 2` with exponents `s`. -/
+noncomputable def encode {k : Nat} (s : Fin k → Nat) (a : Fin k → ZMod 2) :
+    Polynomial (ZMod 2) :=
+  ∑ i, Polynomial.C (a i) * Polynomial.X ^ (s i)
 
-/-- Inputs to `R` independent Keccak chi rows, over GF(2). -/
-abbrev Inp (R : Nat) : Type := Fin R → Fin 5 → ZMod 2
+/-- Two-sided monomial packing: the left operand uses exponents `s`,
+the right operand uses (possibly different) exponents `t`, and an
+**arbitrary** decoder function of the single polynomial product alone
+(no linearity assumed) recovers every coordinatewise product. -/
+def Packing {k : Nat} (s t : Fin k → Nat) : Prop :=
+  ∃ D : Polynomial (ZMod 2) → Fin k → ZMod 2,
+    ∀ a b : Fin k → ZMod 2, ∀ i : Fin k,
+      D (encode s a * encode t b) i = a i * b i
 
-/-- One chi output bit: `x i + (1 + x (i+1)) * x (i+2)`. -/
-def chiBit {R : Nat} (x : Inp R) (r : Fin R) (i : Fin 5) : ZMod 2 :=
-  x r i + (1 + x r (i + 1)) * x r (i + 2)
+/-- Cross-AP-freeness: no off-diagonal pair `(p, q)` has exponent sum
+equal to a diagonal sum `s i + t i`. For `s = t` this is exactly
+three-term-AP-freeness of `s`. -/
+def CrossAPFree {k : Nat} (s t : Fin k → Nat) : Prop :=
+  ∀ i p q : Fin k, s p + t q = s i + t i → p = i ∧ q = i
 
-/-- Adjacent-output difference `chi(x) i + chi(x) (i+1)` (GF(2) xor). -/
-def diff {R : Nat} (x : Inp R) (r : Fin R) (i : Fin 5) : ZMod 2 :=
-  chiBit x r i + chiBit x r (i + 1)
+/-- Three-term-AP-freeness, repetitions allowed in the statement. -/
+def APFree {k : Nat} (s : Fin k → Nat) : Prop :=
+  ∀ i p q : Fin k, s p + s q = 2 * s i → p = i ∧ q = i
 
-/-- Parity of one chi output row. -/
-def parity {R : Nat} (x : Inp R) (r : Fin R) : ZMod 2 :=
-  ∑ i, chiBit x r i
+/-- Exponent span `max - min` of an assignment (0 when there are no
+channels). -/
+noncomputable def span {k : Nat} (s : Fin k → Nat) : Nat :=
+  if h : 0 < k then
+    (Finset.univ.image s).max' (by
+        rw [Finset.image_nonempty]
+        exact Finset.univ_nonempty_iff.mpr ⟨⟨0, h⟩⟩)
+      - (Finset.univ.image s).min' (by
+        rw [Finset.image_nonempty]
+        exact Finset.univ_nonempty_iff.mpr ⟨⟨0, h⟩⟩)
+  else 0
 
-/-- The quadratic monomial in one chi output bit. -/
-def mono {R : Nat} (x : Inp R) (r : Fin R) (i : Fin 5) : ZMod 2 :=
-  x r (i + 1) * x r (i + 2)
+/-- Monomial encoding of a basis input is a single monomial. -/
+theorem encode_single {k : Nat} (s : Fin k → Nat) (p : Fin k) :
+    encode s (Pi.single p 1) = Polynomial.X ^ (s p) := by
+  unfold encode
+  rw [Finset.sum_eq_single p]
+  · simp
+  · intro q _ hq
+    simp [Pi.single_apply, hq]
+  · simp
 
-/-- `f` is an affine combination of the inputs and the gates `g`:
-free XOR/affine readout in the XOR-AND circuit model. -/
-def InSpan {R m : Nat} (g : Fin m → Inp R → ZMod 2)
-    (f : Inp R → ZMod 2) : Prop :=
-  ∃ c0 : ZMod 2, ∃ cx : Fin R → Fin 5 → ZMod 2, ∃ cg : Fin m → ZMod 2,
-    ∀ x, f x = c0 + (∑ r, ∑ i, cx r i * x r i) + ∑ j, cg j * g j x
-
-/-- `f` is an affine combination of the inputs and gates before `j`. -/
-def AffineBefore {R m : Nat} (g : Fin m → Inp R → ZMod 2) (j : Fin m)
-    (f : Inp R → ZMod 2) : Prop :=
-  ∃ c0 : ZMod 2, ∃ cx : Fin R → Fin 5 → ZMod 2, ∃ cg : Fin m → ZMod 2,
-    (∀ t, j ≤ t → cg t = 0) ∧
-    ∀ x, f x = c0 + (∑ r, ∑ i, cx r i * x r i) + ∑ t, cg t * g t x
-
-/-- Every gate is the AND (product over GF(2)) of two affine
-combinations of the inputs and earlier gates. Arbitrary depth,
-sharing and fan-out; XOR/affine operations are free. -/
-def GateValid {R m : Nat} (g : Fin m → Inp R → ZMod 2) : Prop :=
-  ∀ j, ∃ A B : Inp R → ZMod 2,
-    AffineBefore g j A ∧ AffineBefore g j B ∧ ∀ x, g j x = A x * B x
-
-/-- The circuit jointly reads out every adjacent-output difference
-and every row parity of the chi layer, by affine readout. -/
-def Computes {R m : Nat} (g : Fin m → Inp R → ZMod 2) : Prop :=
-  (∀ r i, InSpan g (fun x => diff x r i)) ∧
-  ∀ r, InSpan g (fun x => parity x r)
-
-theorem InSpan.congr {R m : Nat} {g : Fin m → Inp R → ZMod 2}
-    {f h : Inp R → ZMod 2} (hf : InSpan g f) (hfh : ∀ x, f x = h x) :
-    InSpan g h := by
-  obtain ⟨c0, cx, cg, hf⟩ := hf
-  exact ⟨c0, cx, cg, fun x => by rw [← hfh x]; exact hf x⟩
-
-theorem inSpan_const {R m : Nat} (g : Fin m → Inp R → ZMod 2) (c : ZMod 2) :
-    InSpan g (fun _ => c) := by
-  refine ⟨c, 0, 0, fun x => ?_⟩
-  simp
-
-theorem inSpan_input {R m : Nat} (g : Fin m → Inp R → ZMod 2)
-    (r : Fin R) (i : Fin 5) :
-    InSpan g (fun x => x r i) := by
-  refine ⟨0, fun s t => if s = r ∧ t = i then 1 else 0, 0, fun x => ?_⟩
-  simp only [Pi.zero_apply, zero_mul, Finset.sum_const_zero, add_zero,
-    zero_add]
-  rw [Finset.sum_eq_single r]
+/-- Coefficient of the two-sided monomial product at the diagonal
+exponent `s i + t i` under cross-AP-freeness is exactly `a i * b i`. -/
+theorem coeff_diag {k : Nat} (s t : Fin k → Nat) (hcross : CrossAPFree s t)
+    (a b : Fin k → ZMod 2) (i : Fin k) :
+    (encode s a * encode t b).coeff (s i + t i) = a i * b i := by
+  have hcoeff : ∀ e : Nat,
+      (encode s a * encode t b).coeff e
+        = ∑ p, ∑ q, if s p + t q = e then a p * b q else 0 := by
+    intro e
+    unfold encode
+    rw [Finset.sum_mul_sum]
+    simp only [← Polynomial.lcoeff_apply, map_sum]
+    refine Finset.sum_congr rfl fun p _ => ?_
+    refine Finset.sum_congr rfl fun q _ => ?_
+    have hterm : Polynomial.C (a p) * Polynomial.X ^ s p
+          * (Polynomial.C (b q) * Polynomial.X ^ t q)
+        = Polynomial.monomial (s p + t q) (a p * b q) := by
+      conv_rhs => rw [← Polynomial.C_mul_X_pow_eq_monomial]
+      simp only [Polynomial.C_mul]
+      ring
+    rw [hterm, Polynomial.lcoeff_apply, Polynomial.coeff_monomial]
+    by_cases h : s p + t q = e
+    · simp [h]
+    · simp [h]
+  rw [hcoeff]
+  rw [Finset.sum_eq_single i]
   · rw [Finset.sum_eq_single i]
+    · rw [if_pos rfl]
+    · intro q _ hq
+      by_cases hsum : s i + t q = s i + t i
+      · exact absurd (hcross i i q hsum).2 hq
+      · simp [hsum]
     · simp
-    · intro t _ ht
-      rw [if_neg (show ¬(r = r ∧ t = i) from fun h => ht h.2)]
-      simp
-    · simp
-  · intro s _ hs
+  · intro p _ hp
     apply Finset.sum_eq_zero
-    intro t _
-    rw [if_neg (show ¬(s = r ∧ t = i) from fun h => hs h.1)]
-    simp
+    intro q _
+    by_cases hsum : s p + t q = s i + t i
+    · exact absurd (hcross i p q hsum).1 hp
+    · simp [hsum]
   · simp
 
-theorem inSpan_gate {R m : Nat} (g : Fin m → Inp R → ZMod 2) (j : Fin m) :
-    InSpan g (g j) := by
-  refine ⟨0, 0, fun t => if t = j then 1 else 0, fun x => ?_⟩
-  simp only [Pi.zero_apply, zero_mul, Finset.sum_const_zero, add_zero,
-    zero_add]
-  rw [Finset.sum_eq_single j]
-  · simp
-  · intro t _ ht
-    simp [ht]
-  · simp
+/-- **Two-sided classification.** Two-sided monomial encoders with
+exponent assignments `s` (left) and `t` (right) pack their channels
+against an arbitrary decoder iff the pair is cross-AP-free. This
+closes the two-sided subclass left open between merged
+keccak-proving PR #1686 (same monomial encoder both sides, linear
+decoder; limitation: "Classification is for monomial encoders only
+(exactly one term per channel) with linear decoders; it does not
+bound general sparse encoders with >=2 terms per channel, nor
+nonlinear decoders") and the common-factor extension: here the two
+operands may use entirely different exponent assignments and the
+decoder is arbitrary. -/
+theorem classification (k : Nat) (s t : Fin k → Nat) :
+    Packing s t ↔ CrossAPFree s t := by
+  constructor
+  · rintro ⟨D, hD⟩ i p q hsum
+    by_contra hne
+    have hprod : encode s (Pi.single p 1) * encode t (Pi.single q 1)
+        = encode s (Pi.single i 1) * encode t (Pi.single i 1) := by
+      rw [encode_single, encode_single, encode_single, encode_single,
+        ← pow_add, ← pow_add, hsum]
+    have h1 := hD (Pi.single p 1) (Pi.single q 1) i
+    have h2 := hD (Pi.single i 1) (Pi.single i 1) i
+    rw [hprod] at h1
+    rw [h1] at h2
+    simp only [Pi.single_eq_same, mul_one] at h2
+    by_cases hp : p = i
+    · have hq : q ≠ i := fun h => hne ⟨hp, h⟩
+      simp only [Pi.single_apply, show i ≠ q from Ne.symm hq, if_false,
+        mul_zero] at h2
+      exact zero_ne_one h2
+    · simp only [Pi.single_apply, show i ≠ p from Ne.symm hp, if_false,
+        zero_mul] at h2
+      exact zero_ne_one h2
+  · intro hcross
+    exact ⟨fun P i => P.coeff (s i + t i),
+      fun a b i => coeff_diag s t hcross a b i⟩
 
-theorem InSpan.add {R m : Nat} {g : Fin m → Inp R → ZMod 2}
-    {f h : Inp R → ZMod 2} (hf : InSpan g f) (hh : InSpan g h) :
-    InSpan g (fun x => f x + h x) := by
-  obtain ⟨c0, cx, cg, hf⟩ := hf
-  obtain ⟨d0, dx, dg, hh⟩ := hh
-  refine ⟨c0 + d0, fun r i => cx r i + dx r i, fun j => cg j + dg j,
-    fun x => ?_⟩
-  show f x + h x = _
-  rw [hf x, hh x]
-  simp only [add_mul, Finset.sum_add_distrib]
-  abel
+/-- Cross-AP-freeness forces both assignments injective. -/
+theorem cross_injective {k : Nat} {s t : Fin k → Nat}
+    (hcross : CrossAPFree s t) :
+    Function.Injective s ∧ Function.Injective t := by
+  constructor
+  · intro p q hpq
+    exact (hcross q p q (by omega)).1
+  · intro p q hpq
+    exact (hcross q q p (by omega)).2
 
-/-- Parity plus two adjacent differences recover the chi bit itself:
-the readout determines each row, unlike differences alone. -/
-theorem chiBit_eq_parity_add_diffs {R : Nat} (x : Inp R) (r : Fin R)
-    (i : Fin 5) :
-    chiBit x r i = parity x r + diff x r (i + 1) + diff x r (i + 3) := by
-  fin_cases i <;> simp [parity, diff, Fin.sum_univ_five] <;> ring_nf <;>
-    simp [mul_two, add_self_two]
+/-- Separate translations of the two assignments preserve
+packability exactly. -/
+theorem packing_shift (k : Nat) (s t : Fin k → Nat) (c d : Nat) :
+    Packing (fun i => s i + c) (fun i => t i + d) ↔ Packing s t := by
+  rw [classification, classification]
+  constructor
+  · intro h i p q hsum
+    exact h i p q (by dsimp only; omega)
+  · intro h i p q hsum
+    exact h i p q (by dsimp only at hsum; omega)
 
-theorem mono_eq {R : Nat} (x : Inp R) (r : Fin R) (i : Fin 5) :
-    mono x r i = chiBit x r i + x r i + x r (i + 2) := by
-  simp only [mono, chiBit]
-  ring_nf
-  simp [mul_two, add_self_two]
+/-- The diagonal case `s = t` is exactly AP-freeness. -/
+theorem cross_self_iff (k : Nat) (s : Fin k → Nat) :
+    CrossAPFree s s ↔ APFree s := by
+  constructor
+  · intro h i p q hsum
+    exact h i p q (by omega)
+  · intro h i p q hsum
+    exact h i p q (by omega)
 
-/-- Every quadratic chi monomial is in the affine span of the
-inputs and gates of any circuit computing differences plus parity. -/
-theorem inSpan_mono {R m : Nat} {g : Fin m → Inp R → ZMod 2}
-    (hg : Computes g) (r : Fin R) (i : Fin 5) :
-    InSpan g (fun x => mono x r i) := by
-  have hchi : InSpan g (fun x => chiBit x r i) := by
-    apply InSpan.congr
-      (((hg.2 r).add (hg.1 r (i + 1))).add (hg.1 r (i + 3)))
-    intro x
-    exact (chiBit_eq_parity_add_diffs x r i).symm
-  apply InSpan.congr ((hchi.add (inSpan_input g r i)).add
-    (inSpan_input g r (i + 2)))
-  intro x
-  exact (mono_eq x r i).symm
-
-/-- Flip one input coordinate. -/
-def bump {R : Nat} (x : Inp R) (r : Fin R) (i : Fin 5) : Inp R :=
-  Function.update x r (Function.update (x r) i (x r i + 1))
-
-theorem bump_apply {R : Nat} (x : Inp R) (r s : Fin R) (i t : Fin 5) :
-    bump x r i s t = if s = r ∧ t = i then x r i + 1 else x s t := by
-  by_cases hs : s = r
-  · subst hs
-    by_cases ht : t = i
-    · subst ht
-      simp [bump]
-    · simp [bump, Function.update_apply, ht]
-  · simp [bump, Function.update_apply, hs]
-
-/-- Second finite difference in directions `(r, i+1)` and `(r, i+2)`,
-evaluated at zero. This is the extraction functional for `mono r i`. -/
-def Q {R : Nat} (f : Inp R → ZMod 2) (r : Fin R) (i : Fin 5) : ZMod 2 :=
-  f (bump (bump 0 r (i + 1)) r (i + 2)) + f (bump 0 r (i + 1)) +
-    f (bump 0 r (i + 2)) + f 0
-
-theorem Q_add {R : Nat} (f h : Inp R → ZMod 2) (r : Fin R) (i : Fin 5) :
-    Q (fun x => f x + h x) r i = Q f r i + Q h r i := by
-  simp only [Q]
-  abel
-
-theorem Q_const {R : Nat} (c : ZMod 2) (r : Fin R) (i : Fin 5) :
-    Q (fun _ => c) r i = 0 := by
-  simp only [Q, add_assoc, add_self_two, add_zero, zero_add]
-
-theorem Q_smul {R : Nat} (c : ZMod 2) (f : Inp R → ZMod 2)
-    (r : Fin R) (i : Fin 5) :
-    Q (fun x => c * f x) r i = c * Q f r i := by
-  simp only [Q, mul_add]
-
-theorem Q_sum {R : Nat} {ι : Type} [DecidableEq ι] (s : Finset ι)
-    (F : ι → Inp R → ZMod 2) (r : Fin R) (i : Fin 5) :
-    Q (fun x => ∑ t ∈ s, F t x) r i = ∑ t ∈ s, Q (F t) r i := by
-  induction s using Finset.induction with
-  | empty => simp [Q_const]
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, ← ih]
-    have hfun : (fun x => ∑ t ∈ insert a s, F t x) =
-        (fun x => F a x + ∑ t ∈ s, F t x) :=
-      funext fun x => Finset.sum_insert ha
-    rw [hfun]
-    exact Q_add _ _ r i
-
-theorem Q_input {R : Nat} (s r : Fin R) (t i : Fin 5) :
-    Q (fun x => x s t) r i = 0 := by
-  by_cases hs : s = r
-  · subst hs
-    fin_cases i <;> fin_cases t <;>
-      simp [Q, bump, Function.update_apply, add_self_two]
-  · simp [Q, bump_apply, hs]
-
-theorem Q_mono {R : Nat} (s r : Fin R) (j i : Fin 5) :
-    Q (fun x => mono x s j) r i = if s = r ∧ j = i then 1 else 0 := by
-  by_cases hs : s = r
-  · subst hs
-    fin_cases i <;> fin_cases j <;>
-      simp [Q, mono, bump, Function.update_apply]
-  · simp [Q, mono, bump_apply, hs]
-
-/-- Applying the extraction functional to an affine-span
-representation kills the constant and input parts. -/
-theorem exists_coeff_Q {R m : Nat} {g : Fin m → Inp R → ZMod 2}
-    {f : Inp R → ZMod 2} (hf : InSpan g f) :
-    ∃ cg : Fin m → ZMod 2, ∀ r i, Q f r i = ∑ j, cg j * Q (g j) r i := by
-  obtain ⟨c0, cx, cg, hf⟩ := hf
-  refine ⟨cg, fun r i => ?_⟩
-  have hfun : f = fun x => c0 + (∑ s, ∑ t, cx s t * x s t) +
-      ∑ j, cg j * g j x := funext hf
-  rw [hfun, Q_add, Q_add, Q_const, Q_sum]
-  simp only [Q_sum, Q_smul, Q_input, mul_zero, Finset.sum_const_zero,
-    add_zero, zero_add]
-
-/-- Lower bound: differences plus parity need at least `5R` AND
-gates. The `5R` monomial extraction functionals factor the identity
-through the gate coefficients, so `5R ≤ m` by rank. -/
-theorem lower_bound {R m : Nat} {g : Fin m → Inp R → ZMod 2}
-    (hg : Computes g) : 5 * R ≤ m := by
-  have hex : ∀ u : Fin R × Fin 5, ∃ cg : Fin m → ZMod 2,
-      ∀ v : Fin R × Fin 5,
-        (if u = v then (1 : ZMod 2) else 0) =
-          ∑ j, cg j * Q (g j) v.1 v.2 := by
-    intro u
-    obtain ⟨cg, hcg⟩ := exists_coeff_Q (inSpan_mono hg u.1 u.2)
-    refine ⟨cg, fun v => ?_⟩
-    rw [← hcg v.1 v.2, Q_mono]
-    by_cases h : u = v
-    · subst h
-      simp
-    · simp [h, show ¬(u.1 = v.1 ∧ u.2 = v.2) from
-        fun hh => h (Prod.ext hh.1 hh.2)]
-  choose cg hcg using hex
-  have hli : LinearIndependent (ZMod 2) (fun u : Fin R × Fin 5 => cg u) := by
-    rw [Fintype.linearIndependent_iff]
-    intro μ hμ v
-    have hcoord : ∀ j, ∑ u, μ u * cg u j = 0 := by
-      intro j
-      have hj := congrFun hμ j
-      simpa [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using hj
-    calc μ v = ∑ u, μ u * (if u = v then (1 : ZMod 2) else 0) := by simp
-      _ = ∑ u, μ u * (∑ j, cg u j * Q (g j) v.1 v.2) := by
-          apply Finset.sum_congr rfl
-          intro u _
-          rw [hcg u v]
-      _ = ∑ j, (∑ u, μ u * cg u j) * Q (g j) v.1 v.2 := by
-          simp only [Finset.mul_sum]
-          rw [Finset.sum_comm]
-          apply Finset.sum_congr rfl
-          intro j _
-          rw [Finset.sum_mul]
-          apply Finset.sum_congr rfl
-          intro u _
-          ring
-      _ = 0 := by simp [hcoord]
-  have hcard : Fintype.card (Fin R × Fin 5) ≤ m := by
-    have h := hli.fintype_card_le_finrank
-    simpa using h
-  simpa [Fintype.card_prod, mul_comm] using hcard
-
-theorem affineBefore_input {R m : Nat} (g : Fin m → Inp R → ZMod 2)
-    (j : Fin m) (r : Fin R) (i : Fin 5) :
-    AffineBefore g j (fun x => x r i) := by
-  refine ⟨0, fun s t => if s = r ∧ t = i then 1 else 0, 0,
-    fun t _ => rfl, fun x => ?_⟩
-  simp only [Pi.zero_apply, zero_mul, Finset.sum_const_zero, add_zero,
-    zero_add]
-  rw [Finset.sum_eq_single r]
-  · rw [Finset.sum_eq_single i]
-    · simp
-    · intro t _ ht
-      rw [if_neg (show ¬(r = r ∧ t = i) from fun h => ht h.2)]
-      simp
-    · simp
-  · intro s _ hs
-    apply Finset.sum_eq_zero
-    intro t _
-    rw [if_neg (show ¬(s = r ∧ t = i) from fun h => hs h.1)]
-    simp
-  · simp
-
-/-- Upper bound: the `5R` chi monomials themselves are AND gates,
-and differences plus parity are affine in inputs and monomials. -/
-theorem upper_bound (R : Nat) :
-    ∃ g : Fin (5 * R) → Inp R → ZMod 2, GateValid g ∧ Computes g := by
+/-- Span lower bound for an injective assignment. -/
+theorem span_ge {k : Nat} {s : Fin k → Nat} (hk : 0 < k)
+    (hinj : Function.Injective s) : k - 1 ≤ span s := by
   classical
-  let dec : Fin (5 * R) → Fin R × Fin 5 := fun j =>
-    (⟨j.val / 5, by have hj := j.isLt; omega⟩, ⟨j.val % 5, by omega⟩)
-  let g : Fin (5 * R) → Inp R → ZMod 2 := fun j x =>
-    mono x (dec j).1 (dec j).2
-  have hchi : ∀ (r : Fin R) (i : Fin 5),
-      InSpan g (fun x => chiBit x r i) := by
-    intro r i
-    have hgate : InSpan g (fun x => mono x r i) := by
-      have hidx : dec ⟨5 * r.val + i.val, by
-          have hr := r.isLt
-          have hi := i.isLt
-          omega⟩ = (r, i) := by
-        have hr := r.isLt
-        have hi := i.isLt
-        apply Prod.ext <;> apply Fin.ext <;> simp only [dec] <;> omega
-      have h := inSpan_gate g ⟨5 * r.val + i.val, by
-        have hr := r.isLt
-        have hi := i.isLt
-        omega⟩
-      apply InSpan.congr h
-      intro x
-      simp only [g, hidx]
-    apply InSpan.congr
-      (((inSpan_input g r i).add (inSpan_input g r (i + 2))).add hgate)
-    intro x
-    simp only [chiBit, mono]
-    ring
-  refine ⟨g, ?_, ?_, ?_⟩
-  · intro j
-    refine ⟨fun x => x (dec j).1 ((dec j).2 + 1),
-      fun x => x (dec j).1 ((dec j).2 + 2),
-      affineBefore_input g j _ _, affineBefore_input g j _ _, fun x => rfl⟩
-  · intro r i
-    apply InSpan.congr ((hchi r i).add (hchi r (i + 1)))
-    intro x
-    rfl
-  · intro r
-    apply InSpan.congr
-      (((((hchi r 0).add (hchi r 1)).add (hchi r 2)).add (hchi r 3)).add
-        (hchi r 4))
-    intro x
-    simp [parity, Fin.sum_univ_five]
+  set A := Finset.univ.image s with hA
+  have hne : A.Nonempty := by
+    rw [hA, Finset.image_nonempty]
+    exact Finset.univ_nonempty_iff.mpr ⟨⟨0, hk⟩⟩
+  have hcard : A.card = k := by
+    rw [hA, Finset.card_image_of_injective _ hinj, Finset.card_univ,
+      Fintype.card_fin]
+  have hsub : A ⊆ Finset.Icc (A.min' hne) (A.max' hne) := by
+    intro x hx
+    rw [Finset.mem_Icc]
+    exact ⟨Finset.min'_le _ _ hx, Finset.le_max' _ _ hx⟩
+  have hle := Finset.card_le_card hsub
+  rw [Nat.card_Icc, hcard] at hle
+  have hminmax : A.min' hne ≤ A.max' hne :=
+    le_trans (Finset.min'_le _ _ hne.some_mem)
+      (Finset.le_max' _ _ hne.some_mem)
+  unfold span
+  rw [dif_pos hk]
+  omega
 
-/-- **Exact joint frontier.** Adjacent-output differences alone cost
-`4R` AND gates and do not recover row parity (merged #2028). Adding
-the parity of every row raises the exact cost to `5R`: parity is
-exactly the missing bit, the joint readout is equivalent to the full
-chi layer, and no sharing across rows helps. For the 320-row
-Keccak-f[1600] chi layer the exact joint cost is `1600` AND gates,
-exactly `320` above the differences-only readout. -/
+/-- **Width frontier.** A cross-AP-free pair with `k ≥ 1` channels
+has total exponent span at least `2k - 2`, i.e. product width at
+least `2k - 1`. -/
+theorem width_lower (k : Nat) (s t : Fin k → Nat) (hk : 0 < k)
+    (hcross : CrossAPFree s t) :
+    2 * k - 2 ≤ span s + span t := by
+  obtain ⟨hs, ht⟩ := cross_injective hcross
+  have h1 := span_ge hk hs
+  have h2 := span_ge hk ht
+  omega
+
+/-- **Width equality is impossible for `k ≥ 3`.** If the total span
+equals `2k - 2` then `k ≤ 2`: each assignment is a permutation of a
+full interval, every diagonal sum then has a second representation
+unless it is an extreme sum, and there are only two extreme sums for
+`k` distinct diagonal sums. -/
+theorem width_equality (k : Nat) (s t : Fin k → Nat) (hk : 0 < k)
+    (hcross : CrossAPFree s t)
+    (heq : span s + span t = 2 * k - 2) : k ≤ 2 := by
+  classical
+  by_contra hk3
+  push_neg at hk3
+  obtain ⟨hs, ht⟩ := cross_injective hcross
+  have hs1 := span_ge hk hs
+  have ht1 := span_ge hk ht
+  have hspan_s : span s = k - 1 := by omega
+  have hspan_t : span t = k - 1 := by omega
+  -- Interval endpoints.
+  set A := Finset.univ.image s with hA
+  set B := Finset.univ.image t with hB
+  have hneA : A.Nonempty := by
+    rw [hA, Finset.image_nonempty]
+    exact Finset.univ_nonempty_iff.mpr ⟨⟨0, hk⟩⟩
+  have hneB : B.Nonempty := by
+    rw [hB, Finset.image_nonempty]
+    exact Finset.univ_nonempty_iff.mpr ⟨⟨0, hk⟩⟩
+  have hcardA : A.card = k := by
+    rw [hA, Finset.card_image_of_injective _ hs, Finset.card_univ,
+      Fintype.card_fin]
+  have hcardB : B.card = k := by
+    rw [hB, Finset.card_image_of_injective _ ht, Finset.card_univ,
+      Fintype.card_fin]
+  have hspanA : A.max' hneA - A.min' hneA = k - 1 := hspan_s
+  have hspanB : B.max' hneB - B.min' hneB = k - 1 := hspan_t
+  have hminmaxA : A.min' hneA ≤ A.max' hneA :=
+    le_trans (Finset.min'_le _ _ hneA.some_mem)
+      (Finset.le_max' _ _ hneA.some_mem)
+  have hminmaxB : B.min' hneB ≤ B.max' hneB :=
+    le_trans (Finset.min'_le _ _ hneB.some_mem)
+      (Finset.le_max' _ _ hneB.some_mem)
+  have hAeq : A = Finset.Icc (A.min' hneA) (A.max' hneA) := by
+    apply Finset.eq_of_subset_of_card_le
+    · intro x hx
+      rw [Finset.mem_Icc]
+      exact ⟨Finset.min'_le _ _ hx, Finset.le_max' _ _ hx⟩
+    · rw [Nat.card_Icc, hcardA]
+      omega
+  have hBeq : B = Finset.Icc (B.min' hneB) (B.max' hneB) := by
+    apply Finset.eq_of_subset_of_card_le
+    · intro x hx
+      rw [Finset.mem_Icc]
+      exact ⟨Finset.min'_le _ _ hx, Finset.le_max' _ _ hx⟩
+    · rw [Nat.card_Icc, hcardB]
+      omega
+  -- Every diagonal sum is an extreme sum.
+  have hdiag : ∀ i : Fin k,
+      s i + t i = A.min' hneA + B.min' hneB
+        ∨ s i + t i = A.max' hneA + B.max' hneB := by
+    intro i
+    by_contra hnot
+    push_neg at hnot
+    have hsiA : s i ∈ A := Finset.mem_image.mpr ⟨i, Finset.mem_univ i, rfl⟩
+    have htiB : t i ∈ B := Finset.mem_image.mpr ⟨i, Finset.mem_univ i, rfl⟩
+    have hs_lo : A.min' hneA ≤ s i := Finset.min'_le _ _ hsiA
+    have hs_hi : s i ≤ A.max' hneA := Finset.le_max' _ _ hsiA
+    have ht_lo : B.min' hneB ≤ t i := Finset.min'_le _ _ htiB
+    have ht_hi : t i ≤ B.max' hneB := Finset.le_max' _ _ htiB
+    -- A second representation of the diagonal sum.
+    have hex : ∃ a b : Nat, a ∈ A ∧ b ∈ B ∧ a + b = s i + t i ∧ a ≠ s i := by
+      by_cases h1 : s i < A.max' hneA ∧ B.min' hneB < t i
+      · exact ⟨s i + 1, t i - 1, by
+          rw [hAeq, Finset.mem_Icc]; omega, by
+          rw [hBeq, Finset.mem_Icc]; omega, by omega, by omega⟩
+      · by_cases h2 : A.min' hneA < s i ∧ t i < B.max' hneB
+        · exact ⟨s i - 1, t i + 1, by
+            rw [hAeq, Finset.mem_Icc]; omega, by
+            rw [hBeq, Finset.mem_Icc]; omega, by omega, by omega⟩
+        · exfalso
+          -- Remaining corners are exactly the extreme sums or a
+          -- degenerate span, both excluded.
+          omega
+    obtain ⟨a, b, haA, hbB, hab, ha_ne⟩ := hex
+    obtain ⟨p, _, hp⟩ := Finset.mem_image.mp haA
+    obtain ⟨q, _, hq⟩ := Finset.mem_image.mp hbB
+    have hpi : p = i := (hcross i p q (by rw [← hp, ← hq]; exact hab)).1
+    exact ha_ne (by rw [← hp, hpi])
+  -- Diagonal sums are distinct, so `k ≤ 2`, contradiction.
+  have hdiag_inj : Function.Injective (fun i : Fin k => s i + t i) := by
+    intro i j hij
+    exact (hcross i j j hij.symm).1
+  have hsub : Finset.univ.image (fun i : Fin k => s i + t i)
+      ⊆ {A.min' hneA + B.min' hneB, A.max' hneA + B.max' hneB} := by
+    intro x hx
+    obtain ⟨i, _, hi⟩ := Finset.mem_image.mp hx
+    rw [← hi]
+    rcases hdiag i with h | h
+    · simp [h]
+    · simp [h]
+  have hle := Finset.card_le_card hsub
+  rw [Finset.card_image_of_injective _ hdiag_inj, Finset.card_univ,
+    Fintype.card_fin] at hle
+  have hpair : ({A.min' hneA + B.min' hneB,
+      A.max' hneA + B.max' hneB} : Finset Nat).card ≤ 2 :=
+    Finset.card_insert_le _ _
+  omega
+
+/-- Base-`k` construction: `s i = i`, `t i = k * i` is cross-AP-free
+for every `k`, with diagonal sums at most `k ^ 2 - 1` (product width
+`k ^ 2`, against the exponential width of the symmetric
+powers-of-two assignment). -/
+theorem base_k (k : Nat) :
+    CrossAPFree (fun i : Fin k => i.val) (fun i : Fin k => k * i.val)
+      ∧ ∀ i : Fin k, i.val + k * i.val + 1 ≤ k ^ 2 := by
+  constructor
+  · intro i p q h
+    dsimp only at h
+    have hk : 0 < k := lt_of_le_of_lt (Nat.zero_le i.val) i.isLt
+    have hmod : p.val % k = i.val % k := by
+      have e1 : (p.val + k * q.val) % k = p.val % k :=
+        Nat.add_mul_mod_self_left p.val k q.val
+      have e2 : (i.val + k * i.val) % k = i.val % k :=
+        Nat.add_mul_mod_self_left i.val k i.val
+      rw [h] at e1
+      rw [e1] at e2
+      exact e2.symm
+    rw [Nat.mod_eq_of_lt p.isLt, Nat.mod_eq_of_lt i.isLt] at hmod
+    have hpi : p = i := Fin.ext hmod
+    refine ⟨hpi, Fin.ext ?_⟩
+    rw [hpi] at h
+    have : k * q.val = k * i.val := by omega
+    exact Nat.eq_of_mul_eq_mul_left hk this
+  · intro i
+    have hi : i.val + 1 ≤ k := i.isLt
+    have h1 : (k + 1) * i.val ≤ (k + 1) * (k - 1) :=
+      Nat.mul_le_mul_left _ (by omega)
+    have h2 : (k + 1) * (k - 1) + 1 = k ^ 2 := by
+      cases k with
+      | zero => exact absurd i.isLt (by simp)
+      | succ n => simp [pow_two]; ring
+    have h3 : i.val + k * i.val = (k + 1) * i.val := by ring
+    omega
+
 theorem result :
     (∀ A : State,
       (chi A).a0 = A.a0 ^^^ (~~~A.a1 &&& A.a2)
@@ -346,17 +344,35 @@ theorem result :
       ∧ (chi A).a2 = A.a2 ^^^ (~~~A.a3 &&& A.a4)
       ∧ (chi A).a3 = A.a3 ^^^ (~~~A.a4 &&& A.a0)
       ∧ (chi A).a4 = A.a4 ^^^ (~~~A.a0 &&& A.a1))
-    ∧ (∀ R : Nat,
-        (∃ g : Fin (5 * R) → Inp R → ZMod 2, GateValid g ∧ Computes g)
-        ∧ ∀ (m : Nat) (g : Fin m → Inp R → ZMod 2),
-            GateValid g → Computes g → 5 * R ≤ m)
-    ∧ (∃ g : Fin 1600 → Inp 320 → ZMod 2, GateValid g ∧ Computes g)
-    ∧ (∀ (m : Nat) (g : Fin m → Inp 320 → ZMod 2),
-        GateValid g → Computes g → 1600 ≤ m) :=
+    ∧ (∀ (k : Nat) (s t : Fin k → Nat), Packing s t ↔ CrossAPFree s t)
+    ∧ (∀ (k : Nat) (s t : Fin k → Nat), CrossAPFree s t →
+        Function.Injective s ∧ Function.Injective t)
+    ∧ (∀ (k : Nat) (s t : Fin k → Nat) (c d : Nat),
+        Packing (fun i => s i + c) (fun i => t i + d) ↔ Packing s t)
+    ∧ (∀ (k : Nat) (s : Fin k → Nat), CrossAPFree s s ↔ APFree s)
+    ∧ (∀ (k : Nat) (s t : Fin k → Nat), 0 < k → CrossAPFree s t →
+        2 * k - 2 ≤ span s + span t)
+    ∧ (∀ (k : Nat) (s t : Fin k → Nat), 0 < k → CrossAPFree s t →
+        span s + span t = 2 * k - 2 → k ≤ 2)
+    ∧ (∀ k : Nat,
+        CrossAPFree (fun i : Fin k => i.val) (fun i : Fin k => k * i.val)
+          ∧ ∀ i : Fin k, i.val + k * i.val + 1 ≤ k ^ 2)
+    ∧ CrossAPFree (fun i : Fin 2 => i.val) (fun i : Fin 2 => i.val)
+    ∧ ¬ Packing (fun i : Fin 3 => i.val) (fun i : Fin 3 => i.val) :=
   ⟨fun _ => ⟨rfl, rfl, rfl, rfl, rfl⟩,
-   fun R => ⟨upper_bound R, fun m g _ hg => lower_bound hg⟩,
-   upper_bound 320,
-   fun m g _ hg => lower_bound hg⟩
+   classification,
+   fun _ _ _ h => cross_injective h,
+   packing_shift,
+   cross_self_iff,
+   width_lower,
+   width_equality,
+   base_k,
+   fun i p q h => by
+     fin_cases i <;> fin_cases p <;> fin_cases q <;>
+       simp_all,
+   fun hpack => by
+     have hcross := (classification 3 _ _).mp hpack
+     exact absurd (hcross 1 0 2 (by decide)).1 (by decide)⟩
 
 end Contribution
 
