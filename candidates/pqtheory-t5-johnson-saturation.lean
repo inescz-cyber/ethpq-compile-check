@@ -116,8 +116,8 @@ theorem result
   have hq_natDegree : ∀ S : Finset ι,
       (∏ i ∈ S, (X - C (domain i)) : F[X]).natDegree = #S := by
     intro S
-    rw [← Finset.prod_map S domain fun x => (X - C x : F[X])]
-    rw [natDegree_prod_X_sub_C, Finset.card_map]
+    rw [natDegree_prod_of_monic (fun i _ => monic_X_sub_C _)]
+    simp
   have hq_eval : ∀ (S : Finset ι) (i : ι),
       (∏ j ∈ S, (X - C (domain j)) : F[X]).eval (domain i) = 0 ↔ i ∈ S := by
     intro S i
@@ -139,11 +139,22 @@ theorem result
     set q : F[X] := ∏ i ∈ S, (X - C (domain i)) with hq
     have hqne : q ≠ 0 := (hq_monic S).ne_zero
     have hdvd : q ∣ p := by
-      rw [hq, ← Finset.prod_map S domain fun x => (X - C x : F[X])]
-      rw [prod_X_sub_C_dvd_iff]
-      intro x hx
-      obtain ⟨i, hi, rfl⟩ := Finset.mem_map.mp hx
-      exact hroots i hi
+      have hqeq : q = ((S.map domain).val.map fun a => X - C a).prod := by
+        rw [hq, Finset.prod_map]
+        rfl
+      rw [hqeq, Multiset.prod_X_sub_C_dvd_iff_le_roots hp]
+      rw [Multiset.le_iff_count]
+      intro a
+      by_cases ha : a ∈ S.map domain
+      · obtain ⟨i, hi, rfl⟩ := Finset.mem_map.mp ha
+        have hcount : Multiset.count (domain i) (S.map domain).val = 1 :=
+          Multiset.Nodup.count_eq_one_of_mem (S.map domain).nodup (Finset.mem_map.mpr ⟨i, hi, rfl⟩)
+        rw [hcount]
+        exact Multiset.count_pos.mpr ((mem_roots hp).mpr (hroots i hi))
+      · have hcount : Multiset.count a (S.map domain).val = 0 :=
+          Multiset.count_eq_zero_of_not_mem ha
+        rw [hcount]
+        exact Nat.zero_le _
     obtain ⟨r, hr⟩ := hdvd
     have hrne : r ≠ 0 := fun h => hp (by rw [hr, h, mul_zero])
     have hnat_le : p.natDegree ≤ d := natDegree_le_iff_degree_le.mpr hdeg
@@ -155,7 +166,8 @@ theorem result
     · intro hc
       apply hrne
       rw [eq_C_of_natDegree_eq_zero hr0, hc, map_zero]
-    · rw [hr, eq_C_of_natDegree_eq_zero hr0, mul_comm]
+    · have hrC : r = C (r.coeff 0) := eq_C_of_natDegree_eq_zero hr0
+      rw [hr, hrC, mul_comm]
   -- Saturation classification, first coordinate (second follows by swapping).
   have heq_first : ∀ (d : ℕ) (f g : ι → F) (F₀ G₀ F₁ G₁ : F[X]),
       F₀.degree ≤ d → G₀.degree ≤ d → F₁.degree ≤ d → G₁.degree ≤ d →
@@ -185,7 +197,7 @@ theorem result
     -- The full first-coordinate agreement set has card ≤ d by the upstream
     -- bound applied to the pairs (F₀, 0), (F₁, 0) against (eval F₀, 0).
     have hbound := ReedSolomon.card_inter_commonPolynomialAgreementSet_le domain
-      (fun i => F₀.eval (domain i)) (fun _ => 0) hF₀ (by simp) hF₁ (by simp)
+      (fun i => F₀.eval (domain i)) (fun _ => 0) hF₀ (degree_le_of_natDegree_le (by simp)) hF₁ (degree_le_of_natDegree_le (by simp))
       (fun h => hne (Prod.mk.inj h).1)
     have hset : ReedSolomon.commonPolynomialAgreementSet domain
           (fun i => F₀.eval (domain i)) (fun _ => 0) F₀ 0 ∩
@@ -199,10 +211,11 @@ theorem result
       · rintro ⟨⟨-, -⟩, h, -⟩; exact h.symm
       · intro h; exact ⟨⟨rfl, rfl⟩, h.symm, rfl⟩
     rw [hset] at hbound
-    apply Finset.eq_of_subset_of_card_le _ (by rw [hcard]; exact hbound)
-    intro i hi
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    exact hmem i hi
+    have hsubI : I ⊆ Finset.univ.filter fun i => F₀.eval (domain i) = F₁.eval (domain i) := by
+      intro i hi
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      exact hmem i hi
+    exact (Finset.eq_of_subset_of_card_le hsubI (by rw [hcard]; exact hbound)).symm
   -- Second coordinate by swapping the two received words and pair components.
   have heq_second : ∀ (d : ℕ) (f g : ι → F) (F₀ G₀ F₁ G₁ : F[X]),
       F₀.degree ≤ d → G₀.degree ≤ d → F₁.degree ≤ d → G₁.degree ≤ d →
@@ -242,11 +255,11 @@ theorem result
   refine ⟨?_, heq_first, heq_second, ?_, ?_, ?_⟩
   · -- (1) Pairwise sharpness.
     intro d hd
-    obtain ⟨S, -, hS⟩ := Finset.exists_smaller_set Finset.univ d
+    obtain ⟨S, -, hS⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset ι))
       (by rwa [Finset.card_univ])
     obtain ⟨hdeg, hset⟩ := hsharp_data d S hS
     refine ⟨fun _ => 0, fun _ => 0, 0, 0, ∏ i ∈ S, (X - C (domain i)), 0,
-      by simp, by simp, hdeg, by simp, ?_, by rw [hset, hS]⟩
+      degree_le_of_natDegree_le (by simp), degree_le_of_natDegree_le (by simp), hdeg, degree_le_of_natDegree_le (by simp), ?_, by rw [hset, hS]⟩
     intro h
     exact (hq_monic S).ne_zero (Prod.mk.inj h).1.symm
   · -- (4) Interleaved sharpness iff κ nonempty.
@@ -256,21 +269,21 @@ theorem result
       by_contra hκ
       rw [not_nonempty_iff] at hκ
       apply hne
-      have : F₀ = F₁ := funext fun r => (hκ.false r).elim
-      have : G₀ = G₁ := funext fun r => (hκ.false r).elim
-      rw [this, ‹G₀ = G₁›]
+      have hF : F₀ = F₁ := funext fun r => (hκ.false r).elim
+      have hG : G₀ = G₁ := funext fun r => (hκ.false r).elim
+      rw [hF, hG]
     · rintro ⟨r₀⟩ d hd
-      obtain ⟨S, -, hS⟩ := Finset.exists_smaller_set Finset.univ d
+      obtain ⟨S, -, hS⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset ι))
         (by rwa [Finset.card_univ])
       obtain ⟨hdeg, -⟩ := hsharp_data d S hS
       set q : F[X] := ∏ i ∈ S, (X - C (domain i)) with hq
       refine ⟨fun _ _ => 0, fun _ _ => 0, fun _ => 0, fun _ => 0,
         Function.update (fun _ => 0) r₀ q, fun _ => 0,
-        fun _ => by simp, fun _ => by simp, ?_, fun _ => by simp, ?_, ?_⟩
+        fun _ => degree_le_of_natDegree_le (by simp), fun _ => degree_le_of_natDegree_le (by simp), ?_, fun _ => degree_le_of_natDegree_le (by simp), ?_, ?_⟩
       · intro r
         by_cases hr : r = r₀
         · rw [hr, Function.update_self]; exact hdeg
-        · rw [Function.update_noteq hr]; simp
+        · rw [Function.update_noteq hr]; exact degree_le_of_natDegree_le (by simp)
       · intro h
         have h1 := congrFun (Prod.mk.inj h).1 r₀
         rw [Function.update_self] at h1
@@ -313,7 +326,7 @@ theorem result
     have hbound := ReedSolomon.card_inter_commonPolynomialAgreementSet_le domain
       (f r) (g r) (hF₀ r) (hG₀ r) (hF₁ r) (hG₁ r)
       (fun h => hne (Prod.mk.inj h).1)
-    have hJI : J = I := Finset.eq_of_subset_of_card_le hsub (by rw [hcard]; exact hbound)
+    have hJI : J = I := (Finset.eq_of_subset_of_card_le hsub (by rw [hcard]; exact hbound)).symm
     have hcardJ : #J = d := by rw [hJI]; exact hcard
     have h := heq_first d (f r) (g r) (F₀ r) (G₀ r) (F₁ r) (G₁ r)
       (hF₀ r) (hG₀ r) (hF₁ r) (hG₁ r) hcardJ hne
@@ -337,7 +350,7 @@ theorem result
     have hbound := ReedSolomon.card_inter_commonPolynomialAgreementSet_le domain
       (f r) (g r) (hF₀ r) (hG₀ r) (hF₁ r) (hG₁ r)
       (fun h => hne (Prod.mk.inj h).2)
-    have hJI : J = I := Finset.eq_of_subset_of_card_le hsub (by rw [hcard]; exact hbound)
+    have hJI : J = I := (Finset.eq_of_subset_of_card_le hsub (by rw [hcard]; exact hbound)).symm
     have hcardJ : #J = d := by rw [hJI]; exact hcard
     have h := heq_second d (f r) (g r) (F₀ r) (G₀ r) (F₁ r) (G₁ r)
       (hF₀ r) (hG₀ r) (hF₁ r) (hG₁ r) hcardJ hne
