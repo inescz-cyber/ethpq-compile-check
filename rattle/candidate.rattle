@@ -72,7 +72,7 @@ fn scan_int_digits(mut trunc: bool, mut mant: u64, mut exp_b: u64, mut s: &[u8])
     'int_dig: while let [b, rest @ ..] = s {
         if !trunc && mant <= 1844674407370954 {
             if let [b0, b1, b2, b3, rest4 @ ..] = s {
-                if is_digit_byte(*b0) & is_digit_byte(*b1) & is_digit_byte(*b2) & is_digit_byte(*b3) {
+                if is_digit_byte(*b0) && is_digit_byte(*b1) && is_digit_byte(*b2) && is_digit_byte(*b3) {
                     mant = mant * 10000
                         + ((*b0 - b'0') as u64) * 1000
                         + ((*b1 - b'0') as u64) * 100
@@ -128,7 +128,7 @@ fn scan_frac_digits(mut trunc: bool, mut mant: u64, mut exp_b: u64, mut s: &[u8]
     'frac_dig: while let [b, rest @ ..] = s {
         if !trunc && mant <= 1844674407370954 && EXP10_MIN_BIASED + 4 <= exp_b {
             if let [b0, b1, b2, b3, rest4 @ ..] = s {
-                if is_digit_byte(*b0) & is_digit_byte(*b1) & is_digit_byte(*b2) & is_digit_byte(*b3) {
+                if is_digit_byte(*b0) && is_digit_byte(*b1) && is_digit_byte(*b2) && is_digit_byte(*b3) {
                     mant = mant * 10000
                         + ((*b0 - b'0') as u64) * 1000
                         + ((*b1 - b'0') as u64) * 100
@@ -833,6 +833,8 @@ pub fn parse_dom_into(bytes: &[u8], out_tape: &mut Vec<u64>, out_strings: &mut V
     out_tape.clear();
     out_strings.clear();
     if bytes.len() <= MAX_INPUT_BYTES {
+        out_strings.reserve(bytes.len());
+        out_tape.reserve(bytes.len() / 2);
         if let Some(rest) = parse_value(bytes.len() + 1, MAX_DEPTH, out_tape, out_strings, bytes) {
             if skip_ws(rest).is_empty() {
                 return true;
