@@ -142,7 +142,7 @@ theorem result {d : Type*} [Fintype d] [DecidableEq d]
         have hdiag : diagonal (Complex.ofReal ∘ h_herm.eigenvalues) = 0 := by
           ext i j
           by_cases hij : i = j <;> simp [diagonal, hij, heig]
-        rw [h_herm.spectral_theorem, hdiag]
+        rw [← h_herm.spectral_theorem, Unitary.conjStarAlgAut_apply, hdiag]
         simp
       have : ρ = P.val * ρ * P.val := by
         have h2 : ρ - P.val * ρ * P.val = 0 := hX0
