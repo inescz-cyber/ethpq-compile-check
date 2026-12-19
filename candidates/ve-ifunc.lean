@@ -59,8 +59,8 @@ theorem result :
           ∧ p.pVaddr ≤ 0x300 ∧ 0x300 < p.pVaddr + p.pFilesz := by
   refine ⟨Aux.witnessSpec, Aux.witnessBytes, Aux.witnessLay, Aux.witnessFile,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · decide
-  · decide
+  · rfl
+  · rfl
   · decide
   · decide
   · decide
