@@ -58,6 +58,7 @@ theorem result
     rw [Matrix.single_apply, Matrix.single_apply] at hentry
     simp only [and_self] at hentry
     simp [Prod.ext_iff, hne] at hentry
+    exact hne hentry.symm
   · intro S
     constructor
     · intro h x hx
@@ -70,6 +71,7 @@ theorem result
       rw [Matrix.single_apply, Matrix.single_apply] at hentry
       simp only [and_self] at hentry
       simp [Prod.ext_iff, sub_eq_zero, hne] at hentry
+      exact hne (sub_eq_zero.mp hentry.symm)
     · intro hEq ρ hρ
       exact conj_oracleUnitary_congr hEq hρ
   · rw [Matrix.trace]
