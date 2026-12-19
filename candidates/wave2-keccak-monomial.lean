@@ -93,14 +93,14 @@ theorem coeff_diag {k : Nat} (s t : Fin k → Nat) (hcross : CrossAPFree s t)
     · intro q _ hq
       by_cases hsum : s i + t q = s i + t i
       · exact absurd (hcross i i q hsum).2 hq
-      · simp [hsum]
+      · rw [if_neg hsum]
     · simp
   · intro p _ hp
     apply Finset.sum_eq_zero
     intro q _
     by_cases hsum : s p + t q = s i + t i
     · exact absurd (hcross i p q hsum).1 hp
-    · simp [hsum]
+    · rw [if_neg hsum]
   · simp
 
 /-- **Two-sided classification.** Two-sided monomial encoders with
@@ -187,7 +187,7 @@ theorem span_ge {k : Nat} {s : Fin k → Nat} (hk : 0 < k)
     exact ⟨Finset.min'_le _ _ hx, Finset.le_max' _ _ hx⟩
   have hle := Finset.card_le_card hsub
   rw [Nat.card_Icc, hcard] at hle
-  obtain ⟨x, hx⟩ := hne
+  have hx : hne.choose ∈ A := hne.choose_spec
   have hminmax : A.min' hne ≤ A.max' hne :=
     le_trans (Finset.min'_le _ _ hx) (Finset.le_max' _ _ hx)
   rw [span_eq s hk hne]
@@ -239,8 +239,8 @@ theorem width_equality (k : Nat) (s t : Fin k → Nat) (hk : 0 < k)
     rw [← span_eq s hk hneA]; exact hspan_s
   have hspanB : B.max' hneB - B.min' hneB = k - 1 := by
     rw [← span_eq t hk hneB]; exact hspan_t
-  obtain ⟨xA, hxA⟩ := hneA
-  obtain ⟨xB, hxB⟩ := hneB
+  have hxA : hneA.choose ∈ A := hneA.choose_spec
+  have hxB : hneB.choose ∈ B := hneB.choose_spec
   have hminmaxA : A.min' hneA ≤ A.max' hneA :=
     le_trans (Finset.min'_le _ _ hxA) (Finset.le_max' _ _ hxA)
   have hminmaxB : B.min' hneB ≤ B.max' hneB :=
