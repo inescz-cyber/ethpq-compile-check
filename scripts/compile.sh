@@ -170,6 +170,14 @@ elif [ "$CANDIDATE" = "ve-foldrow-collapse" ]; then
   if [ $CODE -eq 0 ]; then
     run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
+elif [ "$CANDIDATE" = "pqtheory-oracle-unitary" ]; then
+  echo "=== build QuantumFoundations.Oracle.Unitary" | tee -a "$LOG"
+  timeout 3600 lake build QuantumFoundations.Oracle.Unitary >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- qf-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
 else
   run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
 fi
@@ -190,14 +198,6 @@ tail -n 250 "$LOG"
 if [ "$EXPECT" = pass ]; then
   [ $CODE -eq 0 ] && { echo "RESULT PASS"; exit 0; }
   echo "RESULT FAIL (expected pass)"; exit 1
-elif [ "$CANDIDATE" = "pqtheory-oracle-unitary" ]; then
-  echo "=== build QuantumFoundations.Oracle.Unitary" | tee -a "$LOG"
-  timeout 3600 lake build QuantumFoundations.Oracle.Unitary >>"$LOG" 2>&1
-  CODE=$?
-  echo "--- qf-build exit=$CODE" | tee -a "$LOG"
-  if [ $CODE -eq 0 ]; then
-    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
-  fi
 else
   if [ $CODE -ne 0 ] && grep -qi "decidable" "$LOG"; then
     echo "RESULT NEGATIVE-CONTROL REPRODUCED (Decidable synthesis failure)"
