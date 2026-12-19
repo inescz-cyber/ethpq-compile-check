@@ -5,9 +5,6 @@
 #![total]
 
 extern crate alloc;
-extern crate core;
-use core::simd::cmp::{SimdPartialEq, SimdPartialOrd};
-use core::simd::u8x8;
 use alloc::vec::Vec;
 
 use json_dom_spec::{
@@ -15,21 +12,6 @@ use json_dom_spec::{
     MAX_DEPTH, MAX_INPUT_BYTES, TAG_ARRAY_CLOSE, TAG_ARRAY_OPEN, TAG_OBJECT_CLOSE, TAG_OBJECT_OPEN,
     TAG_STRING, WORD_FALSE, WORD_NULL, WORD_TRUE, pack_number_word0, pack_tag,
 };
-
-fn clean_run8(s: &[u8]) -> usize
-    ensures { result ≤ 8 }
-{
-    if s.len() >= 8 {
-        let v = u8x8::from_slice(&s[..8]);
-        let bad = v.simd_eq(u8x8::splat(34))
-            | v.simd_eq(u8x8::splat(92))
-            | v.simd_lt(u8x8::splat(0x20))
-            | v.simd_gt(u8x8::splat(0x7e));
-        bad.to_bitmask().trailing_zeros() as usize
-    } else {
-        0
-    }
-}
 
 #[inline(always)]
 fn is_ws_byte(b: u8) -> bool
@@ -717,8 +699,7 @@ fn parse_value<'a>(
             return None;
         };
         let str_len = out_strings.len() - str_off;
-        out_tape.push(pack_tag(TAG_STRING, str_off as u64));
-        out_tape.push(str_len as u64);
+        out_tape.extend_from_slice(&[pack_tag(TAG_STRING, str_off as u64), str_len as u64]);
         Some(srest)
     } else if *b == b'[' {
         if depth == 0 {
@@ -836,8 +817,7 @@ fn parse_value<'a>(
         let Some(((w0, mant), r)) = parse_number_dom(ws) else {
             return None;
         };
-        out_tape.push(w0);
-        out_tape.push(mant);
+        out_tape.extend_from_slice(&[w0, mant]);
         Some(r)
     }
 }
@@ -890,21 +870,16 @@ pub from Rattle.json_dom_spec.specs use
     take_utf8_4_bytes_le
 pub from Rattle.core.specs.Text.Utf8 use encode
 
-from Prim.Native.Nat use suc, zero, ℕ
+from Prim.Native.Nat use ℕ
 from RattleOwnership.References use RefValue
 from std.Bool use Bool
-from RattleGenerated.Prelude use cond, eqb, leb, not, true, false, [], ◌&&◌, ◌∷◌
+from RattleGenerated.Prelude use cond, eqb, leb, not, true, false, ◌&&◌
 from std.List use List, ◌++◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
 
 abbrev pub clean_byte : ℕ → Bool
 clean_byte b = cond (leb 0x20 b && leb b 0x7e && not (eqb b 34) && not (eqb b 92)) true false
-
-abbrev pub clean_prefix : ℕ → List ℕ → Bool
-clean_prefix zero _ = true
-clean_prefix (suc n) [] = false
-clean_prefix (suc n) (b ∷ rest) = clean_byte b && clean_prefix n rest
 
 abbrev pub bytes_of : Option (RefValue (List ℕ)) → Option (List ℕ)
 bytes_of (some slice) = some slice.now
@@ -1035,12 +1010,6 @@ mod proofs {𝓁} ⦃this_target : ThisTarget⦄ where
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 pub from Rattle.core.specs.Lemmas.Auto use auto, with_elements, with_lists
-from Rattle.core.specs.Lemmas.Numbers.Simd use lanes
-from Rattle.core.specs.Numbers.Simd use bitmask, equal, gives, less, low_bits, select_lanes
-from native.Bits use test_bit
-from Rattle.json_dom_candidate.specs use clean_byte, clean_prefix
-from std.List use zip_with
-from native.List use replicate
 from Rattle.core.specs.Lemmas.Traits.Clone use equal_clones
 from Rattle.core.specs.Traits.Clone use Appends, Equal
 use Rattle.json_dom_candidate.crate.needs {𝓁} as needs
@@ -1127,14 +1096,6 @@ pub ruleset default_tactic = (
   parse_member_key_into_le,
   parse_value_le,
 )
-
-pub clean_run8-returns : needs.clean_run8-returns-goal
-unfolding zip_with replicate low_bits select_lanes test_bit clean_prefix clean_byte bitmask equal less gives
-clean_run8-returns k =
-    elim k.if-len-ge8.branch [
-      | inl way ↦ grind (lanes, way.index.ensures.value, k.len.ensures.value, way.from_slice-v.ensures.value, way.to_bitmask.ensures.bits, way.trailing_zeros.ensures.value, way.value-is)
-      | inr way ↦ grind
-    ]
 
 pub parse_string_body_into-str_loop-preserved : needs.parse_string_body_into-str_loop-preserved-goal
 parse_string_body_into-str_loop-preserved k = grind (string_clean4_step, appended)
