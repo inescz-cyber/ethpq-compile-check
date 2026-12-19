@@ -737,43 +737,44 @@ particular odd redundancy always refuses. The census counts are exact:
 miscorrecting boundary words number
 `C(n, n-k+1) * (q-1) * C(n-k+1, t+1)` for even redundancy and `0` for
 odd, out of `C(n, t+1) * (q-1)^(t+1)` boundary words in total, the rest
-refusing. -/
+refusing. The zero codeword is written `fun _ => 0`, its pointwise
+form. -/
 theorem result [Fintype F] (D : Domain F) {k : ℕ}
     (hk1 : 1 ≤ k) (hkn : k < D.n) :
+    let t := (D.n - k) / 2
     (∀ r : Vector F D.n,
-      hammingDist r.get (encode D (0 : Vector F k)).get = (D.n - k) / 2 + 1 →
+      hammingDist r.get (fun _ => 0) = t + 1 →
       (Gao.decode k D r = none ↔
-        ∀ msg : Vector F k, (D.n - k) / 2 < hammingDist r.get (encode D msg).get) ∧
+        ∀ msg : Vector F k, t < hammingDist r.get (encode D msg).get) ∧
       (∀ msg : Vector F k,
-        hammingDist r.get (encode D msg).get ≤ (D.n - k) / 2 →
+        hammingDist r.get (encode D msg).get ≤ t →
         Gao.decode k D r = some (messagePoly msg) ∧
         Even (D.n - k) ∧
-        hammingDist r.get (encode D msg).get = (D.n - k) / 2 ∧
-        hammingDist (encode D (0 : Vector F k)).get (encode D msg).get
-          = D.n - k + 1 ∧
+        hammingDist r.get (encode D msg).get = t ∧
+        hammingDist (fun _ => 0) (encode D msg).get = D.n - k + 1 ∧
         ∀ i : Fin D.n, r.get i ≠ 0 → (encode D msg).get i = r.get i) ∧
       (Odd (D.n - k) → Gao.decode k D r = none)) ∧
     (Finset.univ.filter (fun r : Vector F D.n =>
-      hammingDist r.get (encode D (0 : Vector F k)).get = (D.n - k) / 2 + 1 ∧
+      hammingDist r.get (fun _ => 0) = t + 1 ∧
       Gao.decode k D r ≠ none)).card
     = (if Even (D.n - k) then
         Nat.choose D.n (D.n - k + 1) * (Fintype.card F - 1) *
-          Nat.choose (D.n - k + 1) ((D.n - k) / 2 + 1)
+          Nat.choose (D.n - k + 1) (t + 1)
       else 0) ∧
     (Finset.univ.filter (fun r : Vector F D.n =>
-      hammingDist r.get (encode D (0 : Vector F k)).get
-        = (D.n - k) / 2 + 1)).card
-    = Nat.choose D.n ((D.n - k) / 2 + 1) * (Fintype.card F - 1) ^ ((D.n - k) / 2 + 1) ∧
-    (Finset.univ.filter (fun r : Vector F D.n =>
-      hammingDist r.get (encode D (0 : Vector F k)).get = (D.n - k) / 2 + 1 ∧
-      Gao.decode k D r = none)).card
-    = Nat.choose D.n ((D.n - k) / 2 + 1) * (Fintype.card F - 1) ^ ((D.n - k) / 2 + 1)
-      - (if Even (D.n - k) then
-          Nat.choose D.n (D.n - k + 1) * (Fintype.card F - 1) *
-            Nat.choose (D.n - k + 1) ((D.n - k) / 2 + 1)
-        else 0) := by
-  refine ⟨?_, miscorrect_count D hk1 hkn, total_count D hk1, ?_⟩
+      hammingDist r.get (fun _ => 0) = t + 1)).card
+    = Nat.choose D.n (t + 1) * (Fintype.card F - 1) ^ (t + 1) := by
+  intro t
+  have ht : t = (D.n - k) / 2 := rfl
+  have h0eq : (encode D (0 : Vector F k)).get = fun _ => (0 : F) :=
+    funext fun i => enc_zero D hk1 i
+  have hconv : ∀ r : Vector F D.n,
+      hammingDist r.get (fun _ => (0 : F))
+        = hammingDist r.get (encode D (0 : Vector F k)).get :=
+    fun r => by rw [h0eq]
+  refine ⟨?_, ?_, ?_⟩
   · intro r hr
+    rw [hconv] at hr
     refine ⟨?_, ?_, ?_⟩
     · rw [Gao.decode_eq_none_iff k D r hkn]
       constructor
@@ -786,11 +787,13 @@ theorem result [Fintype F] (D : Domain F) {k : ℕ}
     · intro msg hclose
       obtain ⟨heven, hdist, hdist0c, hagree⟩ :=
         boundary_structure D hk1 hkn r msg hr hclose
-      refine ⟨?_, heven, hdist, hdist0c, hagree⟩
-      apply Gao.decode_eq_some k D r hkn msg
-      rw [hdist]
-      have h := Nat.mul_div_le (D.n - k) 2
-      omega
+      refine ⟨?_, heven, hdist, ?_, hagree⟩
+      · apply Gao.decode_eq_some k D r hkn msg
+        rw [hdist]
+        have h := Nat.mul_div_le (D.n - k) 2
+        omega
+      · rw [← h0eq]
+        exact hdist0c
     · intro hodd
       rw [Gao.decode_eq_none_iff k D r hkn]
       intro msg
@@ -802,34 +805,29 @@ theorem result [Fintype F] (D : Domain F) {k : ℕ}
       obtain ⟨a, ha⟩ := heven
       obtain ⟨b, hb⟩ := hodd
       omega
-  · -- Refuse count by partitioning the boundary words.
-    have hpart := Finset.card_filter_add_card_filter_not
-      (s := Finset.univ.filter (fun r : Vector F D.n =>
-        hammingDist r.get (encode D (0 : Vector F k)).get = (D.n - k) / 2 + 1))
-      (p := fun r : Vector F D.n => Gao.decode k D r ≠ none)
-    have hmisc : (Finset.univ.filter (fun r : Vector F D.n =>
-          hammingDist r.get (encode D (0 : Vector F k)).get = (D.n - k) / 2 + 1)).filter
-          (fun r : Vector F D.n => Gao.decode k D r ≠ none)
+  · have hfilter : (Finset.univ.filter (fun r : Vector F D.n =>
+          hammingDist r.get (fun _ => (0 : F)) = t + 1 ∧
+          Gao.decode k D r ≠ none))
         = Finset.univ.filter (fun r : Vector F D.n =>
-          hammingDist r.get (encode D (0 : Vector F k)).get = (D.n - k) / 2 + 1 ∧
-          Gao.decode k D r ≠ none) := by
-      rw [Finset.filter_filter]
-    have href : (Finset.univ.filter (fun r : Vector F D.n =>
-          hammingDist r.get (encode D (0 : Vector F k)).get = (D.n - k) / 2 + 1)).filter
-          (fun r : Vector F D.n => ¬ Gao.decode k D r ≠ none)
-        = Finset.univ.filter (fun r : Vector F D.n =>
-          hammingDist r.get (encode D (0 : Vector F k)).get = (D.n - k) / 2 + 1 ∧
-          Gao.decode k D r = none) := by
-      rw [Finset.filter_filter]
+          hammingDist r.get (encode D (0 : Vector F k)).get
+            = (D.n - k) / 2 + 1 ∧ Gao.decode k D r ≠ none) := by
       apply Finset.filter_congr
       intro r _
-      simp
-    rw [hmisc, href, miscorrect_count D hk1 hkn, total_count D hk1] at hpart
-    omega
+      rw [hconv, ht]
+    rw [hfilter]
+    exact miscorrect_count D hk1 hkn
+  · have hfilter : (Finset.univ.filter (fun r : Vector F D.n =>
+          hammingDist r.get (fun _ => (0 : F)) = t + 1))
+        = Finset.univ.filter (fun r : Vector F D.n =>
+          hammingDist r.get (encode D (0 : Vector F k)).get
+            = (D.n - k) / 2 + 1) := by
+      apply Finset.filter_congr
+      intro r _
+      rw [hconv, ht]
+    rw [hfilter]
+    exact total_count D hk1
 
 end Contribution
 set_option pp.all true in
 #check @Contribution.result
-set_option pp.all true in
-#check @Contribution.fintypeVector
 #print axioms Contribution.result
