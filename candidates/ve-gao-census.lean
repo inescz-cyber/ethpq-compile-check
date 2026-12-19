@@ -829,4 +829,41 @@ theorem result [Fintype F] (D : Domain F) {k : ℕ}
 
 end Contribution
 
+open Lean Meta Elab Command in
+run_cmd do
+  let env ← getEnv
+  let rec sz : Expr → Nat
+    | .app f a => 7 + sz f + sz a
+    | .lam _ t b bi => 10 + (toString bi).length + sz t + sz b
+    | .forallE _ t b bi => 11 + (toString bi).length + sz t + sz b
+    | .letE _ t v b _ => 9 + sz t + sz v + sz b
+    | .const n us => n.toString.length + (if us.isEmpty then 0 else 4 + 2 * us.length)
+    | .bvar i => 2 + (toString i).length
+    | .sort _ => 7
+    | .mdata _ e => sz e
+    | .proj n i e => 9 + n.toString.length + (toString i).length + sz e
+    | .lit (.natVal n) => (toString n).length
+    | .lit (.strVal s) => s.length + 2
+    | .fvar _ => 5
+    | .mvar _ => 5
+  let rec collect : Expr → List (Nat × String)
+    | e@(.app f a) => (sz e, (e.getAppFn.constName?.map Name.toString).getD "?") :: (collect f ++ collect a)
+    | .lam _ t b _ => collect t ++ collect b
+    | .forallE _ t b _ => collect t ++ collect b
+    | .letE _ t v b _ => collect t ++ collect v ++ collect b
+    | .mdata _ e => collect e
+    | .proj _ _ e => collect e
+    | _ => []
+  for nm in [`Contribution.result, `Contribution.fintypeVector] do
+    match env.find? nm with
+    | some ci =>
+      logInfo m!"CANON {nm} typeApprox={sz ci.type}"
+      match ci.value? with
+      | some v => logInfo m!"CANON {nm} valueApprox={sz v}"
+      | none => logInfo m!"CANON {nm} no value"
+      let top := (collect ci.type).toArray.qsort (fun a b => a.1 > b.1)
+      for (s, h) in top.extract 0 25 do
+        logInfo m!"CANON sub {s} {h}"
+    | none => logInfo m!"CANON {nm} missing"
+
 #print axioms Contribution.result
