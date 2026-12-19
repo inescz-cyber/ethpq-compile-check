@@ -190,7 +190,7 @@ theorem span_ge {k : Nat} {s : Fin k → Nat} (hk : 0 < k)
   have hx : hne.choose ∈ A := hne.choose_spec
   have hminmax : A.min' hne ≤ A.max' hne :=
     le_trans (Finset.min'_le _ _ hx) (Finset.le_max' _ _ hx)
-  rw [span_eq s hk hne]
+  rw [show span s = A.max' hne - A.min' hne from span_eq s hk hne]
   omega
 
 /-- **Width frontier.** A cross-AP-free pair with `k ≥ 1` channels
@@ -289,12 +289,12 @@ theorem width_equality (k : Nat) (s t : Fin k → Nat) (hk : 0 < k)
     obtain ⟨a, b, haA, hbB, hab, ha_ne⟩ := hex
     obtain ⟨p, _, hp⟩ := Finset.mem_image.mp haA
     obtain ⟨q, _, hq⟩ := Finset.mem_image.mp hbB
-    have hpi : p = i := (hcross i p q (by rw [← hp, ← hq]; exact hab)).1
+    have hpi : p = i := (hcross i p q (by rw [hp, hq]; exact hab)).1
     exact ha_ne (by rw [← hp, hpi])
   -- Diagonal sums are distinct, so `k ≤ 2`, contradiction.
   have hdiag_inj : Function.Injective (fun i : Fin k => s i + t i) := by
     intro i j hij
-    exact (hcross i j j hij.symm).1
+    exact ((hcross i j j hij.symm).1).symm
   have hsub : Finset.univ.image (fun i : Fin k => s i + t i)
       ⊆ {A.min' hneA + B.min' hneB, A.max' hneA + B.max' hneB} := by
     intro x hx
@@ -329,7 +329,7 @@ theorem base_k (k : Nat) :
         Nat.add_mul_mod_self_left i.val k i.val
       rw [h] at e1
       rw [e1] at e2
-      exact e1.symm.trans e2
+      exact e2
     rw [Nat.mod_eq_of_lt p.isLt, Nat.mod_eq_of_lt i.isLt] at hmod
     have hpi : p = i := Fin.ext hmod
     refine ⟨hpi, Fin.ext ?_⟩
