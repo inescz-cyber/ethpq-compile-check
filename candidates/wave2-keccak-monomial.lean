@@ -68,13 +68,16 @@ theorem mono_coeff_diag {k : Nat} (s : Fin k → Nat) (hap : APFree s)
     simp only [← Polynomial.lcoeff_apply, map_sum]
     refine Finset.sum_congr rfl fun p _ => ?_
     refine Finset.sum_congr rfl fun q _ => ?_
-    rw [mul_assoc, ← Polynomial.C_mul_X_pow_eq_monomial,
-      ← Polynomial.C_mul_X_pow_eq_monomial, Polynomial.monomial_mul_monomial]
+    have hterm : Polynomial.C (a p) * Polynomial.X ^ s p
+          * (Polynomial.C (b q) * Polynomial.X ^ s q)
+        = Polynomial.monomial (s p + s q) (a p * b q) := by
+      rw [← Polynomial.C_mul_X_pow_eq_monomial,
+        ← Polynomial.C_mul_X_pow_eq_monomial,
+        Polynomial.monomial_mul_monomial]
+    rw [hterm, Polynomial.lcoeff_apply, Polynomial.coeff_monomial]
     by_cases h : s p + s q = e
-    · rw [if_pos h, ← h, Polynomial.coeff_monomial]
-      simp
-    · rw [if_neg h, Polynomial.coeff_monomial]
-      simp [Ne.symm h]
+    · simp [h]
+    · simp [h]
   rw [hcoeff]
   rw [Finset.sum_eq_single i]
   · rw [Finset.sum_eq_single i]
