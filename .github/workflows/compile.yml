@@ -23,6 +23,7 @@ on:
           - wave2-keccak-monomial
           - wave2-theory-noncollinear
           - wave2-pqevm-logstep
+          - pqevm-history2935
       expect:
         description: Expected result (auto = neg-* must fail)
         required: true
