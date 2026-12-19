@@ -8,7 +8,7 @@ extern crate alloc;
 extern crate core;
 use alloc::vec::Vec;
 use core::simd::cmp::{SimdPartialEq, SimdPartialOrd};
-use core::simd::u8x32;
+use core::simd::u8x8;
 
 use json_dom_spec::{
     EXP10_BIAS, EXP10_MAX_BIASED, EXP10_MAX_MAG, EXP10_MIN_BIASED, MANT_MAX_DIV10, MANT_MAX_REM10,
@@ -552,15 +552,15 @@ fn is_clean_byte(b: u8) -> bool
 }
 
 #[inline(always)]
-fn clean32_all(s: &[u8]) -> bool
-    ensures { result ≡ true → specs.clean_prefix 32 s.now ≡ true }
+fn clean8_all(s: &[u8]) -> bool
+    ensures { result ≡ true → specs.clean_prefix 8 s.now ≡ true }
 {
-    if s.len() >= 32 {
-        let v = u8x32::from_slice(&s[..32]);
-        let bad = v.simd_eq(u8x32::splat(34))
-            | v.simd_eq(u8x32::splat(92))
-            | v.simd_lt(u8x32::splat(0x20))
-            | v.simd_gt(u8x32::splat(0x7e));
+    if s.len() >= 8 {
+        let v = u8x8::from_slice(&s[..8]);
+        let bad = v.simd_eq(u8x8::splat(34))
+            | v.simd_eq(u8x8::splat(92))
+            | v.simd_lt(u8x8::splat(0x20))
+            | v.simd_gt(u8x8::splat(0x7e));
         bad.to_bitmask() == 0
     } else {
         false
@@ -571,10 +571,10 @@ fn parse_string_body_into<'a>(mut fuel: usize, out_strings: &mut Vec<u8>, mut s:
     ensures { specs.MatchesStrStep (specs.parse_string_body_into fuel out_strings.old s.now) out_strings.new result }
 {
     'str_loop: while fuel > 0 {
-        if fuel > 32 && s.len() >= 32 && clean32_all(s) {
-            out_strings.extend_from_slice(&s[..32]);
-            s = &s[32..];
-            fuel -= 32;
+        if fuel > 8 && s.len() >= 8 && clean8_all(s) {
+            out_strings.extend_from_slice(&s[..8]);
+            s = &s[8..];
+            fuel -= 8;
             continue;
         }
         if fuel > 4 {
@@ -1142,7 +1142,7 @@ string_clean_prefix_step (suc n) (suc fuel) strings (b ∷ rest) h_fuel h_clean 
         h_bounds.0 h_bounds.1 h_bounds.2 h_bounds.3
       ∙ string_clean_prefix_step n fuel (strings ++ [ b ]) rest
             (omega only h_fuel) h_rest
-      ∙ ap (λ xs. specs.parse_string_body_into (fuel - n) xs (drop n rest)) append_eq
+      ∙ ap (λ xs. specs.parse_string_body_into (suc fuel - suc n) xs (drop (suc n) (b ∷ rest))) append_eq
 
 pub ruleset default_tactic = (
   auto,
@@ -1180,13 +1180,13 @@ pub parse_string_body_into-str_loop-preserved-2 :
 parse_string_body_into-str_loop-preserved-2 k =
     grind (string_clean_prefix_step, string_clean4_step, appended)
 
-pub clean32_all-returns : needs.clean32_all-returns-goal
+pub clean8_all-returns : needs.clean8_all-returns-goal
 unfolding zip_with replicate low_bits select_lanes test_bit clean_prefix clean_byte
-clean32_all-returns k =
-    elim k.if-len-ge32.branch [
+clean8_all-returns k =
+    elim k.if-len-ge8.branch [
       | inl way ↦ grind only (lanes, clean_prefix_of_all_clean, way.index.ensures.value,
             way.from_slice-v.ensures.value, way.to_bitmask.ensures.bits, way.value-is,
-            k.ranges.s-items, way.index.range-items, way.from_slice-v.range-lanes, k.len.ensures.value, way.if-len-ge32)
+            k.ranges.s-items, way.index.range-items, way.from_slice-v.range-lanes, k.len.ensures.value, way.if-len-ge8)
       | inr way ↦ grind
     ]
 
