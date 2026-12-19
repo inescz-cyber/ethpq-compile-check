@@ -23,30 +23,10 @@ fn is_ws_byte(b: u8) -> bool
     b == 0x20 || (b < 0x20 && (b == 0x09 || b == 0x0a || b == 0x0d))
 }
 
-#[inline(always)]
-fn ws8_all(s: &[u8]) -> bool
-    ensures { result ≡ true → specs.ws_prefix 8 s.now ≡ true }
-{
-    if s.len() >= 8 {
-        let v = u8x8::from_slice(&s[..8]);
-        let bad = !(v.simd_eq(u8x8::splat(0x20))
-            | v.simd_eq(u8x8::splat(0x09))
-            | v.simd_eq(u8x8::splat(0x0a))
-            | v.simd_eq(u8x8::splat(0x0d)));
-        bad.to_bitmask() == 0
-    } else {
-        false
-    }
-}
-
 fn skip_ws(mut s: &[u8]) -> &[u8]
     ensures { result.now ≡ specs.skip_ws s.now }
 {
     'ws: while let [b, rest @ ..] = s {
-        if is_ws_byte(*b) && s.len() >= 8 && ws8_all(s) {
-            s = &s[8..];
-            continue;
-        }
         if !is_ws_byte(*b) {
             return s;
         }
@@ -80,6 +60,19 @@ fn starts_with_digit(s: &[u8]) -> bool
 }
 
 #[inline(always)]
+fn digit8_all(s: &[u8]) -> bool
+    ensures { result ≡ true → specs.digit_prefix 8 s.now ≡ true }
+{
+    if s.len() >= 8 {
+        let v = u8x8::from_slice(&s[..8]);
+        let bad = v.simd_lt(u8x8::splat(b'0')) | v.simd_gt(u8x8::splat(b'9'));
+        bad.to_bitmask() == 0
+    } else {
+        false
+    }
+}
+
+#[inline(always)]
 fn can_push_digit(trunc: bool, mant: u64, d: u64) -> bool
     ensures twin { result ≡ specs.can_push_digit trunc mant d }
     ensures bound { d ≤ 9 → result ≡ true → mant * 10 + d < 2 ^ 64 }
@@ -93,6 +86,21 @@ fn scan_int_digits(mut trunc: bool, mut mant: u64, mut exp_b: u64, mut s: &[u8])
     ensures { specs.scan4_of result ≡ specs.scan_int_digits trunc mant exp_b s.now }
 {
     'int_dig: while let [b, rest @ ..] = s {
+        if !trunc && mant <= 184467440736 && digit8_all(s) {
+            if let [b0, b1, b2, b3, b4, b5, b6, b7, rest8 @ ..] = s {
+                mant = mant * 100000000
+                        + ((*b0 - b'0') as u64) * 10000000
+                        + ((*b1 - b'0') as u64) * 1000000
+                        + ((*b2 - b'0') as u64) * 100000
+                        + ((*b3 - b'0') as u64) * 10000
+                    + ((*b4 - b'0') as u64) * 1000
+                    + ((*b5 - b'0') as u64) * 100
+                    + ((*b6 - b'0') as u64) * 10
+                    + ((*b7 - b'0') as u64);
+                s = rest8;
+                continue;
+            }
+        }
         if !trunc && mant <= 1844674407370954 {
             if let [b0, b1, b2, b3, rest4 @ ..] = s {
                 if is_digit_byte(*b0) && is_digit_byte(*b1) && is_digit_byte(*b2) && is_digit_byte(*b3) {
@@ -149,6 +157,22 @@ fn scan_frac_digits(mut trunc: bool, mut mant: u64, mut exp_b: u64, mut s: &[u8]
     ensures { specs.scan4_of result ≡ specs.scan_frac_digits trunc mant exp_b s.now }
 {
     'frac_dig: while let [b, rest @ ..] = s {
+        if !trunc && mant <= 184467440736 && EXP10_MIN_BIASED + 8 <= exp_b && digit8_all(s) {
+            if let [b0, b1, b2, b3, b4, b5, b6, b7, rest8 @ ..] = s {
+                mant = mant * 100000000
+                        + ((*b0 - b'0') as u64) * 10000000
+                        + ((*b1 - b'0') as u64) * 1000000
+                        + ((*b2 - b'0') as u64) * 100000
+                        + ((*b3 - b'0') as u64) * 10000
+                    + ((*b4 - b'0') as u64) * 1000
+                    + ((*b5 - b'0') as u64) * 100
+                    + ((*b6 - b'0') as u64) * 10
+                    + ((*b7 - b'0') as u64);
+                exp_b -= 8;
+                s = rest8;
+                continue;
+            }
+        }
         if !trunc && mant <= 1844674407370954 && EXP10_MIN_BIASED + 4 <= exp_b {
             if let [b0, b1, b2, b3, rest4 @ ..] = s {
                 if is_digit_byte(*b0) && is_digit_byte(*b1) && is_digit_byte(*b2) && is_digit_byte(*b3) {
@@ -933,10 +957,10 @@ clean_prefix zero _ = true
 clean_prefix (suc n) [] = false
 clean_prefix (suc n) (b ∷ rest) = clean_byte b && clean_prefix n rest
 
-abbrev pub ws_prefix : ℕ → List ℕ → Bool
-ws_prefix zero _ = true
-ws_prefix (suc n) [] = false
-ws_prefix (suc n) (b ∷ rest) = is_ws b && ws_prefix n rest
+abbrev pub digit_prefix : ℕ → List ℕ → Bool
+digit_prefix zero _ = true
+digit_prefix (suc n) [] = false
+digit_prefix (suc n) (b ∷ rest) = is_digit b && digit_prefix n rest
 
 abbrev pub bytes_of : Option (RefValue (List ℕ)) → Option (List ℕ)
 bytes_of (some slice) = some slice.now
@@ -1082,13 +1106,13 @@ from native.List use drop, elements, get_elem?, length, lengths, take
 from Rattle.core.specs.Lemmas.Numbers.Simd use lanes
 from Rattle.core.specs.Numbers.Simd use low_bits, select_lanes
 from native.Bits use test_bit
-from Rattle.json_dom_candidate.specs use clean_byte, clean_prefix, is_ws, ws_prefix
+from Rattle.json_dom_candidate.specs use clean_byte, clean_prefix, digit_prefix, is_digit
 from std.List use zip_with
 from native.List use replicate
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌
 from std.Option use none, some
-from RattleGenerated.Prelude use true
+from RattleGenerated.Prelude use false, true
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 pub appended : {old more new : List ℕ} → Appends Equal old more new → new ≡ old ++ more
@@ -1148,34 +1172,41 @@ clean_prefix_of_all_clean (suc n) (b ∷ rest) h_len h_all =
             (λ i x h_i h_x. h_all (suc i) x (omega only h_i) h_x) in
     grind only (h_b, ih)
 
-pub ws_prefix_of_all_ws : (n : ℕ) (bytes : List ℕ) →
+pub digit_prefix_of_all_digit : (n : ℕ) (bytes : List ℕ) →
     n ≤ length bytes →
     ((i : ℕ) (b : ℕ) → i < n → get_elem? bytes i ≡ some b →
-        specs.is_ws b ≡ true) →
-    specs.ws_prefix n bytes ≡ true
-ws_prefix_of_all_ws zero bytes _ _ = refl
-ws_prefix_of_all_ws (suc n) [] h_len _ = absurd omega
-ws_prefix_of_all_ws (suc n) (b ∷ rest) h_len h_all =
-    let h_b : specs.is_ws b ≡ true = h_all 0 b (omega) refl in
+        specs.is_digit b ≡ true) →
+    specs.digit_prefix n bytes ≡ true
+digit_prefix_of_all_digit zero bytes _ _ = refl
+digit_prefix_of_all_digit (suc n) [] h_len _ = absurd omega
+digit_prefix_of_all_digit (suc n) (b ∷ rest) h_len h_all =
+    let h_b : specs.is_digit b ≡ true = h_all 0 b (omega) refl in
     let h_len' : suc n ≤ suc (length rest) = h_len in
-    let ih : specs.ws_prefix n rest ≡ true =
-        ws_prefix_of_all_ws n rest (omega only h_len')
+    let ih : specs.digit_prefix n rest ≡ true =
+        digit_prefix_of_all_digit n rest (omega only h_len')
             (λ i x h_i h_x. h_all (suc i) x (omega only h_i) h_x) in
     grind only (h_b, ih)
 
--- UNVERIFIED: assumes specs.skip_ws recurses per byte on is_ws
--- (skip_ws (b ∷ rest) ≡ skip_ws rest when is_ws b ≡ true, via grind only h_b,
--- same shape as iter7 skip_ws1_step); definition not visible in this candidate.
-pub skip_ws_prefix_step : (n : ℕ) (bytes : List ℕ) →
-    specs.ws_prefix n bytes ≡ true →
-    specs.skip_ws bytes ≡ specs.skip_ws (drop n bytes)
-skip_ws_prefix_step zero bytes _ = grind
-skip_ws_prefix_step (suc n) [] h_ws = grind only h_ws
-skip_ws_prefix_step (suc n) (b ∷ rest) h_ws =
-    let h_b : specs.is_ws b ≡ true = grind only h_ws in
-    let h_rest : specs.ws_prefix n rest ≡ true = grind only h_ws in
-    let step : specs.skip_ws (b ∷ rest) ≡ specs.skip_ws rest = grind only h_b in
-    step ∙ skip_ws_prefix_step n rest h_rest
+pub scan_int_digit8_step : (mant exp_b b0 b1 b2 b3 b4 b5 b6 b7 : ℕ) (rest : List ℕ) →
+    mant ≤ 184467440736 →
+    specs.digit_prefix 8 (b0 ∷ b1 ∷ b2 ∷ b3 ∷ b4 ∷ b5 ∷ b6 ∷ b7 ∷ rest) ≡ true →
+    specs.scan_int_digits false mant exp_b (b0 ∷ b1 ∷ b2 ∷ b3 ∷ b4 ∷ b5 ∷ b6 ∷ b7 ∷ rest)
+      ≡ specs.scan_int_digits false (mant * 100000000 + (b0 - 48) * 10000000 + (b1 - 48) * 1000000
+          + (b2 - 48) * 100000 + (b3 - 48) * 10000 + (b4 - 48) * 1000
+          + (b5 - 48) * 100 + (b6 - 48) * 10 + (b7 - 48)) exp_b rest
+scan_int_digit8_step mant exp_b b0 b1 b2 b3 b4 b5 b6 b7 rest h_mant h_digits =
+    grind (can_push_digit_lt, h_mant, h_digits)
+
+pub scan_frac_digit8_step : (mant exp_b b0 b1 b2 b3 b4 b5 b6 b7 : ℕ) (rest : List ℕ) →
+    mant ≤ 184467440736 →
+    specs.EXP10_MIN_BIASED + 8 ≤ exp_b →
+    specs.digit_prefix 8 (b0 ∷ b1 ∷ b2 ∷ b3 ∷ b4 ∷ b5 ∷ b6 ∷ b7 ∷ rest) ≡ true →
+    specs.scan_frac_digits false mant exp_b (b0 ∷ b1 ∷ b2 ∷ b3 ∷ b4 ∷ b5 ∷ b6 ∷ b7 ∷ rest)
+      ≡ specs.scan_frac_digits false (mant * 100000000 + (b0 - 48) * 10000000 + (b1 - 48) * 1000000
+          + (b2 - 48) * 100000 + (b3 - 48) * 10000 + (b4 - 48) * 1000
+          + (b5 - 48) * 100 + (b6 - 48) * 10 + (b7 - 48)) (exp_b - 8) rest
+scan_frac_digit8_step mant exp_b b0 b1 b2 b3 b4 b5 b6 b7 rest h_mant h_exp h_digits =
+    grind (can_push_digit_lt, h_mant, h_exp, h_digits)
 
 pub string_clean_prefix_step : (n fuel : ℕ) (strings bytes : List ℕ) →
     n < fuel → specs.clean_prefix n bytes ≡ true →
@@ -1209,6 +1240,8 @@ pub ruleset default_tactic = (
   append_assoc,
   appended,
   string_clean4_step,
+  scan_int_digit8_step,
+  scan_frac_digit8_step,
   encode_len_le4,
   skip_ws_le,
   can_push_digit_lt,
@@ -1243,16 +1276,13 @@ clean8_all-returns k =
       | inr way ↦ grind
     ]
 
-pub ws8_all-returns : needs.ws8_all-returns-goal
-unfolding zip_with replicate low_bits select_lanes test_bit ws_prefix
-ws8_all-returns k =
+pub digit8_all-returns : needs.digit8_all-returns-goal
+unfolding zip_with replicate low_bits select_lanes test_bit digit_prefix is_digit
+digit8_all-returns k =
     elim k.if-len-ge8.branch [
-      | inl way ↦ grind (lanes, ws_prefix_of_all_ws, way)
+      | inl way ↦ grind (lanes, digit_prefix_of_all_digit, way)
       | inr way ↦ grind
     ]
-
-pub skip_ws-ws-preserved : needs.skip_ws-ws-preserved-goal
-skip_ws-ws-preserved k = grind (skip_ws_prefix_step)
 
 pub parse_member_key_into-returns-clause-bounds : needs.parse_member_key_into-returns-clause-bounds-goal
 parse_member_key_into-returns-clause-bounds k r r_eq =
