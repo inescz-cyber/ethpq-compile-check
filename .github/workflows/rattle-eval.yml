@@ -1,5 +1,7 @@
 name: rattle-eval
 on:
+  push:
+    paths: ['rattle/candidate.rattle', '.github/workflows/rattle-eval.yml']
   workflow_dispatch:
     inputs:
       mode:
@@ -38,7 +40,7 @@ jobs:
       - name: Eval DOM
         run: |
           set -o pipefail
-          if [ "${{ inputs.mode }}" = "candidate" ]; then
+          if [ "${{ inputs.mode }}" = "candidate" ] || [ "${{ github.event_name }}" = "push" ]; then
             ./arena/eval-dom.sh "$GITHUB_WORKSPACE/rattle/candidate.rattle" 2>&1 | tee eval.log
           else
             ./arena/eval-dom.sh 2>&1 | tee eval.log
