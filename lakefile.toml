@@ -28,3 +28,8 @@ rev = "212d502f4cdecf59985e427a7c31e5a623be5416"
 name = "VCVio"
 git = "https://github.com/Verified-zkEVM/VCVio"
 rev = "de1c84d6a948a3f7f6b379d94dd4358904188b34"
+
+[[require]]
+name = "QuantumFoundations"
+git = "https://github.com/lean-crypto-foundations/QuantumFoundations"
+rev = "5ecbeec205ce3e9e4a5b7cb900c181884856ba19"
