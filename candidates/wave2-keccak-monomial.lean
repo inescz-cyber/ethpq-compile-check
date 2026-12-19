@@ -78,12 +78,14 @@ theorem inSpan_input {R m : Nat} (g : Fin m → Inp R → ZMod 2)
   · rw [Finset.sum_eq_single i]
     · simp
     · intro t _ ht
-      simp [show ¬(r = r ∧ t = i) from fun h => ht h.2]
+      rw [if_neg (show ¬(r = r ∧ t = i) from fun h => ht h.2)]
+      simp
     · simp
   · intro s _ hs
     apply Finset.sum_eq_zero
     intro t _
-    simp [show ¬(s = r ∧ t = i) from fun h => hs h.1]
+    rw [if_neg (show ¬(s = r ∧ t = i) from fun h => hs h.1)]
+    simp
   · simp
 
 theorem inSpan_gate {R m : Nat} (g : Fin m → Inp R → ZMod 2) (j : Fin m) :
@@ -104,6 +106,7 @@ theorem InSpan.add {R m : Nat} {g : Fin m → Inp R → ZMod 2}
   obtain ⟨d0, dx, dg, hh⟩ := hh
   refine ⟨c0 + d0, fun r i => cx r i + dx r i, fun j => cg j + dg j,
     fun x => ?_⟩
+  show f x + h x = _
   rw [hf x, hh x]
   simp only [add_mul, Finset.sum_add_distrib]
   abel
