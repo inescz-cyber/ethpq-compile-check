@@ -829,29 +829,30 @@ theorem result [Fintype F] (D : Domain F) {k : ℕ}
 
 end Contribution
 
-open Lean Meta Elab Command in
-run_cmd do
-  let env ← getEnv
-  let rec sz : Expr → Nat
-    | .app f a => 7 + sz f + sz a
-    | .lam _ t b bi => 10 + (toString bi).length + sz t + sz b
-    | .forallE _ t b bi => 11 + (toString bi).length + sz t + sz b
-    | .letE _ t v b _ => 9 + sz t + sz v + sz b
+open Lean in
+partial def canonSz : Expr → Nat
+    | .app f a => 7 + canonSz f + canonSz a
+    | .lam _ t b bi => 10 + (toString bi).length + canonSz t + canonSz b
+    | .forallE _ t b bi => 11 + (toString bi).length + canonSz t + canonSz b
+    | .letE _ t v b _ => 9 + canonSz t + canonSz v + canonSz b
     | .const n us => n.toString.length + (if us.isEmpty then 0 else 4 + 2 * us.length)
     | .bvar i => 2 + (toString i).length
     | .sort _ => 7
-    | .mdata _ e => sz e
-    | .proj n i e => 9 + n.toString.length + (toString i).length + sz e
+    | .mdata _ e => canonSz e
+    | .proj n i e => 9 + n.toString.length + (toString i).length + canonSz e
     | .lit (.natVal n) => (toString n).length
     | .lit (.strVal s) => s.length + 2
     | .fvar _ => 5
     | .mvar _ => 5
+open Lean Meta Elab Command in
+run_cmd do
+  let env ← getEnv
   for nm in [`Contribution.result, `Contribution.fintypeVector, `Contribution.miscorrect_count, `Contribution.total_count] do
     match env.find? nm with
     | some ci =>
-      logInfo m!"CANON {nm} typeApprox={sz ci.type}"
+      logInfo m!"CANON {nm} typeApprox={canonSz ci.type}"
       match ci.value? with
-      | some v => logInfo m!"CANON {nm} valueApprox={sz v}"
+      | some v => logInfo m!"CANON {nm} valueApprox={canonSz v}"
       | none => logInfo m!"CANON {nm} no value"
     | none => logInfo m!"CANON {nm} missing"
 
