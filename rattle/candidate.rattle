@@ -1090,7 +1090,7 @@ string_clean4_step (suc (suc (suc (suc (suc fuel))))) strings b0 b1 b2 b3 rest _
     let h3 : (0x20 ≤ b3) × (b3 ≤ 0x7e) × (b3 ≢ 34) × (b3 ≢ 92) = grind only hc3 in
     let append_eq : (((strings ++ [ b0 ]) ++ [ b1 ]) ++ [ b2 ]) ++ [ b3 ]
           ≡ strings ++ [ b0, b1, b2, b3 ] =
-        simp append_assoc refl in
+        append_assoc strings [ b ] (take n rest) in
     let fuel_eq : suc (suc (suc (suc (suc fuel)))) - 4 ≡ suc fuel = omega in
     string_clean1_step (suc (suc (suc (suc fuel)))) strings b0 (b1 ∷ b2 ∷ b3 ∷ rest)
         h0.0 h0.1 h0.2 h0.3
@@ -1137,7 +1137,7 @@ string_clean_prefix_step (suc n) (suc fuel) strings (b ∷ rest) h_fuel h_clean 
         grind only h_b in
     let append_eq : (strings ++ [ b ]) ++ take n rest
           ≡ strings ++ (b ∷ take n rest) =
-        simp append_assoc refl in
+        append_assoc strings [ b ] (take n rest) in
     string_clean1_step fuel strings b rest
         h_bounds.0 h_bounds.1 h_bounds.2 h_bounds.3
       ∙ string_clean_prefix_step n fuel (strings ++ [ b ]) rest
@@ -1186,7 +1186,7 @@ clean32_all-returns k =
     elim k.if-len-ge32.branch [
       | inl way ↦ grind only (lanes, clean_prefix_of_all_clean, way.index.ensures.value,
             way.from_slice-v.ensures.value, way.to_bitmask.ensures.bits, way.value-is,
-            k.ranges.s-items, way.index.range-items, way.from_slice-v.range-lanes)
+            k.ranges.s-items, way.index.range-items, way.from_slice-v.range-lanes, k.len.ensures.value)
       | inr way ↦ grind
     ]
 
