@@ -130,7 +130,13 @@ private theorem length_filter_add_not {α : Type} (p : α → Prop) [DecidablePr
     (l.filter p).length + (l.filter fun x => ¬ p x).length = l.length := by
   induction l with
   | nil => simp
-  | cons a l ih => by_cases ha : p a <;> simp [ha, decide_not] <;> omega
+  | cons a l ih =>
+    have hdec : (l.filter fun x => ¬ p x) =
+        l.filter fun x => !decide (p x) := by
+      apply List.filter_congr
+      intro x _
+      simp [decide_not]
+    by_cases ha : p a <;> simp [ha, hdec] <;> omega
 
 private theorem sum_map_const {α : Type} (l : List α) (n : Nat) :
     (l.map fun _ => n).sum = l.length * n := by
@@ -350,7 +356,7 @@ theorem result
           have hcount : List.count claim claims.dedup = 1 :=
             List.count_eq_one_of_mem claims.nodup_dedup (List.mem_dedup.mpr hclaim)
           rw [List.count_eq_length_filter] at hcount
-          simpa [beq_iff_eq] using hcount
+          simpa [Function.comp_def, beq_iff_eq] using hcount
         have hfilter :
             ((List.replicate (d + 1) base).flatten.filter
               fun entry => entry.1 = claim).length = d + 1 := by
