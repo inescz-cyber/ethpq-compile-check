@@ -139,10 +139,10 @@ theorem result {d : Type*} [Fintype d] [DecidableEq d]
         intro i
         exact abs_eq_zero.mp (this i (Finset.mem_univ i))
       have hX0 : X = 0 := by
-        have hdiag : diagonal (Complex.ofReal ∘ h_herm.eigenvalues) = 0 := by
+        have hdiag : diagonal (RCLike.ofReal ∘ h_herm.eigenvalues) = 0 := by
           ext i j
           by_cases hij : i = j <;> simp [diagonal, hij, heig]
-        rw [← h_herm.spectral_theorem, Unitary.conjStarAlgAut_apply, hdiag]
+        rw [h_herm.spectral_theorem, Unitary.conjStarAlgAut_apply, hdiag]
         simp
       have : ρ = P.val * ρ * P.val := by
         have h2 : ρ - P.val * ρ * P.val = 0 := hX0
