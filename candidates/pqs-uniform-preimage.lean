@@ -8,6 +8,7 @@ open scoped ENNReal
 /-- Pointwise law of the uniform law on a finite type, in inverse-card form. -/
 private theorem uniform_apply {B : Type} [Fintype B] [SampleableType B] (b : B) :
     Pr{let x ← $ᵗ B}[x = b] = (Fintype.card B : ℝ≥0∞)⁻¹ := by
+  classical
   rw [SampleableType.prEvent_uniformSample]
   simp [div_eq_mul_inv]
 
@@ -20,7 +21,6 @@ private theorem card_eq_sum_fiber {A B : Type} [DecidableEq A] [Fintype A]
   rw [Finset.card_eq_sum_card_fiberwise (fun b _ => Finset.mem_univ (ψ b))]
   refine Finset.sum_congr rfl fun a _ => ?_
   rw [← Fintype.card_subtype]
-  rfl
 
 /-- **Regular-fiber frontier for uniform preimage resampling.**
 
@@ -179,8 +179,10 @@ theorem result {A B : Type} [DecidableEq A] [Fintype A] [Fintype B]
     refine ⟨a₀, b₀, hb₀, hmin, hmass, ?_, ?_, ?_⟩
     · intro b
       rw [hpoint b, hmass]
-      gcongr
-      · exact ENNReal.inv_le_inv.mpr (by exact_mod_cast hmin (ψ b))
+      exact mul_le_mul_left' (ENNReal.inv_le_inv.mpr
+        (by exact_mod_cast hmin (ψ b) :
+          (Fintype.card (Preimage ψ a₀) : ℝ≥0∞)
+            ≤ Fintype.card (Preimage ψ (ψ b)))) _
     · have hle : Fintype.card A * Fintype.card (Preimage ψ a₀)
           ≤ Fintype.card B := by
         rw [hsum_fiber]
@@ -189,10 +191,18 @@ theorem result {A B : Type} [DecidableEq A] [Fintype A] [Fintype B]
               rw [Finset.sum_const, Finset.card_univ, smul_eq_mul]
           _ ≤ ∑ a, Fintype.card (Preimage ψ a) :=
               Finset.sum_le_sum fun a _ => hmin a
-      rw [hmass, ← mul_inv]
+      have hprod : (Fintype.card A : ℝ≥0∞)⁻¹ *
+            (Fintype.card (Preimage ψ a₀) : ℝ≥0∞)⁻¹
+          = ((Fintype.card A * Fintype.card (Preimage ψ a₀) : ℕ) : ℝ≥0∞)⁻¹ := by
+        rw [Nat.cast_mul, mul_inv_rev, mul_comm]
+      rw [hmass, hprod]
       exact ENNReal.inv_le_inv.mpr (by exact_mod_cast hle)
     · intro heq a a'
-      rw [hmass, ← mul_inv] at heq
+      have hprod : (Fintype.card A : ℝ≥0∞)⁻¹ *
+            (Fintype.card (Preimage ψ a₀) : ℝ≥0∞)⁻¹
+          = ((Fintype.card A * Fintype.card (Preimage ψ a₀) : ℕ) : ℝ≥0∞)⁻¹ := by
+        rw [Nat.cast_mul, mul_inv_rev, mul_comm]
+      rw [hmass, hprod] at heq
       have hcard_eq : Fintype.card A * Fintype.card (Preimage ψ a₀)
           = Fintype.card B := by
         have h := ENNReal.inv_inj.mp heq
@@ -228,8 +238,10 @@ theorem result {A B : Type} [DecidableEq A] [Fintype A] [Fintype B]
     refine ⟨a₁, b₁, hb₁, hmax, hmass, ?_, ?_⟩
     · intro b
       rw [hpoint b, hmass]
-      gcongr
-      · exact ENNReal.inv_le_inv.mpr (by exact_mod_cast hmax (ψ b))
+      exact mul_le_mul_left' (ENNReal.inv_le_inv.mpr
+        (by exact_mod_cast hmax (ψ b) :
+          (Fintype.card (Preimage ψ (ψ b)) : ℝ≥0∞)
+            ≤ Fintype.card (Preimage ψ a₁))) _
     · have hle : Fintype.card B
           ≤ Fintype.card A * Fintype.card (Preimage ψ a₁) := by
         rw [hsum_fiber]
@@ -238,7 +250,11 @@ theorem result {A B : Type} [DecidableEq A] [Fintype A] [Fintype B]
               Finset.sum_le_sum fun a _ => hmax a
           _ = Fintype.card A * Fintype.card (Preimage ψ a₁) := by
               rw [Finset.sum_const, Finset.card_univ, smul_eq_mul]
-      rw [hmass, ← mul_inv]
+      have hprod : (Fintype.card A : ℝ≥0∞)⁻¹ *
+            (Fintype.card (Preimage ψ a₁) : ℝ≥0∞)⁻¹
+          = ((Fintype.card A * Fintype.card (Preimage ψ a₁) : ℕ) : ℝ≥0∞)⁻¹ := by
+        rw [Nat.cast_mul, mul_inv_rev, mul_comm]
+      rw [hmass, hprod]
       exact ENNReal.inv_le_inv.mpr (by exact_mod_cast hle)
 
 #print axioms result
