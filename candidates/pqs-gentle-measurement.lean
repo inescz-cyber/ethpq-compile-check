@@ -4,6 +4,7 @@ namespace Contribution
 
 open Quantum Quantum.GentleMeasurement
 open Matrix
+open scoped Matrix ComplexOrder
 
 /-- Trace norm of a density matrix is exactly one: its eigenvalues are
 non-negative and sum to the trace. -/
@@ -111,8 +112,8 @@ theorem result {d : Type*} [Fintype d] [DecidableEq d]
     exact_mod_cast h2
   have hlower : e ≤ traceNormH X h_herm := by
     unfold traceNormH
-    rw [← hsum, ← abs_of_nonneg he_nonneg]
-    exact Finset.abs_sum_le_sum_abs _ _
+    rw [← hsum]
+    exact (le_abs_self _).trans (Finset.abs_sum_le_sum_abs _ _)
   -- Upper bound: upstream gentle measurement at `ε = e`.
   have hupper : traceNormH X h_herm ≤ 2 * Real.sqrt e :=
     gentle_measurement P ρ hρ htr e he_nonneg (by simp [he]) h_herm
@@ -131,7 +132,7 @@ theorem result {d : Type*} [Fintype d] [DecidableEq d]
     constructor
     · intro h
       have hnorm : traceNormH X h_herm = 0 := hnorm_zero_iff.mpr h
-      have hλ : ∀ i, h_herm.eigenvalues i = 0 := by
+      have heig : ∀ i, h_herm.eigenvalues i = 0 := by
         have hsum0 : ∑ i, |h_herm.eigenvalues i| = 0 := hnorm
         have := (Finset.sum_eq_zero_iff_of_nonneg
           (fun i _ => abs_nonneg (h_herm.eigenvalues i))).mp hsum0
@@ -139,7 +140,7 @@ theorem result {d : Type*} [Fintype d] [DecidableEq d]
         exact abs_eq_zero.mp (this i (Finset.mem_univ i))
       have hX0 : X = 0 := by
         rw [h_herm.spectral_theorem]
-        simp [hλ]
+        simp [heig]
       have : ρ = P.val * ρ * P.val := by
         have h2 : ρ - P.val * ρ * P.val = 0 := hX0
         exact sub_eq_zero.mp h2
@@ -148,13 +149,13 @@ theorem result {d : Type*} [Fintype d] [DecidableEq d]
       have hacc : (P.val * ρ).trace.re = 1 := by
         rw [← P.trace_PρP_eq, h, htr]
         simp
-      simp [he, hacc]
+      rw [he]; simp [hacc]
   refine ⟨⟨he_nonneg, he_le_one⟩, htrace, hlower, hupper,
     hnorm_zero_iff, he_zero_iff, ?_, ?_⟩
   · -- Zero projector endpoint: `e = 1`, disturbance exactly `1`.
     intro hP0
     constructor
-    · simp [he, hP0]
+    · rw [he]; simp [hP0]
     · have hXρ : X = ρ := by simp [hX, hP0]
       have h1 : traceNormH ρ hρ.isHermitian = 1 :=
         traceNormH_density ρ hρ htr hρ.isHermitian
@@ -165,7 +166,7 @@ theorem result {d : Type*} [Fintype d] [DecidableEq d]
     · have hacc : (P.val * ρ).trace.re = 1 := by
         rw [hP1, one_mul, htr]
         simp
-      simp [he, hacc]
+      rw [he]; simp [hacc]
     · have hX0 : X = 0 := by simp [hX, hP1]
       have h0 : traceNormH (0 : Matrix d d ℂ)
           (Matrix.isHermitian_zero) = 0 :=
