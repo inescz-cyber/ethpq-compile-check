@@ -373,15 +373,16 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
         substate.accessedStorageKeys.getD message.currentTarget ∅) then 2100 else 100
     let v := storageOf state message.currentTarget (timestampSlot t)
     let r := storageOf state message.currentTarget (rootSlot t)
-    (message.calldata.size ≠ 32 → stopped.error ≠ none ∧
-      (46 ≤ gas → Halted true .empty (gas - 46) state substate stopped)) ∧
-    (message.calldata.size = 32 ∧ t = 0 →
+    let sz := message.calldata.size
+    (sz ≠ 32 → stopped.error ≠ none ∧
+      (46 ≤ gas → ∃ st ss, Halted true .empty (gas - 46) st ss stopped)) ∧
+    (sz = 32 ∧ t = 0 →
       stopped.error ≠ none ∧
-      (72 ≤ gas → Halted true .empty (gas - 72) state substate stopped)) ∧
-    (message.calldata.size = 32 ∧ t ≠ 0 ∧ v ≠ t →
+      (72 ≤ gas → ∃ st ss, Halted true .empty (gas - 72) st ss stopped)) ∧
+    (sz = 32 ∧ t ≠ 0 ∧ v ≠ t →
       stopped.error ≠ none ∧
       (105 + p1 ≤ gas → ∃ st ss, Halted true .empty (gas - (105 + p1)) st ss stopped)) ∧
-    (message.calldata.size = 32 ∧ t ≠ 0 ∧ v = t →
+    (sz = 32 ∧ t ≠ 0 ∧ v = t →
       (120 + p1 + p2 ≤ gas →
         ∃ st ss, Halted false
           (wordBytes r)
@@ -428,14 +429,18 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
         have h3 : ¬ storageOf state message.currentTarget
             (timestampSlot (inputWord message.calldata)) ≠
             inputWord message.calldata := by omega
-        simpa only [hne, ↓reduceIte, hcond.2.1, h3] using hgcost)
+        rw [if_neg hne, if_neg hcond.2.1, if_neg h3]; exact hgcost)
       start within hrun hok
     exact hcost
   refine ⟨fun hcond => ⟨?_, fun hge => ?_⟩, fun hcond => ⟨?_, fun hge => ?_⟩,
     fun hcond => ⟨?_, fun hge => ?_⟩, fun hcond => ⟨fun hge => ?_,
     fun hlt hok => by
       have hcost := frontier hcond hok
-      omega⟩⟩
+      by_cases hc1 : U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∈
+          substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
+        by_cases hc2 : U256.toBeBytes (rootSlot (inputWord message.calldata)) ∈
+          substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
+        simp [hc1, hc2] at hlt hcost <;> omega⟩⟩
   · refine no_ok_of_specG (B := 46) (Q := fun g evm =>
       Halted true .empty (g - 46) state substate evm) (fun g hg => ?_) ?_ start within hrun
     · refine SpecG.consequence (specExact (gas := g) hfork hcaller hsize hpure ?_)
@@ -447,7 +452,7 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
       (specExact hfork hcaller hsize hpure (by rw [if_pos hcond]; omega)) start within
     rw [hrun] at hs
     cases hs
-    exact hq.1 hcond
+    exact ⟨_, _, hq.1 hcond⟩
   · refine no_ok_of_specG (B := 72) (Q := fun g evm =>
       Halted true .empty (g - 72) state substate evm) (fun g hg => ?_) ?_ start within hrun
     · refine SpecG.consequence (specExact (gas := g) hfork hcaller hsize hpure ?_)
@@ -462,7 +467,7 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
         simpa only [hne, ↓reduceIte, hcond.2] using hge)) start within
     rw [hrun] at hs
     cases hs
-    exact hq.2.1 hcond
+    exact ⟨_, _, hq.2.1 hcond⟩
   · refine no_ok_of_specG (B := 2205) (Q := fun g evm =>
       Halted true .empty
         (g - (105 + (if decide (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
@@ -485,13 +490,13 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
         by_cases hc1 : U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∈
             substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
           simp [hc1] <;> omega
-      simpa only [hne, ↓reduceIte, hcond.2.1, hcond.2.2] using hprice
+      rw [if_neg hne, if_neg hcond.2.1, if_pos hcond.2.2]; exact hprice
     · intro g evm hh
       rw [hh.2.1]; simp
   · obtain ⟨s, hs, hq⟩ := SpecG.runFrame
       (specExact hfork hcaller hsize hpure (by
         have hne : ¬ message.calldata.size ≠ 32 := by omega
-        simpa only [hne, ↓reduceIte, hcond.2.1, hcond.2.2] using hge)) start within
+        rw [if_neg hne, if_neg hcond.2.1, if_pos hcond.2.2]; exact hge)) start within
     rw [hrun] at hs
     cases hs
     exact ⟨_, _, hq.2.2.1 hcond⟩
@@ -501,7 +506,7 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
         have h3 : ¬ storageOf state message.currentTarget
             (timestampSlot (inputWord message.calldata)) ≠
             inputWord message.calldata := by omega
-        simpa only [hne, ↓reduceIte, hcond.2.1, h3] using hge)) start within
+        rw [if_neg hne, if_neg hcond.2.1, if_neg h3]; exact hge)) start within
     rw [hrun] at hs
     cases hs
     exact ⟨_, _, hq.2.2.2 hcond⟩
