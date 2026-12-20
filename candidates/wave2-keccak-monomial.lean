@@ -109,10 +109,10 @@ theorem generic_cut {S O : Type} [Fintype S] (colsA : Fin 5 → Bool)
           dec (sk (fun x' y' z' => rep (v y' z') x')) b x y z =
             decRow (v y z) q x := by
         intro v
-        rw [hcorr _ b x hx y z, ← hdec (rep (v y z)) q x hx, hrep]
-        congr 1
-        funext x'
-        by_cases hc : colsA x' = true <;> simp [hc, b]
+        rw [hcorr _ b x hx y z]
+        have hb : ∀ x', b x' y z = q x' := fun x' => by simp [b]
+        simp only [hb]
+        rw [← hdec (rep (v y z)) q x hx, hrep]
       have e1 := key t
       have e2 := key u
       rw [htu] at e1
@@ -165,8 +165,7 @@ theorem witJ012 (s t : Fin 6) (h : s ≠ t) :
     ∃ b3 b4 : Bool, ∃ x : Fin 5,
       (x = 3 ∨ x = 4) ∧
       decJ012 s b3 b4 x ≠ decJ012 t b3 b4 x := by
-  fin_cases s <;> fin_cases t <;> simp_all
-    [decJ012, repJ012, chiBit, invBit]
+  fin_cases s <;> fin_cases t <;> revert h <;> decide
 
 
 def symJ013 (a0 a1 a3 : Bool) : Fin 5 :=
@@ -199,8 +198,7 @@ theorem witJ013 (s t : Fin 5) (h : s ≠ t) :
     ∃ b2 b4 : Bool, ∃ x : Fin 5,
       (x = 2 ∨ x = 4) ∧
       decJ013 s b2 b4 x ≠ decJ013 t b2 b4 x := by
-  fin_cases s <;> fin_cases t <;> simp_all
-    [decJ013, repJ013, chiBit, invBit]
+  fin_cases s <;> fin_cases t <;> revert h <;> decide
 
 
 def symC012 (a0 a1 a2 : Bool) : Fin 3 :=
@@ -229,8 +227,7 @@ theorem witC012 (s t : Fin 3) (h : s ≠ t) :
     ∃ b3 b4 : Bool, ∃ x : Fin 5,
       (x = 3 ∨ x = 4) ∧
       decC012 s b3 b4 x ≠ decC012 t b3 b4 x := by
-  fin_cases s <;> fin_cases t <;> simp_all
-    [decC012, repC012, chiBit, invBit]
+  fin_cases s <;> fin_cases t <;> revert h <;> decide
 
 
 def symC013 (a0 a1 a3 : Bool) : Fin 4 :=
@@ -261,8 +258,7 @@ theorem witC013 (s t : Fin 4) (h : s ≠ t) :
     ∃ b2 b4 : Bool, ∃ x : Fin 5,
       (x = 2 ∨ x = 4) ∧
       decC013 s b2 b4 x ≠ decC013 t b2 b4 x := by
-  fin_cases s <;> fin_cases t <;> simp_all
-    [decC013, repC013, chiBit, invBit]
+  fin_cases s <;> fin_cases t <;> revert h <;> decide
 
 theorem genericJ012 :
     IsLeast {n : Nat | ∃ (M : Type) (inst : Fintype M) (sk : State → M)
@@ -285,7 +281,7 @@ theorem genericJ012 :
     exact sym_repJ012 s
   · intro r q x hx
     have hx' : x = 3 ∨ x = 4 := by
-      fin_cases x <;> simp_all [cols012]
+      fin_cases x <;> first | exact Or.inl rfl | exact Or.inr rfl | exact absurd hx (by decide)
     show decJ012 (symJ012 (r 0) (r 1) (r 2)) (q 3) (q 4) x =
       tgtJ (fun x' => if cols012 x' then r x' else q x') x
     rw [row_decJ012 (r 0) (r 1) (r 2) (q 3) (q 4) x hx']
@@ -319,7 +315,7 @@ theorem genericJ013 :
     exact sym_repJ013 s
   · intro r q x hx
     have hx' : x = 2 ∨ x = 4 := by
-      fin_cases x <;> simp_all [cols013]
+      fin_cases x <;> first | exact Or.inl rfl | exact Or.inr rfl | exact absurd hx (by decide)
     show decJ013 (symJ013 (r 0) (r 1) (r 3)) (q 2) (q 4) x =
       tgtJ (fun x' => if cols013 x' then r x' else q x') x
     rw [row_decJ013 (r 0) (r 1) (r 3) (q 2) (q 4) x hx']
@@ -353,7 +349,7 @@ theorem genericC012 :
     exact sym_repC012 s
   · intro r q x hx
     have hx' : x = 3 ∨ x = 4 := by
-      fin_cases x <;> simp_all [cols012]
+      fin_cases x <;> first | exact Or.inl rfl | exact Or.inr rfl | exact absurd hx (by decide)
     show decC012 (symC012 (r 0) (r 1) (r 2)) (q 3) (q 4) x =
       tgtC (fun x' => if cols012 x' then r x' else q x') x
     rw [row_decC012 (r 0) (r 1) (r 2) (q 3) (q 4) x hx']
@@ -387,7 +383,7 @@ theorem genericC013 :
     exact sym_repC013 s
   · intro r q x hx
     have hx' : x = 2 ∨ x = 4 := by
-      fin_cases x <;> simp_all [cols013]
+      fin_cases x <;> first | exact Or.inl rfl | exact Or.inr rfl | exact absurd hx (by decide)
     show decC013 (symC013 (r 0) (r 1) (r 3)) (q 2) (q 4) x =
       tgtC (fun x' => if cols013 x' then r x' else q x') x
     rw [row_decC013 (r 0) (r 1) (r 3) (q 2) (q 4) x hx']
@@ -450,7 +446,7 @@ theorem explicitJ012 :
       exact ⟨h 0 y z (by decide), h 1 y z (by decide), h 2 y z (by decide)⟩
     · intro a b x hx y z
       have hx' : x = 3 ∨ x = 4 := by
-        fin_cases x <;> simp_all [cols012]
+        fin_cases x <;> first | exact Or.inl rfl | exact Or.inr rfl | exact absurd hx (by decide)
       rw [hcorr a b x hx' y z
         (invState (fun x' y' z' => if x' = 0 ∨ x' = 1 ∨ x' = 2
           then a x' y' z' else b x' y' z')) (chi_invState _),
@@ -507,7 +503,7 @@ theorem explicitJ013 :
       exact ⟨h 0 y z (by decide), h 1 y z (by decide), h 3 y z (by decide)⟩
     · intro a b x hx y z
       have hx' : x = 2 ∨ x = 4 := by
-        fin_cases x <;> simp_all [cols013]
+        fin_cases x <;> first | exact Or.inl rfl | exact Or.inr rfl | exact absurd hx (by decide)
       rw [hcorr a b x hx' y z
         (invState (fun x' y' z' => if x' = 0 ∨ x' = 1 ∨ x' = 3
           then a x' y' z' else b x' y' z')) (chi_invState _),
@@ -552,7 +548,7 @@ theorem explicitC012 :
       exact ⟨h 0 y z (by decide), h 1 y z (by decide), h 2 y z (by decide)⟩
     · intro a b x hx y z
       have hx' : x = 3 ∨ x = 4 := by
-        fin_cases x <;> simp_all [cols012]
+        fin_cases x <;> first | exact Or.inl rfl | exact Or.inr rfl | exact absurd hx (by decide)
       rw [hcorr a b x hx' y z, chi_bit]
       simp [tgtC, cols012]
 
@@ -594,25 +590,145 @@ theorem explicitC013 :
       exact ⟨h 0 y z (by decide), h 1 y z (by decide), h 3 y z (by decide)⟩
     · intro a b x hx y z
       have hx' : x = 2 ∨ x = 4 := by
-        fin_cases x <;> simp_all [cols013]
+        fin_cases x <;> first | exact Or.inl rfl | exact Or.inr rfl | exact absurd hx (by decide)
       rw [hcorr a b x hx' y z, chi_bit]
       simp [tgtC, cols013]
+
+theorem taskJ012 :
+    IsLeast {n : Nat | ∃ (M : Type) (inst : Fintype M) (sk : State → M)
+      (dec : M → State → Fin 5 → Fin 5 → Fin 64 → Bool × Bool),
+      @Fintype.card M inst = n ∧
+      (∀ a a', (∀ y z, a 0 y z = a' 0 y z ∧ a 1 y z = a' 1 y z ∧ a 2 y z = a' 2 y z) → sk a = sk a') ∧
+      (∀ a b x, x = 3 ∨ x = 4 → ∀ y z p,
+        chi p = (fun x' y' z' => if x' = 0 ∨ x' = 1 ∨ x' = 2 then a x' y' z'
+          else b x' y' z') →
+        (dec (sk a) b x y z).1 =
+          chi (fun x' y' z' => if x' = 0 ∨ x' = 1 ∨ x' = 2 then a x' y' z'
+            else b x' y' z') x y z ∧
+        (true = true → (dec (sk a) b x y z).2 = p x y z))}
+      (6 ^ 320) := by
+  obtain ⟨hmem, hlower⟩ := explicitJ012
+  constructor
+  · obtain ⟨M, inst, sk, dec, hcard, hloc, hcorr⟩ := hmem
+    refine ⟨M, inst, sk, dec, hcard, hloc, ?_⟩
+    intro a b x hx y z p hp
+    rw [hcorr a b x hx y z p hp]
+    exact ⟨rfl, fun _ => rfl⟩
+  · intro n hn
+    apply hlower
+    obtain ⟨M, inst, sk, dec, hcard, hloc, hcorr⟩ := hn
+    refine ⟨M, inst, sk, dec, hcard, hloc, ?_⟩
+    intro a b x hx y z p hp
+    have h12 := hcorr a b x hx y z p hp
+    rw [Prod.ext_iff]
+    exact ⟨h12.1, h12.2 rfl⟩
+
+theorem taskJ013 :
+    IsLeast {n : Nat | ∃ (M : Type) (inst : Fintype M) (sk : State → M)
+      (dec : M → State → Fin 5 → Fin 5 → Fin 64 → Bool × Bool),
+      @Fintype.card M inst = n ∧
+      (∀ a a', (∀ y z, a 0 y z = a' 0 y z ∧ a 1 y z = a' 1 y z ∧ a 3 y z = a' 3 y z) → sk a = sk a') ∧
+      (∀ a b x, x = 2 ∨ x = 4 → ∀ y z p,
+        chi p = (fun x' y' z' => if x' = 0 ∨ x' = 1 ∨ x' = 3 then a x' y' z'
+          else b x' y' z') →
+        (dec (sk a) b x y z).1 =
+          chi (fun x' y' z' => if x' = 0 ∨ x' = 1 ∨ x' = 3 then a x' y' z'
+            else b x' y' z') x y z ∧
+        (true = true → (dec (sk a) b x y z).2 = p x y z))}
+      (5 ^ 320) := by
+  obtain ⟨hmem, hlower⟩ := explicitJ013
+  constructor
+  · obtain ⟨M, inst, sk, dec, hcard, hloc, hcorr⟩ := hmem
+    refine ⟨M, inst, sk, dec, hcard, hloc, ?_⟩
+    intro a b x hx y z p hp
+    rw [hcorr a b x hx y z p hp]
+    exact ⟨rfl, fun _ => rfl⟩
+  · intro n hn
+    apply hlower
+    obtain ⟨M, inst, sk, dec, hcard, hloc, hcorr⟩ := hn
+    refine ⟨M, inst, sk, dec, hcard, hloc, ?_⟩
+    intro a b x hx y z p hp
+    have h12 := hcorr a b x hx y z p hp
+    rw [Prod.ext_iff]
+    exact ⟨h12.1, h12.2 rfl⟩
+
+theorem taskC012 :
+    IsLeast {n : Nat | ∃ (M : Type) (inst : Fintype M) (sk : State → M)
+      (dec : M → State → Fin 5 → Fin 5 → Fin 64 → Bool × Bool),
+      @Fintype.card M inst = n ∧
+      (∀ a a', (∀ y z, a 0 y z = a' 0 y z ∧ a 1 y z = a' 1 y z ∧ a 2 y z = a' 2 y z) → sk a = sk a') ∧
+      (∀ a b x, x = 3 ∨ x = 4 → ∀ y z p,
+        chi p = (fun x' y' z' => if x' = 0 ∨ x' = 1 ∨ x' = 2 then a x' y' z'
+          else b x' y' z') →
+        (dec (sk a) b x y z).1 =
+          chi (fun x' y' z' => if x' = 0 ∨ x' = 1 ∨ x' = 2 then a x' y' z'
+            else b x' y' z') x y z ∧
+        (false = true → (dec (sk a) b x y z).2 = p x y z))}
+      (3 ^ 320) := by
+  obtain ⟨hmem, hlower⟩ := explicitC012
+  constructor
+  · obtain ⟨M, inst, sk, dec, hcard, hloc, hcorr⟩ := hmem
+    refine ⟨M, inst, sk,
+      fun m b x y z => (dec m b x y z, false), hcard, hloc, ?_⟩
+    intro a b x hx y z p hp
+    exact ⟨hcorr a b x hx y z, fun hj => by simp at hj⟩
+  · intro n hn
+    apply hlower
+    obtain ⟨M, inst, sk, dec, hcard, hloc, hcorr⟩ := hn
+    refine ⟨M, inst, sk,
+      fun m b x y z => (dec m b x y z).1, hcard, hloc, ?_⟩
+    intro a b x hx y z
+    exact (hcorr a b x hx y z (invState
+      (fun x' y' z' => if x' = 0 ∨ x' = 1 ∨ x' = 2 then a x' y' z'
+        else b x' y' z')) (chi_invState _)).1
+
+theorem taskC013 :
+    IsLeast {n : Nat | ∃ (M : Type) (inst : Fintype M) (sk : State → M)
+      (dec : M → State → Fin 5 → Fin 5 → Fin 64 → Bool × Bool),
+      @Fintype.card M inst = n ∧
+      (∀ a a', (∀ y z, a 0 y z = a' 0 y z ∧ a 1 y z = a' 1 y z ∧ a 3 y z = a' 3 y z) → sk a = sk a') ∧
+      (∀ a b x, x = 2 ∨ x = 4 → ∀ y z p,
+        chi p = (fun x' y' z' => if x' = 0 ∨ x' = 1 ∨ x' = 3 then a x' y' z'
+          else b x' y' z') →
+        (dec (sk a) b x y z).1 =
+          chi (fun x' y' z' => if x' = 0 ∨ x' = 1 ∨ x' = 3 then a x' y' z'
+            else b x' y' z') x y z ∧
+        (false = true → (dec (sk a) b x y z).2 = p x y z))}
+      (4 ^ 320) := by
+  obtain ⟨hmem, hlower⟩ := explicitC013
+  constructor
+  · obtain ⟨M, inst, sk, dec, hcard, hloc, hcorr⟩ := hmem
+    refine ⟨M, inst, sk,
+      fun m b x y z => (dec m b x y z, false), hcard, hloc, ?_⟩
+    intro a b x hx y z p hp
+    exact ⟨hcorr a b x hx y z, fun hj => by simp at hj⟩
+  · intro n hn
+    apply hlower
+    obtain ⟨M, inst, sk, dec, hcard, hloc, hcorr⟩ := hn
+    refine ⟨M, inst, sk,
+      fun m b x y z => (dec m b x y z).1, hcard, hloc, ?_⟩
+    intro a b x hx y z
+    exact (hcorr a b x hx y z (invState
+      (fun x' y' z' => if x' = 0 ∨ x' = 1 ∨ x' = 3 then a x' y' z'
+        else b x' y' z')) (chi_invState _)).1
 
 /-- Exact one-way communication frontiers for the joint chi and
 inverse-chi task, and for chi alone, across two three-column cuts.
 
-Alice holds three columns and sends one message from a finite type
-`M`; the sketch may depend only on her columns. Bob holds the other
-two columns. In the joint task Bob must recover, for each of his
-columns, both the chi output bit of the columnwise merged state and
-the corresponding bit of its unique chi preimage `p`. In the
-chi-alone task he must recover only the chi output bit. Each
-conjunct is an `IsLeast` assertion over attainable message alphabet
-sizes measured by `Fintype.card`.
+`Task a0 a1 a2 b0 b1 joint k` says: Alice holds columns
+`a0, a1, a2` and sends one message from a finite type `M`, the
+sketch depending only on her columns; Bob holds columns `b0, b1`
+and his decoder outputs a pair of bits per column. The first
+component must be the chi output bit of the columnwise merged
+state; when `joint = true` the second component must also be the
+corresponding bit of the unique chi preimage `p` of the merged
+state (when `joint = false` it is unconstrained, which is the
+chi-alone task). The exact message alphabet, measured by
+`Fintype.card`, is `k ^ 320`, one symbol per `(y, z)` row position.
 
 For the adjacent cut Alice `{0,1,2}` against Bob `{3,4}`, the joint
-alphabet is exactly `6 ^ 320`: per row position Alice's eight triples
-collapse to six classes, five singletons and
+alphabet is exactly `6 ^ 320`: per row position Alice's eight
+triples collapse to six classes, five singletons and
 `{(1,0,0),(1,1,0),(1,1,1)}`. For the non-adjacent cut Alice
 `{0,1,3}` against Bob `{2,4}`, the joint alphabet is exactly
 `5 ^ 320`: five classes, of sizes `3,2,1,1,1`. Adding the inverse
@@ -622,54 +738,26 @@ non-adjacent cut, while the joint task costs `6 ^ 320` adjacent
 against `5 ^ 320` non-adjacent. The last conjunct anchors the layer
 to the pinned EthLib `chi` by its first-row lane equation. -/
 theorem result :
-    IsLeast {n : Nat | ∃ (M : Type) (inst : Fintype M) (sk : State → M)
-      (dec : M → State → Fin 5 → Fin 5 → Fin 64 → Bool × Bool),
-      @Fintype.card M inst = n ∧
-      (∀ a a', (∀ y z, a 0 y z = a' 0 y z ∧ a 1 y z = a' 1 y z ∧ a 2 y z = a' 2 y z) → sk a = sk a') ∧
-      (∀ a b x, x = 3 ∨ x = 4 → ∀ y z p,
-        chi p = (fun x' y' z' => if x' = 0 ∨ x' = 1 ∨ x' = 2 then a x' y' z'
-          else b x' y' z') →
-        dec (sk a) b x y z =
-          (chi (fun x' y' z' => if x' = 0 ∨ x' = 1 ∨ x' = 2 then a x' y' z'
-            else b x' y' z') x y z, p x y z))}
-      (6 ^ 320)
-    ∧
-    IsLeast {n : Nat | ∃ (M : Type) (inst : Fintype M) (sk : State → M)
-      (dec : M → State → Fin 5 → Fin 5 → Fin 64 → Bool × Bool),
-      @Fintype.card M inst = n ∧
-      (∀ a a', (∀ y z, a 0 y z = a' 0 y z ∧ a 1 y z = a' 1 y z ∧ a 3 y z = a' 3 y z) → sk a = sk a') ∧
-      (∀ a b x, x = 2 ∨ x = 4 → ∀ y z p,
-        chi p = (fun x' y' z' => if x' = 0 ∨ x' = 1 ∨ x' = 3 then a x' y' z'
-          else b x' y' z') →
-        dec (sk a) b x y z =
-          (chi (fun x' y' z' => if x' = 0 ∨ x' = 1 ∨ x' = 3 then a x' y' z'
-            else b x' y' z') x y z, p x y z))}
-      (5 ^ 320)
-    ∧
-    IsLeast {n : Nat | ∃ (M : Type) (inst : Fintype M) (sk : State → M)
-      (dec : M → State → Fin 5 → Fin 5 → Fin 64 → Bool),
-      @Fintype.card M inst = n ∧
-      (∀ a a', (∀ y z, a 0 y z = a' 0 y z ∧ a 1 y z = a' 1 y z ∧ a 2 y z = a' 2 y z) → sk a = sk a') ∧
-      (∀ a b x, x = 3 ∨ x = 4 → ∀ y z,
-        dec (sk a) b x y z =
-          chi (fun x' y' z' => if x' = 0 ∨ x' = 1 ∨ x' = 2 then a x' y' z'
-            else b x' y' z') x y z)}
-      (3 ^ 320)
-    ∧
-    IsLeast {n : Nat | ∃ (M : Type) (inst : Fintype M) (sk : State → M)
-      (dec : M → State → Fin 5 → Fin 5 → Fin 64 → Bool),
-      @Fintype.card M inst = n ∧
-      (∀ a a', (∀ y z, a 0 y z = a' 0 y z ∧ a 1 y z = a' 1 y z ∧ a 3 y z = a' 3 y z) → sk a = sk a') ∧
-      (∀ a b x, x = 2 ∨ x = 4 → ∀ y z,
-        dec (sk a) b x y z =
-          chi (fun x' y' z' => if x' = 0 ∨ x' = 1 ∨ x' = 3 then a x' y' z'
-            else b x' y' z') x y z)}
-      (4 ^ 320)
-    ∧
+    let Task := fun (a0 a1 a2 b0 b1 : Fin 5) (joint : Bool) (k : Nat) =>
+      IsLeast {n : Nat | ∃ (M : Type) (inst : Fintype M) (sk : State → M)
+        (dec : M → State → Fin 5 → Fin 5 → Fin 64 → Bool × Bool),
+        @Fintype.card M inst = n ∧
+        (∀ a a', (∀ y z, a a0 y z = a' a0 y z ∧ a a1 y z = a' a1 y z ∧
+          a a2 y z = a' a2 y z) → sk a = sk a') ∧
+        (∀ a b x, x = b0 ∨ x = b1 → ∀ y z p,
+          chi p = (fun x' y' z' => if x' = a0 ∨ x' = a1 ∨ x' = a2
+            then a x' y' z' else b x' y' z') →
+          (dec (sk a) b x y z).1 =
+            chi (fun x' y' z' => if x' = a0 ∨ x' = a1 ∨ x' = a2
+              then a x' y' z' else b x' y' z') x y z ∧
+          (joint = true → (dec (sk a) b x y z).2 = p x y z))}
+        (k ^ 320)
+    Task 0 1 2 3 4 true 6 ∧ Task 0 1 3 2 4 true 5 ∧
+    Task 0 1 2 3 4 false 3 ∧ Task 0 1 3 2 4 false 4 ∧
     (∀ A : EthLib.Cryptography.Hash.Keccak.State,
       (EthLib.Cryptography.Hash.Keccak.chi A).a0 =
         A.a0 ^^^ (~~~A.a1 &&& A.a2)) := by
-  refine ⟨explicitJ012, explicitJ013, explicitC012, explicitC013, ?_⟩
+  refine ⟨taskJ012, taskJ013, taskC012, taskC013, ?_⟩
   intro A
   cases A
   rfl
