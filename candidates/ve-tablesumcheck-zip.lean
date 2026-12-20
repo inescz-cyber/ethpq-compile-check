@@ -183,7 +183,7 @@ theorem empty_ne_zero (constraintPowers formPowers equalityPoint : List E)
   unfold tableSumcheck sumcheck tableWeights tableTerms
     VerifierProgram.require
   dsimp only [Bind.bind, VerifierProgram.bind, Pure.pure]
-  simp [h0]
+  simp [h0, VerifierProgram.bind]
 
 end Aux
 
