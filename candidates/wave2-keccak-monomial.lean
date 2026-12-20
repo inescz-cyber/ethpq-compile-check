@@ -1772,36 +1772,31 @@ theorem upper_joint8 {m : Nat} (h : 3072 ≤ m) : Cp cs (coK 8) m := by
           (x, y, z) hgate
 
 /-- Circuit computing two families `F 0` and `F 1` jointly. -/
-def Cp2 (F : Fin 2 → Pos → W) (m : Nat) : Prop :=
+def Cp2 (F : Fin 2 → Fam) (m : Nat) : Prop :=
   ∃ g : Fin m → W,
     (∀ j, ∃ u v, g j = (fun s => u s && v s) ∧
       Span g (fun i => i.val < j.val) u ∧
       Span g (fun i => i.val < j.val) v) ∧
-    (∀ i p, SpanO g (F i p))
+    (∀ i x y z, SpanO g (F i x y z))
 
-theorem cp2_const_iff {k m : Nat} :
-    Cp2 (fun _ p => coK k p.1 p.2.1 p.2.2) m ↔ Cp1 (coK k) m := by
+theorem cp2_const_iff {F : Fam} {m : Nat} :
+    Cp2 (fun _ => F) m ↔ Cp1 F m := by
   constructor
   · rintro ⟨g, hgate, hout⟩
-    refine ⟨g, hgate, fun x y z => ?_⟩
-    exact (hout 0 (x, y, z)).toSpan
+    exact ⟨g, hgate, fun x y z => (hout 0 x y z).toSpan⟩
   · rintro ⟨g, hgate, hout⟩
-    refine ⟨g, hgate, fun _ p => ?_⟩
-    obtain ⟨x, y, z⟩ := p
-    exact (hout x y z).toSpanO
+    exact ⟨g, hgate, fun _ x y z => (hout x y z).toSpanO⟩
 
 theorem cp2_joint_iff {m : Nat} :
-    Cp2 (fun i p => if i = 0 then cs p.1 p.2.1 p.2.2
-      else coK 8 p.1 p.2.1 p.2.2) m ↔ Cp cs (coK 8) m := by
+    Cp2 (fun i => if i = 0 then cs else coK 8) m ↔ Cp cs (coK 8) m := by
   constructor
   · rintro ⟨g, hgate, hout⟩
     refine ⟨g, hgate, fun x y z => ?_, fun x y z => ?_⟩
-    · exact (hout 0 (x, y, z)).toSpan
-    · exact (hout 1 (x, y, z)).toSpan
+    · exact (hout 0 x y z).toSpan
+    · exact (hout 1 x y z).toSpan
   · rintro ⟨g, hgate, hout1, hout2⟩
     refine ⟨g, hgate, ?_⟩
-    intro i p
-    obtain ⟨x, y, z⟩ := p
+    intro i x y z
     by_cases hi : i = 0
     · subst hi
       exact (hout1 x y z).toSpanO
@@ -1872,22 +1867,22 @@ standard family to the pinned EthLib `chi` on its first row. -/
 theorem result :
     let W := (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool
     let T := (fun p : Fin 5 × Fin 5 × Fin 64 => (Fin.ofNat 5 p.2.1.val, Fin.ofNat 5 (2 * p.1.val + 3 * p.2.1.val), Fin.ofNat 64 (p.2.2.val + (0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))
-    let Cp := (fun (F : Fin 2 → Fin 5 × Fin 5 × Fin 64 → W) (m : Nat) => ∃ g : Fin m → W, (∀ j, ∃ u v, g j = (fun s => u s && v s) ∧ (∃ c : Nat → Bool, ∃ a : W, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ u = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false)) ∧ (∃ c : Nat → Bool, ∃ a : W, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ v = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false))) ∧ (∀ i p, (∃ c : Nat → Bool, ∃ a : W, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ F i p = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false))))
-    (∀ k m, Cp (fun _ p s => (let a := T^[k] p; let b := T^[2 * k] p; s p.1 p.2.1 p.2.2 ^^ (!(s a.1 a.2.1 a.2.2) && s b.1 b.2.1 b.2.2))) m ↔
+    let Cp := (fun (F : Fin 2 → Fin 5 → Fin 5 → Fin 64 → W) (m : Nat) => ∃ g : Fin m → W, (∀ j, ∃ u v, g j = (fun s => u s && v s) ∧ (∃ c : Nat → Bool, ∃ a : W, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ u = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false)) ∧ (∃ c : Nat → Bool, ∃ a : W, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ v = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false))) ∧ (∀ i x y z, (∃ c : Nat → Bool, ∃ a : W, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ F i x y z = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false))))
+    (∀ k m, Cp (fun _ => (fun x y z s => let a := (T^[k] (x, y, z)); let b := (T^[2 * k] (x, y, z)); s x y z ^^ (!(s a.1 a.2.1 a.2.2) && s b.1 b.2.1 b.2.2))) m ↔
       ((∃ q, k = 192 * q) ∧ 0 ≤ m) ∨
       ((∃ q, k = 192 * q + 96) ∧ 768 ≤ m) ∨
       ((¬ ∃ q, k = 192 * q) ∧ (¬ ∃ q, k = 192 * q + 96) ∧
         1536 ≤ m)) ∧
-    (∀ m, Cp (fun i p s => if i = 0 then (s p.1 p.2.1 p.2.2 ^^ (!(s (p.1 + 1) p.2.1 p.2.2) && s (p.1 + 2) p.2.1 p.2.2)) else (let a := T^[8] p; let b := T^[2 * 8] p; s p.1 p.2.1 p.2.2 ^^ (!(s a.1 a.2.1 a.2.2) && s b.1 b.2.1 b.2.2))) m ↔ 3072 ≤ m) ∧
+    (∀ m, Cp (fun i => if i = 0 then (fun x y z s => s x y z ^^ (!(s (x + 1) y z) && s (x + 2) y z)) else (fun x y z s => let a := (T^[8] (x, y, z)); let b := (T^[2 * 8] (x, y, z)); s x y z ^^ (!(s a.1 a.2.1 a.2.2) && s b.1 b.2.1 b.2.2))) m ↔ 3072 ≤ m) ∧
     (∀ A : EthLib.Cryptography.Hash.Keccak.State,
       (EthLib.Cryptography.Hash.Keccak.chi A).a0 =
         A.a0 ^^^ (~~~A.a1 &&& A.a2)) := by
-  show (∀ k m, Cp2 (fun _ p => coK k p.1 p.2.1 p.2.2) m ↔
+  show (∀ k m, Cp2 (fun _ => coK k) m ↔
       ((∃ q, k = 192 * q) ∧ 0 ≤ m) ∨
       ((∃ q, k = 192 * q + 96) ∧ 768 ≤ m) ∨
       ((¬ ∃ q, k = 192 * q) ∧ (¬ ∃ q, k = 192 * q + 96) ∧
         1536 ≤ m)) ∧
-    (∀ m, Cp2 (fun i p => if i = 0 then cs p.1 p.2.1 p.2.2 else coK 8 p.1 p.2.1 p.2.2) m ↔ 3072 ≤ m) ∧
+    (∀ m, Cp2 (fun i => if i = 0 then cs else coK 8) m ↔ 3072 ≤ m) ∧
     (∀ A : EthLib.Cryptography.Hash.Keccak.State,
       (EthLib.Cryptography.Hash.Keccak.chi A).a0 =
         A.a0 ^^^ (~~~A.a1 &&& A.a2))
