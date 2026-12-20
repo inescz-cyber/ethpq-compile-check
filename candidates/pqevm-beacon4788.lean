@@ -133,8 +133,9 @@ private theorem rootPrice_insert (t : U256) :
         fun hc => hne.symm (Std.LawfulEqOrd.compare_eq_iff_eq.mp hc)
     simp only [Std.ExtTreeMap.getD_insert_self, Std.ExtTreeSet.mem_insert, hcmp, false_or]
   by_cases h : U256.toBeBytes (rootSlot t) ∈
-      substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
-    simp [h, hmem]
+      substate.accessedStorageKeys.getD message.currentTarget ∅
+  · simp [h, hmem.mpr h]
+  · simp [h, fun hm => h (hmem.mp hm)]
 
 /-- The exact gas of a beacon root read, by the class of its input.
 
@@ -280,15 +281,33 @@ private theorem specExact (hfork : .shapella ≤ fork)
             (timestampSlot (inputWord message.calldata)) ≠ inputWord message.calldata
         · have := hgas; rw [if_neg hne, if_neg ht, if_pos h3] at this; omega
         · have := hgas; rw [if_neg hne, if_neg ht, if_neg h3] at this
-          split at this <;> split at this <;> split <;> omega
+          have hp2 : 100 ≤ (if decide
+              (U256.toBeBytes (rootSlot (inputWord message.calldata)) ∉
+                substate.accessedStorageKeys.getD message.currentTarget ∅)
+              then 2100 else 100) := by split_ifs <;> omega
+          omega
       refine SpecG.seq (sloadG (code := CODE) (pc := 52) (gas := gas - 84)
         (key := mod (loadWord message.calldata 0 32) 8191#256)
         (rest := [loadWord message.calldata 0 32,
           mod (loadWord message.calldata 0 32) 8191#256])
         (Nat.le_trans (by decide) hfork) (by evm_code [CODE, CODE_NUMBER])
         (by evm_code [CODE, CODE_NUMBER]) rfl (by
-          rw [mod_eq_timestampSlot]; split <;> omega) hpure) ?_
+          rw [mod_eq_timestampSlot]; split_ifs at hprice ⊢ <;> omega) hpure) ?_
       rw [mod_eq_timestampSlot]
+      have h90 : 90 + (if decide
+            (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
+              substate.accessedStorageKeys.getD message.currentTarget ∅)
+            then 2100 else 100) ≤ gas := by
+        have hne : ¬ message.calldata.size ≠ 32 := by omega
+        by_cases h3 : storageOf state message.currentTarget
+            (timestampSlot (inputWord message.calldata)) ≠ inputWord message.calldata
+        · have := hgas; rw [if_neg hne, if_neg ht, if_pos h3] at this; omega
+        · have := hgas; rw [if_neg hne, if_neg ht, if_neg h3] at this
+          have hp2 : 100 ≤ (if decide
+              (U256.toBeBytes (rootSlot (inputWord message.calldata)) ∉
+                substate.accessedStorageKeys.getD message.currentTarget ∅)
+              then 2100 else 100) := by split_ifs <;> omega
+          omega
       evm_stepG [CODE, CODE_NUMBER]
       evm_stepG [CODE, CODE_NUMBER]
       by_cases hm : storageOf state message.currentTarget
