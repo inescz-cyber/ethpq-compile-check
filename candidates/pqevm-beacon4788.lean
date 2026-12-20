@@ -145,7 +145,7 @@ private theorem rootPrice_insert (t : U256) :
 /-- The exact gas of a beacon root read, by the class of its input.
 
 The frame pays 46 gas to revert on an input that is not 32 bytes, 72 to revert
-on a zero timestamp, 105 plus the first SLOAD price to revert on a timestamp
+on a zero timestamp, 104 plus the first SLOAD price to revert on a timestamp
 whose slot no longer holds it, and 120 plus both SLOAD prices to return the
 root. Each SLOAD price is 100 warm and 2100 cold, by EIP-2929. -/
 private theorem specExact (hfork : .shapella ≤ fork)
@@ -156,7 +156,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
       else if inputWord message.calldata = 0 then 72
       else if storageOf state message.currentTarget
           (timestampSlot (inputWord message.calldata)) ≠ inputWord message.calldata then
-        105 + (if decide (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
+        104 + (if decide (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
           substate.accessedStorageKeys.getD message.currentTarget ∅) then 2100 else 100)
       else 120 + (if decide (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
           substate.accessedStorageKeys.getD message.currentTarget ∅) then 2100 else 100)
@@ -172,7 +172,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
           storageOf state message.currentTarget
             (timestampSlot (inputWord message.calldata)) ≠ inputWord message.calldata →
         Halted true .empty
-          (gas - (105 + (if decide
+          (gas - (104 + (if decide
             (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
               substate.accessedStorageKeys.getD message.currentTarget ∅)
             then 2100 else 100)))
@@ -263,7 +263,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
     · have hc0 : isZero (loadWord message.calldata 0 32) = 0 := by
         simp only [isZero, inputWord] at ht ⊢
         rw [if_neg ht]
-      have h205 : 205 ≤ gas := by
+      have h205 : 204 ≤ gas := by
         have hne : ¬ message.calldata.size ≠ 32 := by omega
         by_cases h3 : storageOf state message.currentTarget
             (timestampSlot (inputWord message.calldata)) ≠ inputWord message.calldata
@@ -303,7 +303,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
                 substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
             simp [hp] at hprice ⊢ <;> omega) hpure) ?_
       rw [mod_eq_timestampSlot]
-      have h90 : 105 + (if decide
+      have h90 : 104 + (if decide
             (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
               substate.accessedStorageKeys.getD message.currentTarget ∅)
             then 2100 else 100) ≤ gas := by
@@ -327,7 +327,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
       obtain ⟨G, hG, hG6⟩ : ∃ G, gas - 84 - (if decide
             (U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32)) ∉
               substate.accessedStorageKeys.getD message.currentTarget ∅)
-            then 2100 else 100) = G ∧ 21 ≤ G :=
+            then 2100 else 100) = G ∧ 20 ≤ G :=
         ⟨_, rfl, by
           simp only [inputWord] at h90
           by_cases hp : U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32)) ∉
@@ -448,8 +448,8 @@ private theorem specExact (hfork : .shapella ≤ fork)
 
 From Shapella up to Glamsterdam, a non-pure call from an address other than
 the system address to the beacon roots code pays exactly 46 gas to revert on
-an input that is not 32 bytes, 72 to revert on a zero timestamp, and 105 plus
-the first SLOAD price (205 warm, 2205 cold) to revert on a timestamp whose
+an input that is not 32 bytes, 72 to revert on a zero timestamp, and 104 plus
+the first SLOAD price (204 warm, 2204 cold) to revert on a timestamp whose
 slot no longer holds it; in each revert class every run ends with an error,
 and at or above the class price the run reverts with no output and exactly
 the class price spent. A timestamp whose slot still holds it returns the
@@ -478,7 +478,7 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
       stopped.error ≠ none ∧
       (72 ≤ gas → ∃ st ss, Halted true .empty (gas - 72) st ss stopped)) ∧
     (sz = 32 ∧ t ≠ 0 ∧ v ≠ t →
-      stopped.error ≠ none ∧ ∃ p, (p = 205 ∨ p = 2205) ∧
+      stopped.error ≠ none ∧ ∃ p, (p = 204 ∨ p = 2204) ∧
         (p ≤ gas → ∃ st ss, Halted true .empty (gas - p) st ss stopped)) ∧
     (sz = 32 ∧ t ≠ 0 ∧ v = t →
       ∃ p, (p = 320 ∨ p = 2320 ∨ p = 4320) ∧
@@ -557,9 +557,9 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
     rw [hrun] at hs
     cases hs
     exact ⟨_, _, hq.2.1 hcond⟩
-  · refine no_ok_of_specG (B := 2205) (Q := fun g evm =>
+  · refine no_ok_of_specG (B := 2204) (Q := fun g evm =>
       Halted true .empty
-        (g - (105 + (if decide (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
+        (g - (104 + (if decide (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
             substate.accessedStorageKeys.getD message.currentTarget ∅)
             then 2100 else 100)))
         (state.recordStorageRead message.currentTarget
@@ -572,7 +572,7 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
     · refine SpecG.consequence (specExact (gas := g) hfork hcaller hsize hpure ?_)
         (fun _ hh => hh) (fun evm hh => hh.2.2.1 hcond)
       have hne : ¬ message.calldata.size ≠ 32 := by have h1 := hcond.1; omega
-      have hprice : 105 + (if decide
+      have hprice : 104 + (if decide
             (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
               substate.accessedStorageKeys.getD message.currentTarget ∅)
             then 2100 else 100) ≤ g := by
@@ -582,7 +582,7 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
       rw [if_neg hne, if_neg hcond.2.1, if_pos hcond.2.2]; exact hprice
     · intro g evm hh
       rw [hh.2.1]; simp
-  · refine ⟨105 + (if decide
+  · refine ⟨104 + (if decide
         (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
           substate.accessedStorageKeys.getD message.currentTarget ∅)
         then 2100 else 100), ?_, fun hge => ?_⟩
