@@ -80,6 +80,14 @@ elif [ "$CANDIDATE" = "pqs-claimset" ]; then
     run_lean candidate -R "$UP" "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
   [ -d /tmp/EthLib-pkg-claimset ] && mv /tmp/EthLib-pkg-claimset .lake/packages/EthLib
+elif [ "$CANDIDATE" = "pqs-collision-flipset" ]; then
+  echo "=== build VCVio.Quantum.Oracle.Compressed.Collision" | tee -a "$LOG"
+  timeout 3600 lake build VCVio.Quantum.Oracle.Compressed.Collision >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- vcvio-collision-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
 elif [ "$CANDIDATE" = "wave2-keccak-monomial" ]; then
   echo "=== build EthLib.Cryptography.Hash.Keccak" | tee -a "$LOG"
   timeout 2400 lake build EthLib.Cryptography.Hash.Keccak >>"$LOG" 2>&1
