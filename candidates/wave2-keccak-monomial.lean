@@ -3,302 +3,1706 @@ import Mathlib.Tactic
 
 -- SPDX-License-Identifier: CC0-1.0 OR MIT OR Apache-2.0
 
-open EthLib.Cryptography.Hash.Keccak Finset Polynomial
-
 namespace Contribution
 
-/-- Monomial encoding of `a : Fin k → ZMod 2` with exponents `s`. -/
-noncomputable def monoEncode {k : Nat} (s : Fin k → Nat) (a : Fin k → ZMod 2) :
-    Polynomial (ZMod 2) :=
-  ∑ i, Polynomial.C (a i) * Polynomial.X ^ (s i)
+abbrev St := Fin 5→Fin 5→Fin 64→Bool
+abbrev W := St→Bool
+abbrev Fam := Fin 5→Fin 5→Fin 64→W
 
-/-- Common-factor sparse encoding: every channel polynomial is
-`X ^ (s i) * F` for one fixed factor `F`. For `F = 1 + X ^ r` with
-`r ≥ 1` every channel has exactly two terms; for general `F` every
-channel has exactly `F.support.card` terms. -/
-noncomputable def encode {k : Nat} (s : Fin k → Nat) (F : Polynomial (ZMod 2))
-    (a : Fin k → ZMod 2) : Polynomial (ZMod 2) :=
-  monoEncode s a * F
+def zz : St := fun _ _ _ => false
+def ad (u v : St) : St := fun r x z => u r x z^^v r x z
 
-/-- A common-factor encoder packs `k` binary channels against an
-**arbitrary** decoder: some function `D` of the single polynomial
-product alone (no linearity assumed) recovers every coordinatewise
-product `a i * b i`. -/
-def Packing {k : Nat} (s : Fin k → Nat) (F : Polynomial (ZMod 2)) :
-    Prop :=
-  ∃ D : Polynomial (ZMod 2) → Fin k → ZMod 2,
-    ∀ a b : Fin k → ZMod 2, ∀ i : Fin k,
-      D (encode s F a * encode s F b) i = a i * b i
+def Af (f : W) := ∀ u v, f (fun a b c => u a b c^^v a b c) = (f u^^f v^^f (fun _ _ _ => false))
 
-/-- No three-term arithmetic progression among the exponents,
-repetitions allowed in the statement (so this also forces `s`
-injective when `k ≥ 1`). -/
-def APFree {k : Nat} (s : Fin k → Nat) : Prop :=
-  ∀ i p q : Fin k, s p + s q = 2 * s i → p = i ∧ q = i
+def D (f : W) (p u v : St) : Bool :=
+  f p ^^ f (ad p u) ^^ f (ad p v) ^^ f (ad (ad p u) v)
 
-/-- The factored product is the monomial product times `F ^ 2`. -/
-theorem encode_mul_encode {k : Nat} (s : Fin k → Nat)
-    (F : Polynomial (ZMod 2)) (a b : Fin k → ZMod 2) :
-    encode s F a * encode s F b
-      = (monoEncode s a * monoEncode s b) * F ^ 2 := by
-  unfold encode
-  ring
+def xs (k : Nat) (f : Nat → Bool) : Bool :=
+  (List.range k).foldr (fun t acc => f t ^^ acc) false
 
-/-- Monomial encoding of a basis input is a single monomial. -/
-theorem monoEncode_single {k : Nat} (s : Fin k → Nat) (p : Fin k) :
-    monoEncode s (Pi.single p 1) = Polynomial.X ^ (s p) := by
-  unfold monoEncode
-  rw [Finset.sum_eq_single p]
-  · simp
-  · intro q _ hq
-    simp [Pi.single_apply, hq]
-  · simp
+theorem foldr_xor_init (l : List Nat) (f : Nat → Bool) (init : Bool) :
+    l.foldr (fun t acc => f t ^^ acc) init =
+      (l.foldr (fun t acc => f t ^^ acc) false ^^ init) := by
+  induction l with
+  | nil => cases init <;> rfl
+  | cons t l ih =>
+    simp only [List.foldr_cons, ih]
+    cases f t <;> cases l.foldr (fun t acc => f t ^^ acc) false <;>
+      cases init <;> rfl
 
-/-- Coefficient of the monomial product at `2 * s i` under the AP-free
-hypothesis is exactly the diagonal product `a i * b i`. -/
-theorem mono_coeff_diag {k : Nat} (s : Fin k → Nat) (hap : APFree s)
-    (a b : Fin k → ZMod 2) (i : Fin k) :
-    (monoEncode s a * monoEncode s b).coeff (2 * s i) = a i * b i := by
-  have hcoeff : ∀ e : Nat,
-      (monoEncode s a * monoEncode s b).coeff e
-        = ∑ p, ∑ q, if s p + s q = e then a p * b q else 0 := by
-    intro e
-    unfold monoEncode
-    rw [Finset.sum_mul_sum]
-    simp only [← Polynomial.lcoeff_apply, map_sum]
-    refine Finset.sum_congr rfl fun p _ => ?_
-    refine Finset.sum_congr rfl fun q _ => ?_
-    have hterm : Polynomial.C (a p) * Polynomial.X ^ s p
-          * (Polynomial.C (b q) * Polynomial.X ^ s q)
-        = Polynomial.monomial (s p + s q) (a p * b q) := by
-      conv_rhs => rw [← Polynomial.C_mul_X_pow_eq_monomial]
-      simp only [Polynomial.C_mul]
-      ring
-    rw [hterm, Polynomial.lcoeff_apply, Polynomial.coeff_monomial]
-    by_cases h : s p + s q = e
-    · simp [h]
-    · simp [h]
-  rw [hcoeff]
-  rw [Finset.sum_eq_single i]
-  · rw [Finset.sum_eq_single i]
-    · rw [if_pos (by omega : s i + s i = 2 * s i)]
-    · intro q _ hq
-      by_cases hsum : s i + s q = 2 * s i
-      · exact absurd (hap i i q hsum).2 hq
-      · simp [hsum]
-    · simp
-  · intro p _ hp
-    apply Finset.sum_eq_zero
-    intro q _
-    by_cases hsum : s p + s q = 2 * s i
-    · exact absurd (hap i p q hsum).1 hp
-    · simp [hsum]
-  · simp
+theorem xs_succ (k : Nat) (f : Nat → Bool) :
+    xs (k + 1) f = (xs k f ^^ f k) := by
+  simp only [xs, List.range_succ, List.foldr_append, List.foldr_cons,
+    List.foldr_nil]
+  simp only [Bool.xor_false]
+  exact foldr_xor_init _ _ _
 
-/-- **Common-factor classification.** A common-factor sparse encoder
-packs its channels against an arbitrary decoder iff either there are
-no channels, or the factor is nonzero and the exponents are
-three-term-AP-free. In particular the number of terms per channel —
-one, two, or more — is irrelevant: multiplying every channel by a
-common factor `F` buys exactly nothing, and the only obstruction is
-the monomial AP-free obstruction. This closes the common-factor
-subclass (including every common-shift binomial encoder
-`X ^ (s i) * (1 + X ^ r)`, exactly two terms per channel) of the
-`>= 2` terms-per-channel half of the limitation recorded in merged
-keccak-proving PR #1686. -/
-theorem classification (k : Nat) (s : Fin k → Nat)
-    (F : Polynomial (ZMod 2)) :
-    Packing s F ↔ k = 0 ∨ (F ≠ 0 ∧ APFree s) := by
+theorem xs_false (k : Nat) : xs k (fun _ => false) = false := by
+  induction k with
+  | zero => rfl
+  | succ k ih => rw [xs_succ, ih]; rfl
+
+theorem xs_xor (k : Nat) (f h : Nat → Bool) :
+    xs k (fun t => f t ^^ h t) = (xs k f ^^ xs k h) := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [xs_succ, xs_succ, xs_succ, ih]
+    cases xs k f <;> cases xs k h <;> cases f k <;> cases h k <;> rfl
+
+theorem xs_and (k : Nat) (a : Bool) (f : Nat → Bool) :
+    xs k (fun t => a && f t) = (a && xs k f) := by
+  induction k with
+  | zero => cases a <;> rfl
+  | succ k ih =>
+    rw [xs_succ, xs_succ, ih]
+    cases a <;> cases xs k f <;> cases f k <;> rfl
+
+theorem xs_swap (a b : Nat) (F : Nat → Nat → Bool) :
+    xs a (fun j => xs b (fun t => F t j)) =
+      xs b (fun t => xs a (fun j => F t j)) := by
+  induction a with
+  | zero =>
+    show xs 0 _ = xs b (fun t => xs 0 (fun j => F t j))
+    simp only [xs, List.range_zero, List.foldr_nil]
+    exact (xs_false b).symm
+  | succ a ih =>
+    rw [xs_succ, ih, ← xs_xor]
+    congr 1
+    funext t
+    rw [xs_succ]
+
+theorem xs_eq_false {k : Nat} {f : Nat → Bool}
+    (h : ∀ s, s < k → f s = false) : xs k f = false := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [xs_succ, ih (fun s hs => h s (by omega)), h k (by omega)]
+    rfl
+
+theorem xs_ind {k t : Nat} (ht : t < k) (L : Nat → Bool) :
+    xs k (fun s => L s && decide (s = t)) = L t := by
+  induction k with
+  | zero => omega
+  | succ k ih =>
+    rw [xs_succ]
+    by_cases h : t < k
+    · rw [ih h]
+      have : decide (k = t) = false := by simp [Ne.symm (Nat.ne_of_lt h)]
+      rw [this]
+      cases L t <;> cases L k <;> rfl
+    · have htk : t = k := by omega
+      subst htk
+      have h1 : xs t (fun s => L s && decide (s = t)) = false := by
+        apply xs_eq_false
+        intro s hs
+        simp [Nat.ne_of_lt hs]
+      rw [h1]
+      simp
+
+
+theorem D_add (f h : W) (p u v : St) :
+    D (fun x => f x ^^ h x) p u v = (D f p u v ^^ D h p u v) := by
+  simp only [D]
+  cases f p <;> cases f (ad p u) <;> cases f (ad p v) <;>
+    cases f (ad (ad p u) v) <;> cases h p <;> cases h (ad p u) <;>
+    cases h (ad p v) <;> cases h (ad (ad p u) v) <;> rfl
+
+theorem D_aff {f : W} (hf : Af f) (p u v : St) :
+    D f p u v = false := by
+  have h1 : f (ad p u) = (f p ^^ f u ^^ f zz) := hf p u
+  have h2 : f (ad p v) = (f p ^^ f v ^^ f zz) := hf p v
+  have h3 : f (ad (ad p u) v) = (f (ad p u) ^^ f v ^^ f zz) := hf (ad p u) v
+  simp only [D, h1, h2, h3]
+  cases f p <;> cases f u <;> cases f v <;> cases f zz <;> rfl
+
+def Dg {m : Nat} (g : Fin m → W) (j : Nat) (p u v : St) : Bool :=
+  if h : j < m then D (g ⟨j, h⟩) p u v else false
+
+theorem xs_indicator {m j : Nat} (hj : j < m) (h : Nat → Bool) :
+    xs m (fun k => decide (k = j) && h k) = h j := by
+  have := xs_ind hj h
+  have heq : (fun k => decide (k = j) && h k) =
+      (fun k => h k && decide (k = j)) := by
+    funext k; cases decide (k = j) <;> cases h k <;> rfl
+  rw [heq]; exact this
+
+def bl : Nat → List (List Bool)
+  | 0 => [[]]
+  | k + 1 => (bl k).map (fun l => false :: l) ++ (bl k).map (fun l => true :: l)
+
+theorem bl_length (k : Nat) : (bl k).length = 2 ^ k := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    simp [bl, List.length_append, List.length_map, ih, Nat.pow_succ]
+    omega
+
+theorem bl_mem_length {k : Nat} {l : List Bool} (h : l ∈ bl k) :
+    l.length = k := by
+  induction k generalizing l with
+  | zero =>
+    simp [bl] at h
+    rw [h]; rfl
+  | succ k ih =>
+    simp only [bl, List.mem_append, List.mem_map] at h
+    rcases h with ⟨l', hl', rfl⟩ | ⟨l', hl', rfl⟩ <;>
+      simp [ih hl']
+
+theorem bl_mem_of_length {k : Nat} {l : List Bool} (h : l.length = k) :
+    l ∈ bl k := by
+  induction k generalizing l with
+  | zero =>
+    have : l = [] := List.length_eq_zero_iff.mp h
+    simp [bl, this]
+  | succ k ih =>
+    cases l with
+    | nil => simp at h
+    | cons b l =>
+      have hl : l.length = k := by simpa using h
+      have hmem := ih hl
+      cases b <;> simp [bl, hmem]
+
+theorem nodup_map_cons {b : Bool} {l : List (List Bool)} (h : l.Nodup) :
+    (l.map (fun x => b :: x)).Nodup := by
+  induction l with
+  | nil => exact List.nodup_nil
+  | cons x l ih =>
+    simp only [List.map_cons, List.nodup_cons] at h ⊢
+    refine ⟨?_, ih h.2⟩
+    intro hmem
+    simp only [List.mem_map] at hmem
+    obtain ⟨y, hy, hyx⟩ := hmem
+    exact h.1 (by rw [← (List.cons.inj hyx).2]; exact hy)
+
+theorem bl_nodup (k : Nat) : (bl k).Nodup := by
+  induction k with
+  | zero => exact List.nodup_cons.mpr ⟨by simp, List.nodup_nil⟩
+  | succ k ih =>
+    rw [bl, List.nodup_append]
+    refine ⟨nodup_map_cons ih, nodup_map_cons ih, ?_⟩
+    intro a ha b hb hab
+    simp only [List.mem_map] at ha hb
+    obtain ⟨x, -, rfl⟩ := ha
+    obtain ⟨y, -, rfl⟩ := hb
+    exact absurd (List.cons.inj hab).1 (by decide)
+
+theorem xs_congr {k : Nat} {f h : Nat → Bool}
+    (hh : ∀ s, s < k → f s = h s) : xs k f = xs k h := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [xs_succ, xs_succ, ih (fun s hs => hh s (by omega)),
+      hh k (by omega)]
+
+
+theorem dim_lower {N m : Nat} {g : Fin m → W} {f : Nat → W}
+    {uu vv : Nat → St}
+    (hout : ∀ s, s < N → ∃ c : Nat → Bool, ∀ t,
+      D (f s) zz (uu t) (vv t) =
+        xs m (fun j => c j && Dg g j zz (uu t) (vv t)))
+    (hiso : ∀ s t, s < N → t < N →
+      D (f s) zz (uu t) (vv t) = decide (s = t)) :
+    N ≤ m := by
+  by_cases hN : 0 < N
+  ·
+    have hex : ∀ s, ∃ c : Nat → Bool, s < N → ∀ t,
+        D (f s) zz (uu t) (vv t) =
+          xs m (fun j => c j && Dg g j zz (uu t) (vv t)) := by
+      intro s
+      by_cases hs : s < N
+      · obtain ⟨c, hc⟩ := hout s hs
+        exact ⟨c, fun _ => hc⟩
+      · exact ⟨fun _ => false, fun h => absurd h hs⟩
+    obtain ⟨cOut, hcOut⟩ : ∃ cOut : Nat → Nat → Bool, ∀ s, s < N → ∀ t,
+        D (f s) (zz) (uu t) (vv t) =
+          xs m (fun j => cOut s j &&
+            Dg g j (zz) (uu t) (vv t)) :=
+      ⟨fun s => Classical.choose (hex s),
+        fun s hs => Classical.choose_spec (hex s) hs⟩
+    obtain ⟨Φ, hΦ⟩ : ∃ Φ : List Bool → List Bool, Φ = fun l =>
+        (List.range (N)).map (fun t =>
+          xs m (fun j => l.getD j false &&
+            Dg g j (zz) (uu t) (vv t))) :=
+      ⟨_, rfl⟩
+    have hsub : bl (N) ⊆ (bl m).map Φ := by
+      intro L hL
+      have hlen : L.length = N := bl_mem_length hL
+      obtain ⟨cl, hcl⟩ : ∃ cl : List Bool, cl = (List.range m).map (fun j =>
+          xs (N) (fun s => L.getD s false && cOut s j)) := ⟨_, rfl⟩
+      have hcl_mem : cl ∈ bl m := by
+        apply bl_mem_of_length
+        simp [hcl]
+      refine List.mem_map.mpr ⟨cl, hcl_mem, ?_⟩
+      apply List.ext_getElem
+      · simp [hΦ, hlen]
+      · intro t ht1 ht2
+        have ht : t < N := by
+          simpa [hΦ] using ht1
+        have hget : (Φ cl)[t]'ht1 =
+            xs m (fun j => cl.getD j false &&
+              Dg g j (zz) (uu t) (vv t)) := by
+          simp [hΦ, List.getElem_map, List.getElem_range]
+        rw [hget]
+        have hcl_get : ∀ j, j < m →
+            cl.getD j false =
+              xs (N) (fun s => L.getD s false && cOut s j) := by
+          intro j hj
+          simp [hcl, List.getD_eq_getElem?_getD, List.getElem?_map,
+            List.getElem?_range hj]
+        have step1 : xs m (fun j => cl.getD j false &&
+              Dg g j (zz) (uu t) (vv t)) =
+            xs m (fun j => xs (N) (fun s =>
+              (L.getD s false && cOut s j) &&
+                Dg g j (zz) (uu t) (vv t))) := by
+          apply xs_congr
+          intro j hj
+          rw [hcl_get j hj]
+          have heq : (fun s => (L.getD s false && cOut s j) &&
+                Dg g j (zz) (uu t) (vv t)) =
+              (fun s => Dg g j (zz) (uu t) (vv t) &&
+                (L.getD s false && cOut s j)) := by
+            funext s
+            cases L.getD s false <;> cases cOut s j <;>
+              cases Dg g j (zz) (uu t) (vv t) <;> rfl
+          rw [heq, xs_and]
+          cases Dg g j (zz) (uu t) (vv t) <;>
+            cases xs (N) (fun s => L.getD s false && cOut s j) <;> rfl
+        rw [step1, xs_swap]
+        have step2 : xs (N) (fun s => xs m (fun j =>
+              (L.getD s false && cOut s j) &&
+                Dg g j (zz) (uu t) (vv t))) =
+            xs (N) (fun s => L.getD s false &&
+              D (f s) (zz) (uu t) (vv t)) := by
+          apply xs_congr
+          intro s hsN
+          have heq : (fun j => (L.getD s false && cOut s j) &&
+                Dg g j (zz) (uu t) (vv t)) =
+              (fun j => L.getD s false &&
+                (cOut s j && Dg g j (zz) (uu t) (vv t))) := by
+            funext j
+            cases L.getD s false <;> cases cOut s j <;>
+              cases Dg g j (zz) (uu t) (vv t) <;> rfl
+          rw [heq, xs_and, ← hcOut s hsN t]
+        rw [step2]
+        have step3 : xs (N) (fun s => L.getD s false &&
+              D (f s) (zz) (uu t) (vv t)) =
+            xs (N) (fun s => L.getD s false && decide (s = t)) := by
+          apply xs_congr
+          intro s hs
+          rw [hiso s t hs ht]
+        rw [step3, xs_ind ht]
+        simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem ht2]
+    have hcard := List.Nodup.length_le_of_subset (bl_nodup (N)) hsub
+    rw [bl_length, List.length_map, bl_length] at hcard
+    by_cases hlt : m < N
+    · have h2 : 2 ^ m < 2 ^ (N) :=
+        Nat.pow_lt_pow_right (by decide) hlt
+      omega
+    · omega
+  · have : N = 0 := by omega
+    omega
+
+
+
+abbrev Pos := Fin 5×Fin 5×Fin 64
+
+def r (s : St) (p : Pos) := s p.1 p.2.1 p.2.2
+
+def rh (x y : Fin 5) := (0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5*x.val+y.val)) % 64
+
+theorem rho_lt (x y : Fin 5) : rh x y < 64 := by
+  have h : ∀ a b : Fin 5, rh a b < 64 := by decide
+  exact h x y
+
+theorem rho_eq_zero {x y : Fin 5} (h : rh x y = 0) : x = 0 ∧ y = 0 := by
+  have h' : ∀ a b : Fin 5, rh a b = 0 → a = 0 ∧ b = 0 := by decide
+  exact h' x y h
+
+def T (p : Pos) : Pos := (p.2.1, 2*p.1+3*p.2.1, p.2.2+⟨rh p.1 p.2.1 % 64, Nat.mod_lt _ (by decide)⟩)
+
+def R (q : Pos) : Pos :=
+  (q.1 + q.2.1 + q.2.1 + q.2.1, q.1,
+   q.2.2 + ⟨(64 - rh (q.1 + q.2.1 + q.2.1 + q.2.1) q.1) % 64,
+     Nat.mod_lt _ (by decide)⟩)
+
+theorem RT (p : Pos) : R (T p) = p := by
+  obtain ⟨x, y, z⟩ := p
+  have hx : (y + (2*x+3*y) + (2*x+3*y) + (2*x+3*y) : Fin 5) = x := by
+    apply Fin.ext
+    simp only [Fin.val_add, Fin.val_mul]
+    have h1 := x.isLt; have h2 := y.isLt
+    have e2 : ((2 : Fin 5).val) = 2 := rfl
+    have e3 : ((3 : Fin 5).val) = 3 := rfl
+    omega
+  have h1 : (R (T (x,y,z))).1 = x := hx
+  have h2 : (R (T (x,y,z))).2.1 = y := rfl
+  have h3 : (R (T (x,y,z))).2.2 = z := by
+    show (z + ⟨rh x y % 64, Nat.mod_lt _ (by decide)⟩) +
+        ⟨(64 - rh (y + (2*x+3*y) + (2*x+3*y) + (2*x+3*y)) y) % 64,
+          Nat.mod_lt _ (by decide)⟩ = z
+    rw [hx]
+    apply Fin.ext
+    simp only [Fin.val_add]
+    have hr := rho_lt x y
+    have hz := z.isLt
+    omega
+  exact Prod.ext h1 (Prod.ext h2 h3)
+
+theorem T_inj {p q : Pos} (h : T p = T q) : p = q := by
+  have := congrArg R h
+  rwa [RT, RT] at this
+
+def of (P A B : Pos) : W := fun s => r s P^^!(r s A)&&r s B
+
+def cs (x y : Fin 5) (z : Fin 64) := of (x, y, z) (x+1, y, z) (x+2, y, z)
+
+theorem D_outF (P A B : Pos) (p u v : St) :
+    D (of P A B) p u v =
+      ((r u A && r v B) ^^ (r v A && r u B)) := by
+  simp only [D, of, ad, r]
+  cases p P.1 P.2.1 P.2.2 <;> cases p A.1 A.2.1 A.2.2 <;>
+    cases p B.1 B.2.1 B.2.2 <;>
+    cases u P.1 P.2.1 P.2.2 <;> cases u A.1 A.2.1 A.2.2 <;>
+    cases u B.1 B.2.1 B.2.2 <;>
+    cases v P.1 P.2.1 P.2.2 <;> cases v A.1 A.2.1 A.2.2 <;>
+    cases v B.1 B.2.1 B.2.2 <;> rfl
+
+def e (C : Pos) : St := fun x y z => decide ((x, y, z) = C)
+
+theorem rd_e (C A : Pos) : r (e C) A = decide (A = C) := by
+  obtain ⟨a, b, c⟩ := A
+  simp only [r, e, eq_comm]
+
+def xOf (s : Nat) : Fin 5 := ⟨(s / 320) % 5, Nat.mod_lt _ (by decide)⟩
+def yOf (s : Nat) : Fin 5 := ⟨(s / 64) % 5, Nat.mod_lt _ (by decide)⟩
+def zOf (s : Nat) : Fin 64 := ⟨s % 64, Nat.mod_lt _ (by decide)⟩
+
+def oxOf (t : Nat) : Fin 5 :=
+  ⟨((t / 64) % 24 + 1) / 5, by
+    have h := Nat.mod_lt (t / 64) (show 0 < 24 by decide); omega⟩
+def oyOf (t : Nat) : Fin 5 := ⟨((t / 64) % 24 + 1) % 5, Nat.mod_lt _ (by decide)⟩
+def ozOf (t : Nat) : Fin 64 := ⟨t % 64, Nat.mod_lt _ (by decide)⟩
+
+def opos (t : Nat) : Pos := (oxOf t, oyOf t, ozOf t)
+
+theorem std_index {s : Nat} (hs : s < 1600) :
+    s = 320 * (xOf s).val + 64 * (yOf s).val + (zOf s).val := by
+  simp only [xOf, yOf, zOf]
+  omega
+
+theorem orb_index {t : Nat} (ht : t < 1536) :
+    t = 64 * (5 * (oxOf t).val + (oyOf t).val - 1) + (ozOf t).val ∧
+    1 ≤ 5 * (oxOf t).val + (oyOf t).val := by
+  simp only [oxOf, oyOf, ozOf]
+  omega
+
+theorem std_decode (x y : Fin 5) (z : Fin 64) :
+    xOf (320 * x.val + 64 * y.val + z.val) = x ∧
+    yOf (320 * x.val + 64 * y.val + z.val) = y ∧
+    zOf (320 * x.val + 64 * y.val + z.val) = z := by
+  have hx := x.isLt; have hy := y.isLt; have hz := z.isLt
+  refine ⟨?_, ?_, ?_⟩ <;> apply Fin.ext <;>
+    simp only [xOf, yOf, zOf] <;> omega
+
+theorem orb_decode {x y : Fin 5} (z : Fin 64)
+    (h1 : 1 ≤ 5 * x.val + y.val) (h2 : 5 * x.val + y.val ≤ 24) :
+    oxOf (64 * (5 * x.val + y.val - 1) + z.val) = x ∧
+    oyOf (64 * (5 * x.val + y.val - 1) + z.val) = y ∧
+    ozOf (64 * (5 * x.val + y.val - 1) + z.val) = z := by
+  have hx := x.isLt; have hy := y.isLt; have hz := z.isLt
+  refine ⟨?_, ?_, ?_⟩ <;> apply Fin.ext <;>
+    simp only [oxOf, oyOf, ozOf] <;> omega
+
+theorem fin5_add_eq {a b c d : Fin 5} (h : a + c = b + d) :
+    (a.val + c.val) % 5 = (b.val + d.val) % 5 := by
+  have := congrArg Fin.val h
+  simpa only [Fin.val_add] using this
+
+theorem std_pair_key {x y x' y' : Fin 5} {z z' : Fin 64} :
+    (((x + 1, y, z) : Pos) = (x' + 1, y', z') ∧
+      ((x + 2, y, z) : Pos) = (x' + 2, y', z')) ∨
+    (((x + 1, y, z) : Pos) = (x' + 2, y', z') ∧
+      ((x + 2, y, z) : Pos) = (x' + 1, y', z')) ↔
+    x = x' ∧ y = y' ∧ z = z' := by
   constructor
-  · intro hpack
-    by_cases hk : k = 0
-    · exact Or.inl hk
-    · right
-      obtain ⟨D, hD⟩ := hpack
-      have hF : F ≠ 0 := by
-        intro hF0
-        obtain ⟨i⟩ : Nonempty (Fin k) := by
-          rw [← Fin.pos_iff_nonempty]
-          omega
-        have h1 := hD (Pi.single i 1) (Pi.single i 1) i
-        have h2 := hD 0 0 i
-        simp [encode, monoEncode, hF0] at h1 h2
-        rw [h2] at h1
-        simp at h1
-      refine ⟨hF, fun i p q hsum => ?_⟩
-      by_contra hne
-      have hprod : encode s F (Pi.single p 1) * encode s F (Pi.single q 1)
-          = encode s F (Pi.single i 1) * encode s F (Pi.single i 1) := by
-        rw [encode_mul_encode, encode_mul_encode, monoEncode_single,
-          monoEncode_single, monoEncode_single,
-          ← pow_add, ← pow_add, hsum]
-        congr 2
+  · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
+    · have hx : x = x' := by
+        have h1' : x + 1 = x' + 1 := congrArg Prod.fst h1
+        have h := fin5_add_eq h1'
+        have h3 := x.isLt; have h4 := x'.isLt
+        apply Fin.ext; omega
+      exact ⟨hx, congrArg (fun p : Pos => p.2.1) h1,
+        congrArg (fun p : Pos => p.2.2) h1⟩
+    · exfalso
+      have h1' : x + 1 = x' + 2 := congrArg Prod.fst h1
+      have h2' : x + 2 = x' + 1 := congrArg Prod.fst h2
+      have ha := fin5_add_eq h1'
+      have hb := fin5_add_eq h2'
+      have h3 := x.isLt; have h4 := x'.isLt
+      omega
+  · rintro ⟨rfl, rfl, rfl⟩
+    exact Or.inl ⟨rfl, rfl⟩
+
+theorem lane_ne_of_orb {t : Nat} (ht : t < 1536) :
+    ¬ ((oxOf t) = 0 ∧ (oyOf t) = 0) := by
+  intro h
+  have h2 := (orb_index ht).2
+  rw [h.1, h.2] at h2
+  simp at h2
+
+theorem aff_coord (P : Pos) : Af (fun s : St => r s P) := by
+  intro u v
+  simp only [r]
+  cases u P.1 P.2.1 P.2.2 <;> cases v P.1 P.2.1 P.2.2 <;> rfl
+
+theorem aff_not {f : W} (hf : Af f) : Af (fun s => !(f s)) := by
+  intro u v
+  show (!(f (fun a b c => u a b c ^^ v a b c))) =
+    (!(f u) ^^ !(f v) ^^ !(f (fun _ _ _ => false)))
+  rw [hf u v]
+  cases f u <;> cases f v <;> cases f (fun _ _ _ => false) <;> rfl
+
+
+/-- Orbit-chi family at iterate step `k`: bit `p` reads
+`s p xor ((not s (T^k p)) and s (T^(2k) p))`. -/
+def coK (k : Nat) : Fam :=
+  fun x y z => of (x, y, z) (T^[k] (x, y, z)) (T^[2 * k] (x, y, z))
+
+/-- `f` is an affine function xor a combination of the gates `g j`
+with `s j` holding: the readout model with free affine operations. -/
+def Span {m : Nat} (g : Fin m → W) (s : Fin m → Prop) (f : W) : Prop :=
+  ∃ c : Nat → Bool, ∃ a : W, Af a ∧
+    (∀ j (h : j < m), c j = true → s ⟨j, h⟩) ∧
+    f = (fun x => a x ^^ (List.range m).foldr
+      (fun j acc => (c j && (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc)
+      false)
+
+/-- XOR-AND circuit with `m` gates computing family `F`: each gate is
+the AND of two affine combinations of inputs and earlier gates. -/
+def Cp1 (F : Fam) (m : Nat) : Prop :=
+  ∃ g : Fin m → W,
+    (∀ j, ∃ u v, g j = (fun s => u s && v s) ∧
+      Span g (fun i => i.val < j.val) u ∧
+      Span g (fun i => i.val < j.val) v) ∧
+    (∀ x y z, Span g (fun _ => True) (F x y z))
+
+/-- XOR-AND circuit with `m` gates computing families `F` and `H`
+jointly, with arbitrary sharing. -/
+def Cp (F H : Fam) (m : Nat) : Prop :=
+  ∃ g : Fin m → W,
+    (∀ j, ∃ u v, g j = (fun s => u s && v s) ∧
+      Span g (fun i => i.val < j.val) u ∧
+      Span g (fun i => i.val < j.val) v) ∧
+    (∀ x y z, Span g (fun _ => True) (F x y z)) ∧
+    (∀ x y z, Span g (fun _ => True) (H x y z))
+
+theorem af_false : Af (fun _ => false) := fun u v => rfl
+
+theorem aff_xor {f h : W} (hf : Af f) (hh : Af h) :
+    Af (fun x => f x ^^ h x) := by
+  intro u v
+  show (f (fun a b c => u a b c ^^ v a b c) ^^
+      h (fun a b c => u a b c ^^ v a b c)) =
+    ((f u ^^ h u) ^^ (f v ^^ h v) ^^ (f (fun _ _ _ => false) ^^
+      h (fun _ _ _ => false)))
+  rw [hf u v, hh u v]
+  cases f u <;> cases f v <;> cases f (fun _ _ _ => false) <;>
+    cases h u <;> cases h v <;> cases h (fun _ _ _ => false) <;> rfl
+
+theorem Span_aff {m : Nat} {g : Fin m → W} {s : Fin m → Prop} {f : W}
+    (hf : Af f) : Span g s f := by
+  refine ⟨fun _ => false, f, hf, fun j h hj => by simp at hj, ?_⟩
+  funext x
+  have hfold : (List.range m).foldr
+      (fun j acc => ((fun _ => false) j &&
+        (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false = false :=
+    xs_false m
+  rw [hfold]
+  cases f x <;> rfl
+
+theorem Span_gate {m : Nat} {g : Fin m → W} {s : Fin m → Prop}
+    {t : Nat} (ht : t < m) (hs : s ⟨t, ht⟩) : Span g s (g ⟨t, ht⟩) := by
+  refine ⟨fun j => decide (j = t), fun _ => false, af_false, ?_, ?_⟩
+  · intro j hj hc
+    have hjt : j = t := of_decide_eq_true hc
+    subst hjt
+    exact hs
+  · funext x
+    show g ⟨t, ht⟩ x = (fun _ => false) x ^^ xs m
+      (fun j => decide (j = t) &&
+        (if h : j < m then g ⟨j, h⟩ x else false))
+    rw [xs_indicator ht, dif_pos ht]
+    cases g ⟨t, ht⟩ x <;> rfl
+
+theorem Span_add {m : Nat} {g : Fin m → W} {s : Fin m → Prop}
+    {f h : W} (hf : Span g s f) (hh : Span g s h) :
+    Span g s (fun x => f x ^^ h x) := by
+  obtain ⟨c1, a1, ha1, hs1, rfl⟩ := hf
+  obtain ⟨c2, a2, ha2, hs2, rfl⟩ := hh
+  refine ⟨fun j => c1 j ^^ c2 j, fun x => a1 x ^^ a2 x, aff_xor ha1 ha2,
+    ?_, ?_⟩
+  · intro j hj hc
+    cases h1 : c1 j <;> cases h2 : c2 j <;> simp [h1, h2] at hc
+    · exact hs1 j hj h1
+    · exact hs2 j hj h2
+  · funext x
+    have hfold : (List.range m).foldr
+        (fun j acc => ((fun j => c1 j ^^ c2 j) j &&
+          (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false =
+        ((List.range m).foldr
+          (fun j acc => (c1 j &&
+            (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false ^^
+        (List.range m).foldr
+          (fun j acc => (c2 j &&
+            (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false) := by
+      have h1 : xs m (fun j => (c1 j ^^ c2 j) &&
+            (if h : j < m then g ⟨j, h⟩ x else false)) =
+          (xs m (fun j => c1 j &&
+              (if h : j < m then g ⟨j, h⟩ x else false)) ^^
+            xs m (fun j => c2 j &&
+              (if h : j < m then g ⟨j, h⟩ x else false))) := by
+        rw [← xs_xor]
+        apply xs_congr
+        intro j _
+        cases c1 j <;> cases c2 j <;>
+          cases (if h : j < m then g ⟨j, h⟩ x else false) <;> rfl
+      exact h1
+    rw [hfold]
+    cases a1 x <;> cases a2 x <;>
+      cases (List.range m).foldr
+        (fun j acc => (c1 j &&
+          (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false <;>
+      cases (List.range m).foldr
+        (fun j acc => (c2 j &&
+          (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false <;> rfl
+
+theorem D_foldr {m : Nat} (g : Fin m → W) (c : Nat → Bool)
+    (l : List Nat) (u v : St) :
+    D (fun x => l.foldr
+        (fun j acc => (c j &&
+          (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false)
+        zz u v =
+      l.foldr (fun j acc => (c j && Dg g j zz u v) ^^ acc) false := by
+  induction l with
+  | nil => simp [D]
+  | cons j l ih =>
+    simp only [List.foldr_cons]
+    show D (fun x => (fun x => c j &&
+            (if h : j < m then g ⟨j, h⟩ x else false)) x ^^
+          (fun x => l.foldr
+            (fun j acc => (c j &&
+              (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false) x)
+        zz u v = _
+    rw [D_add, ih]
+    congr 1
+    cases hc : c j with
+    | false => simp [D, hc]
+    | true =>
+      by_cases hj : j < m
+      · show D (fun x => (if h : j < m then g ⟨j, h⟩ x else false)) zz u v =
+          (true && Dg g j zz u v)
+        rw [dif_pos hj]
+        simp [Dg, hj]
+      · show D (fun x => (if h : j < m then g ⟨j, h⟩ x else false)) zz u v =
+          (true && Dg g j zz u v)
+        rw [dif_neg hj]
+        simp [D, Dg, hj]
+
+theorem Span_D {m : Nat} {g : Fin m → W} {s : Fin m → Prop} {f : W}
+    (hf : Span g s f) :
+    ∃ c : Nat → Bool, ∀ u v,
+      D f zz u v = xs m (fun j => c j && Dg g j zz u v) := by
+  obtain ⟨c, a, ha, -, rfl⟩ := hf
+  refine ⟨c, fun u v => ?_⟩
+  show D (fun x => a x ^^ (List.range m).foldr
+      (fun j acc => (c j &&
+        (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false) zz u v = _
+  rw [D_add, D_aff ha, D_foldr]
+  show (false ^^ (List.range m).foldr
+      (fun j acc => (c j && Dg g j zz u v) ^^ acc) false) =
+    (List.range m).foldr
+      (fun j acc => (c j && Dg g j zz u v) ^^ acc) false
+  cases (List.range m).foldr
+      (fun j acc => (c j && Dg g j zz u v) ^^ acc) false <;> rfl
+
+theorem gate_spec_gen {m : Nat} (g : Fin m → W) (P Q : Nat → Pos)
+    (N : Nat)
+    (hg : ∀ j, g j = if j.val < N then
+      (fun s => !(r s (P j.val)) && r s (Q j.val)) else fun _ => false) :
+    ∀ j, ∃ u v, g j = (fun s => u s && v s) ∧
+      Span g (fun i => i.val < j.val) u ∧
+      Span g (fun i => i.val < j.val) v := by
+  intro j
+  rw [hg j]
+  by_cases hj : j.val < N
+  · rw [if_pos hj]
+    exact ⟨fun s => !(r s (P j.val)), fun s => r s (Q j.val), rfl,
+      Span_aff (aff_not (aff_coord _)), Span_aff (aff_coord _)⟩
+  · rw [if_neg hj]
+    exact ⟨fun _ => false, fun _ => false, by funext s; rfl,
+      Span_aff af_false, Span_aff af_false⟩
+
+theorem span_out {m : Nat} {g : Fin m → W} {t : Nat} (ht : t < m)
+    (P Q R : Pos)
+    (hgate : g ⟨t, ht⟩ = (fun s => !(r s P) && r s Q)) :
+    Span g (fun _ => True) (of R P Q) := by
+  have heq : of R P Q = (fun s => r s R ^^ g ⟨t, ht⟩ s) := by
+    funext s
+    rw [hgate]
+    rfl
+  rw [heq]
+  exact Span_add (Span_aff (aff_coord R)) (Span_gate ht trivial)
+
+theorem span_out_aff {m : Nat} {g : Fin m → W} {t : Nat} (ht : t < m)
+    {a : W} (ha : Af a) :
+    Span g (fun _ => True) (fun s => a s ^^ g ⟨t, ht⟩ s) :=
+  Span_add (Span_aff ha) (Span_gate ht trivial)
+
+/-- Lane map of rho-pi: `(x, y) ↦ (y, 2x + 3y)`. -/
+def L (p : Fin 5 × Fin 5) : Fin 5 × Fin 5 := (p.2, 2 * p.1 + 3 * p.2)
+
+/-- Accumulated rho rotation offset along `k` rho-pi steps from lane
+`(x, y)`. -/
+def sh : Nat → Fin 5 → Fin 5 → Nat
+  | 0, _, _ => 0
+  | k + 1, x, y => sh k x y + rh (L^[k] (x, y)).1 (L^[k] (x, y)).2
+
+theorem Tk_eq (k : Nat) (x y : Fin 5) (z : Fin 64) :
+    T^[k] (x, y, z) =
+      ((L^[k] (x, y)).1, (L^[k] (x, y)).2,
+        z + ⟨sh k x y % 64, Nat.mod_lt _ (by decide)⟩) := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', ih]
+    have hL : L^[k + 1] (x, y) = L (L^[k] (x, y)) :=
+      Function.iterate_succ_apply' L k (x, y)
+    apply Prod.ext
+    · show (L^[k] (x, y)).2 = (L^[k + 1] (x, y)).1
+      rw [hL]; rfl
+    · apply Prod.ext
+      · show 2 * (L^[k] (x, y)).1 + 3 * (L^[k] (x, y)).2 =
+          (L^[k + 1] (x, y)).2
+        rw [hL]; rfl
+      · show (z + ⟨sh k x y % 64, Nat.mod_lt _ (by decide)⟩) +
+            ⟨rh (L^[k] (x, y)).1 (L^[k] (x, y)).2 % 64,
+              Nat.mod_lt _ (by decide)⟩ =
+          z + ⟨sh (k + 1) x y % 64, Nat.mod_lt _ (by decide)⟩
+        apply Fin.ext
+        simp only [Fin.val_add, sh]
+        have hr := rho_lt (L^[k] (x, y)).1 (L^[k] (x, y)).2
+        have hz := z.isLt
         omega
-      have h1 := hD (Pi.single p 1) (Pi.single q 1) i
-      have h2 := hD (Pi.single i 1) (Pi.single i 1) i
-      rw [hprod] at h1
-      rw [h1] at h2
-      simp only [Pi.single_eq_same, mul_one] at h2
-      by_cases hp : p = i
-      · have hq : q ≠ i := fun h => hne ⟨hp, h⟩
-        simp only [Pi.single_apply, show i ≠ q from Ne.symm hq, if_false,
-          mul_zero] at h2
-        exact zero_ne_one h2
-      · simp only [Pi.single_apply, show i ≠ p from Ne.symm hp, if_false,
-          zero_mul] at h2
-        exact zero_ne_one h2
-  · rintro (rfl | ⟨hF, hap⟩)
-    · exact ⟨fun _ i => i.elim0, fun a b i => i.elim0⟩
-    · -- Decoder: divide out `F ^ 2` (unique when it exists), then read
-      -- the diagonal coefficient of the monomial product.
-      classical
-      refine ⟨fun P i =>
-        if h : ∃ Q : Polynomial (ZMod 2), P = Q * F ^ 2 then
-          (Classical.choose h).coeff (2 * s i)
-        else 0, fun a b i => ?_⟩
-      have hex : ∃ Q : Polynomial (ZMod 2),
-          encode s F a * encode s F b = Q * F ^ 2 :=
-        ⟨monoEncode s a * monoEncode s b, encode_mul_encode s F a b⟩
-      dsimp only
-      rw [dif_pos hex]
-      have hchoose : Classical.choose hex
-          = monoEncode s a * monoEncode s b := by
-        have hspec := Classical.choose_spec hex
-        exact mul_right_cancel₀ (pow_ne_zero 2 hF) (by
-          rw [← hspec]
-          exact encode_mul_encode s F a b)
-      rw [hchoose]
-      exact mono_coeff_diag s hap a b i
 
-/-- The binomial factor is nonzero for `r ≥ 1`. -/
-theorem one_add_X_pow_ne_zero (r : Nat) (hr : 1 ≤ r) :
-    (1 + Polynomial.X ^ r : Polynomial (ZMod 2)) ≠ 0 := by
-  intro h0
-  have hcoeff := congrArg (fun P : Polynomial (ZMod 2) => P.coeff r) h0
-  simp [Polynomial.coeff_add, Polynomial.coeff_one, Polynomial.coeff_X_pow,
-    show r ≠ 0 by omega] at hcoeff
+theorem L24 (x y : Fin 5) : L^[24] (x, y) = (x, y) := by
+  have h : ∀ a b : Fin 5, L^[24] (a, b) = (a, b) := by decide
+  exact h x y
 
-/-- Binomial specialization: the common-shift two-term encoder
-`X ^ (s i) * (1 + X ^ r)`, `r ≥ 1`, packs against an arbitrary
-decoder iff the exponents are AP-free (for `k ≥ 1`). Two terms per
-channel buy exactly nothing over one term. -/
-theorem binomial_classification (k : Nat) (s : Fin k → Nat) (r : Nat)
-    (hr : 1 ≤ r) :
-    Packing s (1 + Polynomial.X ^ r) ↔ k = 0 ∨ APFree s := by
-  rw [classification]
+theorem sh24 (x y : Fin 5) :
+    (x = 0 ∧ y = 0 → sh 24 x y = 0) ∧
+    (¬ (x = 0 ∧ y = 0) → sh 24 x y = 680) := by
+  have h : ∀ a b : Fin 5,
+      (a = 0 ∧ b = 0 → sh 24 a b = 0) ∧
+      (¬ (a = 0 ∧ b = 0) → sh 24 a b = 680) := by decide
+  exact h x y
+
+theorem lane_fixed_r (x y : Fin 5) (r : Fin 24)
+    (h : L^[r.val] (x, y) = (x, y)) : x = 0 ∧ y = 0 ∨ r = 0 := by
+  have hd : ∀ a b : Fin 5, ∀ s : Fin 24,
+      L^[s.val] (a, b) = (a, b) → a = 0 ∧ b = 0 ∨ s = 0 := by decide
+  exact hd x y r h
+
+theorem sh_add (a b : Nat) (x y : Fin 5) :
+    sh (a + b) x y =
+      sh a x y + sh b (L^[a] (x, y)).1 (L^[a] (x, y)).2 := by
+  induction b with
+  | zero => simp [sh]
+  | succ b ih =>
+    have e1 : a + (b + 1) = (a + b) + 1 := by omega
+    rw [e1]
+    show sh (a + b) x y + rh (L^[a + b] (x, y)).1 (L^[a + b] (x, y)).2 =
+      sh a x y + (sh b (L^[a] (x, y)).1 (L^[a] (x, y)).2 +
+        rh (L^[b] ((L^[a] (x, y)).1, (L^[a] (x, y)).2)).1
+          (L^[b] ((L^[a] (x, y)).1, (L^[a] (x, y)).2)).2)
+    have e2 : L^[a + b] (x, y) =
+        L^[b] ((L^[a] (x, y)).1, (L^[a] (x, y)).2) := by
+      rw [Nat.add_comm a b, Function.iterate_add_apply]
+      congr 1
+      exact (Prod.ext rfl rfl).symm
+    rw [ih, e2]
+    omega
+
+theorem L24_mul (q : Nat) (x y : Fin 5) : L^[24 * q] (x, y) = (x, y) := by
+  induction q with
+  | zero => rfl
+  | succ q ih =>
+    have e : 24 * (q + 1) = 24 + 24 * q := by ring
+    rw [e, Function.iterate_add_apply, ih, L24]
+
+theorem sh_24_mul (q : Nat) {x y : Fin 5} (h : ¬ (x = 0 ∧ y = 0)) :
+    sh (24 * q) x y = 680 * q := by
+  induction q with
+  | zero => rfl
+  | succ q ih =>
+    have e : 24 * (q + 1) = 24 * q + 24 := by ring
+    rw [e, sh_add, ih, L24_mul, (sh24 x y).2 h]
+    ring
+
+theorem sh_24_mul_zero (q : Nat) {x y : Fin 5} (h : x = 0 ∧ y = 0) :
+    sh (24 * q) x y = 0 := by
+  induction q with
+  | zero => rfl
+  | succ q ih =>
+    have e : 24 * (q + 1) = 24 * q + 24 := by ring
+    rw [e, sh_add, ih, L24_mul, (sh24 x y).1 h]
+
+theorem Tk_id_of_dvd192 {k : Nat} (hk : ∃ q, k = 192 * q) (p : Pos) :
+    T^[k] p = p := by
+  obtain ⟨q, rfl⟩ := hk
+  obtain ⟨x, y, z⟩ := p
+  have e : 192 * q = 24 * (8 * q) := by ring
+  rw [e, Tk_eq, L24_mul]
+  apply Prod.ext rfl
+  apply Prod.ext rfl
+  show z + ⟨sh (24 * (8 * q)) x y % 64, Nat.mod_lt _ (by decide)⟩ = z
+  by_cases hxy : x = 0 ∧ y = 0
+  · rw [sh_24_mul_zero _ hxy]
+    apply Fin.ext
+    simp
+  · rw [sh_24_mul _ hxy]
+    apply Fin.ext
+    simp only [Fin.val_add]
+    have hz := z.isLt
+    omega
+
+theorem Tk_eq_self_imp {k : Nat} {p : Pos}
+    (hp : ¬ (p.1 = 0 ∧ p.2.1 = 0)) (h : T^[k] p = p) :
+    ∃ q, k = 192 * q := by
+  obtain ⟨x, y, z⟩ := p
+  rw [Tk_eq] at h
+  have hlane : L^[k] (x, y) = (x, y) :=
+    Prod.ext (congrArg Prod.fst h) (congrArg (fun q : Pos => q.2.1) h)
+  have hz : z + ⟨sh k x y % 64, Nat.mod_lt _ (by decide)⟩ = z :=
+    congrArg (fun q : Pos => q.2.2) h
+  have hkmod : k % 24 = 0 := by
+    have e : k = k % 24 + 24 * (k / 24) := by omega
+    have h2 : L^[k % 24] (x, y) = (x, y) := by
+      have : L^[k] (x, y) = L^[k % 24] (x, y) := by
+        conv_lhs => rw [e]
+        rw [Function.iterate_add_apply, L24_mul]
+      rw [this] at hlane
+      exact hlane
+    rcases lane_fixed_r x y ⟨k % 24, Nat.mod_lt _ (by decide)⟩ h2 with
+      hfixed | hr
+    · exact absurd hfixed hp
+    · have := congrArg Fin.val hr
+      simpa using this
+  obtain ⟨q, hkq⟩ : ∃ q, k = 24 * q := ⟨k / 24, by omega⟩
+  subst hkq
+  rw [sh_24_mul q hp] at hz
+  have hval := congrArg Fin.val hz
+  simp only [Fin.val_add] at hval
+  have hz64 := z.isLt
+  have h8 : q % 8 = 0 := by omega
+  exact ⟨q / 8, by omega⟩
+
+theorem T96_eq {x y : Fin 5} {z : Fin 64} (h : ¬ (x = 0 ∧ y = 0)) :
+    T^[96] (x, y, z) = (x, y, z + 32) := by
+  have e : (96 : Nat) = 24 * 4 := rfl
+  rw [e, Tk_eq, L24_mul, sh_24_mul 4 h]
+  apply Prod.ext rfl
+  apply Prod.ext rfl
+  apply Fin.ext
+  simp only [Fin.val_add]
+  have hz := z.isLt
+  omega
+
+theorem T_fixed_lane (k : Nat) (z : Fin 64) :
+    T^[k] ((0, 0, z) : Pos) = (0, 0, z) := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', ih]
+    apply Prod.ext rfl
+    apply Prod.ext rfl
+    show z + ⟨rh 0 0 % 64, Nat.mod_lt _ (by decide)⟩ = z
+    have hr : rh (0 : Fin 5) (0 : Fin 5) = 0 := rfl
+    rw [hr]
+    apply Fin.ext
+    simp
+
+theorem T_inj_iter (k : Nat) : Function.Injective T^[k] := by
+  induction k with
+  | zero =>
+    rw [Function.iterate_zero]
+    exact Function.injective_id
+  | succ k ih =>
+    rw [Function.iterate_succ']
+    exact (fun a b hab => T_inj hab).comp ih
+
+theorem L_inj : Function.Injective L := by
+  intro p q h
+  obtain ⟨x, y⟩ := p
+  obtain ⟨x', y'⟩ := q
+  have h1 : y = y' := congrArg Prod.fst h
+  have h2 : 2 * x + 3 * y = 2 * x' + 3 * y' := congrArg Prod.snd h
+  have hd : ∀ a b c : Fin 5, 2 * a + 3 * b = 2 * c + 3 * b → a = c := by
+    decide
+  exact Prod.ext (hd x y x' (by rw [h1] at h2; exact h2)) h1
+
+theorem L_inj_iter (k : Nat) : Function.Injective L^[k] := by
+  induction k with
+  | zero =>
+    rw [Function.iterate_zero]
+    exact Function.injective_id
+  | succ k ih =>
+    rw [Function.iterate_succ']
+    exact L_inj.comp ih
+
+theorem lane0_Tk {k : Nat} {p : Pos}
+    (hp : ¬ (p.1 = 0 ∧ p.2.1 = 0)) :
+    ¬ ((T^[k] p).1 = 0 ∧ (T^[k] p).2.1 = 0) := by
+  obtain ⟨x, y, z⟩ := p
+  intro hcon
+  apply hp
+  rw [Tk_eq] at hcon
+  have hlane : L^[k] (x, y) = (0, 0) := Prod.ext hcon.1 hcon.2
+  have hzero : L^[k] ((0, 0) : Fin 5 × Fin 5) = (0, 0) := by
+    induction k with
+    | zero => rfl
+    | succ k ih =>
+      rw [Function.iterate_succ_apply', ih]
+      rfl
+  have := L_inj_iter k (hlane.trans hzero.symm)
+  exact Prod.ext (congrArg Prod.fst this) (congrArg Prod.snd this)
+
+theorem coK_fixed (k : Nat) (z : Fin 64) :
+    coK k 0 0 z = (fun s => r s (0, 0, z)) := by
+  funext s
+  show of (0, 0, z) (T^[k] (0, 0, z)) (T^[2 * k] (0, 0, z)) s = r s (0, 0, z)
+  rw [T_fixed_lane, T_fixed_lane]
+  show r s (0, 0, z) ^^ !(r s (0, 0, z)) && r s (0, 0, z) = r s (0, 0, z)
+  cases r s (0, 0, z) <;> rfl
+
+theorem coK_class96 (q : Nat) : coK (192 * q + 96) = coK 96 := by
+  funext x y z
+  show of (x, y, z) (T^[192 * q + 96] (x, y, z))
+      (T^[2 * (192 * q + 96)] (x, y, z)) =
+    of (x, y, z) (T^[96] (x, y, z)) (T^[2 * 96] (x, y, z))
+  have h1 : T^[192 * q + 96] (x, y, z) = T^[96] (x, y, z) := by
+    rw [Function.iterate_add_apply, Tk_id_of_dvd192 ⟨q, rfl⟩]
+  have h2 : T^[2 * (192 * q + 96)] (x, y, z) = T^[2 * 96] (x, y, z) := by
+    have e1 : 2 * (192 * q + 96) = 192 * (2 * q + 1) := by ring
+    have e2 : 2 * 96 = 192 * 1 := rfl
+    rw [e1, e2, Tk_id_of_dvd192 ⟨2 * q + 1, rfl⟩,
+      Tk_id_of_dvd192 ⟨1, rfl⟩]
+  rw [h1, h2]
+
+theorem coK_class0 (q : Nat) : coK (192 * q) = coK 0 := by
+  funext x y z
+  show of (x, y, z) (T^[192 * q] (x, y, z)) (T^[2 * (192 * q)] (x, y, z)) =
+    of (x, y, z) (T^[0] (x, y, z)) (T^[2 * 0] (x, y, z))
+  have h1 : T^[192 * q] (x, y, z) = T^[0] (x, y, z) := by
+    rw [Tk_id_of_dvd192 ⟨q, rfl⟩]
+    rfl
+  have h2 : T^[2 * (192 * q)] (x, y, z) = T^[2 * 0] (x, y, z) := by
+    have e1 : 2 * (192 * q) = 192 * (2 * q) := by ring
+    rw [e1, Tk_id_of_dvd192 ⟨2 * q, rfl⟩]
+    rfl
+  rw [h1, h2]
+
+theorem opos_inj {s t : Nat} (hs : s < 1536) (ht : t < 1536)
+    (h : opos s = opos t) : s = t := by
+  have hx : oxOf s = oxOf t := congrArg Prod.fst h
+  have hy : oyOf s = oyOf t := congrArg (fun q : Pos => q.2.1) h
+  have hz : ozOf s = ozOf t := congrArg (fun q : Pos => q.2.2) h
+  have hsi := (orb_index hs).1
+  have hti := (orb_index ht).1
+  have hxv := congrArg Fin.val hx
+  have hyv := congrArg Fin.val hy
+  have hzv := congrArg Fin.val hz
+  omega
+
+theorem pair_ne_gen {k : Nat}
+    (hk : ∀ p, ¬ (p.1 = 0 ∧ p.2.1 = 0) → T^[k] p ≠ p)
+    {p : Pos} (hp : ¬ (p.1 = 0 ∧ p.2.1 = 0)) :
+    T^[k] p ≠ T^[2 * k] p := by
+  intro h
+  apply hk p hp
+  have e : T^[2 * k] p = T^[k] (T^[k] p) := by
+    rw [show 2 * k = k + k by ring, Function.iterate_add_apply]
+  rw [e] at h
+  exact (T_inj_iter k h).symm
+
+theorem pair_key_gen {k : Nat}
+    (hk2 : ∀ p, ¬ (p.1 = 0 ∧ p.2.1 = 0) → T^[2 * k] p ≠ p)
+    {p q : Pos} (hp : ¬ (p.1 = 0 ∧ p.2.1 = 0))
+    (hq : ¬ (q.1 = 0 ∧ q.2.1 = 0)) :
+    (T^[k] p = T^[k] q ∧ T^[2 * k] p = T^[2 * k] q) ∨
+    (T^[k] p = T^[2 * k] q ∧ T^[2 * k] p = T^[k] q) ↔ p = q := by
+  have e : ∀ r : Pos, T^[2 * k] r = T^[k] (T^[k] r) := by
+    intro r
+    rw [show 2 * k = k + k by ring, Function.iterate_add_apply]
   constructor
-  · rintro (hk | ⟨-, hap⟩)
-    · exact Or.inl hk
-    · exact Or.inr hap
-  · rintro (hk | hap)
-    · exact Or.inl hk
-    · exact Or.inr ⟨one_add_X_pow_ne_zero r hr, hap⟩
-
-/-- Every binomial channel polynomial has exactly two terms. -/
-theorem binomial_channel_support_card (s_i r : Nat) (hr : 1 ≤ r) :
-    (Polynomial.X ^ s_i * (1 + Polynomial.X ^ r) :
-      Polynomial (ZMod 2)).support.card = 2 := by
-  have hsupp : (Polynomial.X ^ s_i * (1 + Polynomial.X ^ r) :
-        Polynomial (ZMod 2)).support = {s_i, s_i + r} := by
-    ext n
-    rw [mul_add, mul_one, ← pow_add]
-    simp only [Polynomial.mem_support_iff, Polynomial.coeff_add,
-      Polynomial.coeff_X_pow, Finset.mem_insert, Finset.mem_singleton]
-    by_cases h1 : n = s_i
-    · simp [h1, show r ≠ 0 by omega]
-    · by_cases h2 : n = s_i + r
-      · simp [h2, h1, show r ≠ 0 by omega]
-      · simp [h1, h2]
-  rw [hsupp]
-  exact Finset.card_pair (by omega)
-
-/-- The exact degree cost of the common factor: channel `i` has
-degree `s i + F.natDegree`, so a two-term common-shift channel costs
-exactly `r` more degree than the monomial channel and buys nothing. -/
-theorem channel_natDegree (s_i : Nat) (F : Polynomial (ZMod 2))
-    (hF : F ≠ 0) :
-    (Polynomial.X ^ s_i * F : Polynomial (ZMod 2)).natDegree
-      = s_i + F.natDegree := by
-  rw [Polynomial.natDegree_mul (pow_ne_zero _ Polynomial.X_ne_zero) hF,
-    Polynomial.natDegree_X_pow]
-
-theorem binomial_channel_natDegree (s_i r : Nat) (hr : 1 ≤ r) :
-    (Polynomial.X ^ s_i * (1 + Polynomial.X ^ r) :
-      Polynomial (ZMod 2)).natDegree = s_i + r := by
-  rw [channel_natDegree s_i _ (one_add_X_pow_ne_zero r hr)]
-  congr 1
-  rw [Polynomial.natDegree_add_eq_right_of_natDegree_lt (by
-    simp only [Polynomial.natDegree_one, Polynomial.natDegree_X_pow]
-    omega)]
-  simp
-
-/-- Any packable common-factor encoder with at least one channel has
-distinct exponents, even against an arbitrary decoder. -/
-theorem packing_injective (k : Nat) (s : Fin k → Nat)
-    (F : Polynomial (ZMod 2)) (h : Packing s F) (hk : k ≠ 0) :
-    Function.Injective s := by
-  have hap : APFree s := by
-    rcases (classification k s F).mp h with hk0 | ⟨-, hap⟩
-    · exact absurd hk0 hk
-    · exact hap
-  intro p q hpq
-  exact (hap q p q (by omega)).1
-
-/-- Translation invariance: shifting all exponents by a constant
-preserves packability for every common factor. -/
-theorem packing_shift (k : Nat) (s : Fin k → Nat)
-    (F : Polynomial (ZMod 2)) (c : Nat) :
-    Packing (fun i => s i + c) F ↔ Packing s F := by
-  rw [classification, classification]
-  constructor
-  · rintro (hk | ⟨hF, hap⟩)
-    · exact Or.inl hk
-    · refine Or.inr ⟨hF, fun i p q hsum => hap i p q ?_⟩
-      dsimp only
-      omega
-  · rintro (hk | ⟨hF, hap⟩)
-    · exact Or.inl hk
-    · refine Or.inr ⟨hF, fun i p q hsum => hap i p q ?_⟩
-      dsimp only at hsum
-      omega
-
-/-- Statement is baseline-only: no local definition (`Packing`,
-`APFree`, `encode`, `monoEncode`) is referenced, so the canonical
-statement closure contains no local definitions. The binomial
-two-term case is the instance `F = 1 + X ^ r`, `r ≥ 1`, of the
-classification (that factor is nonzero, so packability is exactly
-AP-freeness for `k ≥ 1`). -/
-theorem result :
-    (∀ A : State, (chi A).a0 = A.a0 ^^^ (~~~A.a1 &&& A.a2))
-    ∧ (∀ (k : Nat) (s : Fin k → Nat) (F : AddMonoidAlgebra (ZMod 2) Nat),
-        (∃ D : AddMonoidAlgebra (ZMod 2) Nat → Fin k → ZMod 2,
-          ∀ a b : Fin k → ZMod 2, ∀ i : Fin k,
-            D (((∑ j, AddMonoidAlgebra.single (s j) (a j)) * F)
-              * ((∑ j, AddMonoidAlgebra.single (s j) (b j)) * F)) i
-              = a i * b i)
-        ↔ k = 0 ∨ (F ≠ 0
-            ∧ ∀ i p q : Fin k, s p + s q = 2 * s i → p = i ∧ q = i)) := by
-  refine ⟨fun _ => rfl, fun k s F => ?_⟩
-  have hsum : ∀ a : Fin k → ZMod 2,
-      (∑ j, Polynomial.monomial (s j) (a j)) = monoEncode s a := by
-    intro a
-    unfold monoEncode
-    exact Finset.sum_congr rfl fun j _ =>
-      (Polynomial.C_mul_X_pow_eq_monomial).symm
-  constructor
-  · rintro ⟨D, hD⟩
-    apply (classification k s F).mp
-    refine ⟨D, fun a b i => ?_⟩
-    have h := hD a b i
-    change D (((∑ j, Polynomial.monomial (s j) (a j)) * F)
-      * ((∑ j, Polynomial.monomial (s j) (b j)) * F)) i = a i * b i at h
-    rwa [hsum, hsum] at h
+  · rintro (⟨h1, -⟩ | ⟨h1, h2⟩)
+    · exact T_inj_iter k h1
+    · exfalso
+      rw [e q] at h1
+      rw [e p] at h2
+      have hpq : p = T^[k] q := T_inj_iter k h1
+      have hqp : T^[k] p = q := T_inj_iter k h2
+      apply hk2 q hq
+      rw [e q, ← hpq, hqp]
   · intro h
-    obtain ⟨D, hD⟩ := (classification k s F).mpr h
-    refine ⟨D, fun a b i => ?_⟩
-    show D (((∑ j, Polynomial.monomial (s j) (a j)) * F)
-      * ((∑ j, Polynomial.monomial (s j) (b j)) * F)) i = a i * b i
-    rw [hsum, hsum]
-    exact hD a b i
+    subst h
+    exact Or.inl ⟨rfl, rfl⟩
+
+theorem lower_gen {k : Nat}
+    (hk : ∀ p, ¬ (p.1 = 0 ∧ p.2.1 = 0) → T^[k] p ≠ p)
+    (hk2 : ∀ p, ¬ (p.1 = 0 ∧ p.2.1 = 0) → T^[2 * k] p ≠ p)
+    {m : Nat} (h : Cp1 (coK k) m) : 1536 ≤ m := by
+  obtain ⟨g, -, hout⟩ := h
+  apply dim_lower (g := g)
+    (f := fun t => of (opos t) (T^[k] (opos t)) (T^[2 * k] (opos t)))
+    (uu := fun t => e (T^[k] (opos t)))
+    (vv := fun t => e (T^[2 * k] (opos t)))
+  · intro s _
+    exact Span_D (hout (oxOf s) (oyOf s) (ozOf s))
+  · intro s t hs ht
+    rw [D_outF, rd_e, rd_e, rd_e, rd_e]
+    have hp : ¬ ((opos s).1 = 0 ∧ (opos s).2.1 = 0) := by
+      intro hcon
+      exact lane_ne_of_orb hs hcon
+    have hq : ¬ ((opos t).1 = 0 ∧ (opos t).2.1 = 0) := by
+      intro hcon
+      exact lane_ne_of_orb ht hcon
+    by_cases hst : s = t
+    · subst hst
+      have hne := pair_ne_gen hk hp
+      simp [hne, Ne.symm hne]
+    · rw [decide_eq_false hst]
+      have hkey : ¬ ((T^[k] (opos s) = T^[k] (opos t) ∧
+            T^[2 * k] (opos s) = T^[2 * k] (opos t)) ∨
+          (T^[k] (opos s) = T^[2 * k] (opos t) ∧
+            T^[2 * k] (opos s) = T^[k] (opos t))) := by
+        intro hcon
+        apply hst
+        exact opos_inj hs ht ((pair_key_gen hk2 hp hq).mp hcon)
+      by_cases h1 : T^[k] (opos s) = T^[k] (opos t) <;>
+        by_cases h2 : T^[2 * k] (opos s) = T^[2 * k] (opos t) <;>
+        by_cases h3 : T^[k] (opos s) = T^[2 * k] (opos t) <;>
+        by_cases h4 : T^[2 * k] (opos s) = T^[k] (opos t) <;>
+        simp [h1, h2, h3, h4] at hkey ⊢
+
+theorem upper_gen {k m : Nat} (h : 1536 ≤ m) : Cp1 (coK k) m := by
+  refine ⟨fun j => if j.val < 1536 then
+      (fun s => !(r s (T^[k] (opos j.val))) &&
+        r s (T^[2 * k] (opos j.val))) else fun _ => false,
+    gate_spec_gen _ _ _ _ (fun j => rfl), ?_⟩
+  intro x y z
+  by_cases hxy : x = 0 ∧ y = 0
+  · obtain ⟨rfl, rfl⟩ := hxy
+    rw [coK_fixed]
+    exact Span_aff (aff_coord _)
+  · have hx := x.isLt; have hy := y.isLt; have hz := z.isLt
+    have h1 : 1 ≤ 5 * x.val + y.val := by
+      cases Nat.eq_zero_or_pos (5 * x.val + y.val) with
+      | inl h0 =>
+        exfalso
+        apply hxy
+        constructor <;> apply Fin.ext <;> simp only [Fin.val_zero] <;> omega
+      | inr hpos => exact hpos
+    have h2 : 5 * x.val + y.val ≤ 24 := by omega
+    have ht : 64 * (5 * x.val + y.val - 1) + z.val < 1536 := by omega
+    have htM : 64 * (5 * x.val + y.val - 1) + z.val < m := by omega
+    have hgate : (fun j => if j.val < 1536 then
+          (fun s => !(r s (T^[k] (opos j.val))) &&
+            r s (T^[2 * k] (opos j.val))) else fun _ => false)
+        ⟨64 * (5 * x.val + y.val - 1) + z.val, htM⟩ =
+        (fun s => !(r s (T^[k] (x, y, z))) &&
+          r s (T^[2 * k] (x, y, z))) := by
+      show (if 64 * (5 * x.val + y.val - 1) + z.val < 1536 then
+          (fun s => !(r s (T^[k]
+              (opos (64 * (5 * x.val + y.val - 1) + z.val)))) &&
+            r s (T^[2 * k]
+              (opos (64 * (5 * x.val + y.val - 1) + z.val)))) else
+          fun _ => false) = _
+      rw [if_pos ht]
+      obtain ⟨h3, h4, h5⟩ := orb_decode z h1 h2
+      have hopos : opos (64 * (5 * x.val + y.val - 1) + z.val) = (x, y, z) :=
+        Prod.ext h3 (Prod.ext h4 h5)
+      rw [hopos]
+    exact span_out htM (T^[k] (x, y, z)) (T^[2 * k] (x, y, z)) (x, y, z)
+      hgate
+
+def ox32 (t : Nat) : Fin 5 :=
+  ⟨((t / 32) % 24 + 1) / 5, by
+    have h := Nat.mod_lt (t / 32) (show 0 < 24 by decide); omega⟩
+
+def oy32 (t : Nat) : Fin 5 :=
+  ⟨((t / 32) % 24 + 1) % 5, Nat.mod_lt _ (by decide)⟩
+
+def oz32 (t : Nat) : Fin 64 := ⟨t % 32, by have := Nat.mod_lt t (show 0 < 32 by decide); omega⟩
+
+def opos32 (t : Nat) : Pos := (ox32 t, oy32 t, oz32 t)
+
+theorem orb32_index {t : Nat} (ht : t < 768) :
+    t = 32 * (5 * (ox32 t).val + (oy32 t).val - 1) + (oz32 t).val ∧
+    1 ≤ 5 * (ox32 t).val + (oy32 t).val ∧ (oz32 t).val < 32 := by
+  simp only [ox32, oy32, oz32]
+  omega
+
+theorem orb32_decode {x y : Fin 5} {z : Fin 64}
+    (h1 : 1 ≤ 5 * x.val + y.val) (h2 : 5 * x.val + y.val ≤ 24)
+    (hz : z.val < 32) :
+    opos32 (32 * (5 * x.val + y.val - 1) + z.val) = (x, y, z) := by
+  have hx := x.isLt; have hy := y.isLt
+  apply Prod.ext
+  · apply Fin.ext
+    simp only [opos32, ox32]
+    omega
+  · apply Prod.ext
+    · apply Fin.ext
+      simp only [opos32, oy32]
+      omega
+    · apply Fin.ext
+      simp only [opos32, oz32]
+      omega
+
+theorem lane_ne32 {t : Nat} (ht : t < 768) :
+    ¬ ((opos32 t).1 = 0 ∧ (opos32 t).2.1 = 0) := by
+  intro hcon
+  have h2 := (orb32_index ht).2.1
+  rw [hcon.1, hcon.2] at h2
+  simp at h2
+
+theorem opos32_inj {s t : Nat} (hs : s < 768) (ht : t < 768)
+    (h : opos32 s = opos32 t) : s = t := by
+  have hx : ox32 s = ox32 t := congrArg Prod.fst h
+  have hy : oy32 s = oy32 t := congrArg (fun q : Pos => q.2.1) h
+  have hz : oz32 s = oz32 t := congrArg (fun q : Pos => q.2.2) h
+  have hsi := (orb32_index hs).1
+  have hti := (orb32_index ht).1
+  have hxv := congrArg Fin.val hx
+  have hyv := congrArg Fin.val hy
+  have hzv := congrArg Fin.val hz
+  omega
+
+theorem lower_96 {m : Nat} (h : Cp1 (coK 96) m) : 768 ≤ m := by
+  obtain ⟨g, -, hout⟩ := h
+  apply dim_lower (g := g)
+    (f := fun t => of (opos32 t) (T^[96] (opos32 t)) (T^[2 * 96] (opos32 t)))
+    (uu := fun t => e (T^[96] (opos32 t)))
+    (vv := fun t => e (T^[2 * 96] (opos32 t)))
+  · intro s _
+    exact Span_D (hout (ox32 s) (oy32 s) (oz32 s))
+  · intro s t hs ht
+    rw [D_outF, rd_e, rd_e, rd_e, rd_e]
+    have hp := lane_ne32 hs
+    have hq := lane_ne32 ht
+    have h192 : ∀ p : Pos, T^[2 * 96] p = p := by
+      intro p
+      have e : 2 * 96 = 192 * 1 := rfl
+      rw [e]
+      exact Tk_id_of_dvd192 ⟨1, rfl⟩ p
+    have hne : T^[96] (opos32 s) ≠ T^[2 * 96] (opos32 s) := by
+      rw [h192]
+      intro heq
+      have hz1 : (oz32 s).val < 32 := (orb32_index hs).2.2
+      have hcomp := congrArg (fun q : Pos => q.2.2) heq
+      obtain ⟨x, y, z⟩ := opos32 s
+      rw [T96_eq hp] at hcomp
+      have hval := congrArg Fin.val hcomp
+      simp only [Fin.val_add] at hval
+      have hz2 : z.val < 32 := hz1
+      omega
+    by_cases hst : s = t
+    · subst hst
+      simp [hne, Ne.symm hne]
+    · rw [decide_eq_false hst]
+      have hkey : ¬ ((T^[96] (opos32 s) = T^[96] (opos32 t) ∧
+            T^[2 * 96] (opos32 s) = T^[2 * 96] (opos32 t)) ∨
+          (T^[96] (opos32 s) = T^[2 * 96] (opos32 t) ∧
+            T^[2 * 96] (opos32 s) = T^[96] (opos32 t))) := by
+        rintro (⟨-, h2⟩ | ⟨h1, -⟩)
+        · rw [h192, h192] at h2
+          exact hst (opos32_inj hs ht h2)
+        · rw [h192] at h1
+          have hz1 : (oz32 s).val < 32 := (orb32_index hs).2.2
+          have hz2 : (oz32 t).val < 32 := (orb32_index ht).2.2
+          have hcomp := congrArg (fun q : Pos => q.2.2) h1
+          obtain ⟨x, y, z⟩ := opos32 s
+          obtain ⟨x', y', z'⟩ := opos32 t
+          rw [T96_eq hp] at hcomp
+          have hval := congrArg Fin.val hcomp
+          simp only [Fin.val_add] at hval
+          omega
+      by_cases h1 : T^[96] (opos32 s) = T^[96] (opos32 t) <;>
+        by_cases h2 : T^[2 * 96] (opos32 s) = T^[2 * 96] (opos32 t) <;>
+        by_cases h3 : T^[96] (opos32 s) = T^[2 * 96] (opos32 t) <;>
+        by_cases h4 : T^[2 * 96] (opos32 s) = T^[96] (opos32 t) <;>
+        simp [h1, h2, h3, h4] at hkey ⊢
+
+theorem upper_96 {m : Nat} (h : 768 ≤ m) : Cp1 (coK 96) m := by
+  refine ⟨fun j => if j.val < 768 then
+      (fun s => !(r s (T^[96] (opos32 j.val))) &&
+        r s (T^[2 * 96] (opos32 j.val))) else fun _ => false,
+    gate_spec_gen _ _ _ _ (fun j => rfl), ?_⟩
+  intro x y z
+  by_cases hxy : x = 0 ∧ y = 0
+  · obtain ⟨rfl, rfl⟩ := hxy
+    rw [coK_fixed]
+    exact Span_aff (aff_coord _)
+  · have hx := x.isLt; have hy := y.isLt; have hz := z.isLt
+    have h1 : 1 ≤ 5 * x.val + y.val := by
+      cases Nat.eq_zero_or_pos (5 * x.val + y.val) with
+      | inl h0 =>
+        exfalso
+        apply hxy
+        constructor <;> apply Fin.ext <;> simp only [Fin.val_zero] <;> omega
+      | inr hpos => exact hpos
+    have h2 : 5 * x.val + y.val ≤ 24 := by omega
+    by_cases hz32 : z.val < 32
+    · have ht : 32 * (5 * x.val + y.val - 1) + z.val < 768 := by omega
+      have htM : 32 * (5 * x.val + y.val - 1) + z.val < m := by omega
+      have hgate : (fun j => if j.val < 768 then
+            (fun s => !(r s (T^[96] (opos32 j.val))) &&
+              r s (T^[2 * 96] (opos32 j.val))) else fun _ => false)
+          ⟨32 * (5 * x.val + y.val - 1) + z.val, htM⟩ =
+          (fun s => !(r s (T^[96] (x, y, z))) &&
+            r s (T^[2 * 96] (x, y, z))) := by
+        show (if 32 * (5 * x.val + y.val - 1) + z.val < 768 then
+            (fun s => !(r s (T^[96]
+                (opos32 (32 * (5 * x.val + y.val - 1) + z.val)))) &&
+              r s (T^[2 * 96]
+                (opos32 (32 * (5 * x.val + y.val - 1) + z.val)))) else
+            fun _ => false) = _
+        rw [if_pos ht, orb32_decode h1 h2 hz32]
+      exact span_out htM (T^[96] (x, y, z)) (T^[2 * 96] (x, y, z))
+        (x, y, z) hgate
+    · -- representative with z - 32; output = coordinate xor its gate
+      set w : Fin 64 := ⟨z.val - 32, by omega⟩ with hw
+      have hw32 : w.val < 32 := by simp [hw]; omega
+      have ht : 32 * (5 * x.val + y.val - 1) + w.val < 768 := by omega
+      have htM : 32 * (5 * x.val + y.val - 1) + w.val < m := by omega
+      have hgate : (fun j => if j.val < 768 then
+            (fun s => !(r s (T^[96] (opos32 j.val))) &&
+              r s (T^[2 * 96] (opos32 j.val))) else fun _ => false)
+          ⟨32 * (5 * x.val + y.val - 1) + w.val, htM⟩ =
+          (fun s => !(r s (x, y, z)) && r s (x, y, w)) := by
+        show (if 32 * (5 * x.val + y.val - 1) + w.val < 768 then
+            (fun s => !(r s (T^[96]
+                (opos32 (32 * (5 * x.val + y.val - 1) + w.val)))) &&
+              r s (T^[2 * 96]
+                (opos32 (32 * (5 * x.val + y.val - 1) + w.val)))) else
+            fun _ => false) = _
+        rw [if_pos ht, orb32_decode h1 h2 hw32]
+        have e1 : T^[96] (x, y, w) = (x, y, z) := by
+          rw [T96_eq hxy]
+          apply Prod.ext rfl
+          apply Prod.ext rfl
+          apply Fin.ext
+          simp only [Fin.val_add, hw]
+          omega
+        have e2 : T^[2 * 96] (x, y, w) = (x, y, w) := by
+          have e : 2 * 96 = 192 * 1 := rfl
+          rw [e]
+          exact Tk_id_of_dvd192 ⟨1, rfl⟩ _
+        rw [e1, e2]
+      have heq : coK 96 x y z =
+          (fun s => r s (x, y, w) ^^
+            (fun j => if j.val < 768 then
+              (fun s => !(r s (T^[96] (opos32 j.val))) &&
+                r s (T^[2 * 96] (opos32 j.val))) else fun _ => false)
+              ⟨32 * (5 * x.val + y.val - 1) + w.val, htM⟩ s) := by
+        funext s
+        rw [hgate]
+        show of (x, y, z) (T^[96] (x, y, z)) (T^[2 * 96] (x, y, z)) s = _
+        have e1 : T^[96] (x, y, z) = (x, y, w) := by
+          rw [T96_eq hxy]
+          apply Prod.ext rfl
+          apply Prod.ext rfl
+          apply Fin.ext
+          simp only [Fin.val_add, hw]
+          omega
+        have e2 : T^[2 * 96] (x, y, z) = (x, y, z) := by
+          have e : 2 * 96 = 192 * 1 := rfl
+          rw [e]
+          exact Tk_id_of_dvd192 ⟨1, rfl⟩ _
+        rw [e1, e2]
+        show r s (x, y, z) ^^ !(r s (x, y, w)) && r s (x, y, z) =
+          r s (x, y, w) ^^ (!(r s (x, y, z)) && r s (x, y, w))
+        cases r s (x, y, z) <;> cases r s (x, y, w) <;> rfl
+      rw [heq]
+      exact span_out_aff htM (aff_coord (x, y, w))
+
+theorem upper_0 (m : Nat) : Cp1 (coK 0) m := by
+  refine ⟨fun _ => fun _ => false,
+    gate_spec_gen _ (fun _ => (0, 0, 0)) (fun _ => (0, 0, 0)) 0
+      (fun j => by simp), ?_⟩
+  intro x y z
+  have heq : coK 0 x y z = (fun s => r s (x, y, z)) := by
+    funext s
+    show of (x, y, z) (T^[0] (x, y, z)) (T^[2 * 0] (x, y, z)) s =
+      r s (x, y, z)
+    show r s (x, y, z) ^^ !(r s (x, y, z)) && r s (x, y, z) =
+      r s (x, y, z)
+    cases r s (x, y, z) <;> rfl
+  rw [heq]
+  exact Span_aff (aff_coord _)
+
+theorem own_class (k m : Nat) :
+    ((∃ q, k = 192 * q) → (Cp1 (coK k) m ↔ 0 ≤ m)) ∧
+    ((∃ q, k = 192 * q + 96) → (Cp1 (coK k) m ↔ 768 ≤ m)) ∧
+    ((¬ ∃ q, k = 192 * q) ∧ (¬ ∃ q, k = 192 * q + 96) →
+      (Cp1 (coK k) m ↔ 1536 ≤ m)) := by
+  refine ⟨?_, ?_, ?_⟩
+  · rintro ⟨q, rfl⟩
+    rw [coK_class0]
+    exact ⟨fun _ => Nat.zero_le m, fun _ => upper_0 m⟩
+  · rintro ⟨q, rfl⟩
+    rw [coK_class96]
+    exact ⟨lower_96, upper_96⟩
+  · rintro ⟨hnot1, hnot2⟩
+    have hk : ∀ p, ¬ (p.1 = 0 ∧ p.2.1 = 0) → T^[k] p ≠ p := by
+      intro p hp h
+      exact hnot1 (Tk_eq_self_imp hp h)
+    have hk2 : ∀ p, ¬ (p.1 = 0 ∧ p.2.1 = 0) → T^[2 * k] p ≠ p := by
+      intro p hp h
+      obtain ⟨q, hq⟩ := Tk_eq_self_imp hp h
+      have hcase : (∃ a, k = 192 * a) ∨ (∃ a, k = 192 * a + 96) := by
+        omega
+      rcases hcase with hcase | hcase
+      · exact hnot1 hcase
+      · exact hnot2 hcase
+    exact ⟨lower_gen hk hk2, upper_gen⟩
+
+theorem hk8 : ∀ p, ¬ (p.1 = 0 ∧ p.2.1 = 0) → T^[8] p ≠ p := by
+  intro p hp h
+  obtain ⟨q, hq⟩ := Tk_eq_self_imp hp h
+  omega
+
+theorem hk16 : ∀ p, ¬ (p.1 = 0 ∧ p.2.1 = 0) → T^[2 * 8] p ≠ p := by
+  intro p hp h
+  obtain ⟨q, hq⟩ := Tk_eq_self_imp hp h
+  omega
+
+/-- Enumeration of the 1472 orbit-chi_8 outputs whose monomial pair is
+not already a standard chi pair: all non-fixed lanes except `(4, 3)`,
+whose 64 pairs are exactly standard pairs. -/
+def opos8 (t : Nat) : Pos := opos (if t < 1408 then t else t + 64)
+
+def pairA8 (s : Nat) : Pos :=
+  if s < 1600 then (xOf s + 1, yOf s, zOf s)
+  else T^[8] (opos8 (s - 1600))
+
+def pairB8 (s : Nat) : Pos :=
+  if s < 1600 then (xOf s + 2, yOf s, zOf s)
+  else T^[2 * 8] (opos8 (s - 1600))
+
+def posOf8 (s : Nat) : Pos :=
+  if s < 1600 then (xOf s, yOf s, zOf s) else opos8 (s - 1600)
+
+def out8 (s : Nat) : W := of (posOf8 s) (pairA8 s) (pairB8 s)
+
+theorem opos8_lane {t : Nat} (ht : t < 1472) :
+    ¬ ((opos8 t).1 = 4 ∧ (opos8 t).2.1 = 3) ∧
+    ¬ ((opos8 t).1 = 0 ∧ (opos8 t).2.1 = 0) := by
+  set t' := if t < 1408 then t else t + 64 with ht'
+  have ht'lt : t' < 1536 := by
+    by_cases h : t < 1408 <;> simp [ht', h] <;> omega
+  have ht'ne : ¬ (1408 ≤ t' ∧ t' < 1472) := by
+    by_cases h : t < 1408 <;> simp [ht', h] <;> omega
+  have hidx : 5 * (oxOf t').val + (oyOf t').val = t' / 64 + 1 := by
+    simp only [oxOf, oyOf]
+    omega
+  constructor
+  · intro hcon
+    apply ht'ne
+    have h1 : (oxOf t').val = 4 := congrArg Fin.val hcon.1
+    have h2 : (oyOf t').val = 3 := congrArg Fin.val hcon.2
+    omega
+  · intro hcon
+    have h1 : (oxOf t').val = 0 := congrArg Fin.val hcon.1
+    have h2 : (oyOf t').val = 0 := congrArg Fin.val hcon.2
+    omega
+
+theorem opos8_inj {s t : Nat} (hs : s < 1472) (ht : t < 1472)
+    (h : opos8 s = opos8 t) : s = t := by
+  have hs' : (if s < 1408 then s else s + 64) < 1536 := by
+    by_cases hc : s < 1408 <;> simp [hc] <;> omega
+  have ht' : (if t < 1408 then t else t + 64) < 1536 := by
+    by_cases hc : t < 1408 <;> simp [hc] <;> omega
+  have heq := opos_inj hs' ht' h
+  by_cases h1 : s < 1408 <;> by_cases h2 : t < 1408 <;>
+    simp [h1, h2] at heq <;> omega
+
+theorem cross8_core : ∀ a b x y : Fin 5,
+    ((L^[8] (a, b) = (x + 1, y) ∧ L^[16] (a, b) = (x + 2, y)) ∨
+      (L^[8] (a, b) = (x + 2, y) ∧ L^[16] (a, b) = (x + 1, y))) →
+    sh 8 a b % 64 = sh 16 a b % 64 → a = 4 ∧ b = 3 := by decide
+
+theorem cross8 {p : Pos} {x y : Fin 5} {z : Fin 64}
+    (h : (T^[8] p = (x + 1, y, z) ∧ T^[2 * 8] p = (x + 2, y, z)) ∨
+      (T^[8] p = (x + 2, y, z) ∧ T^[2 * 8] p = (x + 1, y, z))) :
+    p.1 = 4 ∧ p.2.1 = 3 := by
+  obtain ⟨a, b, c⟩ := p
+  have e16 : (2 * 8 : Nat) = 16 := rfl
+  rw [e16] at h
+  simp only [Tk_eq] at h
+  have hsh : sh 8 a b % 64 = sh 16 a b % 64 := by
+    rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
+      · have hz1 := congrArg (fun q : Pos => q.2.2) h1
+        have hz2 := congrArg (fun q : Pos => q.2.2) h2
+        have hv1 := congrArg Fin.val hz1
+        have hv2 := congrArg Fin.val hz2
+        simp only [Fin.val_add] at hv1 hv2
+        have hc := c.isLt
+        have hz64 := z.isLt
+        omega
+  apply cross8_core a b x y _ hsh
+  rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · exact Or.inl ⟨Prod.ext (congrArg Prod.fst h1)
+      (congrArg (fun q : Pos => q.2.1) h1),
+      Prod.ext (congrArg Prod.fst h2)
+      (congrArg (fun q : Pos => q.2.1) h2)⟩
+  · exact Or.inr ⟨Prod.ext (congrArg Prod.fst h1)
+      (congrArg (fun q : Pos => q.2.1) h1),
+      Prod.ext (congrArg Prod.fst h2)
+      (congrArg (fun q : Pos => q.2.1) h2)⟩
+
+theorem pair_ne8 {s : Nat} (hs : s < 3072) : pairA8 s ≠ pairB8 s := by
+  by_cases h : s < 1600
+  · simp only [pairA8, pairB8, if_pos h]
+    intro heq
+    have h1 : xOf s + 1 = xOf s + 2 := congrArg Prod.fst heq
+    have h2 := fin5_add_eq h1
+    have h3 := (xOf s).isLt
+    omega
+  · simp only [pairA8, pairB8, if_neg h]
+    have ht : s - 1600 < 1472 := by omega
+    exact pair_ne_gen hk8 (opos8_lane ht).2
+
+theorem pair_key8 {s t : Nat} (hs : s < 3072) (ht : t < 3072) :
+    (pairA8 s = pairA8 t ∧ pairB8 s = pairB8 t) ∨
+    (pairA8 s = pairB8 t ∧ pairB8 s = pairA8 t) ↔ s = t := by
+  by_cases hs1 : s < 1600 <;> by_cases ht1 : t < 1600
+  · simp only [pairA8, pairB8, if_pos hs1, if_pos ht1]
+    constructor
+    · intro h
+      obtain ⟨hx, hy, hz⟩ := std_pair_key.mp h
+      rw [std_index hs1, std_index ht1, hx, hy, hz]
+    · intro h
+      subst h
+      exact Or.inl ⟨rfl, rfl⟩
+  · simp only [pairA8, pairB8, if_pos hs1, if_neg ht1]
+    constructor
+    · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩) <;> exfalso
+      · exact (opos8_lane (show t - 1600 < 1472 by omega)).1
+          (cross8 (Or.inl ⟨h1.symm, h2.symm⟩))
+      · exact (opos8_lane (show t - 1600 < 1472 by omega)).1
+          (cross8 (Or.inr ⟨h2.symm, h1.symm⟩))
+    · intro h
+      omega
+  · simp only [pairA8, pairB8, if_neg hs1, if_pos ht1]
+    constructor
+    · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩) <;> exfalso
+      · exact (opos8_lane (show s - 1600 < 1472 by omega)).1
+          (cross8 (Or.inl ⟨h1, h2⟩))
+      · exact (opos8_lane (show s - 1600 < 1472 by omega)).1
+          (cross8 (Or.inr ⟨h2, h1⟩))
+    · intro h
+      omega
+  · simp only [pairA8, pairB8, if_neg hs1, if_neg ht1]
+    constructor
+    · intro h
+      have hp := (opos8_lane (show s - 1600 < 1472 by omega)).2
+      have hq := (opos8_lane (show t - 1600 < 1472 by omega)).2
+      have heq : opos8 (s - 1600) = opos8 (t - 1600) :=
+        (pair_key_gen hk16 hp hq).mp h
+      have := opos8_inj (show s - 1600 < 1472 by omega)
+        (show t - 1600 < 1472 by omega) heq
+      omega
+    · intro h
+      subst h
+      exact Or.inl ⟨rfl, rfl⟩
+
+theorem isolation8 {s t : Nat} (hs : s < 3072) (ht : t < 3072) :
+    D (out8 s) zz (e (pairA8 t)) (e (pairB8 t)) = decide (s = t) := by
+  rw [out8, D_outF, rd_e, rd_e, rd_e, rd_e]
+  by_cases hst : s = t
+  · subst hst
+    simp [pair_ne8 hs]
+  · rw [decide_eq_false hst]
+    have hkey : ¬ ((pairA8 s = pairA8 t ∧ pairB8 s = pairB8 t) ∨
+        (pairA8 s = pairB8 t ∧ pairB8 s = pairA8 t)) :=
+      fun h => hst ((pair_key8 hs ht).mp h)
+    by_cases h1 : pairA8 s = pairA8 t <;> by_cases h2 : pairB8 s = pairB8 t <;>
+      by_cases h3 : pairA8 s = pairB8 t <;> by_cases h4 : pairB8 s = pairA8 t <;>
+      simp [h1, h2, h3, h4] at hkey ⊢
+
+theorem lower_joint8 {m : Nat} (h : Cp cs (coK 8) m) : 3072 ≤ m := by
+  obtain ⟨g, -, hout1, hout2⟩ := h
+  apply dim_lower (g := g) (f := out8)
+    (uu := fun t => e (pairA8 t)) (vv := fun t => e (pairB8 t))
+  · intro s hs
+    by_cases h1 : s < 1600
+    · have heq : out8 s = cs (xOf s) (yOf s) (zOf s) := by
+        show of (posOf8 s) (pairA8 s) (pairB8 s) = _
+        simp only [posOf8, pairA8, pairB8, if_pos h1]
+        rfl
+      rw [heq]
+      exact Span_D (hout1 (xOf s) (yOf s) (zOf s))
+    · have heq : out8 s =
+          coK 8 (opos8 (s - 1600)).1 (opos8 (s - 1600)).2.1
+            (opos8 (s - 1600)).2.2 := by
+        show of (posOf8 s) (pairA8 s) (pairB8 s) = _
+        simp only [posOf8, pairA8, pairB8, if_neg h1]
+        rfl
+      rw [heq]
+      exact Span_D (hout2 _ _ _)
+  · intro s t hs ht
+    exact isolation8 hs ht
+
+theorem T8_43 (z : Fin 64) : T^[8] ((4, 3, z) : Pos) = (1, 1, z + 20) := by
+  rw [Tk_eq]
+  have hL : L^[8] ((4, 3) : Fin 5 × Fin 5) = (1, 1) := by decide
+  have hsh : sh 8 4 3 % 64 = 20 := by decide
+  rw [hL, hsh]
+  apply Prod.ext rfl
+  apply Prod.ext rfl
+  apply Fin.ext
+  simp only [Fin.val_add]
+  have hz := z.isLt
+  omega
+
+theorem T16_43 (z : Fin 64) :
+    T^[2 * 8] ((4, 3, z) : Pos) = (0, 1, z + 20) := by
+  have e16 : (2 * 8 : Nat) = 16 := rfl
+  rw [e16, Tk_eq]
+  have hL : L^[16] ((4, 3) : Fin 5 × Fin 5) = (0, 1) := by decide
+  have hsh : sh 16 4 3 % 64 = 20 := by decide
+  rw [hL, hsh]
+  apply Prod.ext rfl
+  apply Prod.ext rfl
+  apply Fin.ext
+  simp only [Fin.val_add]
+  have hz := z.isLt
+  omega
+
+theorem upper_joint8 {m : Nat} (h : 3072 ≤ m) : Cp cs (coK 8) m := by
+  refine ⟨fun j => if j.val < 3072 then
+      (fun s => !(r s (pairA8 j.val)) && r s (pairB8 j.val))
+      else fun _ => false,
+    gate_spec_gen _ _ _ _ (fun j => rfl), ?_, ?_⟩
+  · intro x y z
+    have hx := x.isLt; have hy := y.isLt; have hz := z.isLt
+    have ht : 320 * x.val + 64 * y.val + z.val < 3072 := by omega
+    have htM : 320 * x.val + 64 * y.val + z.val < m := by omega
+    have hgate : (fun j => if j.val < 3072 then
+          (fun s => !(r s (pairA8 j.val)) && r s (pairB8 j.val))
+          else fun _ => false)
+        ⟨320 * x.val + 64 * y.val + z.val, htM⟩ =
+        (fun s => !(r s (x + 1, y, z)) && r s (x + 2, y, z)) := by
+      show (if 320 * x.val + 64 * y.val + z.val < 3072 then
+          (fun s => !(r s (pairA8 (320 * x.val + 64 * y.val + z.val))) &&
+            r s (pairB8 (320 * x.val + 64 * y.val + z.val))) else
+          fun _ => false) = _
+      rw [if_pos ht]
+      obtain ⟨h1, h2, h3⟩ := std_decode x y z
+      have hlt : 320 * x.val + 64 * y.val + z.val < 1600 := by omega
+      simp only [pairA8, pairB8, if_pos hlt, h1, h2, h3]
+    exact span_out htM (x + 1, y, z) (x + 2, y, z) (x, y, z) hgate
+  · intro x y z
+    by_cases hxy : x = 0 ∧ y = 0
+    · obtain ⟨rfl, rfl⟩ := hxy
+      rw [coK_fixed]
+      exact Span_aff (aff_coord _)
+    · by_cases h43 : x = 4 ∧ y = 3
+      · obtain ⟨rfl, rfl⟩ := h43
+        -- the 64 exceptional pairs are standard pairs at (4, 1, z + 20)
+        have hz := z.isLt
+        have hs0 : 320 * (4 : Fin 5).val + 64 * (1 : Fin 5).val +
+            (z + 20).val < 3072 := by
+          have h1 : (z + 20).val < 64 := (z + 20).isLt
+          simp only []
+          omega
+        have hs0M : 320 * (4 : Fin 5).val + 64 * (1 : Fin 5).val +
+            (z + 20).val < m := by omega
+        have hgate : (fun j => if j.val < 3072 then
+              (fun s => !(r s (pairA8 j.val)) && r s (pairB8 j.val))
+              else fun _ => false)
+            ⟨320 * (4 : Fin 5).val + 64 * (1 : Fin 5).val + (z + 20).val,
+              hs0M⟩ =
+            (fun s => !(r s (0, 1, z + 20)) && r s (1, 1, z + 20)) := by
+          show (if 320 * (4 : Fin 5).val + 64 * (1 : Fin 5).val +
+                (z + 20).val < 3072 then
+              (fun s => !(r s (pairA8
+                  (320 * (4 : Fin 5).val + 64 * (1 : Fin 5).val +
+                    (z + 20).val))) &&
+                r s (pairB8
+                  (320 * (4 : Fin 5).val + 64 * (1 : Fin 5).val +
+                    (z + 20).val))) else fun _ => false) = _
+          rw [if_pos hs0]
+          obtain ⟨h1, h2, h3⟩ := std_decode (4 : Fin 5) (1 : Fin 5) (z + 20)
+          have hlt : 320 * (4 : Fin 5).val + 64 * (1 : Fin 5).val +
+              (z + 20).val < 1600 := by
+            have h4 : (z + 20).val < 64 := (z + 20).isLt
+            omega
+          simp only [pairA8, pairB8, if_pos hlt, h1, h2, h3]
+          have e1 : (4 : Fin 5) + 1 = 0 := by decide
+          have e2 : (4 : Fin 5) + 2 = 1 := by decide
+          rw [e1, e2]
+        have heq : coK 8 4 3 z =
+            (fun s => (r s (4, 3, z) ^^ r s (0, 1, z + 20) ^^
+                r s (1, 1, z + 20)) ^^
+              (fun j => if j.val < 3072 then
+                (fun s => !(r s (pairA8 j.val)) && r s (pairB8 j.val))
+                else fun _ => false)
+                ⟨320 * (4 : Fin 5).val + 64 * (1 : Fin 5).val +
+                  (z + 20).val, hs0M⟩ s) := by
+          funext s
+          rw [hgate]
+          show of (4, 3, z) (T^[8] (4, 3, z)) (T^[2 * 8] (4, 3, z)) s = _
+          rw [T8_43, T16_43]
+          show r s (4, 3, z) ^^ !(r s (1, 1, z + 20)) && r s (0, 1, z + 20) =
+            (r s (4, 3, z) ^^ r s (0, 1, z + 20) ^^ r s (1, 1, z + 20)) ^^
+              (!(r s (0, 1, z + 20)) && r s (1, 1, z + 20))
+          cases r s (4, 3, z) <;> cases r s (0, 1, z + 20) <;>
+            cases r s (1, 1, z + 20) <;> rfl
+        rw [heq]
+        exact span_out_aff hs0M
+          (aff_xor (aff_xor (aff_coord _) (aff_coord _)) (aff_coord _))
+      · have hx := x.isLt; have hy := y.isLt; have hz := z.isLt
+        have h1 : 1 ≤ 5 * x.val + y.val := by
+          cases Nat.eq_zero_or_pos (5 * x.val + y.val) with
+          | inl h0 =>
+            exfalso
+            apply hxy
+            constructor <;> apply Fin.ext <;>
+              simp only [Fin.val_zero] <;> omega
+          | inr hpos => exact hpos
+        have h2 : 5 * x.val + y.val ≤ 24 := by omega
+        set t' := 64 * (5 * x.val + y.val - 1) + z.val with ht'
+        set t := if t' < 1408 then t' else t' - 64 with htdef
+        have ht'lt : t' < 1536 := by omega
+        have ht'ne : ¬ (1408 ≤ t' ∧ t' < 1472) := by
+          intro hcon
+          apply h43
+          have hx4 : x.val = 4 := by omega
+          have hy3 : y.val = 3 := by omega
+          exact ⟨Fin.ext hx4, Fin.ext hy3⟩
+        have htlt : t < 1472 := by
+          by_cases hc : t' < 1408 <;> simp [htdef, hc] <;> omega
+        have hgateIdx : 1600 + t < 3072 := by omega
+        have hgateIdxM : 1600 + t < m := by omega
+        have hopos8 : opos8 t = (x, y, z) := by
+          have e1 : (if t < 1408 then t else t + 64) = t' := by
+            by_cases hc : t' < 1408
+            · have ht1 : t = t' := by simp [htdef, hc]
+              simp [ht1, hc]
+            · have ht1 : t = t' - 64 := by simp [htdef, hc]
+              have ht2 : ¬ t < 1408 := by omega
+              simp [ht2]
+              omega
+          show opos (if t < 1408 then t else t + 64) = (x, y, z)
+          rw [e1]
+          obtain ⟨h3, h4, h5⟩ := orb_decode z h1 h2
+          exact Prod.ext h3 (Prod.ext h4 h5)
+        have hgate : (fun j => if j.val < 3072 then
+              (fun s => !(r s (pairA8 j.val)) && r s (pairB8 j.val))
+              else fun _ => false) ⟨1600 + t, hgateIdxM⟩ =
+            (fun s => !(r s (T^[8] (x, y, z))) &&
+              r s (T^[2 * 8] (x, y, z))) := by
+          show (if 1600 + t < 3072 then
+              (fun s => !(r s (pairA8 (1600 + t))) &&
+                r s (pairB8 (1600 + t))) else fun _ => false) = _
+          rw [if_pos hgateIdx]
+          have hge : ¬ (1600 + t < 1600) := by omega
+          have hsub : 1600 + t - 1600 = t := by omega
+          simp only [pairA8, pairB8, if_neg hge, hsub, hopos8]
+        exact span_out hgateIdxM (T^[8] (x, y, z)) (T^[2 * 8] (x, y, z))
+          (x, y, z) hgate
+
+def eb (A:EthLib.Cryptography.Hash.Keccak.State):St := fun x y z => (A.lane x y).toBitVec.getLsbD z.val
+
+theorem lane_ofLanes (f : Fin 5 → Fin 5 → UInt64) (x y : Fin 5) :
+    (EthLib.Cryptography.Hash.Keccak.State.ofLanes f).lane x y = f x y := by
+  obtain ⟨x, hx⟩ := x
+  obtain ⟨y, hy⟩ := y
+  interval_cases x <;> interval_cases y <;> rfl
+
+/-- The standard chi family `cs` priced jointly below is exactly the pinned
+EthLib `chi` layer, bit by bit. -/
+theorem cs_ethlib (A : EthLib.Cryptography.Hash.Keccak.State)
+    (x y : Fin 5) (z : Fin 64) :
+    cs x y z (eb A) = eb (EthLib.Cryptography.Hash.Keccak.chi A) x y z := by
+  have h : (EthLib.Cryptography.Hash.Keccak.chi A).lane x y =
+      A.lane x y ^^^ (~~~A.lane (x + 1) y &&& A.lane (x + 2) y) := by
+    rw [EthLib.Cryptography.Hash.Keccak.chi_eq, lane_ofLanes]
+  simp only [cs, of, r, eb, h]
+  simp [UInt64.toBitVec_xor, UInt64.toBitVec_and, UInt64.toBitVec_not]
+
+/-- Exact AND frontier for orbit-chi at every rho-pi iterate step.
+
+Let `T` be the FIPS 202 rho-pi bit permutation on the 1600-bit state
+(lane `(x, y)` moves to `(y, 2x + 3y)`, bit `z` rotates by the rho
+offset of the source lane, encoded in the hexadecimal constant).
+The orbit-chi_k bit at `p` is `s p xor ((not s (T^k p)) and
+s (T^(2k) p))`.  A circuit with `m` AND gates is a family `g` of `m`
+functions, each the AND of two affine combinations of the inputs and
+earlier gates; a family is computed when every output bit is an
+affine combination of the inputs and the gates (arbitrary depth,
+sharing and fan-out, affine operations free).
+
+For every `k` and `m`: orbit-chi_k alone is computable iff
+`0 ≤ m` when `k ≡ 0 (mod 192)` (the readout is linear), iff
+`768 ≤ m` when `k ≡ 96 (mod 192)` (the antipodal collapse: pairs
+repeat, exactly half price), and iff `1536 ≤ m` otherwise.
+Jointly with the standard chi layer, orbit-chi_8 is computable iff
+`3072 ≤ m`: exactly 64 of its monomial pairs are standard chi pairs
+(the lane `(4, 3)` outputs), so sharing saves exactly 64 gates
+against the `1600 + 1536` separate price.  The last conjunct anchors
+the standard family to the pinned EthLib `chi`, bit by bit. -/
+theorem result :
+    (∀ k m,
+      ((∃ q, k = 192 * q) → ((∃ g : Fin m → (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ j, ∃ u v, g j = (fun s => u s && v s) ∧ (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ u = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false)) ∧ (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ v = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false))) ∧ (∀ x y z, (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → True) ∧ (fun x y z s => s x y z ^^ (!(s ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat' 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[k] (x, y, z)).1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat' 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[k] (x, y, z)).2.1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat' 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[k] (x, y, z)).2.2) && s ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat' 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[2 * k] (x, y, z)).1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat' 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[2 * k] (x, y, z)).2.1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat' 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[2 * k] (x, y, z)).2.2)) x y z = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false)))) ↔ 0 ≤ m)) ∧
+      ((∃ q, k = 192 * q + 96) → ((∃ g : Fin m → (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ j, ∃ u v, g j = (fun s => u s && v s) ∧ (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ u = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false)) ∧ (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ v = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false))) ∧ (∀ x y z, (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → True) ∧ (fun x y z s => s x y z ^^ (!(s ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat' 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[k] (x, y, z)).1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat' 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[k] (x, y, z)).2.1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat' 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[k] (x, y, z)).2.2) && s ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat' 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[2 * k] (x, y, z)).1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat' 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[2 * k] (x, y, z)).2.1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat' 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[2 * k] (x, y, z)).2.2)) x y z = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false)))) ↔ 768 ≤ m)) ∧
+      ((¬ ∃ q, k = 192 * q) ∧ (¬ ∃ q, k = 192 * q + 96) →
+        ((∃ g : Fin m → (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ j, ∃ u v, g j = (fun s => u s && v s) ∧ (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ u = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false)) ∧ (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ v = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false))) ∧ (∀ x y z, (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → True) ∧ (fun x y z s => s x y z ^^ (!(s ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat' 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[k] (x, y, z)).1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat' 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[k] (x, y, z)).2.1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat' 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[k] (x, y, z)).2.2) && s ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat' 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[2 * k] (x, y, z)).1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat' 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[2 * k] (x, y, z)).2.1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat' 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[2 * k] (x, y, z)).2.2)) x y z = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false)))) ↔ 1536 ≤ m))) ∧
+    (∀ m, (∃ g : Fin m → (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ j, ∃ u v, g j = (fun s => u s && v s) ∧ (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ u = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false)) ∧ (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ v = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false))) ∧ (∀ x y z, (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → True) ∧ (fun x y z s => s x y z ^^ (!(s (x + 1) y z) && s (x + 2) y z)) x y z = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false))) ∧ (∀ x y z, (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → True) ∧ (fun x y z s => s x y z ^^ (!(s ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat' 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[8] (x, y, z)).1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat' 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[8] (x, y, z)).2.1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat' 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[8] (x, y, z)).2.2) && s ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat' 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[2 * 8] (x, y, z)).1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat' 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[2 * 8] (x, y, z)).2.1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat' 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[2 * 8] (x, y, z)).2.2)) x y z = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false)))) ↔ 3072 ≤ m) ∧
+    (∀ (A : EthLib.Cryptography.Hash.Keccak.State) (x y : Fin 5)
+        (z : Fin 64),
+      (fun s => s x y z ^^ (!(s (x + 1) y z) && s (x + 2) y z))
+          (fun i j l => (A.lane i j).toBitVec.getLsbD l.val) =
+        ((EthLib.Cryptography.Hash.Keccak.chi A).lane x y).toBitVec.getLsbD
+          z.val) := by
+  refine ⟨fun k m => own_class k m, fun m => ⟨lower_joint8, upper_joint8⟩,
+    fun A x y z => cs_ethlib A x y z⟩
 
 end Contribution
+
+#print axioms Contribution.result
+
+open Lean in
+partial def canonSize : Expr → Nat
+  | .app f a => 7 + canonSize f + canonSize a
+  | .lam _ t b _ => 10 + canonSize t + canonSize b
+  | .forallE _ t b _ => 10 + canonSize t + canonSize b
+  | .letE _ t v b _ => 8 + canonSize t + canonSize v + canonSize b
+  | .const n lv => n.toString.length + (if lv.isEmpty then 0 else 3 + lv.length * 4)
+  | .bvar i => 1 + (toString i).length
+  | .sort l => 8
+  | .lit (.natVal n) => (toString n).length
+  | .lit (.strVal s) => s.length + 2
+  | .proj n i e => 8 + n.toString.length + (toString i).length + canonSize e
+  | .mdata _ e => canonSize e
+  | _ => 4
+open Lean Elab Command in
+elab "#canon_size" n:ident : command => do
+  let env ← getEnv
+  match env.find? n.getId with
+  | some info => logInfo m!"CANON_BYTES_APPROX {10 + canonSize info.type}"
+  | none => logError m!"not found {n.getId}"
+#canon_size Contribution.result
