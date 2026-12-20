@@ -2,22 +2,18 @@ import EthLib.Execution.Proofs.Blocks.SystemCall.BeaconRoots
 import EthLib.Execution.Proofs.Evm.Logic.LessGas
 
 namespace Contribution
-
 open EthLib.Base EthLib.Execution.Evm EthLib.Execution.Evm.Logic
 open EthLib.Execution.Blocks.SystemContract
 open EthLib.Execution.Blocks.BeaconRoots
-
 variable {fork : Fork} {message : Message fork} {gas : Nat}
   {state : EthLib.Execution.State.TransactionState} {substate : Substate}
   {returnData : ByteArray}
-
 private theorem halted_gas {reverted : Bool} {output : ByteArray} {g g' : Nat}
     {st : EthLib.Execution.State.TransactionState} {ss : Substate} {evm : Evm fork Nat}
     (h : g = g') (hh : Halted reverted output g st ss evm) :
     Halted reverted output g' st ss evm := by
   obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hh
   exact ⟨h1, h2, h3, h ▸ h4, h5, h6⟩
-
 private theorem revertExact {pc : Nat} {stack : List U256} (hfork : .shapella ≤ fork)
     (hpc : pc = 33 ∨ pc = 57 ∨ pc = 74) (hstack : stack.length ≤ 4) (hgas : 4 ≤ gas) :
     SpecG fork (At CODE message pc stack .empty gas state substate returnData)
@@ -41,7 +37,6 @@ private theorem revertExact {pc : Nat} {stack : List U256} (hfork : .shapella �
     refine ⟨h1, h2, ?_, by dsimp only at h4; omega, h5, h6⟩
     rw [h3]
     rfl
-
 private theorem returnExact {word : U256} (hfork : .shapella ≤ fork) (hgas : 13 ≤ gas) :
     SpecG fork (At CODE message 67 [word] .empty gas state substate returnData)
       (Halted false (wordBytes word) (gas - 13) state substate) := by
@@ -76,7 +71,6 @@ private theorem returnExact {word : U256} (hfork : .shapella ≤ fork) (hgas : 1
   conv => rhs; rw [← memoryReadBytes_whole (memory := wordBytes word)]
   rw [size_wordBytes]
   rfl
-
 private theorem loadRootExact {idx : U256} (hfork : .shapella ≤ fork)
     (hpure : message.txEnv.pure = false)
     (hgas : 20 + (if decide (U256.toBeBytes (add 8191#256 idx) ∉
@@ -103,7 +97,6 @@ private theorem loadRootExact {idx : U256} (hfork : .shapella ≤ fork)
   refine SpecG.consequence (returnExact hfork (by omega)) (fun _ h => h) ?_
   intro evm h
   exact halted_gas (by omega) h
-
 private theorem rootPrice_insert (t : U256) :
     (if decide (U256.toBeBytes (rootSlot t) ∉
         (substate.accessedStorageKeys.insert message.currentTarget
@@ -134,7 +127,6 @@ private theorem rootPrice_insert (t : U256) :
             (U256.toBeBytes (timestampSlot t)))).getD message.currentTarget ∅ :=
       fun hm => h (hmem.mp hm)
     rw [if_pos (decide_eq_true h2), if_pos (decide_eq_true h)]
-
 private theorem specExact (hfork : .shapella ≤ fork)
     (hcaller : message.caller ≠ SYSTEM_ADDRESS)
     (hsize : message.calldata.size < 2 ^ 256)
@@ -418,7 +410,6 @@ private theorem specExact (hfork : .shapella ≤ fork)
     intro evm hh
     refine ⟨fun _ => halted_gas (by omega) hh, fun hh2 => absurd hh2.1 h,
       fun hh3 => absurd hh3.1 h, fun hh4 => absurd hh4.1 h⟩
-
 theorem result {fork : Fork} {message : Message fork} {gas : Nat}
     {state : EthLib.Execution.State.TransactionState} {substate : Substate}
     {returnData : ByteArray} {bound : Nat} {runChild : MessageRunner fork Nat bound}
@@ -581,7 +572,6 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
       exact ⟨_, _, hq.2.2.2 hcond⟩
     · have hcost := frontier hcond hok
       omega
-
 end Contribution
 
 #print axioms Contribution.result
