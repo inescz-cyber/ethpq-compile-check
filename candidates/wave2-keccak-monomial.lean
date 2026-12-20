@@ -332,7 +332,7 @@ theorem RT (p : Pos) : R (T p) = p := by
   have hr := rho_lt x y
   have hx := x.isLt; have hy := y.isLt; have hz := z.isLt
   refine Prod.ext ?_ (Prod.ext ?_ ?_) <;> apply Fin.ext <;>
-    simp only [T, R, Fin.val_add, Fin.val_mul, Fin.ofNat, Fin.val_ofNat'] <;>
+    simp only [T, R, Fin.val_add, Fin.val_mul, Fin.ofNat_eq_cast, Fin.val_natCast] <;>
     omega
 
 theorem T_inj {p q : Pos} (h : T p = T q) : p = q := by
@@ -502,7 +502,7 @@ theorem Span_aff {m : Nat} {g : Fin m → W} {s : Fin m → Prop} {f : W}
   funext x
   have hfold : (List.range m).foldr
       (fun j acc => ((fun _ => false) j &&
-        (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false = false :=
+        (if h : j < m then g ⟨j, h⟩ x else false))) ^^ acc) false = false :=
     xs_false m
   rw [hfold]
   cases f x <;> rfl
@@ -515,9 +515,9 @@ theorem Span_gate {m : Nat} {g : Fin m → W} {s : Fin m → Prop}
     subst hjt
     exact hs
   · funext x
-    show g ⟨t, ht⟩ x = (fun _ => false) x ^^ xs m
+    show g ⟨t, ht⟩ x = ((fun _ => false) x ^^ xs m
       (fun j => decide (j = t) &&
-        (if h : j < m then g ⟨j, h⟩ x else false))
+        (if h : j < m then g ⟨j, h⟩ x else false)))
     rw [xs_indicator ht, dif_pos ht]
     cases g ⟨t, ht⟩ x <;> rfl
 
@@ -531,7 +531,6 @@ theorem Span_add {m : Nat} {g : Fin m → W} {s : Fin m → Prop}
   · intro j hj hc
     cases h1 : c1 j <;> cases h2 : c2 j <;> simp [h1, h2] at hc
     · exact hs2 j hj h2
-    · exact hs1 j hj h1
     · exact hs1 j hj h1
   · funext x
     have hfold : (List.range m).foldr
@@ -685,7 +684,7 @@ theorem Tk_eq (k : Nat) (x y : Fin 5) (z : Fin 64) :
     · show Fin.ofNat 5 (L^[k] (x, y)).2.val = (L^[k + 1] (x, y)).1
       rw [hL]
       apply Fin.ext
-      simp only [L, Fin.ofNat, Fin.val_ofNat']
+      simp only [L, Fin.ofNat_eq_cast, Fin.val_natCast]
       have h2 := (L^[k] (x, y)).2.isLt
       omega
     · apply Prod.ext
@@ -693,7 +692,7 @@ theorem Tk_eq (k : Nat) (x y : Fin 5) (z : Fin 64) :
             3 * (L^[k] (x, y)).2.val) = (L^[k + 1] (x, y)).2
         rw [hL]
         apply Fin.ext
-        simp only [L, Fin.val_add, Fin.val_mul, Fin.ofNat, Fin.val_ofNat']
+        simp only [L, Fin.val_add, Fin.val_mul, Fin.ofNat_eq_cast, Fin.val_natCast]
         have h1 := (L^[k] (x, y)).1.isLt
         have h2 := (L^[k] (x, y)).2.isLt
         omega
@@ -702,7 +701,7 @@ theorem Tk_eq (k : Nat) (x y : Fin 5) (z : Fin 64) :
             rh (L^[k] (x, y)).1 (L^[k] (x, y)).2) =
           z + ⟨sh (k + 1) x y % 64, Nat.mod_lt _ (by decide)⟩
         apply Fin.ext
-        simp only [Fin.val_add, Fin.ofNat, Fin.val_ofNat', sh]
+        simp only [Fin.val_add, Fin.ofNat_eq_cast, Fin.val_natCast, sh]
         have hr := rho_lt (L^[k] (x, y)).1 (L^[k] (x, y)).2
         have hz := z.isLt
         omega
@@ -837,11 +836,13 @@ theorem T_fixed_lane (k : Nat) (z : Fin 64) :
     rw [Function.iterate_succ_apply', ih]
     refine Prod.ext rfl ?_
     refine Prod.ext rfl ?_
-    show z + ⟨rh 0 0 % 64, Nat.mod_lt _ (by decide)⟩ = z
+    show Fin.ofNat 64 (z.val + rh 0 0) = z
     have hr : rh (0 : Fin 5) (0 : Fin 5) = 0 := rfl
     rw [hr]
     apply Fin.ext
-    simp
+    simp only [Fin.ofNat_eq_cast, Fin.val_natCast]
+    have hz := z.isLt
+    omega
 
 theorem T_inj_iter (k : Nat) : Function.Injective T^[k] := by
   induction k with
@@ -1428,16 +1429,18 @@ theorem cross8 {p : Pos} {x y : Fin 5} {z : Fin 64}
         have hz64 := z.isLt
         omega
   show a = 4 ∧ b = 3
-  apply cross8_core a b x y _ hsh
-  rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · exact Or.inl ⟨Prod.ext_iff.mpr ⟨congrArg (fun q : Pos => q.1) h1,
-        congrArg (fun q : Pos => q.2.1) h1⟩,
-      Prod.ext_iff.mpr ⟨congrArg (fun q : Pos => q.1) h2,
-        congrArg (fun q : Pos => q.2.1) h2⟩⟩
-  · exact Or.inr ⟨Prod.ext_iff.mpr ⟨congrArg (fun q : Pos => q.1) h1,
-        congrArg (fun q : Pos => q.2.1) h1⟩,
-      Prod.ext_iff.mpr ⟨congrArg (fun q : Pos => q.1) h2,
-        congrArg (fun q : Pos => q.2.1) h2⟩⟩
+  have hlane : (L^[8] (a, b) = (x + 1, y) ∧ L^[16] (a, b) = (x + 2, y)) ∨
+      (L^[8] (a, b) = (x + 2, y) ∧ L^[16] (a, b) = (x + 1, y)) := by
+    rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
+    · exact Or.inl ⟨Prod.ext (congrArg (fun q : Pos => q.1) h1)
+          (congrArg (fun q : Pos => q.2.1) h1),
+        Prod.ext (congrArg (fun q : Pos => q.1) h2)
+          (congrArg (fun q : Pos => q.2.1) h2)⟩
+    · exact Or.inr ⟨Prod.ext (congrArg (fun q : Pos => q.1) h1)
+          (congrArg (fun q : Pos => q.2.1) h1),
+        Prod.ext (congrArg (fun q : Pos => q.1) h2)
+          (congrArg (fun q : Pos => q.2.1) h2)⟩
+  exact cross8_core a b x y hlane hsh
 
 theorem pair_ne8 {s : Nat} (hs : s < 3072) : pairA8 s ≠ pairB8 s := by
   by_cases h : s < 1600
