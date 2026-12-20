@@ -278,6 +278,7 @@ elif [ "$CANDIDATE" = "ve-keccak-sat" ]; then
     CODE=$?
   fi
   UP=.compile-out/leanvm-spec/formal
+  export LEAN_PATH="$PWD/$UP:${LEAN_PATH:-}"
   if [ $CODE -eq 0 ]; then
     for mod in Spec/Keccak Spec/Field Spec/LeanIsa Spec/Verifier/Parameters Spec/Verifier/Multilinear Spec/Verifier/Layout Spec/Verifier/Transcript Spec/Verifier/Bus Spec/Verifier/Keccak; do
       run_lean "upstream-$mod" -R "$UP" "$UP/$mod.lean" -o "$UP/$mod.olean"; CODE=$?
