@@ -63,7 +63,7 @@ theorem result :
         (LeanVM.Protocol.Verifier.keccakDepth * (0 + 1) - 11 - 1) 0 = 1
     ∧ LeanVM.Parameters.keccakRC.getD
         (LeanVM.Protocol.Verifier.keccakDepth * (1 + 1) - 11 - 1) 0
-        = 0x800000008000808B
+        = 0x8000808B
     ∧ (∀ step : Nat, step < LeanVM.Protocol.Verifier.keccakDepth →
         LeanVM.Protocol.Verifier.keccakDepth * (0 + 1) - step - 1
           < LeanVM.Parameters.keccakRC.length
@@ -83,7 +83,8 @@ theorem result :
   · rfl
   · rfl
   · intro step hstep
-    simp only [keccakDepth] at hstep ⊢
+    have hlen : keccakRC.length = 24 := rfl
+    simp only [keccakDepth, hlen] at hstep ⊢
     refine ⟨?_, ?_, ?_⟩ <;> omega
   · rfl
 
