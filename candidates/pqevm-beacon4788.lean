@@ -373,7 +373,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
                 by_cases hc2 : U256.toBeBytes
                     (rootSlot (loadWord message.calldata 0 32)) ∈
                     substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
-                  simp [hc1, hc2] at hsucc hG ⊢ <;> omega)) (fun _ hh => hh) ?_
+                  simp only [hc1, hc2, ↓reduceIte] at hsucc hG ⊢ <;> omega)) (fun _ hh => hh) ?_
         intro evm hh
         rw [add_timestampSlot] at hh
         refine ⟨fun hne => absurd h hne, fun hh2 => absurd hh2.2 ht,
@@ -387,7 +387,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
           by_cases hc2 : U256.toBeBytes
               (rootSlot (loadWord message.calldata 0 32)) ∈
               substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
-            simp [hc1, hc2] at hsucc hG ⊢ <;> omega
+            simp only [hc1, hc2, ↓reduceIte] at hsucc hG ⊢ <;> omega
       · have hc : equal (state.getStorage message.currentTarget
             (U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32))))
             (loadWord message.calldata 0 32) = 0 := by
@@ -403,7 +403,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
                 message.currentTarget
                 ((substate.accessedStorageKeys.getD message.currentTarget ∅).insert
                   (U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32))))) })
-            hfork (by decide) (by decide) (by omega))
+            hfork (by decide) (by show 1 ≤ 4; omega) (by omega))
           (fun _ hh => hh) ?_
         intro evm hh
         refine ⟨fun hne => absurd h hne, fun hh2 => absurd hh2.2 ht,
@@ -412,7 +412,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
             by_cases hc1 : U256.toBeBytes
                 (timestampSlot (loadWord message.calldata 0 32)) ∈
                 substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
-              simp [hc1] at hG ⊢ <;> omega) hh,
+              simp only [hc1, ↓reduceIte] at hG ⊢ <;> omega) hh,
           fun hh4 => absurd hh4.2.2 hm⟩
   · have hs : equal (BitVec.ofNat 256 message.calldata.size) 32#256 = 0 := by
       rw [equal, ite_eq_right_iff]
