@@ -31,8 +31,10 @@ theorem iota_eq_of_ge (segs weights : List LeanVM.Parameters.E) (step : Nat)
     simp only [keccakDepth]
   have h1' : keccakDepth * (1 + 1) - 23 - 1 = 0 := by
     simp only [keccakDepth]
+  have ha : 12 - step - 1 = 0 := by omega
+  have hb : 24 - step - 1 = 0 := by omega
   simp only [keccakSegments, keccakDepth]
-  norm_num [List.range_succ, h0, h1, h0', h1']
+  norm_num [List.range_succ, h0, h1, h0', h1', ha, hb]
 
 theorem layer_eq_of_ge (logSteps step : Nat) (claim : KeccakClaim)
     (hstep : 23 ≤ step) :
