@@ -281,12 +281,10 @@ private theorem mem_support_drawUntil_iff (accept : S → Bool) (n : ℕ) :
                       cases hacc : accept y <;> simp [List.countP_cons, hacc]
                     cases hacc : accept y with
                     | false =>
-                        rw [hacc] at hcount_head herase ⊢
-                        simp only [Bool.false_eq_true, ite_false] at hcount_head herase ⊢
+                        simp only [hacc, Bool.false_eq_true, ite_false] at hcount_head herase ⊢
                         omega
                     | true =>
-                        rw [hacc] at hcount_head herase ⊢
-                        simp only [ite_true] at hcount_head herase ⊢
+                        simp only [hacc, ite_true] at hcount_head herase ⊢
                         omega
                   · have hcount_head : (y :: rest).countP accept =
                         rest.countP accept + (if accept y then 1 else 0) := by
@@ -295,10 +293,10 @@ private theorem mem_support_drawUntil_iff (accept : S → Bool) (n : ℕ) :
                     · left
                       cases hacc : accept y with
                       | false =>
-                          simp only [Bool.false_eq_true, ite_false] at hcount_head ⊢
+                          simp only [hacc, Bool.false_eq_true, ite_false] at hcount_head ⊢
                           omega
                       | true =>
-                          simp only [ite_true] at hcount_head ⊢
+                          simp only [hacc, ite_true] at hcount_head ⊢
                           omega
                     · right
                       simp only [List.length_cons] at h
@@ -314,10 +312,10 @@ private theorem mem_support_drawUntil_iff (accept : S → Bool) (n : ℕ) :
                       cases hacc : accept y <;> simp [List.countP_cons, hacc]
                     cases hacc : accept y with
                     | false =>
-                        simp only [Bool.false_eq_true, ite_false] at hcount_head ⊢
+                        simp only [hacc, Bool.false_eq_true, ite_false] at hcount_head ⊢
                         omega
                     | true =>
-                        simp only [ite_true] at hcount_head ⊢
+                        simp only [hacc, ite_true] at hcount_head ⊢
                         omega
                 simpa only [hyi] using hgoal
 
