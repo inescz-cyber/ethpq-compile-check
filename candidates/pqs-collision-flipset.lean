@@ -32,8 +32,10 @@ private theorem label_update_some_true {X Y : Type*} [Fintype X] [DecidableEq X]
     have hnotmem : y ∉ D.values := by
       rw [mem_values]; exact hcon.2
     have hfree' := (collisionFree_update_some_iff hx hnotmem).mpr hfree
-    rw [collisionLabel_eq_false] at hlabel
-    exact hlabel hfree'
+    have hfalse : collisionLabel (Function.update D x (some y)) = false :=
+      (collisionLabel_eq_false _).mpr hfree'
+    rw [hfalse] at hlabel
+    exact Bool.noConfusion hlabel
   · rintro (hcol | hy)
     · rw [← Bool.not_eq_false, collisionLabel_eq_false]
       exact hpersist hcol
