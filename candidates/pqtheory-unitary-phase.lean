@@ -53,8 +53,7 @@ theorem result
           else 0)) a b = U a i * star (U b j) := by
     intro U a b i j
     simp [Quantum.UnitaryChannel.conjugate_apply, Matrix.mul_apply,
-      Matrix.conjTranspose_apply, Matrix.of_apply, Finset.sum_ite_eq,
-      Finset.sum_ite_eq']
+      Matrix.conjTranspose_apply, Matrix.of_apply, Finset.sum_ite_eq']
   have hphase : ∀ c : ℂ, ‖c‖ = 1 → c * star c = 1 := by
     intro c hc
     have h : c * star c = (‖c‖ ^ 2 : ℝ) := by
@@ -98,7 +97,7 @@ theorem result
           simpa using h4
       · obtain ⟨a, i, hai⟩ : ∃ a i, U a i ≠ 0 := by
           by_contra hcon
-          push_neg at hcon
+          simp only [not_exists, not_not] at hcon
           exact hU (Matrix.ext fun x y => by simpa using hcon x y)
         have hdiag := hent a a i i
         have hnormV : ‖V a i‖ = ‖U a i‖ := by
