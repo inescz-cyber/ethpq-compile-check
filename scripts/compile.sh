@@ -290,15 +290,32 @@ elif [ "$CANDIDATE" = "ve-keccak-sat" ]; then
     run_lean candidate -R "$UP" "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
 elif [ "$CANDIDATE" = "pqevm-beacon4788" ]; then
-  echo "=== EthLib e01e5968 BeaconRoots LessGas" | tee -a "$LOG"
-  sed -i 's/212d502f4cdecf59985e427a7c31e5a623be5416/e01e59681bcd8bafc31f57d379922995829e2a2c/' lakefile.toml
-  rm -rf .lake/packages/EthLib .lake/build/lib/lean/EthLib
-  lake update EthLib >>"$LOG" 2>&1; echo "lake-update exit=$?" | tee -a "$LOG"
-  grep -q "message.calldata" .lake/packages/EthLib/EthLib/Execution/Proofs/Blocks/SystemCall/BeaconRoots.lean || { echo "EthLib rev switch FAILED" | tee -a "$LOG"; CODE=1; }
-  if [ "${CODE:-0}" -eq 0 ]; then timeout 2400 lake build EthLib.Execution.Proofs.Blocks.SystemCall.BeaconRoots EthLib.Execution.Proofs.Evm.Logic.LessGas >>"$LOG" 2>&1; CODE=$?; fi
+  echo "=== standalone EthLib e01e5968 BeaconRoots LessGas" | tee -a "$LOG"
+  rm -rf .compile-out/beacon4788
+  mkdir -p .compile-out/beacon4788
+  cp lean-toolchain .compile-out/beacon4788/
+  cp "candidates/${CANDIDATE}.lean" .compile-out/beacon4788/Candidate.lean
+  cat > .compile-out/beacon4788/lakefile.toml <<'EOF'
+name = "beacon4788-check"
+version = "0.1.0"
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+[[require]]
+name = "EthLib"
+git = "https://github.com/ethereum/EthLib"
+rev = "e01e59681bcd8bafc31f57d379922995829e2a2c"
+EOF
+  (cd .compile-out/beacon4788 && lake update >>../../"$LOG" 2>&1; echo "standalone lake-update exit=$?" | tee -a ../../"$LOG")
+  grep -q "message.calldata" .compile-out/beacon4788/.lake/packages/EthLib/EthLib/Execution/Proofs/Blocks/SystemCall/BeaconRoots.lean && echo "EthLib e01e calldata OK" | tee -a "$LOG" || echo "EthLib rev switch FAILED" | tee -a "$LOG"
+  (cd .compile-out/beacon4788 && lake exe cache get >>../../"$LOG" 2>&1; timeout 2400 lake build EthLib.Execution.Proofs.Blocks.SystemCall.BeaconRoots EthLib.Execution.Proofs.Evm.Logic.LessGas >>../../"$LOG" 2>&1)
+  CODE=$?
   echo "--- ethlib-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
-    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+    (cd .compile-out/beacon4788 && timeout 900 lake env lean --trust=0 Candidate.lean >>../../"$LOG" 2>&1); CODE=$?
+    echo "--- candidate exit=$CODE" | tee -a "$LOG"
   fi
 else
   run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
