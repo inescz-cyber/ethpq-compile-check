@@ -1402,13 +1402,11 @@ theorem L16_eq (a b : Fin 5) : L^[16] (a, b) = (3 * a + b, 2 * a + b) := by
   fin_cases a <;> fin_cases b <;> rfl
 
 theorem cross8_core (a b x y : Fin 5)
-    (hlane : ((L^[8] (a, b)).1 = x + 1 ∧ (L^[8] (a, b)).2 = y ∧
-        (L^[16] (a, b)).1 = x + 2 ∧ (L^[16] (a, b)).2 = y) ∨
-      ((L^[8] (a, b)).1 = x + 2 ∧ (L^[8] (a, b)).2 = y ∧
-        (L^[16] (a, b)).1 = x + 1 ∧ (L^[16] (a, b)).2 = y))
+    (hlane : (a + 4 * b = x + 1 ∧ 3 * a + 3 * b = y ∧
+        3 * a + b = x + 2 ∧ 2 * a + b = y) ∨
+      (a + 4 * b = x + 2 ∧ 3 * a + 3 * b = y ∧
+        3 * a + b = x + 1 ∧ 2 * a + b = y))
     (hsh : sh 8 a b % 64 = sh 16 a b % 64) : a = 4 ∧ b = 3 := by
-  rw [L8_eq, L16_eq] at hlane
-  dsimp only at hlane
   have hval : (a.val = 1 ∧ b.val = 2) ∨ (a.val = 4 ∧ b.val = 3) := by
     have ha := a.isLt; have hb := b.isLt
     have hx := x.isLt; have hy := y.isLt
@@ -1448,19 +1446,33 @@ theorem cross8 {p : Pos} {x y : Fin 5} {z : Fin 64}
         have hz64 := z.isLt
         omega
   show a = 4 ∧ b = 3
-  have hlane : ((L^[8] (a, b)).1 = x + 1 ∧ (L^[8] (a, b)).2 = y ∧
-        (L^[16] (a, b)).1 = x + 2 ∧ (L^[16] (a, b)).2 = y) ∨
-      ((L^[8] (a, b)).1 = x + 2 ∧ (L^[8] (a, b)).2 = y ∧
-        (L^[16] (a, b)).1 = x + 1 ∧ (L^[16] (a, b)).2 = y) := by
+  have hlane : (a + 4 * b = x + 1 ∧ 3 * a + 3 * b = y ∧
+        3 * a + b = x + 2 ∧ 2 * a + b = y) ∨
+      (a + 4 * b = x + 2 ∧ 3 * a + 3 * b = y ∧
+        3 * a + b = x + 1 ∧ 2 * a + b = y) := by
+    have e8 := L8_eq a b
+    have e16 := L16_eq a b
     rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · exact Or.inl ⟨congrArg (fun q : Pos => q.1) h1,
-        congrArg (fun q : Pos => q.2.1) h1,
-        congrArg (fun q : Pos => q.1) h2,
-        congrArg (fun q : Pos => q.2.1) h2⟩
-    · exact Or.inr ⟨congrArg (fun q : Pos => q.1) h1,
-        congrArg (fun q : Pos => q.2.1) h1,
-        congrArg (fun q : Pos => q.1) h2,
-        congrArg (fun q : Pos => q.2.1) h2⟩
+    · refine Or.inl ⟨?_, ?_, ?_, ?_⟩ <;>
+        · first
+          | (have hh := congrArg (fun q : Pos => q.1) h1
+             dsimp only at hh; rw [e8] at hh; exact hh)
+          | (have hh := congrArg (fun q : Pos => q.2.1) h1
+             dsimp only at hh; rw [e8] at hh; exact hh)
+          | (have hh := congrArg (fun q : Pos => q.1) h2
+             dsimp only at hh; rw [e16] at hh; exact hh)
+          | (have hh := congrArg (fun q : Pos => q.2.1) h2
+             dsimp only at hh; rw [e16] at hh; exact hh)
+    · refine Or.inr ⟨?_, ?_, ?_, ?_⟩ <;>
+        · first
+          | (have hh := congrArg (fun q : Pos => q.1) h1
+             dsimp only at hh; rw [e8] at hh; exact hh)
+          | (have hh := congrArg (fun q : Pos => q.2.1) h1
+             dsimp only at hh; rw [e8] at hh; exact hh)
+          | (have hh := congrArg (fun q : Pos => q.1) h2
+             dsimp only at hh; rw [e16] at hh; exact hh)
+          | (have hh := congrArg (fun q : Pos => q.2.1) h2
+             dsimp only at hh; rw [e16] at hh; exact hh)
   exact cross8_core a b x y hlane hsh
 
 theorem pair_ne8 {s : Nat} (hs : s < 3072) : pairA8 s ≠ pairB8 s := by
