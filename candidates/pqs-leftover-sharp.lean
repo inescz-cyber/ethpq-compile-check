@@ -259,8 +259,7 @@ theorem result :
       Real.sqrt_lt_sqrt (by positivity) hlt
     linarith [hsharp, hsqrtlt]
   · -- Attainment: identity/flip family on Fin 2, point mass at 0.
-    refine ⟨({ I := Fin 2, family := fun i x => i + x,
-        two_universal := ?_ } : TwoUniversalHashFamily (Fin 2) (Fin 2)),
+    refine ⟨⟨(Fin 2 : Type), (fun i x => i + x), ?_⟩,
       fun x => if x = 0 then 1 else 0, ?_, ?_, ?_⟩
     · intro x x' hxx
       have hfilt : (Finset.univ.filter
