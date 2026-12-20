@@ -366,68 +366,28 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
     (within : GasMeter.gasHeld evm.gas ≤ bound)
     (hrun : runFrame (step fork) (step_decreases fork) bound runChild evm within =
       .ok stopped) :
+    let t := inputWord message.calldata
+    let p1 := if decide (U256.toBeBytes (timestampSlot t) ∉
+        substate.accessedStorageKeys.getD message.currentTarget ∅) then 2100 else 100
+    let p2 := if decide (U256.toBeBytes (rootSlot t) ∉
+        substate.accessedStorageKeys.getD message.currentTarget ∅) then 2100 else 100
     (message.calldata.size ≠ 32 → stopped.error ≠ none ∧
       (46 ≤ gas → Halted true .empty (gas - 46) state substate stopped)) ∧
-    (message.calldata.size = 32 ∧ inputWord message.calldata = 0 →
+    (message.calldata.size = 32 ∧ t = 0 →
       stopped.error ≠ none ∧
       (72 ≤ gas → Halted true .empty (gas - 72) state substate stopped)) ∧
-    (message.calldata.size = 32 ∧ inputWord message.calldata ≠ 0 ∧
-        storageOf state message.currentTarget
-          (timestampSlot (inputWord message.calldata)) ≠ inputWord message.calldata →
+    (message.calldata.size = 32 ∧ t ≠ 0 ∧
+        storageOf state message.currentTarget (timestampSlot t) ≠ t →
       stopped.error ≠ none ∧
-      (105 + (if decide (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
-          substate.accessedStorageKeys.getD message.currentTarget ∅)
-          then 2100 else 100) ≤ gas →
-        Halted true .empty
-          (gas - (105 + (if decide
-            (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
-              substate.accessedStorageKeys.getD message.currentTarget ∅)
-            then 2100 else 100)))
-          (state.recordStorageRead message.currentTarget
-            (U256.toBeBytes (timestampSlot (inputWord message.calldata))))
-          { substate with
-            accessedStorageKeys := (substate.accessedStorageKeys.insert message.currentTarget
-              ((substate.accessedStorageKeys.getD message.currentTarget ∅).insert
-                (U256.toBeBytes (timestampSlot (inputWord message.calldata))))) } stopped)) ∧
-    (message.calldata.size = 32 ∧ inputWord message.calldata ≠ 0 ∧
-        storageOf state message.currentTarget
-          (timestampSlot (inputWord message.calldata)) = inputWord message.calldata →
-      (120 + (if decide (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
-            substate.accessedStorageKeys.getD message.currentTarget ∅)
-            then 2100 else 100)
-          + (if decide (U256.toBeBytes (rootSlot (inputWord message.calldata)) ∉
-              substate.accessedStorageKeys.getD message.currentTarget ∅)
-            then 2100 else 100) ≤ gas →
-        Halted false
-          (wordBytes (storageOf state message.currentTarget
-            (rootSlot (inputWord message.calldata))))
-          (gas - (120 + (if decide
-              (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
-                substate.accessedStorageKeys.getD message.currentTarget ∅)
-              then 2100 else 100)
-            + (if decide (U256.toBeBytes (rootSlot (inputWord message.calldata)) ∉
-                substate.accessedStorageKeys.getD message.currentTarget ∅)
-              then 2100 else 100)))
-          ((state.recordStorageRead message.currentTarget
-            (U256.toBeBytes (timestampSlot (inputWord message.calldata)))).recordStorageRead
-            message.currentTarget (U256.toBeBytes (rootSlot (inputWord message.calldata))))
-          { substate with
-            accessedStorageKeys :=
-              ((substate.accessedStorageKeys.insert message.currentTarget
-                ((substate.accessedStorageKeys.getD message.currentTarget ∅).insert
-                  (U256.toBeBytes (timestampSlot (inputWord message.calldata))))).insert
-                message.currentTarget
-                (((substate.accessedStorageKeys.insert message.currentTarget
-                  ((substate.accessedStorageKeys.getD message.currentTarget ∅).insert
-                    (U256.toBeBytes (timestampSlot (inputWord message.calldata))))).getD
-                  message.currentTarget ∅).insert
-                  (U256.toBeBytes (rootSlot (inputWord message.calldata))))) } stopped) ∧
-      (gas < 120 + (if decide (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
-            substate.accessedStorageKeys.getD message.currentTarget ∅)
-            then 2100 else 100)
-          + (if decide (U256.toBeBytes (rootSlot (inputWord message.calldata)) ∉
-              substate.accessedStorageKeys.getD message.currentTarget ∅)
-            then 2100 else 100) → stopped.error ≠ none)) := by
+      (105 + p1 ≤ gas → ∃ st ss, Halted true .empty (gas - (105 + p1)) st ss stopped)) ∧
+    (message.calldata.size = 32 ∧ t ≠ 0 ∧
+        storageOf state message.currentTarget (timestampSlot t) = t →
+      (120 + p1 + p2 ≤ gas →
+        ∃ st ss, Halted false
+          (wordBytes (storageOf state message.currentTarget (rootSlot t)))
+          (gas - (120 + p1 + p2)) st ss stopped) ∧
+      (gas < 120 + p1 + p2 → stopped.error ≠ none)) := by
+  dsimp only
   have frontier : ∀ (hcond : message.calldata.size = 32 ∧
         inputWord message.calldata ≠ 0 ∧
         storageOf state message.currentTarget
@@ -468,8 +428,7 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
         have h3 : ¬ storageOf state message.currentTarget
             (timestampSlot (inputWord message.calldata)) ≠
             inputWord message.calldata := by omega
-        simp only [hne, ↓reduceIte, hcond.2.1, h3]
-        split <;> split <;> omega)
+        simpa only [hne, ↓reduceIte, hcond.2.1, h3] using hgcost
       start within hrun hok
     exact hcost
   refine ⟨fun hcond => ⟨?_, fun hge => ?_⟩, fun hcond => ⟨?_, fun hge => ?_⟩,
@@ -500,7 +459,7 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
   · obtain ⟨s, hs, hq⟩ := SpecG.runFrame
       (specExact hfork hcaller hsize hpure (by
         have hne : ¬ message.calldata.size ≠ 32 := by omega
-        simp only [hne, ↓reduceIte, hcond.2]; omega)) start within
+        simpa only [hne, ↓reduceIte, hcond.2] using hge)) start within
     rw [hrun] at hs
     cases hs
     exact hq.2.1 hcond
@@ -519,27 +478,33 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
     · refine SpecG.consequence (specExact (gas := g) hfork hcaller hsize hpure ?_)
         (fun _ hh => hh) (fun evm hh => hh.2.2.1 hcond)
       have hne : ¬ message.calldata.size ≠ 32 := by omega
-      simp only [hne, ↓reduceIte, hcond.2.1, hcond.2.2]
-      split <;> omega
+      have hprice : 105 + (if decide
+            (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
+              substate.accessedStorageKeys.getD message.currentTarget ∅)
+            then 2100 else 100) ≤ g := by
+        by_cases hc1 : U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∈
+            substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
+          simp [hc1] <;> omega
+      simpa only [hne, ↓reduceIte, hcond.2.1, hcond.2.2] using hprice
     · intro g evm hh
       rw [hh.2.1]; simp
   · obtain ⟨s, hs, hq⟩ := SpecG.runFrame
       (specExact hfork hcaller hsize hpure (by
         have hne : ¬ message.calldata.size ≠ 32 := by omega
-        simp only [hne, ↓reduceIte, hcond.2.1, hcond.2.2]; omega)) start within
+        simpa only [hne, ↓reduceIte, hcond.2.1, hcond.2.2] using hge)) start within
     rw [hrun] at hs
     cases hs
-    exact hq.2.2.1 hcond
+    exact ⟨_, _, hq.2.2.1 hcond⟩
   · obtain ⟨s, hs, hq⟩ := SpecG.runFrame
       (specExact hfork hcaller hsize hpure (by
         have hne : ¬ message.calldata.size ≠ 32 := by omega
         have h3 : ¬ storageOf state message.currentTarget
             (timestampSlot (inputWord message.calldata)) ≠
             inputWord message.calldata := by omega
-        simp only [hne, ↓reduceIte, hcond.2.1, h3]; omega)) start within
+        simpa only [hne, ↓reduceIte, hcond.2.1, h3] using hge)) start within
     rw [hrun] at hs
     cases hs
-    exact hq.2.2.2 hcond
+    exact ⟨_, _, hq.2.2.2 hcond⟩
 
 end Contribution
 
