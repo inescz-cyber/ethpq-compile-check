@@ -211,13 +211,10 @@ zero run. -/
 lemma outB_of_false {t : Nat → Bool} {M : Nat → Nat} {b : Nat}
     (h : t b = false) :
     outB t M b = (if b = 0 then 1 else if t (b - 1) then 1 else 0) := by
-  unfold outB
-  rw [if_neg (by simp [h])]
   by_cases hb0 : b = 0
-  · rw [if_pos hb0]
-    simp [h]
-  · rw [if_neg hb0]
-    cases hp : t (b - 1) <;> simp [h, hp]
+  · subst hb0
+    simp [outB, h]
+  · cases hp : t (b - 1) <;> simp [outB, h, hb0, hp]
 
 lemma outB_at_lastLen {t : Nat → Bool} {M : Nat → Nat} {n : Nat}
     (h : lastLen n t < n) : outB t M (lastLen n t) = 1 := by
@@ -255,9 +252,11 @@ lemma byteAt_lt {t : Nat → Bool} {M : Nat → Nat} {B b : Nat}
     (hM : ∀ x, x < 136 * B - 1 → M x < 256) (hb : b < 136 * B) :
     byteAt t M B b < 256 := by
   unfold byteAt
-  split_ifs with h
-  · exact outB_lt (hM b h)
-  · split <;> omega
+  by_cases h : b < 136 * B - 1
+  · rw [if_pos h]
+    exact outB_lt (hM b h)
+  · rw [if_neg h]
+    cases ht : t (136 * B - 2) <;> simp [ht]
 
 lemma stream_bit {t : Nat → Bool} {M : Nat → Nat} {B i : Nat}
     (hM : ∀ x, x < 136 * B - 1 → M x < 256) (hi : i < 1088 * B) :
@@ -444,7 +443,7 @@ lemma stream_eq_padded_of_ge {t : Nat → Bool} {M : Nat → Nat} {B : Nat}
           unfold byteAt
           rw [if_pos hbn']
           by_cases hbL : b = L
-          · rw [if_pos hbL, ← hbL]
+          · rw [if_pos hbL, hbL]
             exact outB_at_lastLen (by rw [← hL]; omega)
           · rw [if_neg hbL]
             exact outB_above_lastLen hbn' (by rw [← hL]; omega)
@@ -510,9 +509,16 @@ lemma stream_not_padded_of_lt {t : Nat → Bool} {M : Nat → Nat} {B : Nat}
         rw [if_neg (by omega), if_neg (by simp [ht])]
       rw [hout]
       rfl
-  rw [heq] at hcircbit
-  rw [hpadbit] at hcircbit
-  simp at hcircbit
+  have h1 : (stream t M (c + 1))[8 * msg.size]? = some false := by
+    rw [List.getElem?_eq_getElem (by rw [stream_length]; omega)]
+    congr 1
+    exact hcircbit
+  have h2 : (padded 1088 msg)[8 * msg.size]? = some true := by
+    rw [List.getElem?_eq_getElem (by omega)]
+    congr 1
+    exact hpadbit
+  rw [heq, h2] at h1
+  simp at h1
 
 
 /-- **Multi-block private-length selector defect: exact block-boundary
@@ -585,8 +591,8 @@ theorem result :
     · intro b hb
       refine ⟨?_, ?_, fun hf => outB_of_false hf⟩
       · intro hbL
-        rw [← hbL]
-        exact outB_at_lastLen hb
+        rw [hbL]
+        exact outB_at_lastLen (by rw [← hbL]; exact hb)
       · intro hLb
         exact outB_above_lastLen hb hLb
   · intro B hB
@@ -597,6 +603,7 @@ theorem result :
       have h2 := lastLen_le (136 * B - 1) (fun b => decide (b ≠ 1))
       omega
     refine ⟨?_, by decide, by decide, by simp; omega⟩
+    show wt (fun b => decide (b ≠ 1)) (136 * B - 1) < 136 * B - 1
     have hw := wt_le_lastLen (fun b => decide (b ≠ 1)) (136 * B - 1)
     rw [hact] at hw
     by_contra hc
