@@ -6,55 +6,7 @@ import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Tactic.Ring
 open Finset Polynomial
 
-theorem testOrig :
-    (∀ (F : Type) [Field F] [DecidableEq F] [Fintype F]
-      (D : Finset F) (k r : Nat), 1 ≤ k → 1 ≤ r →
-      ∀ u : Fin (r + 1) → F → F,
-        ((¬ ∃ S ⊆ D, S.card = k + 1 ∧ (∑ x ∈ S, (u 0) x * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0 ∧ ∀ i : Fin r, (∑ x ∈ S, (u i.succ) x * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0) ∧
-          Nat.card {c : Fin r → F // (∃ p : F[X], p.natDegree < k ∧ ∃ S ⊆ D, S.card = k + 1 ∧ ∀ x ∈ S, p.eval x = u 0 x + ∑ i, c i * u i.succ x)}
-            = D.card.choose (k + 1) * (Fintype.card F) ^ (r - 1))
-        ↔ ((∀ S ∈ D.powersetCard (k + 1),
-              ∃ i : Fin r, (∑ x ∈ S, (u i.succ) x * (∏ y ∈ S.erase x, (x - y))⁻¹) ≠ 0) ∧
-          ∀ S ∈ D.powersetCard (k + 1), ∀ T ∈ D.powersetCard (k + 1),
-            S ≠ T → ∀ c : Fin r → F,
-              ¬ (((∑ x ∈ S, (u 0) x * (∏ y ∈ S.erase x, (x - y))⁻¹) + ∑ i, c i * (∑ x ∈ S, (u i.succ) x * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0) ∧ ((∑ x ∈ T, (u 0) x * (∏ y ∈ T.erase x, (x - y))⁻¹) + ∑ i, c i * (∑ x ∈ T, (u i.succ) x * (∏ y ∈ T.erase x, (x - y))⁻¹) = 0)))) ∧
-    (∀ n k r : Nat, 1 ≤ k → 1 ≤ r → k + 1 ≤ n →
-      ∃ (F : Type) (_ : Field F) (_ : DecidableEq F) (_ : Fintype F)
-        (D : Finset F),
-        D.card = n ∧
-        ∃ u : Fin (r + 1) → F → F,
-          (¬ ∃ S ⊆ D, S.card = k + 1 ∧ (∑ x ∈ S, (u 0) x * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0 ∧ ∀ i : Fin r, (∑ x ∈ S, (u i.succ) x * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0) ∧
-          Nat.card {c : Fin r → F // (∃ p : F[X], p.natDegree < k ∧ ∃ S ⊆ D, S.card = k + 1 ∧ ∀ x ∈ S, p.eval x = u 0 x + ∑ i, c i * u i.succ x)}
-            = n.choose (k + 1) * (Fintype.card F) ^ (r - 1) ∧
-          ∀ S ∈ D.powersetCard (k + 1), ∀ T ∈ D.powersetCard (k + 1),
-            S ≠ T → ∀ c : Fin r → F,
-              ¬ (((∑ x ∈ S, (u 0) x * (∏ y ∈ S.erase x, (x - y))⁻¹) + ∑ i, c i * (∑ x ∈ S, (u i.succ) x * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0) ∧ ((∑ x ∈ T, (u 0) x * (∏ y ∈ T.erase x, (x - y))⁻¹) + ∑ i, c i * (∑ x ∈ T, (u i.succ) x * (∏ y ∈ T.erase x, (x - y))⁻¹) = 0))) := by sorry
-
-theorem testZero :
-    (∀ (F : Type) [Field F] [DecidableEq F] [Fintype F]
-      (D : Finset F) (k r : Nat), 1 ≤ k → 1 ≤ r →
-      ∀ u : Fin (r + 1) → F → F,
-        ((¬ ∃ S ⊆ D, S.card = k + 1 ∧ 0 = 0 ∧ ∀ i : Fin r, 0 = 0) ∧
-          Nat.card {c : Fin r → F // (∃ p : F[X], p.natDegree < k ∧ ∃ S ⊆ D, S.card = k + 1 ∧ ∀ x ∈ S, p.eval x = u 0 x + ∑ i, c i * u i.succ x)}
-            = D.card.choose (k + 1) * (Fintype.card F) ^ (r - 1))
-        ↔ ((∀ S ∈ D.powersetCard (k + 1),
-              ∃ i : Fin r, 0 ≠ 0) ∧
-          ∀ S ∈ D.powersetCard (k + 1), ∀ T ∈ D.powersetCard (k + 1),
-            S ≠ T → ∀ c : Fin r → F,
-              ¬ ((0 + ∑ i, c i * 0 = 0) ∧ (0 + ∑ i, c i * 0 = 0)))) ∧
-    (∀ n k r : Nat, 1 ≤ k → 1 ≤ r → k + 1 ≤ n →
-      ∃ (F : Type) (_ : Field F) (_ : DecidableEq F) (_ : Fintype F)
-        (D : Finset F),
-        D.card = n ∧
-        ∃ u : Fin (r + 1) → F → F,
-          (¬ ∃ S ⊆ D, S.card = k + 1 ∧ 0 = 0 ∧ ∀ i : Fin r, 0 = 0) ∧
-          Nat.card {c : Fin r → F // (∃ p : F[X], p.natDegree < k ∧ ∃ S ⊆ D, S.card = k + 1 ∧ ∀ x ∈ S, p.eval x = u 0 x + ∑ i, c i * u i.succ x)}
-            = n.choose (k + 1) * (Fintype.card F) ^ (r - 1) ∧
-          ∀ S ∈ D.powersetCard (k + 1), ∀ T ∈ D.powersetCard (k + 1),
-            S ≠ T → ∀ c : Fin r → F,
-              ¬ ((0 + ∑ i, c i * 0 = 0) ∧ (0 + ∑ i, c i * 0 = 0))) := by sorry
-
-theorem testComb :
+theorem testCombPc :
     (∀ (F : Type) [Field F] [DecidableEq F] [Fintype F]
       (D : Finset F) (k r : Nat), 1 ≤ k → 1 ≤ r →
       ∀ u : Fin (r + 1) → F → F,
@@ -63,7 +15,7 @@ theorem testComb :
             = D.card.choose (k + 1) * (Fintype.card F) ^ (r - 1))
         ↔ ((∀ S ∈ D.powersetCard (k + 1),
               ∃ i : Fin r, (∑ x ∈ S, (u i.succ) x * (∏ y ∈ S.erase x, (x - y))⁻¹) ≠ 0) ∧
-          ∀ S ∈ D.powersetCard (k + 1), ∀ T ∈ D.powersetCard (k + 1),
+          ∀ S ⊆ D, S.card = k + 1 → ∀ T ⊆ D, T.card = k + 1 →
             S ≠ T → ∀ c : Fin r → F,
               ¬ ((∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0 ∧ (∑ x ∈ T, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ T.erase x, (x - y))⁻¹) = 0))) ∧
     (∀ n k r : Nat, 1 ≤ k → 1 ≤ r → k + 1 ≤ n →
@@ -74,11 +26,11 @@ theorem testComb :
           (¬ ∃ S ⊆ D, S.card = k + 1 ∧ ∀ c : Fin r → F, (∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0) ∧
           Nat.card {c : Fin r → F // (∃ p : F[X], p.natDegree < k ∧ ∃ S ⊆ D, S.card = k + 1 ∧ ∀ x ∈ S, p.eval x = u 0 x + ∑ i, c i * u i.succ x)}
             = n.choose (k + 1) * (Fintype.card F) ^ (r - 1) ∧
-          ∀ S ∈ D.powersetCard (k + 1), ∀ T ∈ D.powersetCard (k + 1),
+          ∀ S ⊆ D, S.card = k + 1 → ∀ T ⊆ D, T.card = k + 1 →
             S ≠ T → ∀ c : Fin r → F,
               ¬ ((∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0 ∧ (∑ x ∈ T, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ T.erase x, (x - y))⁻¹) = 0)) := by sorry
 
-theorem testDrop :
+theorem testDropPc :
     (∀ (F : Type) [Field F] [DecidableEq F] [Fintype F]
       (D : Finset F) (k r : Nat), 1 ≤ k → 1 ≤ r →
       ∀ u : Fin (r + 1) → F → F,
@@ -87,7 +39,7 @@ theorem testDrop :
             = D.card.choose (k + 1) * (Fintype.card F) ^ (r - 1))
         ↔ ((∀ S ∈ D.powersetCard (k + 1),
               ∃ i : Fin r, (∑ x ∈ S, (u i.succ) x * (∏ y ∈ S.erase x, (x - y))⁻¹) ≠ 0) ∧
-          ∀ S ∈ D.powersetCard (k + 1), ∀ T ∈ D.powersetCard (k + 1),
+          ∀ S ⊆ D, S.card = k + 1 → ∀ T ⊆ D, T.card = k + 1 →
             S ≠ T → ∀ c : Fin r → F,
               ¬ ((∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0 ∧ (∑ x ∈ T, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ T.erase x, (x - y))⁻¹) = 0))) ∧
     (∀ n k r : Nat, 1 ≤ k → 1 ≤ r → k + 1 ≤ n →
@@ -99,12 +51,47 @@ theorem testDrop :
           Nat.card {c : Fin r → F // (∃ p : F[X], p.natDegree < k ∧ ∃ S ⊆ D, S.card = k + 1 ∧ ∀ x ∈ S, p.eval x = u 0 x + ∑ i, c i * u i.succ x)}
             = n.choose (k + 1) * (Fintype.card F) ^ (r - 1)) := by sorry
 
-theorem testCoeffPlain : ∀ (F : Type) [Field F] [DecidableEq F] (S : Finset F) (k : Nat) (w : F → F),
-    (Lagrange.interpolate S id w).coeff k = 0 := by sorry
-theorem testInterpOnly : ∀ (F : Type) [Field F] [DecidableEq F] (S : Finset F) (w : F → F),
-    Lagrange.interpolate S id w = 0 := by sorry
-theorem testCoeffOnly : ∀ (F : Type) [Field F] (p : F[X]) (k : Nat),
-    p.coeff k = 0 := by sorry
+theorem testDropSupport :
+    (∀ (F : Type) [Field F] [DecidableEq F] [Fintype F]
+      (D : Finset F) (k r : Nat), 1 ≤ k → 1 ≤ r →
+      ∀ u : Fin (r + 1) → F → F,
+        ((¬ ∃ S ⊆ D, S.card = k + 1 ∧ ∀ c : Fin r → F, (∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0) ∧
+          Nat.card {c : Fin r → F // ∃ S ⊆ D, S.card = k + 1 ∧ (∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0}
+            = D.card.choose (k + 1) * (Fintype.card F) ^ (r - 1))
+        ↔ ((∀ S ∈ D.powersetCard (k + 1),
+              ∃ i : Fin r, (∑ x ∈ S, (u i.succ) x * (∏ y ∈ S.erase x, (x - y))⁻¹) ≠ 0) ∧
+          ∀ S ⊆ D, S.card = k + 1 → ∀ T ⊆ D, T.card = k + 1 →
+            S ≠ T → ∀ c : Fin r → F,
+              ¬ ((∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0 ∧ (∑ x ∈ T, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ T.erase x, (x - y))⁻¹) = 0))) ∧
+    (∀ n k r : Nat, 1 ≤ k → 1 ≤ r → k + 1 ≤ n →
+      ∃ (F : Type) (_ : Field F) (_ : DecidableEq F) (_ : Fintype F)
+        (D : Finset F),
+        D.card = n ∧
+        ∃ u : Fin (r + 1) → F → F,
+          (¬ ∃ S ⊆ D, S.card = k + 1 ∧ ∀ c : Fin r → F, (∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0) ∧
+          Nat.card {c : Fin r → F // ∃ S ⊆ D, S.card = k + 1 ∧ (∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0}
+            = n.choose (k + 1) * (Fintype.card F) ^ (r - 1)) := by sorry
+
+theorem testDropFt :
+    (∀ (F : Type) [Field F] [DecidableEq F] [Fintype F]
+      (D : Finset F) (k r : Nat), 1 ≤ k → 1 ≤ r →
+      ∀ u : Fin (r + 1) → F → F,
+        ((¬ ∃ S ⊆ D, S.card = k + 1 ∧ ∀ c : Fin r → F, (∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0) ∧
+          Fintype.card {c : Fin r → F // (∃ p : F[X], p.natDegree < k ∧ ∃ S ⊆ D, S.card = k + 1 ∧ ∀ x ∈ S, p.eval x = u 0 x + ∑ i, c i * u i.succ x)}
+            = D.card.choose (k + 1) * (Fintype.card F) ^ (r - 1))
+        ↔ ((∀ S ∈ D.powersetCard (k + 1),
+              ∃ i : Fin r, (∑ x ∈ S, (u i.succ) x * (∏ y ∈ S.erase x, (x - y))⁻¹) ≠ 0) ∧
+          ∀ S ⊆ D, S.card = k + 1 → ∀ T ⊆ D, T.card = k + 1 →
+            S ≠ T → ∀ c : Fin r → F,
+              ¬ ((∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0 ∧ (∑ x ∈ T, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ T.erase x, (x - y))⁻¹) = 0))) ∧
+    (∀ n k r : Nat, 1 ≤ k → 1 ≤ r → k + 1 ≤ n →
+      ∃ (F : Type) (_ : Field F) (_ : DecidableEq F) (_ : Fintype F)
+        (D : Finset F),
+        D.card = n ∧
+        ∃ u : Fin (r + 1) → F → F,
+          (¬ ∃ S ⊆ D, S.card = k + 1 ∧ ∀ c : Fin r → F, (∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0) ∧
+          Fintype.card {c : Fin r → F // (∃ p : F[X], p.natDegree < k ∧ ∃ S ⊆ D, S.card = k + 1 ∧ ∀ x ∈ S, p.eval x = u 0 x + ∑ i, c i * u i.succ x)}
+            = n.choose (k + 1) * (Fintype.card F) ^ (r - 1)) := by sorry
 
 open Lean in
 partial def canonSize : Expr -> Nat
@@ -126,10 +113,7 @@ elab "#canon_size" n:ident : command => do
   match env.find? n.getId with
   | some info => logInfo m!"CANON_BYTES_APPROX {10 + canonSize info.type}"
   | none => logError m!"not found {n.getId}"
-#canon_size testOrig
-#canon_size testZero
-#canon_size testComb
-#canon_size testDrop
-#canon_size testCoeffPlain
-#canon_size testInterpOnly
-#canon_size testCoeffOnly
+#canon_size testCombPc
+#canon_size testDropPc
+#canon_size testDropSupport
+#canon_size testDropFt
