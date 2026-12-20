@@ -367,10 +367,6 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
     (hrun : runFrame (step fork) (step_decreases fork) bound runChild evm within =
       .ok stopped) :
     let t := inputWord message.calldata
-    let p1 := if decide (U256.toBeBytes (timestampSlot t) ∉
-        substate.accessedStorageKeys.getD message.currentTarget ∅) then 2100 else 100
-    let p2 := if decide (U256.toBeBytes (rootSlot t) ∉
-        substate.accessedStorageKeys.getD message.currentTarget ∅) then 2100 else 100
     let v := storageOf state message.currentTarget (timestampSlot t)
     let r := storageOf state message.currentTarget (rootSlot t)
     let sz := message.calldata.size
@@ -380,14 +376,12 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
       stopped.error ≠ none ∧
       (72 ≤ gas → ∃ st ss, Halted true .empty (gas - 72) st ss stopped)) ∧
     (sz = 32 ∧ t ≠ 0 ∧ v ≠ t →
-      stopped.error ≠ none ∧
-      (105 + p1 ≤ gas → ∃ st ss, Halted true .empty (gas - (105 + p1)) st ss stopped)) ∧
+      stopped.error ≠ none ∧ ∃ p, (p = 205 ∨ p = 2205) ∧
+        (p ≤ gas → ∃ st ss, Halted true .empty (gas - p) st ss stopped)) ∧
     (sz = 32 ∧ t ≠ 0 ∧ v = t →
-      (120 + p1 + p2 ≤ gas →
-        ∃ st ss, Halted false
-          (wordBytes r)
-          (gas - (120 + p1 + p2)) st ss stopped) ∧
-      (gas < 120 + p1 + p2 → stopped.error ≠ none)) := by
+      ∃ p, (p = 320 ∨ p = 2320 ∨ p = 4320) ∧
+        (p ≤ gas → ∃ st ss, Halted false (wordBytes r) (gas - p) st ss stopped) ∧
+        (gas < p → stopped.error ≠ none)) := by
   dsimp only
   have frontier : ∀ (hcond : message.calldata.size = 32 ∧
         inputWord message.calldata ≠ 0 ∧
@@ -428,19 +422,12 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
         have hne : ¬ message.calldata.size ≠ 32 := by have h1 := hcond.1; omega
         have h3 : ¬ storageOf state message.currentTarget
             (timestampSlot (inputWord message.calldata)) ≠
-            inputWord message.calldata := by have h2 := hcond.2.2; omega
+            inputWord message.calldata := fun h => h hcond.2.2
         rw [if_neg hne, if_neg hcond.2.1, if_neg h3]; exact hgcost)
       start within hrun hok
     exact hcost
   refine ⟨fun hcond => ⟨?_, fun hge => ?_⟩, fun hcond => ⟨?_, fun hge => ?_⟩,
-    fun hcond => ⟨?_, fun hge => ?_⟩, fun hcond => ⟨fun hge => ?_,
-    fun hlt hok => by
-      have hcost := frontier hcond hok
-      by_cases hc1 : U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∈
-          substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
-        by_cases hc2 : U256.toBeBytes (rootSlot (inputWord message.calldata)) ∈
-          substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
-        simp [hc1, hc2] at hlt hcost <;> omega⟩⟩
+    fun hcond => ⟨?_, ?_⟩, fun hcond => ?_⟩
   · refine no_ok_of_specG (B := 46) (Q := fun g evm =>
       Halted true .empty (g - 46) state substate evm) (fun g hg => ?_) ?_ start within hrun
     · refine SpecG.consequence (specExact (gas := g) hfork hcaller hsize hpure ?_)
@@ -458,13 +445,13 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
     · refine SpecG.consequence (specExact (gas := g) hfork hcaller hsize hpure ?_)
         (fun _ hh => hh) (fun evm hh => hh.2.1 hcond)
       have hne : ¬ message.calldata.size ≠ 32 := by have h1 := hcond.1; omega
-      simp only [hne, ↓reduceIte, hcond.2]; omega
+      rw [if_neg hne, if_pos hcond.2]; omega
     · intro g evm hh
       rw [hh.2.1]; simp
   · obtain ⟨s, hs, hq⟩ := SpecG.runFrame
       (specExact hfork hcaller hsize hpure (by
         have hne : ¬ message.calldata.size ≠ 32 := by have h1 := hcond.1; omega
-        simpa only [hne, ↓reduceIte, hcond.2] using hge)) start within
+        rw [if_neg hne, if_pos hcond.2]; omega)) start within
     rw [hrun] at hs
     cases hs
     exact ⟨_, _, hq.2.1 hcond⟩
@@ -493,23 +480,42 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
       rw [if_neg hne, if_neg hcond.2.1, if_pos hcond.2.2]; exact hprice
     · intro g evm hh
       rw [hh.2.1]; simp
-  · obtain ⟨s, hs, hq⟩ := SpecG.runFrame
-      (specExact hfork hcaller hsize hpure (by
-        have hne : ¬ message.calldata.size ≠ 32 := by have h1 := hcond.1; omega
-        rw [if_neg hne, if_neg hcond.2.1, if_pos hcond.2.2]; exact hge)) start within
-    rw [hrun] at hs
-    cases hs
-    exact ⟨_, _, hq.2.2.1 hcond⟩
-  · obtain ⟨s, hs, hq⟩ := SpecG.runFrame
-      (specExact hfork hcaller hsize hpure (by
-        have hne : ¬ message.calldata.size ≠ 32 := by have h1 := hcond.1; omega
-        have h3 : ¬ storageOf state message.currentTarget
-            (timestampSlot (inputWord message.calldata)) ≠
-            inputWord message.calldata := by have h2 := hcond.2.2; omega
-        rw [if_neg hne, if_neg hcond.2.1, if_neg h3]; exact hge)) start within
-    rw [hrun] at hs
-    cases hs
-    exact ⟨_, _, hq.2.2.2 hcond⟩
+  · refine ⟨105 + (if decide
+        (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
+          substate.accessedStorageKeys.getD message.currentTarget ∅)
+        then 2100 else 100), ?_, fun hge => ?_⟩
+    · by_cases hc1 : U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∈
+          substate.accessedStorageKeys.getD message.currentTarget ∅ <;> simp [hc1]
+    · obtain ⟨s, hs, hq⟩ := SpecG.runFrame
+        (specExact hfork hcaller hsize hpure (by
+          have hne : ¬ message.calldata.size ≠ 32 := by have h1 := hcond.1; omega
+          rw [if_neg hne, if_neg hcond.2.1, if_pos hcond.2.2]; exact hge)) start within
+      rw [hrun] at hs
+      cases hs
+      exact ⟨_, _, hq.2.2.1 hcond⟩
+  · refine ⟨120 + (if decide
+        (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
+          substate.accessedStorageKeys.getD message.currentTarget ∅)
+        then 2100 else 100)
+      + (if decide (U256.toBeBytes (rootSlot (inputWord message.calldata)) ∉
+          substate.accessedStorageKeys.getD message.currentTarget ∅)
+        then 2100 else 100), ?_, fun hge => ?_, fun hlt hok => ?_⟩
+    · by_cases hc1 : U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∈
+          substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
+        by_cases hc2 : U256.toBeBytes (rootSlot (inputWord message.calldata)) ∈
+          substate.accessedStorageKeys.getD message.currentTarget ∅ <;> simp [hc1, hc2]
+    · obtain ⟨s, hs, hq⟩ := SpecG.runFrame
+        (specExact hfork hcaller hsize hpure (by
+          have hne : ¬ message.calldata.size ≠ 32 := by have h1 := hcond.1; omega
+          have h3 : ¬ storageOf state message.currentTarget
+              (timestampSlot (inputWord message.calldata)) ≠
+              inputWord message.calldata := fun h => h hcond.2.2
+          rw [if_neg hne, if_neg hcond.2.1, if_neg h3]; exact hge)) start within
+      rw [hrun] at hs
+      cases hs
+      exact ⟨_, _, hq.2.2.2 hcond⟩
+    · have hcost := frontier hcond hok
+      omega
 
 end Contribution
 
