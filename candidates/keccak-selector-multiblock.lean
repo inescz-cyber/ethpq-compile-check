@@ -72,9 +72,8 @@ theorem sum_sgn_linear {k : Nat} (b : Fin k → ZMod 2) (c : ZMod 2) :
       rw [hsgn1]
       ring
     have hneg : S = -S := by
-      rw [hshift]
-      rw [Finset.sum_congr rfl (fun y _ => hterm y)]
-      exact Finset.sum_neg_distrib
+      rw [hshift, Finset.sum_congr rfl (fun y _ => hterm y),
+        Finset.sum_neg_distrib, ← hS]
     linarith
 
 /-- A nonzero affine-bilinear form over `ZMod 2` is `1` on at least a
@@ -463,7 +462,7 @@ theorem coeff_of_exact {k m : Nat} (c : Fin m → ZMod 2)
           (∑ j, Dm i j * R j q) +
           ((∑ j, Dm i j * Bil j p q) +
             (if p = i ∧ q = i then 1 else 0))) = 0 := by
-    rw [h00, h10, h01, h11]
+    rw [h11, h01, h10, h00]
     simp
   rw [z2_four] at hsum
   exact z2_eq_of_add_eq_zero _ _ hsum
