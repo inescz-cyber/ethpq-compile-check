@@ -76,11 +76,11 @@ elif [ "$CANDIDATE" = "pqs-claimset" ]; then
   export LEAN_PATH="$PWD/$UP:${LEAN_PATH:-}"
   CODE=0
   for mod in EthLib/Base/Bytes EthLib/Cryptography/Xmss/Types EthLib/Cryptography/Xmss/Checks EthLib/Cryptography/Proofs/Xmss/Checks EthLib/Cryptography/Proofs/Xmss/ClaimSet; do
-    run_lean "upstream-$mod" -R "$UP" "$UP/$mod.lean" -o "$UP/$mod.olean"; CODE=$?
+    timeout 900 lake env lean --trust=0 -R "$UP" "$UP/$mod.lean" -o "$UP/$mod.olean" >>"$LOG" 2>&1; CODE=$?; echo "--- upstream-$mod exit=$CODE" | tee -a "$LOG"
     [ $CODE -ne 0 ] && break
   done
   if [ $CODE -eq 0 ]; then
-    run_lean candidate -R "$UP" "candidates/${CANDIDATE}.lean"; CODE=$?
+    timeout 900 lake env lean --trust=0 -R "$UP" "candidates/${CANDIDATE}.lean" >>"$LOG" 2>&1; CODE=$?; echo "--- candidate exit=$CODE" | tee -a "$LOG"
   fi
   [ -d /tmp/EthLib-pkg-claimset ] && mv /tmp/EthLib-pkg-claimset .lake/packages/EthLib
 elif [ "$CANDIDATE" = "pqs-collision-flipset" ]; then
@@ -281,13 +281,13 @@ elif [ "$CANDIDATE" = "ve-keccak-sat" ]; then
   export LEAN_PATH="$PWD/$UP:${LEAN_PATH:-}"
   if [ $CODE -eq 0 ]; then
     for mod in Spec/Keccak Spec/Field Spec/LeanIsa Spec/Verifier/Parameters Spec/Verifier/Multilinear Spec/Verifier/Layout Spec/Verifier/Transcript Spec/Verifier/Bus Spec/Verifier/Keccak; do
-      run_lean "upstream-$mod" -R "$UP" "$UP/$mod.lean" -o "$UP/$mod.olean"; CODE=$?
+      timeout 900 lake env lean --trust=0 -R "$UP" "$UP/$mod.lean" -o "$UP/$mod.olean" >>"$LOG" 2>&1; CODE=$?; echo "--- upstream-$mod exit=$CODE" | tee -a "$LOG"
       [ $CODE -ne 0 ] && break
     done
   fi
   if [ $CODE -eq 0 ]; then
     export LEAN_PATH="$PWD/$UP:${LEAN_PATH:-}"
-    run_lean candidate -R "$UP" "candidates/${CANDIDATE}.lean"; CODE=$?
+    timeout 900 lake env lean --trust=0 -R "$UP" "candidates/${CANDIDATE}.lean" >>"$LOG" 2>&1; CODE=$?; echo "--- candidate exit=$CODE" | tee -a "$LOG"
   fi
 elif [ "$CANDIDATE" = "pqevm-beacon4788" ]; then
   echo "=== EthLib e01e5968 root clone BeaconRoots LessGas" | tee -a "$LOG"
