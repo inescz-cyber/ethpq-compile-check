@@ -273,8 +273,8 @@ theorem result :
     ∧ (∀ (k : Nat) (s : Fin k → Nat) (F : AddMonoidAlgebra (ZMod 2) Nat),
         (∃ D : AddMonoidAlgebra (ZMod 2) Nat → Fin k → ZMod 2,
           ∀ a b : Fin k → ZMod 2, ∀ i : Fin k,
-            D (((∑ j, Finsupp.single (s j) (a j)) * F)
-              * ((∑ j, Finsupp.single (s j) (b j)) * F)) i
+            D (((∑ j, AddMonoidAlgebra.single (s j) (a j)) * F)
+              * ((∑ j, AddMonoidAlgebra.single (s j) (b j)) * F)) i
               = a i * b i)
         ↔ k = 0 ∨ (F ≠ 0
             ∧ ∀ i p q : Fin k, s p + s q = 2 * s i → p = i ∧ q = i)) := by
