@@ -14,6 +14,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "go-keccak-rmfe" ] && CANDIDATE="keccak-selector-multiblock"
 [ "$CANDIDATE" = "neg-2090-ssz-empty-layers" ] && CANDIDATE="pqs-drawuntil-support" # pqs drawuntil reserve alias
 [ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="pqs-leftover-sharp"
+[ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="ve-tablesumcheck-zip" # ve-tablesumcheck-zip temp alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
@@ -311,6 +312,29 @@ elif [ "$CANDIDATE" = "pqevm-beacon4788" ]; then
     (cd .compile-out/beacon4788 && timeout 900 lake env lean --trust=0 Candidate.lean >>../../"$LOG" 2>&1); CODE=$?
     echo "--- candidate exit=$CODE" | tee -a "$LOG"
     grep -E -A 14 "error" "$LOG" | head -n 220
+  fi
+elif [ "$CANDIDATE" = "ve-tablesumcheck-zip" ]; then
+  echo "=== clone leanVM ce9d18fe Spec closure" | tee -a "$LOG"
+  rm -rf .compile-out/leanvm-spec
+  git clone --filter=blob:none --no-checkout https://github.com/leanEthereum/leanVM .compile-out/leanvm-spec >>"$LOG" 2>&1
+  CODE=$?
+  if [ $CODE -eq 0 ]; then
+    git -C .compile-out/leanvm-spec sparse-checkout set formal/Spec >>"$LOG" 2>&1
+    git -C .compile-out/leanvm-spec checkout ce9d18fe2679781bd3e575182234dc4372b176ea >>"$LOG" 2>&1
+    CODE=$?
+  fi
+  UP=.compile-out/leanvm-spec/formal
+  if [ $CODE -eq 0 ]; then
+    for mod in Spec/Keccak Spec/Field Spec/LeanIsa Spec/Verifier/Parameters Spec/Verifier/Multilinear Spec/Verifier/Layout Spec/Verifier/Transcript Spec/Verifier/Bus; do
+      echo "--- upstream-$mod start $(date +%s)" | tee -a "$LOG"
+      timeout 900 lake env lean --trust=0 -R "$UP" "$UP/$mod.lean" -o "$UP/$mod.olean" >>"$LOG" 2>&1; CODE=$?; echo "--- upstream-$mod exit=$CODE $(date +%s)" | tee -a "$LOG"
+      [ $CODE -ne 0 ] && break
+    done
+  fi
+  if [ $CODE -eq 0 ]; then
+    export LEAN_PATH="$PWD/$UP:${LEAN_PATH:-}"
+    echo "--- candidate start $(date +%s)" | tee -a "$LOG"
+    timeout 900 lake env lean --trust=0 -R "$UP" "candidates/${CANDIDATE}.lean" >>"$LOG" 2>&1; CODE=$?; echo "--- candidate exit=$CODE $(date +%s)" | tee -a "$LOG"
   fi
 else
   run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
