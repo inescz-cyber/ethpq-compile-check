@@ -440,7 +440,7 @@ theorem coeff_of_exact {k m : Nat} (c : Fin m → ZMod 2)
   have h10 := hE (Pi.single p 1) 0
   have h01 := hE 0 (Pi.single q 1)
   have h11 := hE (Pi.single p 1) (Pi.single q 1)
-  simp only [Pi.zero_apply, mul_zero, Finset.sum_const_zero, add_zero] at h00 h10 h01 h11
+  simp only [Pi.zero_apply, mul_zero, zero_mul, Finset.sum_const_zero, add_zero] at h00 h10 h01 h11
   have hs1 : (∑ r, (∑ j, Dm i j * L j r) * (Pi.single p (1 : ZMod 2) : Fin k → ZMod 2) r) =
       ∑ j, Dm i j * L j p := by
     simp [Pi.single_apply, mul_ite, Finset.sum_ite_eq']
