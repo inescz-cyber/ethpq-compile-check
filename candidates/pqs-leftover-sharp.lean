@@ -266,15 +266,15 @@ theorem result :
           (fun i : Fin 2 => i + x = i + x')) = ∅ := by
         apply Finset.filter_false_of_mem
         intro i _
-        simp only [add_left_inj]
-        exact hxx
+        exact fun h => hxx (add_left_cancel h)
       rw [hfilt]
       simp
     · intro x
       by_cases hx : x = 0 <;> simp [hx]
     · simp [Fin.sum_univ_two]
     · norm_num [hashStatDist, jointDev, pushVec, collisionProb,
-        Fin.sum_univ_two, Finset.sum_filter, Finset.filter]
+        Fin.sum_univ_two, Finset.sum_filter, Finset.filter, Fintype.card_fin]
+      norm_num [Fin.sum_univ_two]
 
 end Contribution
 
