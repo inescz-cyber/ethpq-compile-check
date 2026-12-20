@@ -73,8 +73,12 @@ theorem sum_sgn_linear {k : Nat} (b : Fin k → ZMod 2) (c : ZMod 2) :
       rw [hsgn1]
       ring
     have hneg : S = -S := by
-      rw [hshift, Finset.sum_congr rfl (fun y _ => hterm y),
-        Finset.sum_neg_distrib, ← hS]
+      calc S = ∑ y : Fin k → ZMod 2,
+              -sgn (c + ∑ r, b r * y r) := by
+            rw [hshift]
+            exact Finset.sum_congr rfl (fun y _ => hterm y)
+        _ = -S := by
+            rw [Finset.sum_neg_distrib, ← hS]
     linarith
 
 /-- A nonzero affine-bilinear form over `ZMod 2` is `1` on at least a
