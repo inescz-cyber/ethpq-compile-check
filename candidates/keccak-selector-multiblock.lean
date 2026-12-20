@@ -510,13 +510,11 @@ lemma stream_not_padded_of_lt {t : Nat → Bool} {M : Nat → Nat} {B : Nat}
       rw [hout]
       rfl
   have h1 : (stream t M (c + 1))[8 * msg.size]? = some false := by
-    rw [List.getElem?_eq_getElem (by rw [stream_length]; omega)]
-    congr 1
-    exact hcircbit
+    have h := congrArg some hcircbit
+    rwa [← List.getElem?_eq_getElem (by rw [stream_length]; omega)] at h
   have h2 : (padded 1088 msg)[8 * msg.size]? = some true := by
-    rw [List.getElem?_eq_getElem (by omega)]
-    congr 1
-    exact hpadbit
+    have h := congrArg some hpadbit
+    rwa [← List.getElem?_eq_getElem (by omega)] at h
   rw [heq, h2] at h1
   simp at h1
 
