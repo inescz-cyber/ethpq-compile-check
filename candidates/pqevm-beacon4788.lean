@@ -418,7 +418,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
             clear hgas
             rw [← hG]
             simp only [inputWord] at hG ⊢ hgas2
-            split at hG ⊢ hgas2 hG2 <;> omega) hh,
+            split at ⊢ <;> split at hgas2 <;> omega) hh,
           fun hh4 => absurd hh4.2.2 hm⟩
   · have hs : equal (BitVec.ofNat 256 message.calldata.size) 32#256 = 0 := by
       rw [equal, ite_eq_right_iff]
