@@ -1501,32 +1501,38 @@ theorem pair_key8 {s t : Nat} (hs : s < 3072) (ht : t < 3072) :
       subst h
       exact Or.inl ⟨rfl, rfl⟩
   · simp only [pairA8, pairB8, ite_eq_left hs1, ite_eq_right ht1]
+    set p := opos8 (t - 1600) with hp
     constructor
     · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩) <;> exfalso
-      · have key : (opos8 (t - 1600)).1 = 4 ∧
-            (opos8 (t - 1600)).2.1 = 3 :=
-          @cross8 (opos8 (t - 1600)) (xOf s) (yOf s) (zOf s)
+      · have key : p.1 = 4 ∧
+            p.2.1 = 3 :=
+          @cross8 p (xOf s) (yOf s) (zOf s)
             (Or.inl ⟨h1.symm, h2.symm⟩)
+        rw [hp] at key
         exact (opos8_lane (show t - 1600 < 1472 by omega)).1 key
-      · have key : (opos8 (t - 1600)).1 = 4 ∧
-            (opos8 (t - 1600)).2.1 = 3 :=
-          @cross8 (opos8 (t - 1600)) (xOf s) (yOf s) (zOf s)
+      · have key : p.1 = 4 ∧
+            p.2.1 = 3 :=
+          @cross8 p (xOf s) (yOf s) (zOf s)
             (Or.inr ⟨h2.symm, h1.symm⟩)
+        rw [hp] at key
         exact (opos8_lane (show t - 1600 < 1472 by omega)).1 key
     · intro h
       omega
   · simp only [pairA8, pairB8, ite_eq_right hs1, ite_eq_left ht1]
+    set p := opos8 (s - 1600) with hp
     constructor
     · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩) <;> exfalso
-      · have key : (opos8 (s - 1600)).1 = 4 ∧
-            (opos8 (s - 1600)).2.1 = 3 :=
-          @cross8 (opos8 (s - 1600)) (xOf t) (yOf t) (zOf t)
+      · have key : p.1 = 4 ∧
+            p.2.1 = 3 :=
+          @cross8 p (xOf t) (yOf t) (zOf t)
             (Or.inl ⟨h1, h2⟩)
+        rw [hp] at key
         exact (opos8_lane (show s - 1600 < 1472 by omega)).1 key
-      · have key : (opos8 (s - 1600)).1 = 4 ∧
-            (opos8 (s - 1600)).2.1 = 3 :=
-          @cross8 (opos8 (s - 1600)) (xOf t) (yOf t) (zOf t)
+      · have key : p.1 = 4 ∧
+            p.2.1 = 3 :=
+          @cross8 p (xOf t) (yOf t) (zOf t)
             (Or.inr ⟨h2, h1⟩)
+        rw [hp] at key
         exact (opos8_lane (show s - 1600 < 1472 by omega)).1 key
     · intro h
       omega
