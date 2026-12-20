@@ -135,7 +135,12 @@ private theorem rootPrice_insert (t : U256) :
   by_cases h : U256.toBeBytes (rootSlot t) ∈
       substate.accessedStorageKeys.getD message.currentTarget ∅
   · simp [h, hmem.mpr h]
-  · simp [h, fun hm => h (hmem.mp hm)]
+  · have h2 : U256.toBeBytes (rootSlot t) ∉
+        (substate.accessedStorageKeys.insert message.currentTarget
+          ((substate.accessedStorageKeys.getD message.currentTarget ∅).insert
+            (U256.toBeBytes (timestampSlot t)))).getD message.currentTarget ∅ :=
+      fun hm => h (hmem.mp hm)
+    simp [h, h2]
 
 /-- The exact gas of a beacon root read, by the class of its input.
 
@@ -284,7 +289,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
           have hp2 : 100 ≤ (if decide
               (U256.toBeBytes (rootSlot (inputWord message.calldata)) ∉
                 substate.accessedStorageKeys.getD message.currentTarget ∅)
-              then 2100 else 100) := by split_ifs <;> omega
+              then 2100 else 100) := by split <;> omega
           omega
       refine SpecG.seq (sloadG (code := CODE) (pc := 52) (gas := gas - 84)
         (key := mod (loadWord message.calldata 0 32) 8191#256)
@@ -292,7 +297,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
           mod (loadWord message.calldata 0 32) 8191#256])
         (Nat.le_trans (by decide) hfork) (by evm_code [CODE, CODE_NUMBER])
         (by evm_code [CODE, CODE_NUMBER]) rfl (by
-          rw [mod_eq_timestampSlot]; split_ifs at hprice ⊢ <;> omega) hpure) ?_
+          rw [mod_eq_timestampSlot]; omega) hpure) ?_
       rw [mod_eq_timestampSlot]
       have h90 : 90 + (if decide
             (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
@@ -306,7 +311,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
           have hp2 : 100 ≤ (if decide
               (U256.toBeBytes (rootSlot (inputWord message.calldata)) ∉
                 substate.accessedStorageKeys.getD message.currentTarget ∅)
-              then 2100 else 100) := by split_ifs <;> omega
+              then 2100 else 100) := by split <;> omega
           omega
       evm_stepG [CODE, CODE_NUMBER]
       evm_stepG [CODE, CODE_NUMBER]
