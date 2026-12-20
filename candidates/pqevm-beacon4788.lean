@@ -244,8 +244,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
       refine ⟨fun hne => absurd h hne, fun _ => halted_gas (by omega) hh,
         fun hh3 => absurd hh3.2.1 ht, fun hh4 => absurd hh4.2.1 ht⟩
     · have hc0 : isZero (loadWord message.calldata 0 32) = 0 := by
-        rw [isZero, ite_eq_right_iff]
-        exact fun e => ht e
+        simp [isZero, show loadWord message.calldata 0 32 ≠ 0 from ht]
       evm_stepG [CODE, CODE_NUMBER]
       evm_stepG [CODE, CODE_NUMBER]
       evm_stepG [CODE, CODE_NUMBER]
