@@ -1,617 +1,1005 @@
-import EthLib.Cryptography.Proofs.Hash.Keccak.BitsSponge
+import EthLib.Cryptography.Hash.Keccak
+import EthLib.Cryptography.Hash.Keccak.State
 import Mathlib.Tactic
 
-open EthLib.Cryptography.Models.KeccakBits
+-- SPDX-License-Identifier: CC0-1.0 OR MIT OR Apache-2.0
 
 namespace Contribution
 
-set_option maxRecDepth 8192
-set_option maxHeartbeats 2000000
+/-- Sign character of `ZMod 2`, valued in the integers. -/
+def sgn (t : ZMod 2) : ℤ := if t = 0 then 1 else -1
 
-/-- One past the last true selector position below `n` (0 if none). -/
-def lastLen : Nat → (Nat → Bool) → Nat
-  | 0, _ => 0
-  | n + 1, t => if t n then n + 1 else lastLen n t
+theorem z2_add_self : ∀ a : ZMod 2, a + a = 0 := by decide
+theorem z2_eq_of_add_eq_zero : ∀ a b : ZMod 2, a + b = 0 → a = b := by decide
+theorem z2_add_ne_zero : ∀ a b : ZMod 2, a ≠ b → a + b ≠ 0 := by decide
+theorem z2_cases : ∀ a : ZMod 2, a = 0 ∨ a = 1 := by decide
+theorem z2_four : ∀ α a b m : ZMod 2,
+    α + (α + a) + (α + b) + (α + a + b + m) = m := by decide
 
-/-- Number of true selector bits below `n`. -/
-def wt (t : Nat → Bool) (n : Nat) : Nat :=
-  ((List.range n).filter t).length
+theorem sgn_add (a b : ZMod 2) : sgn (a + b) = sgn a * sgn b := by
+  rcases z2_cases a with rfl | rfl <;> rcases z2_cases b with rfl | rfl <;>
+    rfl
 
-/-- Masked output byte: register byte kept where the selector is true,
-with the pad bit given by the selector difference (predecessor of
-position 0 counts as true). -/
-def outB (t : Nat → Bool) (M : Nat → Nat) (b : Nat) : Nat :=
-  if t b then
-    Nat.xor (M b) (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0)
-  else
-    (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0)
+theorem sgn_le_one (a : ZMod 2) : sgn a ≤ 1 := by
+  unfold sgn
+  split <;> norm_num
 
-/-- Output byte of the `B`-block (rate 136 bytes) private-length
-construction: selector positions `0 .. 136*B-2`, final byte `0x80`
-plus the last selector bit. -/
-def byteAt (t : Nat → Bool) (M : Nat → Nat) (B b : Nat) : Nat :=
-  if b < 136 * B - 1 then outB t M b
-  else 128 + (if t (136 * B - 2) then 1 else 0)
+theorem card_vec (k : Nat) : Fintype.card (Fin k → ZMod 2) = 2 ^ k := by
+  simp [Fintype.card_fun]
 
-/-- The full `B`-block output stream, in FIPS 202 bit order. -/
-def stream (t : Nat → Bool) (M : Nat → Nat) (B : Nat) : List Bool :=
-  ((List.range (136 * B)).map (fun b => UInt8.ofNat (byteAt t M B b))).flatMap byteBits
-
-/-- The message whose bytes are the masked output bytes below the
-actual length forced by the selector. -/
-def actual (t : Nat → Bool) (M : Nat → Nat) (B : Nat) : ByteArray :=
-  ⟨((List.range (lastLen (136 * B - 1) t)).map
-    (fun b => UInt8.ofNat (outB t M b))).toArray⟩
-
-lemma lastLen_le (n : Nat) (t : Nat → Bool) : lastLen n t ≤ n := by
-  induction n with
-  | zero => simp [lastLen]
-  | succ n ih =>
-    unfold lastLen
-    split <;> omega
-
-lemma lastLen_false {n b : Nat} {t : Nat → Bool}
-    (hb : b < n) (h : lastLen n t ≤ b) : t b = false := by
-  induction n generalizing b with
-  | zero => omega
-  | succ n ih =>
-    by_cases hbn : b = n
-    · subst hbn
-      unfold lastLen at h
-      split at h
-      · omega
-      · rename_i hc
-        cases htb : t b with
-        | false => rfl
-        | true => exact absurd htb hc
-    · have hb' : b < n := by omega
-      unfold lastLen at h
-      split at h
-      · omega
-      · exact ih hb' h
-
-lemma le_lastLen {n b : Nat} {t : Nat → Bool}
-    (hb : b < n) (h : t b = true) : b + 1 ≤ lastLen n t := by
-  induction n generalizing b with
-  | zero => omega
-  | succ n ih =>
-    by_cases hbn : b = n
-    · subst hbn
-      unfold lastLen
-      rw [if_pos h]
-    · have hb' : b < n := by omega
-      unfold lastLen
-      split
-      · omega
-      · exact ih hb' h
-
-lemma lastLen_pred_true {n : Nat} {t : Nat → Bool}
-    (h : 0 < lastLen n t) : t (lastLen n t - 1) = true := by
-  induction n with
-  | zero => simp [lastLen] at h
-  | succ n ih =>
-    unfold lastLen at h ⊢
-    by_cases htn : t n = true
-    · rw [if_pos htn] at h ⊢
-      simpa using htn
-    · have htnf : t n = false := by
-        cases h' : t n with
-        | false => rfl
-        | true => exact absurd h' htn
-      rw [if_neg (by simp [htnf])] at h ⊢
-      exact ih h
-
-lemma wt_succ (t : Nat → Bool) (n : Nat) :
-    wt t (n + 1) = wt t n + (if t n then 1 else 0) := by
-  unfold wt
-  rw [List.range_succ, List.filter_append, List.length_append]
-  cases htn : t n <;> simp [htn]
-
-lemma wt_le_lastLen (t : Nat → Bool) (n : Nat) :
-    wt t n ≤ lastLen n t := by
-  induction n with
-  | zero => simp [wt, lastLen]
-  | succ n ih =>
-    rw [wt_succ]
-    unfold lastLen
-    by_cases htn : t n = true
-    · rw [if_pos htn, if_pos htn]
-      have hw : wt t n ≤ n := by
-        have hle := lastLen_le n t
-        omega
-      omega
-    · have htnf : t n = false := by
-        cases h' : t n with
-        | false => rfl
-        | true => exact absurd h' htn
-      rw [if_neg (by simp [htnf]), if_neg (by simp [htnf])]
-      omega
-
-lemma threshold_of_wt_eq {t : Nat → Bool} {n : Nat}
-    (h : wt t n = lastLen n t) :
-    ∀ b, b < lastLen n t → t b = true := by
-  induction n with
-  | zero => simp [lastLen] at h ⊢
-  | succ n ih =>
-    intro b hb
-    rw [wt_succ] at h
-    have hact : lastLen (n + 1) t = if t n then n + 1 else lastLen n t := rfl
-    by_cases htn : t n = true
-    · rw [hact, if_pos htn] at h hb
-      rw [if_pos htn] at h
-      by_cases hbn : b = n
-      · subst hbn; exact htn
-      · have hwn : wt t n = n := by omega
-        have hle := lastLen_le n t
-        have hwle := wt_le_lastLen t n
-        have hactn : lastLen n t = n := by omega
-        have hthr := ih (by rw [hwn, hactn])
-        apply hthr
-        omega
-    · have htnf : t n = false := by
-        cases h' : t n with
-        | false => rfl
-        | true => exact absurd h' htn
-      rw [hact, if_neg (by simp [htnf])] at h hb
-      rw [if_neg (by simp [htnf])] at h
-      exact ih (by omega) b hb
-
-lemma wt_eq_of_threshold {t : Nat → Bool} {n : Nat}
-    (hthr : ∀ b, b < lastLen n t → t b = true) :
-    wt t n = lastLen n t := by
-  induction n with
-  | zero => simp [wt, lastLen]
-  | succ n ih =>
-    rw [wt_succ]
-    have hact : lastLen (n + 1) t = if t n then n + 1 else lastLen n t := rfl
-    by_cases htn : t n = true
-    · rw [hact, if_pos htn] at hthr ⊢
-      rw [if_pos htn]
-      have hthr' : ∀ b, b < lastLen n t → t b = true := by
-        intro b hb
-        apply hthr
-        have hle := lastLen_le n t
-        omega
-      have hw := ih hthr'
-      have hle := lastLen_le n t
-      by_cases hactn : lastLen n t = n
-      · omega
-      · exfalso
-        have hb : lastLen n t < n + 1 := by omega
-        have ht := hthr (lastLen n t) hb
-        have hf := lastLen_false (n := n) (b := lastLen n t) (by omega) (le_refl _)
-        rw [ht] at hf
-        simp at hf
-    · have htnf : t n = false := by
-        cases h' : t n with
-        | false => rfl
-        | true => exact absurd h' htn
-      rw [hact, if_neg (by simp [htnf])] at hthr ⊢
-      rw [if_neg (by simp [htnf])]
-      exact ih hthr
-
-lemma outB_lt {t : Nat → Bool} {M : Nat → Nat} {b : Nat}
-    (hM : M b < 256) : outB t M b < 256 := by
-  unfold outB
-  by_cases hpad : Bool.xor (if b = 0 then true else t (b - 1)) (t b) = true
-  · rw [if_pos hpad]
-    split_ifs
-    · have h1 : (1 : Nat) < 2 ^ 8 := by norm_num
-      have h := Nat.xor_lt_two_pow (show M b < 2 ^ 8 by simpa using hM) h1
-      simpa using h
-    · omega
-  · rw [if_neg hpad]
-    split_ifs
-    · simpa using hM
-    · omega
-
-/-- At a false selector position the output byte is exactly the pad
-bit: `1` at a drop (predecessor true, or position 0), `0` in a
-zero run. -/
-lemma outB_of_false {t : Nat → Bool} {M : Nat → Nat} {b : Nat}
-    (h : t b = false) :
-    outB t M b = (if b = 0 then 1 else if t (b - 1) then 1 else 0) := by
-  by_cases hb0 : b = 0
-  · subst hb0
-    simp [outB, h]
-  · cases hp : t (b - 1) <;> simp [outB, h, hb0, hp]
-
-lemma outB_at_lastLen {t : Nat → Bool} {M : Nat → Nat} {n : Nat}
-    (h : lastLen n t < n) : outB t M (lastLen n t) = 1 := by
-  have htb : t (lastLen n t) = false := lastLen_false h (le_refl _)
-  rw [outB_of_false htb]
-  by_cases hb0 : lastLen n t = 0
-  · rw [if_pos hb0]
-  · rw [if_neg hb0]
-    have hpos : 0 < lastLen n t := by omega
-    have := lastLen_pred_true (t := t) (n := n) hpos
-    rw [if_pos this]
-
-lemma outB_above_lastLen {t : Nat → Bool} {M : Nat → Nat} {n b : Nat}
-    (hb : b < n) (h : lastLen n t < b) : outB t M b = 0 := by
-  have htb : t b = false := lastLen_false hb (by omega)
-  rw [outB_of_false htb]
-  have hb0 : b ≠ 0 := by omega
-  rw [if_neg hb0]
-  have hprev : t (b - 1) = false :=
-    lastLen_false (n := n) (b := b - 1) (by omega) (by omega)
-  rw [if_neg (by simp [hprev])]
-
-lemma actual_size (t : Nat → Bool) (M : Nat → Nat) (B : Nat) :
-    (actual t M B).size = lastLen (136 * B - 1) t := by
-  simp [actual, ByteArray.size]
-
-lemma stream_length (t : Nat → Bool) (M : Nat → Nat) (B : Nat) :
-    (stream t M B).length = 1088 * B := by
-  unfold stream
-  rw [byteListBits_length]
-  simp
-  omega
-
-lemma byteAt_lt {t : Nat → Bool} {M : Nat → Nat} {B b : Nat}
-    (hM : ∀ x, x < 136 * B - 1 → M x < 256) (hb : b < 136 * B) :
-    byteAt t M B b < 256 := by
-  unfold byteAt
-  by_cases h : b < 136 * B - 1
-  · rw [if_pos h]
-    exact outB_lt (hM b h)
-  · rw [if_neg h]
-    cases ht : t (136 * B - 2) <;> simp [ht]
-
-lemma stream_bit {t : Nat → Bool} {M : Nat → Nat} {B i : Nat}
-    (hM : ∀ x, x < 136 * B - 1 → M x < 256) (hi : i < 1088 * B) :
-    (stream t M B)[i]'(by rw [stream_length]; exact hi) =
-      (byteAt t M B (i / 8)).testBit (i % 8) := by
-  have h := byteListBits_get ((List.range (136 * B)).map
-    (fun b => UInt8.ofNat (byteAt t M B b))) i
-    (by simp only [List.length_map, List.length_range]; omega)
-  rw [List.getElem_map, List.getElem_range] at h
-  have hbyte : byteAt t M B (i / 8) < 256 := byteAt_lt hM (by omega)
-  have hof : (UInt8.ofNat (byteAt t M B (i / 8))).toNat = byteAt t M B (i / 8) := by
-    rw [UInt8.toNat_ofNat', Nat.mod_eq_of_lt hbyte]
-  unfold stream
-  rw [h, hof]
-
-/-- Length of EthLib's padded stream for a message whose size lies in
-the last of `B` rate blocks: exactly `B` blocks. -/
-lemma padded_length_eq {B : Nat} (hB : 1 ≤ B) (msg : ByteArray)
-    (hlo : 136 * (B - 1) ≤ msg.size) (hhi : msg.size ≤ 136 * B - 1) :
-    (padded 1088 msg).length = 1088 * B := by
-  obtain ⟨c, rfl⟩ : ∃ c, B = c + 1 := ⟨B - 1, by omega⟩
-  set s := msg.size with hs
-  obtain ⟨r, hr⟩ : ∃ r, s = 136 * c + r := ⟨s - 136 * c, by omega⟩
-  have hr135 : r ≤ 135 := by omega
-  unfold padded
-  rw [List.length_append, messageBits_length, padding_length]
-  have hmod : (8 * s + 2) % 1088 = 8 * r + 2 := by
-    have heq : 8 * s + 2 = (8 * r + 2) + 1088 * c := by omega
-    rw [heq, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]
-  rw [hmod]
-  have hdiff : (1088 - (8 * r + 2)) % 1088 = 1088 - (8 * r + 2) :=
-    Nat.mod_eq_of_lt (by omega)
-  rw [hdiff]
-  omega
-
-lemma padded_length_bounds (msg : ByteArray) :
-    8 * msg.size < (padded 1088 msg).length ∧
-    (padded 1088 msg).length ≤ 8 * msg.size + 1088 := by
-  unfold padded
-  rw [List.length_append, messageBits_length, padding_length]
-  have hmod : (8 * msg.size + 2) % 1088 < 1088 := Nat.mod_lt _ (by omega)
-  have hmod2 : (1088 - (8 * msg.size + 2) % 1088) % 1088 < 1088 :=
-    Nat.mod_lt _ (by omega)
-  constructor <;> omega
-
-/-- A padding bit of EthLib's padded stream: true exactly at the
-first padding position and at the final position. -/
-lemma padded_bit_padding (msg : ByteArray) {i : Nat}
-    (hi : i < (padded 1088 msg).length) (hge : 8 * msg.size ≤ i) :
-    (padded 1088 msg)[i]'hi =
-      (decide (i = 8 * msg.size) || decide (i + 1 = (padded 1088 msg).length)) := by
-  have hlenmsg : (messageBits msg).length = 8 * msg.size := messageBits_length msg
-  have happ := List.getElem_append_right
-    (as := messageBits msg)
-    (bs := padding 1088 (messageBits msg).length)
-    (i := i) (h₂ := by
-      have hlen := hi
-      unfold padded at hlen
-      dsimp only at hlen
-      omega) (by rw [hlenmsg]; exact hge)
-  have hget := padding_get 1088 (8 * msg.size) (i - 8 * msg.size) (by
-    rw [padding_length]
-    have hlen := hi
-    unfold padded at hlen
-    rw [List.length_append, hlenmsg, padding_length] at hlen
-    omega)
-  have happ2 : (padded 1088 msg)[i]'hi =
-      (padding 1088 (8 * msg.size))[i - 8 * msg.size]'(by
-        rw [padding_length]
-        have hlen := hi
-        unfold padded at hlen
-        rw [List.length_append, hlenmsg, padding_length] at hlen
-        omega) := by
-    simp only [← hlenmsg]
-    exact happ
-  refine happ2.trans (hget.trans ?_)
-  have hplen : (padding 1088 (8 * msg.size)).length =
-      (padded 1088 msg).length - 8 * msg.size := by
-    unfold padded
-    rw [List.length_append, hlenmsg]
-    omega
-  rw [hplen]
-  congr 1
-  · simp only [decide_eq_decide]
-    omega
-  · simp only [decide_eq_decide]
-    have hb := padded_length_bounds msg
-    omega
-
-lemma padded_bit_message (msg : ByteArray) {i : Nat}
-    (hi : i < (padded 1088 msg).length) (hlt : i < 8 * msg.size) :
-    (padded 1088 msg)[i]'hi =
-      (msg.data[i / 8]'(by simp only [ByteArray.size] at hlt ⊢; omega)).toNat.testBit (i % 8) := by
-  have hlenmsg : (messageBits msg).length = 8 * msg.size := messageBits_length msg
-  have happ := List.getElem_append_left
-    (as := messageBits msg)
-    (bs := padding 1088 (messageBits msg).length)
-    (i := i) (h' := by
-      have hlen := hi
-      unfold padded at hlen
-      dsimp only at hlen
-      omega) (by rw [hlenmsg]; exact hlt)
-  have hmsg := messageBits_get msg i hlt
-  exact happ.trans hmsg
-
-/-- Above the block-boundary threshold, the multi-block selector
-stream is exactly EthLib's pad10*1 padded stream of the actual
-message. -/
-lemma stream_eq_padded_of_ge {t : Nat → Bool} {M : Nat → Nat} {B : Nat}
-    (hB : 1 ≤ B)
-    (hM : ∀ b, b < 136 * B - 1 → M b < 256)
-    (hge : 136 * (B - 1) ≤ lastLen (136 * B - 1) t) :
-    stream t M B = padded 1088 (actual t M B) := by
-  obtain ⟨c, rfl⟩ : ∃ c, B = c + 1 := ⟨B - 1, by omega⟩
-  set L := lastLen (136 * (c + 1) - 1) t with hL
-  have hLn : L ≤ 136 * (c + 1) - 1 := lastLen_le _ t
-  have hpadlen : (padded 1088 (actual t M (c + 1))).length = 1088 * (c + 1) := by
-    apply padded_length_eq (by omega)
-    · rw [actual_size]; exact hge
-    · rw [actual_size]; exact hLn
-  apply List.ext_getElem
-  · rw [stream_length, hpadlen]
-  · intro i hi1 hi2
-    have hi1088 : i < 1088 * (c + 1) := by
-      have h := hi1
-      rw [stream_length] at h
-      exact h
-    have hcircuit := stream_bit (t := t) (M := M) (B := c + 1) hM hi1088
-    rw [hcircuit]
-    set b := i / 8 with hb
-    set k := i % 8 with hk
-    have hk8 : k < 8 := Nat.mod_lt _ (by omega)
-    have hi_eq : i = 8 * b + k := by omega
-    have hb136 : b ≤ 136 * (c + 1) - 1 := by omega
-    by_cases hbl : b < L
-    · have hpad : (padded 1088 (actual t M (c + 1)))[i]'hi2 =
-          (outB t M b).testBit k := by
-        have h := padded_bit_message (actual t M (c + 1)) hi2 (by
-          rw [actual_size, ← hL]; omega)
-        refine h.trans ?_
-        have hdata : (actual t M (c + 1)).data[b]'(by
-            change b < (actual t M (c + 1)).size
-            rw [actual_size, ← hL]
-            omega) = UInt8.ofNat (outB t M b) := by
-          simp only [actual, ← hL, List.getElem_toArray, List.getElem_map,
-            List.getElem_range]
-        simp only [show i / 8 = b from rfl, show i % 8 = k from rfl, hdata,
-          UInt8.toNat_ofNat',
-          Nat.mod_eq_of_lt (outB_lt (hM b (by omega)))]
-      rw [hpad]
-      unfold byteAt
-      rw [if_pos (by omega)]
-    · have hpad : (padded 1088 (actual t M (c + 1)))[i]'hi2 =
-          (decide (i = 8 * L) || decide (i + 1 = 1088 * (c + 1))) := by
-        have h := padded_bit_padding (actual t M (c + 1)) hi2 (by
-          rw [actual_size, ← hL]; omega)
-        rw [actual_size, ← hL, hpadlen] at h
-        exact h
-      rw [hpad]
-      by_cases hbn : b = 136 * (c + 1) - 1
-      · have hlast : byteAt t M (c + 1) b =
-            128 + (if L = 136 * (c + 1) - 1 then 1 else 0) := by
-          unfold byteAt
-          rw [if_neg (by omega)]
-          congr 1
-          by_cases hLeq : L = 136 * (c + 1) - 1
-          · rw [if_pos hLeq]
-            have ht : t (136 * (c + 1) - 2) = true := by
-              have h := lastLen_pred_true (t := t) (n := 136 * (c + 1) - 1) (by omega)
-              rw [← hL, hLeq] at h
-              convert h using 2 <;> omega
-            rw [if_pos ht]
-          · rw [if_neg hLeq]
-            have ht : t (136 * (c + 1) - 2) = false := by
-              apply lastLen_false (n := 136 * (c + 1) - 1) (by omega)
-              rw [← hL]
-              omega
-            rw [if_neg (by simp [ht])]
-        rw [hlast]
-        interval_cases k <;> by_cases hLeq : L = 136 * (c + 1) - 1 <;>
-          simp [hLeq, Nat.testBit] <;> omega
-      · have hbn' : b < 136 * (c + 1) - 1 := by omega
-        have hout : byteAt t M (c + 1) b = (if b = L then 1 else 0) := by
-          unfold byteAt
-          rw [if_pos hbn']
-          by_cases hbL : b = L
-          · rw [if_pos hbL, hbL]
-            exact outB_at_lastLen (by rw [← hL]; omega)
-          · rw [if_neg hbL]
-            exact outB_above_lastLen hbn' (by rw [← hL]; omega)
-        rw [hout]
-        by_cases hbL : b = L
-        · rw [if_pos hbL]
-          have htest : (1 : Nat).testBit k = decide (k = 0) := by
-            interval_cases k <;> rfl
-          rw [htest]
-          have h1 : (i = 8 * L) ↔ k = 0 := by omega
-          have h2 : ¬ i + 1 = 1088 * (c + 1) := by omega
-          simp [h1, h2]
-        · rw [if_neg hbL]
-          have h1 : ¬ i = 8 * L := by omega
-          have h2 : ¬ i + 1 = 1088 * (c + 1) := by omega
-          simp [h1, h2]
-
-/-- Below the block-boundary threshold, the multi-block selector
-stream is not EthLib's pad10*1 padded stream of any message at all:
-a fixed `B`-block absorption of a short actual length leaves the
-pad10*1 image entirely. -/
-lemma stream_not_padded_of_lt {t : Nat → Bool} {M : Nat → Nat} {B : Nat}
-    (hB : 1 ≤ B)
-    (hM : ∀ b, b < 136 * B - 1 → M b < 256)
-    (hlt : lastLen (136 * B - 1) t < 136 * (B - 1)) :
-    ∀ msg : ByteArray, stream t M B ≠ padded 1088 msg := by
-  obtain ⟨c, rfl⟩ : ∃ c, B = c + 1 := ⟨B - 1, by omega⟩
-  intro msg heq
-  set L := lastLen (136 * (c + 1) - 1) t with hL
-  have hlen : (padded 1088 msg).length = 1088 * (c + 1) := by
-    rw [← heq, stream_length]
-  have hb := padded_length_bounds msg
-  have hs_lo : 136 * c ≤ msg.size := by omega
-  have hs_hi : msg.size ≤ 136 * (c + 1) - 1 := by omega
-  -- bit `8 * msg.size`: first padding bit on the padded side
-  have hpadbit : (padded 1088 msg)[8 * msg.size]'(by omega) = true := by
-    have h := padded_bit_padding msg (i := 8 * msg.size) (by omega) (le_refl _)
-    simp at h
-    exact h
-  -- same bit on the circuit side is false
-  have hcircbit : (stream t M (c + 1))[8 * msg.size]'(by
-      rw [stream_length]; omega) = false := by
-    have h := stream_bit (t := t) (M := M) (B := c + 1) hM
-      (i := 8 * msg.size) (by omega)
-    rw [h]
-    have hdiv : 8 * msg.size / 8 = msg.size := by omega
-    have hmod : 8 * msg.size % 8 = 0 := by omega
-    rw [hdiv, hmod]
-    by_cases hs : msg.size < 136 * (c + 1) - 1
-    · have hout : byteAt t M (c + 1) msg.size = 0 := by
-        unfold byteAt
-        rw [if_pos hs]
-        exact outB_above_lastLen hs (by rw [← hL]; omega)
-      rw [hout]
+theorem sum_sgn_linear {k : Nat} (b : Fin k → ZMod 2) (c : ZMod 2) :
+    (∑ y : Fin k → ZMod 2, sgn (c + ∑ q, b q * y q)) =
+      if b = 0 then 2 ^ k * sgn c else 0 := by
+  by_cases hb : b = 0
+  · simp [hb, Finset.sum_const, Finset.card_univ, card_vec]
+  · rw [if_neg hb]
+    obtain ⟨q, hq⟩ : ∃ q, b q ≠ 0 := by
+      by_contra h
+      push_neg at h
+      exact hb (funext h)
+    have hbq : b q = 1 := by
+      rcases z2_cases (b q) with h | h
+      · exact absurd h hq
+      · exact h
+    set S := ∑ y : Fin k → ZMod 2, sgn (c + ∑ r, b r * y r) with hS
+    have hshift : S = ∑ y : Fin k → ZMod 2,
+        sgn (c + ∑ r, b r * (y + Pi.single q 1) r) := by
+      rw [hS]
+      exact ((Equiv.addRight (Pi.single q 1)).sum_comp
+        (fun y => sgn (c + ∑ r, b r * y r))).symm
+    have hterm : ∀ y : Fin k → ZMod 2,
+        sgn (c + ∑ r, b r * (y + Pi.single q 1) r) =
+          -sgn (c + ∑ r, b r * y r) := by
+      intro y
+      have hsum : (∑ r, b r * (y + Pi.single q 1) r) =
+          (∑ r, b r * y r) + 1 := by
+        have h1 : (∑ r, b r * (y + Pi.single q 1) r) =
+            (∑ r, b r * y r) + ∑ r, b r * Pi.single q 1 r := by
+          rw [← Finset.sum_add_distrib]
+          apply Finset.sum_congr rfl
+          intro r _
+          rw [Pi.add_apply, mul_add]
+        rw [h1, hbq]
+        congr 1
+        simp [Pi.single_apply, mul_ite, Finset.sum_ite_eq']
+      rw [hsum]
+      have : c + ((∑ r, b r * y r) + 1) = (c + ∑ r, b r * y r) + 1 := by
+        ring
+      rw [this, sgn_add]
       rfl
-    · have hseq : msg.size = 136 * (c + 1) - 1 := by omega
-      have ht : t (136 * (c + 1) - 2) = false := by
-        apply lastLen_false (n := 136 * (c + 1) - 1) (by omega)
-        rw [← hL]
-        omega
-      have hout : byteAt t M (c + 1) msg.size = 128 := by
-        unfold byteAt
-        rw [if_neg (by omega), if_neg (by simp [ht])]
-      rw [hout]
-      rfl
-  have h1 : (stream t M (c + 1))[8 * msg.size]? = some false := by
-    have h := congrArg some hcircbit
-    rwa [← List.getElem?_eq_getElem (by rw [stream_length]; omega)] at h
-  have h2 : (padded 1088 msg)[8 * msg.size]? = some true := by
-    have h := congrArg some hpadbit
-    rwa [← List.getElem?_eq_getElem (by omega)] at h
-  rw [heq, h2] at h1
-  simp at h1
+    have hneg : S = -S := by
+      rw [hshift]
+      rw [Finset.sum_congr rfl (fun y _ => hterm y)]
+      exact Finset.sum_neg_distrib
+    linarith
 
-
-/-- **Multi-block private-length selector defect: exact block-boundary
-dichotomy.** For every block count `B ≥ 1`, unary selector `t` on the
-`136*B-1` byte positions of a `B`-block Keccak-256 rate absorption,
-byte register `M`, and actual length `L` (one past the last true
-selector bit, stated by its characterizing properties), the masking
-construction's `B`-block output stream has length `1088*B` and:
-it equals EthLib's pad10*1 padded stream of the actual message
-**iff** `136*(B-1) ≤ L`; below that threshold it is not the padded
-stream of *any* message; the selector weight is at most `L` with
-equality iff the selector is a threshold; and false-selector bytes
-are forced (`1` at the actual-length drop, `0` above it). The
-resurrection selector `true, false, true, …, true` attains actual
-length `136*B-1` with strictly smaller weight in every `B ≥ 2`.
-This closes the multi-block limitation of the one-block selector
-defect classification (keccak-proving #829). -/
-theorem result :
-    (∀ (B : Nat), 1 ≤ B → ∀ (t : Nat → Bool) (M : Nat → Nat) (L : Nat),
-      (∀ b, b < 136 * B - 1 → M b < 256) →
-      L ≤ 136 * B - 1 →
-      (∀ b, L ≤ b → b < 136 * B - 1 → t b = false) →
-      (L = 0 ∨ t (L - 1) = true) →
-      (((List.range (136 * B)).map (fun b => UInt8.ofNat (if b < 136 * B - 1 then (if t b then Nat.xor (M b) (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0) else (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0)) else 128 + (if t (136 * B - 2) then 1 else 0)))).flatMap EthLib.Cryptography.Models.KeccakBits.byteBits).length = 1088 * B ∧
-      (136 * (B - 1) ≤ L ↔
-        (((List.range (136 * B)).map (fun b => UInt8.ofNat (if b < 136 * B - 1 then (if t b then Nat.xor (M b) (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0) else (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0)) else 128 + (if t (136 * B - 2) then 1 else 0)))).flatMap EthLib.Cryptography.Models.KeccakBits.byteBits) = EthLib.Cryptography.Models.KeccakBits.padded 1088 (⟨((List.range L).map (fun b => UInt8.ofNat (if t b then Nat.xor (M b) (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0) else (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0)))).toArray⟩ : ByteArray)) ∧
-      (L < 136 * (B - 1) → ∀ msg : ByteArray,
-        (((List.range (136 * B)).map (fun b => UInt8.ofNat (if b < 136 * B - 1 then (if t b then Nat.xor (M b) (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0) else (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0)) else 128 + (if t (136 * B - 2) then 1 else 0)))).flatMap EthLib.Cryptography.Models.KeccakBits.byteBits) ≠ EthLib.Cryptography.Models.KeccakBits.padded 1088 msg) ∧
-      ((List.range (136 * B - 1)).filter t).length ≤ L ∧
-      (((List.range (136 * B - 1)).filter t).length = L ↔ ∀ b, b < L → t b = true) ∧
-      (⟨((List.range L).map (fun b => UInt8.ofNat (if t b then Nat.xor (M b) (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0) else (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0)))).toArray⟩ : ByteArray).size = L ∧
-      (∀ b, b < 136 * B - 1 →
-        (b = L → (if t b then Nat.xor (M b) (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0) else (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0)) = 1) ∧ (L < b → (if t b then Nat.xor (M b) (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0) else (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0)) = 0) ∧
-        (t b = false → (if t b then Nat.xor (M b) (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0) else (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0)) = (if b = 0 then 1 else if t (b - 1) then 1 else 0)))) ∧
-    (∀ B : Nat, 2 ≤ B →
-      ((List.range (136 * B - 1)).filter (fun b => decide (b ≠ 1))).length
-        < 136 * B - 1 ∧
-      (fun b => decide (b ≠ 1)) 0 = true ∧
-      (fun b => decide (b ≠ 1)) 1 = false ∧
-      (fun b => decide (b ≠ 1)) (136 * B - 2) = true) := by
-  constructor
-  · intro B hB t M L hM hLle hLfalse hLlast
-    have hLuniq : L = lastLen (136 * B - 1) t := by
-      by_contra hne
-      rcases lt_or_gt_of_ne hne with hlt | hgt
-      · -- L < lastLen: the last true bit is at or above L
-        have hpos : 0 < lastLen (136 * B - 1) t := by omega
-        have ht := lastLen_pred_true (t := t) (n := 136 * B - 1) hpos
-        have hf := hLfalse (lastLen (136 * B - 1) t - 1) (by omega) (by
-          have := lastLen_le (136 * B - 1) t
-          omega)
-        rw [ht] at hf
-        simp at hf
-      · -- lastLen < L: then t (L-1) is true below the bound
-        rcases hLlast with h0 | ht
-        · omega
-        · have hle := le_lastLen (n := 136 * B - 1) (b := L - 1) (by omega) ht
+/-- A nonzero affine-bilinear form over `ZMod 2` is `1` on at least a
+quarter of all operand pairs. -/
+theorem form_weight {k : Nat} (α : ZMod 2) (a b : Fin k → ZMod 2)
+    (M : Fin k → Fin k → ZMod 2)
+    (hne : ∃ x y : Fin k → ZMod 2,
+      α + (∑ p, a p * x p) + (∑ q, b q * y q) +
+        (∑ p, ∑ q, M p q * x p * y q) ≠ 0) :
+    2 ^ (2 * k) ≤ 4 * ∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2,
+      (if α + (∑ p, a p * x p) + (∑ q, b q * y q) +
+          (∑ p, ∑ q, M p q * x p * y q) = 0 then 0 else 1) := by
+  by_cases hconst : M = 0 ∧ a = 0 ∧ b = 0
+  · obtain ⟨rfl, rfl, rfl⟩ := hconst
+    obtain ⟨x, y, hxy⟩ := hne
+    simp only [Pi.zero_apply, zero_mul, Finset.sum_const_zero, add_zero] at hxy
+    have hterm : ∀ x y : Fin k → ZMod 2,
+        (if α + (∑ p, (0 : Fin k → ZMod 2) p * x p) +
+            (∑ q, (0 : Fin k → ZMod 2) q * y q) +
+            (∑ p, ∑ q, (0 : Fin k → Fin k → ZMod 2) p q * x p * y q) = 0
+          then 0 else 1) = 1 := by
+      intro x y
+      simp only [Pi.zero_apply, zero_mul, Finset.sum_const_zero, add_zero]
+      rw [if_neg hxy]
+    rw [Finset.sum_congr rfl (fun x _ =>
+      Finset.sum_congr rfl (fun y _ => hterm x y))]
+    have hsum : (∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2, (1 : Nat)) =
+        2 ^ (2 * k) := by
+      simp [Finset.sum_const, Finset.card_univ, card_vec, ← pow_add]
+      rw [show k + k = 2 * k from by ring]
+    rw [hsum]
+    omega
+  · have hk : 1 ≤ k := by
+      by_contra h
+      push_neg at h
+      interval_cases k
+      apply hconst
+      refine ⟨funext fun p => p.elim0, funext fun p => p.elim0,
+        funext fun p => p.elim0⟩
+    -- character sum
+    set form : (Fin k → ZMod 2) → (Fin k → ZMod 2) → ZMod 2 := fun x y =>
+      α + (∑ p, a p * x p) + (∑ q, b q * y q) +
+        (∑ p, ∑ q, M p q * x p * y q) with hform
+    have hgroup : ∀ x y : Fin k → ZMod 2,
+        form x y = (α + ∑ p, a p * x p) +
+          ∑ q, (b q + ∑ p, M p q * x p) * y q := by
+      intro x y
+      rw [hform]
+      simp only []
+      have h1 : (∑ q, (b q + ∑ p, M p q * x p) * y q) =
+          (∑ q, b q * y q) + ∑ p, ∑ q, M p q * x p * y q := by
+        rw [Finset.sum_comm (s := Finset.univ) (t := Finset.univ)
+          (f := fun p q => M p q * x p * y q)]
+        rw [← Finset.sum_add_distrib]
+        apply Finset.sum_congr rfl
+        intro q _
+        rw [add_mul, Finset.sum_mul]
+        congr 1
+        apply Finset.sum_congr rfl
+        intro p _
+        ring
+      rw [h1]
+      ring
+    have hinner : ∀ x : Fin k → ZMod 2,
+        (∑ y : Fin k → ZMod 2, sgn (form x y)) =
+          if (fun q => b q + ∑ p, M p q * x p) = 0
+            then 2 ^ k * sgn (α + ∑ p, a p * x p) else 0 := by
+      intro x
+      rw [Finset.sum_congr rfl (fun y _ => by rw [hgroup x y])]
+      exact sum_sgn_linear _ _
+    set T : ℤ := ∑ x : Fin k → ZMod 2,
+      if (fun q => b q + ∑ p, M p q * x p) = 0
+        then sgn (α + ∑ p, a p * x p) else 0 with hT
+    have hS : (∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2, sgn (form x y)) =
+        2 ^ k * T := by
+      rw [Finset.sum_congr rfl (fun x _ => hinner x), hT, Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro x _
+      by_cases hx : (fun q => b q + ∑ p, M p q * x p) = 0 <;> simp [hx]
+    have hTle : T ≤ 2 ^ (k - 1) := by
+      by_cases hM : M = 0
+      · by_cases hb : b = 0
+        · have ha : a ≠ 0 := by
+            intro ha
+            exact hconst ⟨hM, ha, hb⟩
+          have hTeq : T = ∑ x : Fin k → ZMod 2,
+              sgn (α + ∑ p, a p * x p) := by
+            rw [hT]
+            apply Finset.sum_congr rfl
+            intro x _
+            have : (fun q => b q + ∑ p, M p q * x p) = 0 := by
+              funext q
+              simp [hM, hb]
+            rw [if_pos this]
+          rw [hTeq, sum_sgn_linear a α, if_neg ha]
+          positivity
+        · have hTeq : T = 0 := by
+            rw [hT]
+            apply Finset.sum_eq_zero
+            intro x _
+            have : (fun q => b q + ∑ p, M p q * x p) ≠ 0 := by
+              intro hzero
+              apply hb
+              funext q
+              have := congrFun hzero q
+              simpa [hM] using this
+            rw [if_neg this]
+          rw [hTeq]
+          positivity
+      · obtain ⟨p, q, hpq⟩ : ∃ p q, M p q ≠ 0 := by
+          by_contra h
+          push_neg at h
+          exact hM (funext fun p => funext fun q => h p q)
+        set F : Finset (Fin k → ZMod 2) := Finset.univ.filter
+          (fun x => (fun q => b q + ∑ r, M r q * x r) = 0) with hF
+        have hTcard : T ≤ F.card := by
+          have h1 : T ≤ ∑ x : Fin k → ZMod 2,
+              if (fun q => b q + ∑ p, M p q * x p) = 0 then (1 : ℤ) else 0 := by
+            rw [hT]
+            apply Finset.sum_le_sum
+            intro x _
+            by_cases hx : (fun q => b q + ∑ p, M p q * x p) = 0
+            · rw [if_pos hx, if_pos hx]
+              exact sgn_le_one _
+            · rw [if_neg hx, if_neg hx]
+          have h2 : (∑ x : Fin k → ZMod 2,
+              if (fun q => b q + ∑ p, M p q * x p) = 0 then (1 : ℤ) else 0) =
+              F.card := by
+            rw [hF, Finset.sum_filter]
+            simp
+          rw [h2] at h1
+          exact h1
+        have hcard : 2 * F.card ≤ 2 ^ k := by
+          set u : Fin k → ZMod 2 := Pi.single p 1 with hu
+          have hdisj : Disjoint F (F.image (· + u)) := by
+            rw [Finset.disjoint_left]
+            intro z hzF hzIm
+            obtain ⟨x, hxF, rfl⟩ := Finset.mem_image.mp hzIm
+            rw [hF, Finset.mem_filter] at hzF hxF
+            have hzq := congrFun hzF.2 q
+            have hxq := congrFun hxF.2 q
+            simp only [Pi.zero_apply] at hzq hxq
+            have hsum : (∑ r, M r q * (x + u) r) =
+                (∑ r, M r q * x r) + M p q := by
+              have h1 : (∑ r, M r q * (x + u) r) =
+                  (∑ r, M r q * x r) + ∑ r, M r q * u r := by
+                rw [← Finset.sum_add_distrib]
+                apply Finset.sum_congr rfl
+                intro r _
+                rw [Pi.add_apply, mul_add]
+              rw [h1, hu]
+              congr 1
+              simp [Pi.single_apply, mul_ite, Finset.sum_ite_eq']
+            rw [hsum] at hzq
+            have : M p q = 0 := by
+              have h := hzq
+              rw [← hxq] at h
+              -- h : (b q + ∑ r, M r q * x r) + M p q = 0, hxq : b q + ... = 0
+              have h2 : (b q + ∑ r, M r q * x r) + M p q =
+                  M p q := by rw [hxq, zero_add]
+              rw [h2] at h
+              exact h
+            exact hpq this
+          have himage : (F.image (· + u)).card = F.card := by
+            apply Finset.card_image_of_injOn
+            intro x _ y _ hxy
+            exact add_right_cancel hxy
+          have hunion : (F ∪ F.image (· + u)).card ≤ 2 ^ k := by
+            have h := Finset.card_le_card
+              (Finset.subset_univ (F ∪ F.image (· + u)))
+            rwa [Finset.card_univ, card_vec] at h
+          rw [Finset.card_union_of_disjoint hdisj, himage] at hunion
           omega
-    subst hLuniq
-    refine ⟨stream_length t M B, ⟨?_, ?_⟩, ?_, wt_le_lastLen t _,
-      ⟨threshold_of_wt_eq, wt_eq_of_threshold⟩, actual_size t M B, ?_⟩
-    · intro hge
-      exact stream_eq_padded_of_ge hB hM hge
-    · intro heq
-      by_contra hlt
-      push_neg at hlt
-      exact stream_not_padded_of_lt hB hM hlt (actual t M B) heq
-    · intro hlt
-      exact stream_not_padded_of_lt hB hM hlt
-    · intro b hb
-      refine ⟨?_, ?_, fun hf => outB_of_false hf⟩
-      · intro hbL
-        rw [hbL]
-        exact outB_at_lastLen (by rw [← hbL]; exact hb)
-      · intro hLb
-        exact outB_above_lastLen hb hLb
-  · intro B hB
-    have hact : lastLen (136 * B - 1) (fun b => decide (b ≠ 1)) = 136 * B - 1 := by
-      have h1 : (136 * B - 2) + 1 ≤
-          lastLen (136 * B - 1) (fun b => decide (b ≠ 1)) :=
-        le_lastLen (by omega) (by simp; omega)
-      have h2 := lastLen_le (136 * B - 1) (fun b => decide (b ≠ 1))
+        have hpow : (2 : ℤ) ^ k = 2 * 2 ^ (k - 1) := by
+          have hkk : k = (k - 1) + 1 := by omega
+          conv_lhs => rw [hkk]
+          rw [pow_succ]
+          ring
+        have hcardZ : (2 : ℤ) * F.card ≤ 2 ^ k := by exact_mod_cast hcard
+        linarith [hTcard, hcardZ, hpow]
+    -- count relation
+    set N : Nat := ∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2,
+      (if form x y = 0 then 0 else 1) with hN
+    have hcount : (2 : ℤ) * N =
+        (2 : ℤ) ^ (2 * k) -
+          ∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2, sgn (form x y) := by
+      have hterm : ∀ x y : Fin k → ZMod 2,
+          (2 : ℤ) * (if form x y = 0 then 0 else 1) = 1 - sgn (form x y) := by
+        intro x y
+        by_cases h : form x y = 0
+        · simp [h, sgn]
+        · have h1 : form x y = 1 := by
+            rcases z2_cases (form x y) with h0 | h1
+            · exact absurd h0 h
+            · exact h1
+          simp [h, h1, sgn]
+      have hsum1 : (∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2, (1 : ℤ)) =
+          2 ^ (2 * k) := by
+        simp [Finset.sum_const, Finset.card_univ, card_vec, ← pow_add]
+        congr 1
+        ring
+      calc (2 : ℤ) * N
+          = ∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2,
+              (1 - sgn (form x y)) := by
+            rw [hN, Finset.mul_sum]
+            apply Finset.sum_congr rfl
+            intro x _
+            rw [Finset.mul_sum]
+            apply Finset.sum_congr rfl
+            intro y _
+            push_cast
+            exact hterm x y
+        _ = (∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2, (1 : ℤ)) -
+              ∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2, sgn (form x y) := by
+            rw [Finset.sum_sub_distrib]
+            congr 1
+            apply Finset.sum_congr rfl
+            intro x _
+            rw [Finset.sum_sub_distrib]
+        _ = (2 : ℤ) ^ (2 * k) -
+              ∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2, sgn (form x y) := by
+            rw [hsum1]
+    have hSle : (∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2, sgn (form x y)) ≤
+        2 ^ (2 * k - 1) := by
+      rw [hS]
+      have hmul : (2 : ℤ) ^ k * T ≤ 2 ^ k * 2 ^ (k - 1) :=
+        mul_le_mul_of_nonneg_left hTle (by positivity)
+      have hpow : (2 : ℤ) ^ k * 2 ^ (k - 1) = 2 ^ (2 * k - 1) := by
+        rw [← pow_add]
+        congr 1
+        omega
+      rwa [hpow] at hmul
+    have hpow2 : (2 : ℤ) ^ (2 * k) = 2 * 2 ^ (2 * k - 1) := by
+      have hkk : 2 * k = (2 * k - 1) + 1 := by omega
+      conv_lhs => rw [hkk]
+      rw [pow_succ]
+      ring
+    have hgoal : (2 : ℤ) ^ (2 * k) ≤ 4 * N := by
+      linarith [hcount, hSle, hpow2]
+    have hgoalN : 2 ^ (2 * k) ≤ 4 * N := by exact_mod_cast hgoal
+    rw [hN] at hgoalN
+    exact hgoalN
+
+/-- Decoded channel `i`: affine decoder applied to the affine-bilinear
+packed word.  Internal abbreviation; the final statement spells it out
+with a let-binding. -/
+def dec {k m : Nat} (c : Fin m → ZMod 2) (L R : Fin m → Fin k → ZMod 2)
+    (Bil : Fin m → Fin k → Fin k → ZMod 2) (d0 : Fin k → ZMod 2)
+    (Dm : Fin k → Fin m → ZMod 2) (i : Fin k) (x y : Fin k → ZMod 2) :
+    ZMod 2 :=
+  d0 i + ∑ j, Dm i j * (c j + (∑ p, L j p * x p) + (∑ q, R j q * y q) +
+    ∑ p, ∑ q, Bil j p q * x p * y q)
+
+/-- Weighted error summed over all operand pairs. -/
+def errW {k m : Nat} (c : Fin m → ZMod 2) (L R : Fin m → Fin k → ZMod 2)
+    (Bil : Fin m → Fin k → Fin k → ZMod 2) (d0 : Fin k → ZMod 2)
+    (Dm : Fin k → Fin m → ZMod 2) (w : Fin k → Nat) : Nat :=
+  ∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2, ∑ i,
+    w i * (if dec c L R Bil d0 Dm i x y = x i * y i then 0 else 1)
+
+theorem expand_dec {k m : Nat} (c : Fin m → ZMod 2)
+    (L R : Fin m → Fin k → ZMod 2) (Bil : Fin m → Fin k → Fin k → ZMod 2)
+    (d0 : Fin k → ZMod 2) (Dm : Fin k → Fin m → ZMod 2) (i : Fin k)
+    (x y : Fin k → ZMod 2) :
+    dec c L R Bil d0 Dm i x y =
+      (d0 i + ∑ j, Dm i j * c j) + (∑ p, (∑ j, Dm i j * L j p) * x p) +
+        (∑ q, (∑ j, Dm i j * R j q) * y q) +
+        ∑ p, ∑ q, (∑ j, Dm i j * Bil j p q) * x p * y q := by
+  unfold dec
+  simp only [Finset.mul_sum, Finset.sum_add_distrib, mul_add]
+  rw [Finset.sum_comm (s := Finset.univ) (t := Finset.univ)
+    (f := fun j p => Dm i j * (L j p * x p))]
+  rw [Finset.sum_comm (s := Finset.univ) (t := Finset.univ)
+    (f := fun j q => Dm i j * (R j q * y q))]
+  rw [Finset.sum_comm (s := Finset.univ) (t := Finset.univ)
+    (f := fun j p => ∑ q, Dm i j * (Bil j p q * x p * y q))]
+  congr 1
+  · congr 1
+    · congr 1
+      apply Finset.sum_congr rfl
+      intro p _
+      rw [Finset.sum_mul]
+      apply Finset.sum_congr rfl
+      intro j _
+      ring
+    · apply Finset.sum_congr rfl
+      intro q _
+      rw [Finset.sum_mul]
+      apply Finset.sum_congr rfl
+      intro j _
+      ring
+  · apply Finset.sum_congr rfl
+    intro p _
+    rw [Finset.sum_comm]
+    apply Finset.sum_congr rfl
+    intro q _
+    rw [Finset.sum_mul]
+    apply Finset.sum_congr rfl
+    intro j _
+    ring
+
+/-- The channel error `dec + x_i y_i` is an affine-bilinear form whose
+bilinear coefficient matrix is `Dm * Bil + E_ii`. -/
+theorem err_form {k m : Nat} (c : Fin m → ZMod 2)
+    (L R : Fin m → Fin k → ZMod 2) (Bil : Fin m → Fin k → Fin k → ZMod 2)
+    (d0 : Fin k → ZMod 2) (Dm : Fin k → Fin m → ZMod 2) (i : Fin k)
+    (x y : Fin k → ZMod 2) :
+    dec c L R Bil d0 Dm i x y + x i * y i =
+      (d0 i + ∑ j, Dm i j * c j) + (∑ p, (∑ j, Dm i j * L j p) * x p) +
+        (∑ q, (∑ j, Dm i j * R j q) * y q) +
+        ∑ p, ∑ q, ((∑ j, Dm i j * Bil j p q) +
+          (if p = i ∧ q = i then 1 else 0)) * x p * y q := by
+  have hprod : x i * y i =
+      ∑ p, ∑ q, (if p = i ∧ q = i then (1 : ZMod 2) else 0) * x p * y q := by
+    rw [Finset.sum_eq_single i]
+    · rw [Finset.sum_eq_single i]
+      · simp
+      · intro q _ hq
+        simp [hq]
+      · simp
+    · intro p _ hp
+      apply Finset.sum_eq_zero
+      intro q _
+      simp [hp]
+    · simp
+  rw [expand_dec, hprod]
+  have hcombine :
+      (∑ p, ∑ q, (∑ j, Dm i j * Bil j p q) * x p * y q) +
+        (∑ p, ∑ q, (if p = i ∧ q = i then (1 : ZMod 2) else 0) * x p * y q) =
+      ∑ p, ∑ q, ((∑ j, Dm i j * Bil j p q) +
+        (if p = i ∧ q = i then 1 else 0)) * x p * y q := by
+    rw [← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro p _
+    rw [← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro q _
+    ring
+  rw [← hcombine]
+  ring
+
+/-- An exactly decoded channel forces its bilinear coefficient row:
+`∑ j, Dm i j * Bil j = E_ii`, by the four-point second difference. -/
+theorem coeff_of_exact {k m : Nat} (c : Fin m → ZMod 2)
+    (L R : Fin m → Fin k → ZMod 2) (Bil : Fin m → Fin k → Fin k → ZMod 2)
+    (d0 : Fin k → ZMod 2) (Dm : Fin k → Fin m → ZMod 2) (i : Fin k)
+    (hi : ∀ x y : Fin k → ZMod 2, dec c L R Bil d0 Dm i x y = x i * y i)
+    (p q : Fin k) :
+    (∑ j, Dm i j * Bil j p q) = if p = i ∧ q = i then 1 else 0 := by
+  have hE : ∀ x y : Fin k → ZMod 2,
+      (d0 i + ∑ j, Dm i j * c j) + (∑ r, (∑ j, Dm i j * L j r) * x r) +
+          (∑ r, (∑ j, Dm i j * R j r) * y r) +
+          ∑ r, ∑ s, ((∑ j, Dm i j * Bil j r s) +
+            (if r = i ∧ s = i then 1 else 0)) * x r * y s = 0 := by
+    intro x y
+    rw [← err_form]
+    rw [hi x y]
+    exact z2_add_self _
+  have h00 := hE 0 0
+  have h10 := hE (Pi.single p 1) 0
+  have h01 := hE 0 (Pi.single q 1)
+  have h11 := hE (Pi.single p 1) (Pi.single q 1)
+  simp only [Pi.zero_apply, mul_zero, Finset.sum_const_zero, add_zero] at
+    h00 h10 h01 h11
+  have hs1 : (∑ r, (∑ j, Dm i j * L j r) * Pi.single p 1 r) =
+      ∑ j, Dm i j * L j p := by
+    simp [Pi.single_apply, mul_ite, Finset.sum_ite_eq']
+  have hs2 : (∑ r, (∑ j, Dm i j * R j r) * Pi.single q 1 r) =
+      ∑ j, Dm i j * R j q := by
+    simp [Pi.single_apply, mul_ite, Finset.sum_ite_eq']
+  have hs3 : (∑ r, ∑ s, ((∑ j, Dm i j * Bil j r s) +
+        (if r = i ∧ s = i then 1 else 0)) * Pi.single p 1 r *
+        Pi.single q 1 s) =
+      (∑ j, Dm i j * Bil j p q) + (if p = i ∧ q = i then 1 else 0) := by
+    simp [Pi.single_apply, mul_ite, ite_mul, Finset.sum_ite_eq']
+  rw [hs1] at h10 h11
+  rw [hs2] at h01 h11
+  rw [hs3] at h11
+  have hsum : (d0 i + ∑ j, Dm i j * c j) +
+        ((d0 i + ∑ j, Dm i j * c j) + ∑ j, Dm i j * L j p) +
+        ((d0 i + ∑ j, Dm i j * c j) + ∑ j, Dm i j * R j q) +
+        ((d0 i + ∑ j, Dm i j * c j) + (∑ j, Dm i j * L j p) +
+          (∑ j, Dm i j * R j q) +
+          ((∑ j, Dm i j * Bil j p q) +
+            (if p = i ∧ q = i then 1 else 0))) = 0 := by
+    rw [h00, h10, h01, h11]
+    simp
+  rw [z2_four] at hsum
+  exact z2_eq_of_add_eq_zero _ _ hsum
+
+/-- At most `m` channels can be exact: the decoder rows of exact
+channels are linearly independent, since a dependence would kill a
+diagonal entry of `∑ λ_i E_ii`. -/
+theorem exact_card_le {k m : Nat} (Dm : Fin k → Fin m → ZMod 2)
+    (Bil : Fin m → Fin k → Fin k → ZMod 2) (T : Finset (Fin k))
+    (hT : ∀ i ∈ T, ∀ p q, (∑ j, Dm i j * Bil j p q) =
+      if p = i ∧ q = i then 1 else 0) :
+    T.card ≤ m := by
+  by_contra h
+  push_neg at h
+  set φ : (↥T → ZMod 2) → (Fin m → ZMod 2) :=
+    fun λ j => ∑ i : ↥T, λ i * Dm i.val j with hφ
+  have hcard : Fintype.card (Fin m → ZMod 2) <
+      Fintype.card (↥T → ZMod 2) := by
+    simp [Fintype.card_fun, Fintype.card_coe]
+    exact Nat.pow_lt_pow_right (by norm_num) h
+  obtain ⟨λ1, λ2, hne, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt φ hcard
+  have hλ : ∀ j, (∑ i : ↥T, (λ1 i + λ2 i) * Dm i.val j) = 0 := by
+    intro j
+    have h1 : (∑ i : ↥T, (λ1 i + λ2 i) * Dm i.val j) =
+        φ λ1 j + φ λ2 j := by
+      rw [hφ]
+      simp only []
+      rw [← Finset.sum_add_distrib]
+      apply Finset.sum_congr rfl
+      intro i _
+      ring
+    rw [h1, heq]
+    exact z2_add_self _
+  have hall : ∀ t (ht : t ∈ T), λ1 ⟨t, ht⟩ + λ2 ⟨t, ht⟩ = 0 := by
+    intro t ht
+    have h1 : λ1 ⟨t, ht⟩ + λ2 ⟨t, ht⟩ =
+        ∑ i : ↥T, (λ1 i + λ2 i) *
+          (if t = i.val ∧ t = i.val then (1 : ZMod 2) else 0) := by
+      rw [Finset.sum_eq_single ⟨t, ht⟩]
+      · simp
+      · intro i _ hi
+        have hival : i.val ≠ t := by
+          intro hv
+          apply hi
+          exact Subtype.ext hv.symm
+        simp [Ne.symm hival]
+      · simp
+    have h2 : (∑ i : ↥T, (λ1 i + λ2 i) *
+          (if t = i.val ∧ t = i.val then (1 : ZMod 2) else 0)) =
+        ∑ j, (∑ i : ↥T, (λ1 i + λ2 i) * Dm i.val j) * Bil j t t := by
+      calc (∑ i : ↥T, (λ1 i + λ2 i) *
+              (if t = i.val ∧ t = i.val then (1 : ZMod 2) else 0))
+          = ∑ i : ↥T, ∑ j, (λ1 i + λ2 i) * Dm i.val j * Bil j t t := by
+            apply Finset.sum_congr rfl
+            intro i _
+            rw [← hT i.val i.property t t, Finset.mul_sum]
+            apply Finset.sum_congr rfl
+            intro j _
+            ring
+        _ = ∑ j, ∑ i : ↥T, (λ1 i + λ2 i) * Dm i.val j * Bil j t t :=
+            Finset.sum_comm
+        _ = ∑ j, (∑ i : ↥T, (λ1 i + λ2 i) * Dm i.val j) * Bil j t t := by
+            apply Finset.sum_congr rfl
+            intro j _
+            rw [Finset.sum_mul]
+            apply Finset.sum_congr rfl
+            intro i _
+            ring
+    rw [h1, h2]
+    apply Finset.sum_eq_zero
+    intro j _
+    rw [hλ j, zero_mul]
+  apply hne
+  funext i
+  exact z2_eq_of_add_eq_zero _ _ (hall i.val i.property)
+
+theorem errW_eq_sum {k m : Nat} (c : Fin m → ZMod 2)
+    (L R : Fin m → Fin k → ZMod 2) (Bil : Fin m → Fin k → Fin k → ZMod 2)
+    (d0 : Fin k → ZMod 2) (Dm : Fin k → Fin m → ZMod 2) (w : Fin k → Nat) :
+    errW c L R Bil d0 Dm w = ∑ i, w i *
+      (∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2,
+        if dec c L R Bil d0 Dm i x y = x i * y i then 0 else 1) := by
+  unfold errW
+  calc (∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2, ∑ i,
+        w i * (if dec c L R Bil d0 Dm i x y = x i * y i then 0 else 1))
+      = ∑ x : Fin k → ZMod 2, ∑ i, ∑ y : Fin k → ZMod 2,
+          w i * (if dec c L R Bil d0 Dm i x y = x i * y i then 0 else 1) := by
+        apply Finset.sum_congr rfl
+        intro x _
+        exact Finset.sum_comm
+    _ = ∑ i, ∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2,
+          w i * (if dec c L R Bil d0 Dm i x y = x i * y i then 0 else 1) :=
+        Finset.sum_comm
+    _ = ∑ i, w i * (∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2,
+          if dec c L R Bil d0 Dm i x y = x i * y i then 0 else 1) := by
+        apply Finset.sum_congr rfl
+        intro i _
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro x _
+        rw [Finset.mul_sum]
+
+theorem exists_sacrifice {k m : Nat} (hm : m ≤ k) (w : Fin k → Nat) :
+    ∃ s : Finset (Fin k), s.card = k - m ∧
+      ∀ t : Finset (Fin k), t.card = k - m →
+        (∑ i ∈ s, w i) ≤ ∑ i ∈ t, w i := by
+  obtain ⟨t0, -, ht0⟩ := Finset.exists_smaller_set (Finset.univ : Finset (Fin k))
+    (k - m) (by simp; omega)
+  obtain ⟨s, hs, hsmin⟩ := Finset.exists_min_image
+    (Finset.univ.filter (fun t : Finset (Fin k) => t.card = k - m))
+    (fun t => ∑ i ∈ t, w i)
+    ⟨t0, by simp [ht0]⟩
+  rw [Finset.mem_filter] at hs
+  exact ⟨s, hs.2, fun t ht => hsmin t (by simp [ht])⟩
+
+/-- Lower bound: every affine-bilinear packing with affine decoder pays
+at least a quarter of the least-weight sacrificed weight per pair. -/
+theorem lower_bound {k m : Nat} (hm : m ≤ k) (w : Fin k → Nat)
+    (s : Finset (Fin k)) (hs_card : s.card = k - m)
+    (hs_min : ∀ t : Finset (Fin k), t.card = k - m →
+      (∑ i ∈ s, w i) ≤ ∑ i ∈ t, w i)
+    (c : Fin m → ZMod 2) (L R : Fin m → Fin k → ZMod 2)
+    (Bil : Fin m → Fin k → Fin k → ZMod 2) (d0 : Fin k → ZMod 2)
+    (Dm : Fin k → Fin m → ZMod 2) :
+    2 ^ (2 * k) * (∑ i ∈ s, w i) ≤ 4 * errW c L R Bil d0 Dm w := by
+  set T : Finset (Fin k) := Finset.univ.filter
+    (fun i => ∀ x y : Fin k → ZMod 2, dec c L R Bil d0 Dm i x y = x i * y i)
+    with hTdef
+  have hTcard : T.card ≤ m := by
+    apply exact_card_le Dm Bil T
+    intro i hi p q
+    rw [hTdef, Finset.mem_filter] at hi
+    exact coeff_of_exact c L R Bil d0 Dm i hi.2 p q
+  have hN : ∀ i ∉ T, 2 ^ (2 * k) ≤ 4 *
+      (∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2,
+        if dec c L R Bil d0 Dm i x y = x i * y i then 0 else 1) := by
+    intro i hi
+    rw [hTdef, Finset.mem_filter] at hi
+    push_neg at hi
+    obtain ⟨x, y, hxy⟩ := hi (Finset.mem_univ i)
+    have hform_ne : (d0 i + ∑ j, Dm i j * c j) +
+        (∑ p, (∑ j, Dm i j * L j p) * x p) +
+        (∑ q, (∑ j, Dm i j * R j q) * y q) +
+        ∑ p, ∑ q, ((∑ j, Dm i j * Bil j p q) +
+          (if p = i ∧ q = i then 1 else 0)) * x p * y q ≠ 0 := by
+      rw [← err_form]
+      exact z2_add_ne_zero _ _ hxy
+    have h := form_weight (d0 i + ∑ j, Dm i j * c j)
+      (fun p => ∑ j, Dm i j * L j p) (fun q => ∑ j, Dm i j * R j q)
+      (fun p q => (∑ j, Dm i j * Bil j p q) +
+        (if p = i ∧ q = i then 1 else 0))
+      ⟨x, y, hform_ne⟩
+    refine le_trans h (Nat.mul_le_mul_left 4 ?_)
+    apply Finset.sum_le_sum
+    intro x _
+    apply Finset.sum_le_sum
+    intro y _
+    by_cases hdec : dec c L R Bil d0 Dm i x y = x i * y i
+    · rw [if_pos hdec]
+      exact Nat.zero_le _
+    · rw [if_neg hdec]
+      have hform_ne' : (d0 i + ∑ j, Dm i j * c j) +
+          (∑ p, (∑ j, Dm i j * L j p) * x p) +
+          (∑ q, (∑ j, Dm i j * R j q) * y q) +
+          ∑ p, ∑ q, ((∑ j, Dm i j * Bil j p q) +
+            (if p = i ∧ q = i then 1 else 0)) * x p * y q ≠ 0 := by
+        rw [← err_form]
+        exact z2_add_ne_zero _ _ hdec
+      rw [if_neg hform_ne']
+  have hweight : (∑ i ∈ s, w i) ≤ ∑ i ∈ Tᶜ, w i := by
+    have hcardcompl : (k - m) ≤ Tᶜ.card := by
+      rw [Finset.card_compl, Finset.card_univ, Fintype.card_fin]
       omega
-    refine ⟨?_, by decide, by decide, by simp; omega⟩
-    show wt (fun b => decide (b ≠ 1)) (136 * B - 1) < 136 * B - 1
-    have hw := wt_le_lastLen (fun b => decide (b ≠ 1)) (136 * B - 1)
-    rw [hact] at hw
-    by_contra hc
-    push_neg at hc
-    have hweq : wt (fun b => decide (b ≠ 1)) (136 * B - 1) = 136 * B - 1 := by omega
-    have hthr := threshold_of_wt_eq (t := fun b => decide (b ≠ 1))
-      (n := 136 * B - 1) (by rw [hact]; exact hweq)
-    have h1 := hthr 1 (by rw [hact]; omega)
-    simp at h1
+    obtain ⟨t, ht_sub, ht_card⟩ := Finset.exists_smaller_set Tᶜ (k - m)
+      hcardcompl
+    exact le_trans (hs_min t ht_card)
+      (Finset.sum_le_sum_of_subset_of_nonneg ht_sub
+        (fun i _ _ => Nat.zero_le _))
+  calc 2 ^ (2 * k) * (∑ i ∈ s, w i)
+      ≤ 2 ^ (2 * k) * (∑ i ∈ Tᶜ, w i) :=
+        Nat.mul_le_mul_left _ hweight
+    _ = ∑ i ∈ Tᶜ, w i * 2 ^ (2 * k) := by
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro i _
+        ring
+    _ ≤ ∑ i ∈ Tᶜ, w i * (4 *
+          (∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2,
+            if dec c L R Bil d0 Dm i x y = x i * y i then 0 else 1)) := by
+        apply Finset.sum_le_sum
+        intro i hi
+        rw [Finset.mem_compl] at hi
+        exact Nat.mul_le_mul_left _ (hN i hi)
+    _ ≤ ∑ i, w i * (4 *
+          (∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2,
+            if dec c L R Bil d0 Dm i x y = x i * y i then 0 else 1)) :=
+        Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
+          (fun i _ _ => Nat.zero_le _)
+    _ = 4 * errW c L R Bil d0 Dm w := by
+        rw [errW_eq_sum, Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro i _
+        ring
+
+theorem count_coord {k : Nat} (i : Fin k) :
+    (∑ x : Fin k → ZMod 2, if x i = 1 then 1 else 0) = 2 ^ (k - 1) := by
+  have hsgn : (∑ x : Fin k → ZMod 2, sgn (x i)) = 0 := by
+    have h1 : ∀ x : Fin k → ZMod 2,
+        x i = 0 + ∑ q, Pi.single i 1 q * x q := by
+      intro x
+      simp [Pi.single_apply, mul_ite, Finset.sum_ite_eq']
+    rw [Finset.sum_congr rfl (fun x _ => by rw [h1 x])]
+    rw [sum_sgn_linear (Pi.single i 1) 0]
+    have hne : Pi.single i (1 : ZMod 2) ≠ 0 := by
+      intro hzero
+      have := congrFun hzero i
+      simp at this
+    rw [if_neg hne]
+  have hterm : ∀ x : Fin k → ZMod 2,
+      sgn (x i) = 1 - 2 * (if x i = 1 then (1 : ℤ) else 0) := by
+    intro x
+    rcases z2_cases (x i) with h | h <;> simp [h, sgn]
+  have hsum : (∑ x : Fin k → ZMod 2,
+      (1 - 2 * (if x i = 1 then (1 : ℤ) else 0))) = 0 := by
+    rw [← hsgn]
+    exact Finset.sum_congr rfl (fun x _ => (hterm x).symm)
+  rw [Finset.sum_sub_distrib, ← Finset.mul_sum] at hsum
+  have hconst : (∑ _x : Fin k → ZMod 2, (1 : ℤ)) = 2 ^ k := by
+    simp [Finset.sum_const, Finset.card_univ, card_vec]
+  rw [hconst] at hsum
+  have hpow : (2 : ℤ) ^ k = 2 * 2 ^ (k - 1) := by
+    have hk : 1 ≤ k := i.isLt
+    have hkk : k = (k - 1) + 1 := by omega
+    conv_lhs => rw [hkk]
+    rw [pow_succ]
+    ring
+  have hcast : ((∑ x : Fin k → ZMod 2, if x i = 1 then 1 else 0 : Nat) : ℤ) =
+      2 ^ (k - 1) := by
+    push_cast
+    linarith [hsum, hpow]
+  exact_mod_cast hcast
+
+/-- Coordinate packing of the complementary channels attains equality. -/
+theorem attain {k m : Nat} (hm : m ≤ k) (w : Fin k → Nat)
+    (s : Finset (Fin k)) (hs_card : s.card = k - m) :
+    ∃ c : Fin m → ZMod 2, ∃ L R : Fin m → Fin k → ZMod 2,
+      ∃ Bil : Fin m → Fin k → Fin k → ZMod 2, ∃ d0 : Fin k → ZMod 2,
+        ∃ Dm : Fin k → Fin m → ZMod 2,
+          4 * errW c L R Bil d0 Dm w = 2 ^ (2 * k) * (∑ i ∈ s, w i) := by
+  have hcardcompl : sᶜ.card = m := by
+    rw [Finset.card_compl, Finset.card_univ, Fintype.card_fin, hs_card]
+    omega
+  set e : Fin m ≃ ↥sᶜ := (Finset.equivFinOfCardEq hcardcompl).symm with he
+  refine ⟨fun _ => 0, fun _ _ => 0, fun _ _ => 0,
+    fun j p q => if p = (e j).val ∧ q = (e j).val then 1 else 0,
+    fun _ => 0, fun i j => if i = (e j).val then 1 else 0, ?_⟩
+  have hdec : ∀ i (x y : Fin k → ZMod 2),
+      dec (fun _ => 0) (fun _ _ => 0) (fun _ _ => 0)
+          (fun j p q => if p = (e j).val ∧ q = (e j).val then 1 else 0)
+          (fun _ => 0) (fun i j => if i = (e j).val then 1 else 0) i x y =
+        if i ∈ s then 0 else x i * y i := by
+    intro i x y
+    have hinner : ∀ j : Fin m,
+        (∑ p, ∑ q, (if p = (e j).val ∧ q = (e j).val then (1 : ZMod 2)
+            else 0) * x p * y q) = x (e j).val * y (e j).val := by
+      intro j
+      rw [Finset.sum_eq_single (e j).val]
+      · rw [Finset.sum_eq_single (e j).val]
+        · simp
+        · intro q _ hq
+          simp [hq]
+        · simp
+      · intro p _ hp
+        apply Finset.sum_eq_zero
+        intro q _
+        simp [hp]
+      · simp
+    unfold dec
+    simp only [zero_mul, Finset.sum_const_zero, add_zero, zero_add]
+    rw [Finset.sum_congr rfl (fun j _ => by rw [hinner j])]
+    by_cases hi : i ∈ s
+    · rw [if_pos hi]
+      apply Finset.sum_eq_zero
+      intro j _
+      have hne : i ≠ (e j).val := by
+        intro hv
+        have hmem : (e j).val ∈ sᶜ := (e j).property
+        rw [Finset.mem_compl] at hmem
+        exact hmem (hv ▸ hi)
+      simp [hne]
+    · rw [if_neg hi]
+      set j0 : Fin m := e.symm ⟨i, Finset.mem_compl.mpr hi⟩ with hj0
+      have hej0 : (e j0).val = i := by
+        rw [hj0]
+        simp
+      rw [Finset.sum_eq_single j0]
+      · simp [hej0]
+      · intro j _ hj
+        have hne : i ≠ (e j).val := by
+          intro hv
+          apply hj
+          apply e.injective
+          apply Subtype.ext
+          rw [hej0, hv]
+        simp [hne]
+      · simp
+  have hN : ∀ i, (∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2,
+        if dec (fun _ => 0) (fun _ _ => 0) (fun _ _ => 0)
+            (fun j p q => if p = (e j).val ∧ q = (e j).val then 1 else 0)
+            (fun _ => 0) (fun i j => if i = (e j).val then 1 else 0) i x y =
+          x i * y i then 0 else 1) =
+      if i ∈ s then 2 ^ (k - 1) * 2 ^ (k - 1) else 0 := by
+    intro i
+    by_cases hi : i ∈ s
+    · rw [if_pos hi]
+      have hterm : ∀ x y : Fin k → ZMod 2,
+          (if dec (fun _ => 0) (fun _ _ => 0) (fun _ _ => 0)
+              (fun j p q => if p = (e j).val ∧ q = (e j).val then 1 else 0)
+              (fun _ => 0) (fun i j => if i = (e j).val then 1 else 0) i x y =
+            x i * y i then 0 else 1) =
+          (if x i = 1 then 1 else 0) * (if y i = 1 then 1 else 0) := by
+        intro x y
+        rw [hdec i x y, if_pos hi]
+        rcases z2_cases (x i) with hx | hx <;>
+          rcases z2_cases (y i) with hy | hy <;> simp [hx, hy]
+      rw [Finset.sum_congr rfl (fun x _ =>
+        Finset.sum_congr rfl (fun y _ => hterm x y))]
+      rw [← Finset.sum_mul_sum]
+      rw [count_coord i, count_coord i]
+    · rw [if_neg hi]
+      apply Finset.sum_eq_zero
+      intro x _
+      apply Finset.sum_eq_zero
+      intro y _
+      rw [hdec i x y, if_neg hi, if_pos rfl]
+  calc 4 * errW (fun _ => 0) (fun _ _ => 0) (fun _ _ => 0)
+          (fun j p q => if p = (e j).val ∧ q = (e j).val then 1 else 0)
+          (fun _ => 0) (fun i j => if i = (e j).val then 1 else 0) w
+      = ∑ i, w i * (4 * (if i ∈ s then 2 ^ (k - 1) * 2 ^ (k - 1) else 0)) := by
+        rw [errW_eq_sum, Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro i _
+        rw [hN i]
+        ring
+    _ = ∑ i ∈ s, w i * 2 ^ (2 * k) := by
+        rw [Finset.sum_subset (Finset.subset_univ s)]
+        · apply Finset.sum_congr rfl
+          intro i hi
+          rw [if_pos hi]
+          have hk : 1 ≤ k := by
+            by_contra h
+            push_neg at h
+            interval_cases k
+            exact i.elim0
+          have hpow : 4 * (2 ^ (k - 1) * 2 ^ (k - 1)) = 2 ^ (2 * k) := by
+            have h1 : (4 : Nat) = 2 ^ 2 := by norm_num
+            rw [h1, ← pow_add, ← pow_add]
+            congr 1
+            omega
+          rw [← hpow]
+          ring
+        · intro i _ hi
+          rw [if_neg hi]
+          simp
+    _ = 2 ^ (2 * k) * (∑ i ∈ s, w i) := by
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro i _
+        ring
+
+/-- EthLib chi bit identity: the `1600` AND channels of one chi layer. -/
+theorem chi_bit (A : EthLib.Cryptography.Hash.Keccak.State)
+    (x y : Fin 5) (z : Fin 64) :
+    (EthLib.Cryptography.Hash.Keccak.chi A).bit
+        (EthLib.Cryptography.Hash.Keccak.bitIndex x y z) =
+      A.bit (EthLib.Cryptography.Hash.Keccak.bitIndex x y z) ^^
+        ((!(A.bit (EthLib.Cryptography.Hash.Keccak.bitIndex (x + 1) y z))) &&
+          A.bit (EthLib.Cryptography.Hash.Keccak.bitIndex (x + 2) y z)) := by
+  have h : EthLib.Cryptography.Hash.Keccak.State.get
+        (EthLib.Cryptography.Hash.Keccak.chi A)
+        (EthLib.Cryptography.Hash.Keccak.laneIndex x y) =
+      EthLib.Cryptography.Hash.Keccak.State.get A
+          (EthLib.Cryptography.Hash.Keccak.laneIndex x y) ^^^
+        (~~~EthLib.Cryptography.Hash.Keccak.State.get A
+            (EthLib.Cryptography.Hash.Keccak.laneIndex (x + 1) y) &&&
+          EthLib.Cryptography.Hash.Keccak.State.get A
+            (EthLib.Cryptography.Hash.Keccak.laneIndex (x + 2) y)) := by
+    obtain ⟨x, hx⟩ := x
+    obtain ⟨y, hy⟩ := y
+    interval_cases x <;> interval_cases y <;> rfl
+  have hdiv : ∀ a : Nat, (64 * a + z.val) / 64 = a := by
+    intro a
+    rw [Nat.mul_add_div_of_lt] <;> omega
+  have hmod : ∀ a : Nat, (64 * a + z.val) % 64 = z.val := by
+    intro a
+    rw [Nat.mul_add_mod, Nat.mod_eq_of_lt z.isLt]
+  simp only [EthLib.Cryptography.Hash.Keccak.State.bit,
+    EthLib.Cryptography.Hash.Keccak.bitIndex, hdiv, hmod]
+  rw [h]
+  simp [UInt64.toBitVec_xor, UInt64.toBitVec_and, UInt64.toBitVec_not]
+
+/-- Exact weighted average-error frontier for affine-bilinear RMFE
+packing, closing the limitation recorded in merged keccak-proving
+PR #2274 verbatim: "Worst-case Hamming error over all neighbour-vector
+pairs (equivalently all channel vectors, by shift surjectivity);
+average-error decoding is not priced."
+
+`Dec k m c L R Bil d0 Dm i x y` is channel `i` of the affine decoder
+`(d0, Dm)` applied to the packed word `B(x, y)` with coordinates
+`c j + (L x) j + (R y) j + Bil_j(x, y)` over `ZMod 2`: the packing is
+affine-bilinear (constant and linear terms in each operand allowed)
+and the decoder is affine.  `Err ... w` is the weighted Hamming error
+against the coordinatewise product `x_i y_i`, summed over all operand
+pairs `(x, y)` with channel weights `w`.
+
+For every `k`, every `m ≤ k` and every weight vector `w` there is a
+least-weight sacrifice set `s` of exactly `k - m` channels such that
+every such packing and decoder has
+`2^(2k) * weight(s) ≤ 4 * Err`, i.e. average weighted error at least
+`weight(s) / 4` per operand pair, and coordinate packing of the
+complementary channels attains equality: the affine terms buy nothing
+over bilinear packing, with no normalization loss.  In particular an
+exactly decoding channel forces `k ≤ m`, and when `m < k` every
+packing errs on at least `(k - m) / 4` channels per operand pair on
+average.  The last conjunct anchors the channels to the pinned EthLib
+Keccak chi layer: its `1600` AND correction channels are the
+`k = 1600` instance. -/
+theorem result :
+    let Dec := fun (k m : Nat) (c : Fin m → ZMod 2)
+        (L R : Fin m → Fin k → ZMod 2)
+        (Bil : Fin m → Fin k → Fin k → ZMod 2) (d0 : Fin k → ZMod 2)
+        (Dm : Fin k → Fin m → ZMod 2) (i : Fin k) (x y : Fin k → ZMod 2) =>
+      d0 i + ∑ j, Dm i j * (c j + (∑ p, L j p * x p) + (∑ q, R j q * y q) +
+        ∑ p, ∑ q, Bil j p q * x p * y q)
+    let Err := fun (k m : Nat) (c : Fin m → ZMod 2)
+        (L R : Fin m → Fin k → ZMod 2)
+        (Bil : Fin m → Fin k → Fin k → ZMod 2) (d0 : Fin k → ZMod 2)
+        (Dm : Fin k → Fin m → ZMod 2) (w : Fin k → Nat) =>
+      ∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2, ∑ i,
+        w i * (if Dec k m c L R Bil d0 Dm i x y = x i * y i then 0 else 1)
+    (∀ k m : Nat, m ≤ k → ∀ w : Fin k → Nat,
+      ∃ s : Finset (Fin k), s.card = k - m ∧
+        (∀ t : Finset (Fin k), t.card = k - m →
+          (∑ i ∈ s, w i) ≤ ∑ i ∈ t, w i) ∧
+        (∀ c : Fin m → ZMod 2, ∀ L R : Fin m → Fin k → ZMod 2,
+          ∀ Bil : Fin m → Fin k → Fin k → ZMod 2, ∀ d0 : Fin k → ZMod 2,
+            ∀ Dm : Fin k → Fin m → ZMod 2,
+              2 ^ (2 * k) * (∑ i ∈ s, w i) ≤
+                4 * Err k m c L R Bil d0 Dm w) ∧
+        (∃ c : Fin m → ZMod 2, ∃ L R : Fin m → Fin k → ZMod 2,
+          ∃ Bil : Fin m → Fin k → Fin k → ZMod 2, ∃ d0 : Fin k → ZMod 2,
+            ∃ Dm : Fin k → Fin m → ZMod 2,
+              4 * Err k m c L R Bil d0 Dm w =
+                2 ^ (2 * k) * (∑ i ∈ s, w i))) ∧
+    (∀ k m : Nat, ∀ c : Fin m → ZMod 2, ∀ L R : Fin m → Fin k → ZMod 2,
+      ∀ Bil : Fin m → Fin k → Fin k → ZMod 2, ∀ d0 : Fin k → ZMod 2,
+        ∀ Dm : Fin k → Fin m → ZMod 2,
+          (∀ i (x y : Fin k → ZMod 2),
+            Dec k m c L R Bil d0 Dm i x y = x i * y i) → k ≤ m) ∧
+    (∀ k m : Nat, m < k → ∀ c : Fin m → ZMod 2,
+      ∀ L R : Fin m → Fin k → ZMod 2,
+        ∀ Bil : Fin m → Fin k → Fin k → ZMod 2, ∀ d0 : Fin k → ZMod 2,
+          ∀ Dm : Fin k → Fin m → ZMod 2,
+            2 ^ (2 * k) * (k - m) ≤
+              4 * Err k m c L R Bil d0 Dm (fun _ => 1)) ∧
+    (∀ A : EthLib.Cryptography.Hash.Keccak.State, ∀ x y : Fin 5,
+      ∀ z : Fin 64,
+        (EthLib.Cryptography.Hash.Keccak.chi A).bit
+            (EthLib.Cryptography.Hash.Keccak.bitIndex x y z) =
+          A.bit (EthLib.Cryptography.Hash.Keccak.bitIndex x y z) ^^
+            ((!(A.bit (EthLib.Cryptography.Hash.Keccak.bitIndex (x + 1) y z))) &&
+              A.bit (EthLib.Cryptography.Hash.Keccak.bitIndex (x + 2) y z))) := by
+  show (∀ k m : Nat, m ≤ k → ∀ w : Fin k → Nat,
+      ∃ s : Finset (Fin k), s.card = k - m ∧
+        (∀ t : Finset (Fin k), t.card = k - m →
+          (∑ i ∈ s, w i) ≤ ∑ i ∈ t, w i) ∧
+        (∀ c : Fin m → ZMod 2, ∀ L R : Fin m → Fin k → ZMod 2,
+          ∀ Bil : Fin m → Fin k → Fin k → ZMod 2, ∀ d0 : Fin k → ZMod 2,
+            ∀ Dm : Fin k → Fin m → ZMod 2,
+              2 ^ (2 * k) * (∑ i ∈ s, w i) ≤
+                4 * errW c L R Bil d0 Dm w) ∧
+        (∃ c : Fin m → ZMod 2, ∃ L R : Fin m → Fin k → ZMod 2,
+          ∃ Bil : Fin m → Fin k → Fin k → ZMod 2, ∃ d0 : Fin k → ZMod 2,
+            ∃ Dm : Fin k → Fin m → ZMod 2,
+              4 * errW c L R Bil d0 Dm w =
+                2 ^ (2 * k) * (∑ i ∈ s, w i))) ∧
+    (∀ k m : Nat, ∀ c : Fin m → ZMod 2, ∀ L R : Fin m → Fin k → ZMod 2,
+      ∀ Bil : Fin m → Fin k → Fin k → ZMod 2, ∀ d0 : Fin k → ZMod 2,
+        ∀ Dm : Fin k → Fin m → ZMod 2,
+          (∀ i (x y : Fin k → ZMod 2),
+            dec c L R Bil d0 Dm i x y = x i * y i) → k ≤ m) ∧
+    (∀ k m : Nat, m < k → ∀ c : Fin m → ZMod 2,
+      ∀ L R : Fin m → Fin k → ZMod 2,
+        ∀ Bil : Fin m → Fin k → Fin k → ZMod 2, ∀ d0 : Fin k → ZMod 2,
+          ∀ Dm : Fin k → Fin m → ZMod 2,
+            2 ^ (2 * k) * (k - m) ≤
+              4 * errW c L R Bil d0 Dm (fun _ => 1)) ∧
+    (∀ A : EthLib.Cryptography.Hash.Keccak.State, ∀ x y : Fin 5,
+      ∀ z : Fin 64,
+        (EthLib.Cryptography.Hash.Keccak.chi A).bit
+            (EthLib.Cryptography.Hash.Keccak.bitIndex x y z) =
+          A.bit (EthLib.Cryptography.Hash.Keccak.bitIndex x y z) ^^
+            ((!(A.bit (EthLib.Cryptography.Hash.Keccak.bitIndex (x + 1) y z))) &&
+              A.bit (EthLib.Cryptography.Hash.Keccak.bitIndex (x + 2) y z)))
+  refine ⟨fun k m hm w => ?_, fun k m c L R Bil d0 Dm h => ?_,
+    fun k m hm c L R Bil d0 Dm => ?_, fun A x y z => chi_bit A x y z⟩
+  · obtain ⟨s, hs_card, hs_min⟩ := exists_sacrifice hm w
+    exact ⟨s, hs_card, hs_min,
+      fun c L R Bil d0 Dm =>
+        lower_bound hm w s hs_card hs_min c L R Bil d0 Dm,
+      attain hm w s hs_card⟩
+  · have hcard := exact_card_le Dm Bil Finset.univ
+      (fun i _ p q => coeff_of_exact c L R Bil d0 Dm i (h i) p q)
+    simpa using hcard
+  · obtain ⟨s, hs_card, hs_min⟩ := exists_sacrifice (le_of_lt hm) (fun _ => 1)
+    have h := lower_bound (le_of_lt hm) (fun _ => 1) s hs_card hs_min
+      c L R Bil d0 Dm
+    have hweight : (∑ i ∈ s, (fun _ => 1) i) = k - m := by
+      simp [hs_card]
+    rwa [hweight] at h
 
 end Contribution
 
 #print axioms Contribution.result
+
+open Lean in
+partial def canonSize : Expr → Nat
+  | .app f a => 7 + canonSize f + canonSize a
+  | .lam _ t b _ => 10 + canonSize t + canonSize b
+  | .forallE _ t b _ => 10 + canonSize t + canonSize b
+  | .letE _ t v b _ => 8 + canonSize t + canonSize v + canonSize b
+  | .const n lv => n.toString.length + (if lv.isEmpty then 0 else 3 + lv.length * 4)
+  | .bvar i => 1 + (toString i).length
+  | .sort l => 8
+  | .lit (.natVal n) => (toString n).length
+  | .lit (.strVal s) => s.length + 2
+  | .proj n i e => 8 + n.toString.length + (toString i).length + canonSize e
+  | .mdata _ e => canonSize e
+  | _ => 4
+open Lean Elab Command in
+elab "#canon_size" n:ident : command => do
+  let env ← getEnv
+  match env.find? n.getId with
+  | some info => logInfo m!"CANON_BYTES_APPROX {10 + canonSize info.type}"
+  | none => logError m!"not found {n.getId}"
+#canon_size Contribution.result
