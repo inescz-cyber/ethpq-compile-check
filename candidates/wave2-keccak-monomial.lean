@@ -1866,8 +1866,20 @@ exactly 64 of its monomial pairs are standard chi pairs (the lane
 standard family to the pinned EthLib `chi` on its first row. -/
 theorem result :
     let W := (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool
+    let Sp := (fun (m : Nat) (g : Fin m → W) (b : Nat) (f : W) =>
+      ∃ c : Nat → Bool, ∃ a : W,
+        (∀ u v, a (fun i j l => u i j l ^^ v i j l) =
+          (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧
+        (∀ j' (h : j' < m), c j' = true → j' < b) ∧
+        f = (fun x => a x ^^ (List.range m).foldr
+          (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc)
+          false))
     let T := (fun p : Fin 5 × Fin 5 × Fin 64 => (Fin.ofNat 5 p.2.1.val, Fin.ofNat 5 (2 * p.1.val + 3 * p.2.1.val), Fin.ofNat 64 (p.2.2.val + (0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))
-    let Cp := (fun (F : Fin 2 → Fin 5 → Fin 5 → Fin 64 → W) (m : Nat) => ∃ g : Fin m → W, (∀ j, ∃ u v, g j = (fun s => u s && v s) ∧ (∃ c : Nat → Bool, ∃ a : W, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ u = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false)) ∧ (∃ c : Nat → Bool, ∃ a : W, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ v = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false))) ∧ (∀ i x y z, (∃ c : Nat → Bool, ∃ a : W, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ F i x y z = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false))))
+    let Cp := (fun (F : Fin 2 → Fin 5 → Fin 5 → Fin 64 → W) (m : Nat) =>
+      ∃ g : Fin m → W,
+        (∀ j, ∃ u v, g j = (fun s => u s && v s) ∧
+          Sp m g j.val u ∧ Sp m g j.val v) ∧
+        (∀ i x y z, Sp m g m (F i x y z)))
     (∀ k m, Cp (fun _ => (fun x y z s => let a := (T^[k] (x, y, z)); let b := (T^[2 * k] (x, y, z)); s x y z ^^ (!(s a.1 a.2.1 a.2.2) && s b.1 b.2.1 b.2.2))) m ↔
       ((∃ q, k = 192 * q) ∧ 0 ≤ m) ∨
       ((∃ q, k = 192 * q + 96) ∧ 768 ≤ m) ∨
@@ -1877,31 +1889,69 @@ theorem result :
     (∀ A : EthLib.Cryptography.Hash.Keccak.State,
       (EthLib.Cryptography.Hash.Keccak.chi A).a0 =
         A.a0 ^^^ (~~~A.a1 &&& A.a2)) := by
-  show (∀ k m, Cp2 (fun _ => coK k) m ↔
-      ((∃ q, k = 192 * q) ∧ 0 ≤ m) ∨
-      ((∃ q, k = 192 * q + 96) ∧ 768 ≤ m) ∨
-      ((¬ ∃ q, k = 192 * q) ∧ (¬ ∃ q, k = 192 * q + 96) ∧
-        1536 ≤ m)) ∧
-    (∀ m, Cp2 (fun i => if i = 0 then cs else coK 8) m ↔ 3072 ≤ m) ∧
-    (∀ A : EthLib.Cryptography.Hash.Keccak.State,
-      (EthLib.Cryptography.Hash.Keccak.chi A).a0 =
-        A.a0 ^^^ (~~~A.a1 &&& A.a2))
   refine ⟨fun k m => ?_, fun m => ?_, fun A => cs_ethlib0 A⟩
-  · rw [cp2_const_iff]
-    have h := own_class k m
+  · have h := own_class k m
     constructor
-    · intro hc
+    · rintro ⟨g, hgate, hout⟩
+      have hc : Cp1 (coK k) m := by
+        refine ⟨g, fun j => ?_, fun x y z => ?_⟩
+        · obtain ⟨u, v, hgu, ⟨c1, a1, ha1, hs1, hf1⟩,
+            ⟨c2, a2, ha2, hs2, hf2⟩⟩ := hgate j
+          exact ⟨u, v, hgu, ⟨c1, a1, ha1, hs1, hf1⟩,
+            ⟨c2, a2, ha2, hs2, hf2⟩⟩
+        · obtain ⟨c, a, ha, -, hf⟩ := hout 0 x y z
+          exact ⟨c, a, ha, fun j' hj _ => hj, hf⟩
       by_cases h0 : ∃ q, k = 192 * q
       · exact Or.inl ⟨h0, (h.1 h0).mp hc⟩
       · by_cases h96 : ∃ q, k = 192 * q + 96
         · exact Or.inr (Or.inl ⟨h96, (h.2.1 h96).mp hc⟩)
         · exact Or.inr (Or.inr ⟨h0, h96, (h.2.2 ⟨h0, h96⟩).mp hc⟩)
-    · rintro (⟨h0, hm⟩ | ⟨h96, hm⟩ | ⟨h0, h96, hm⟩)
-      · exact (h.1 h0).mpr hm
-      · exact (h.2.1 h96).mpr hm
-      · exact (h.2.2 ⟨h0, h96⟩).mpr hm
-  · rw [cp2_joint_iff]
-    exact ⟨lower_joint8, upper_joint8⟩
+    · intro hR
+      have hc : Cp1 (coK k) m := by
+        rcases hR with ⟨h0, hm⟩ | ⟨h96, hm⟩ | ⟨h0, h96, hm⟩
+        · exact (h.1 h0).mpr hm
+        · exact (h.2.1 h96).mpr hm
+        · exact (h.2.2 ⟨h0, h96⟩).mpr hm
+      obtain ⟨g, hgate, hout⟩ := hc
+      refine ⟨g, fun j => ?_, fun i x y z => ?_⟩
+      · obtain ⟨u, v, hgu, ⟨c1, a1, ha1, hs1, hf1⟩,
+          ⟨c2, a2, ha2, hs2, hf2⟩⟩ := hgate j
+        exact ⟨u, v, hgu, ⟨c1, a1, ha1, hs1, hf1⟩,
+          ⟨c2, a2, ha2, hs2, hf2⟩⟩
+      · obtain ⟨c, a, ha, -, hf⟩ := hout x y z
+        exact ⟨c, a, ha, fun j' hj _ => hj, hf⟩
+  · constructor
+    · rintro ⟨g, hgate, hout⟩
+      have hc : Cp cs (coK 8) m := by
+        refine ⟨g, fun j => ?_, fun x y z => ?_, fun x y z => ?_⟩
+        · obtain ⟨u, v, hgu, ⟨c1, a1, ha1, hs1, hf1⟩,
+            ⟨c2, a2, ha2, hs2, hf2⟩⟩ := hgate j
+          exact ⟨u, v, hgu, ⟨c1, a1, ha1, hs1, hf1⟩,
+            ⟨c2, a2, ha2, hs2, hf2⟩⟩
+        · obtain ⟨c, a, ha, -, hf⟩ := hout 0 x y z
+          exact ⟨c, a, ha, fun j' hj _ => hj, hf⟩
+        · obtain ⟨c, a, ha, -, hf⟩ := hout 1 x y z
+          exact ⟨c, a, ha, fun j' hj _ => hj, hf⟩
+      exact lower_joint8 hc
+    · intro hm
+      obtain ⟨g, hgate, hout1, hout2⟩ := upper_joint8 hm
+      refine ⟨g, fun j => ?_, fun i x y z => ?_⟩
+      · obtain ⟨u, v, hgu, ⟨c1, a1, ha1, hs1, hf1⟩,
+          ⟨c2, a2, ha2, hs2, hf2⟩⟩ := hgate j
+        exact ⟨u, v, hgu, ⟨c1, a1, ha1, hs1, hf1⟩,
+          ⟨c2, a2, ha2, hs2, hf2⟩⟩
+      · by_cases hi : i = 0
+        · subst hi
+          obtain ⟨c, a, ha, -, hf⟩ := hout1 x y z
+          exact ⟨c, a, ha, fun j' hj _ => hj, hf⟩
+        · have hi1 : i = 1 := by
+            apply Fin.ext
+            have h1 := i.isLt
+            have h2 : i.val ≠ 0 := fun hv => hi (Fin.ext hv)
+            omega
+          subst hi1
+          obtain ⟨c, a, ha, -, hf⟩ := hout2 x y z
+          exact ⟨c, a, ha, fun j' hj _ => hj, hf⟩
 
 end Contribution
 
@@ -1943,8 +1993,8 @@ elab "#canon_size" n:ident : command => do
       logInfo m!"CANON_BYTES_APPROX {10 + canonSize info.type}"
       logInfo m!"CANON_STATS nodes/consts/constbytes {exprStats info.type}"
       match info.type with
-      | .letE _ _ v1 (.letE _ _ v2 (.letE _ _ v3 body _) _) _ =>
-          logInfo m!"CANON_LETS W {canonSize v1} T {canonSize v2} CP {canonSize v3} BODY {canonSize body}"
+      | .letE _ _ v1 (.letE _ _ v2 (.letE _ _ v3 (.letE _ _ v4 body _) _) _) _ =>
+          logInfo m!"CANON_LETS W {canonSize v1} SP {canonSize v2} T {canonSize v3} CP {canonSize v4} BODY {canonSize body}"
           match body with
           | .app (.app _ own) rest =>
               logInfo m!"CANON_BODY own {canonSize own} rest {canonSize rest}"
