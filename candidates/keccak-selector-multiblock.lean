@@ -46,7 +46,7 @@ theorem sum_sgn_linear {k : Nat} (b : Fin k → ZMod 2) (c : ZMod 2) :
         sgn (c + ∑ r, b r * (y + (Pi.single q (1 : ZMod 2) : Fin k → ZMod 2)) r) := by
       rw [hS]
       exact ((Equiv.addRight (Pi.single q (1 : ZMod 2) : Fin k → ZMod 2)).sum_comp
-        (fun y => sgn (c + ∑ r, b r * y r))).symm
+        Finset.univ (fun y => sgn (c + ∑ r, b r * y r))).symm
     have hterm : ∀ y : Fin k → ZMod 2,
         sgn (c + ∑ r, b r * (y + (Pi.single q (1 : ZMod 2) : Fin k → ZMod 2)) r) =
           -sgn (c + ∑ r, b r * y r) := by
