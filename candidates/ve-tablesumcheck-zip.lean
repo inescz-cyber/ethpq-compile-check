@@ -182,8 +182,7 @@ theorem empty_ne_zero (constraintPowers formPowers equalityPoint : List E)
   have h0 : (0 : E) ≠ target := Ne.symm htarget
   unfold tableSumcheck sumcheck tableWeights tableTerms
     VerifierProgram.require
-  show (if (0 : E) = target then VerifierProgram.ret []
-    else VerifierProgram.fail) = VerifierProgram.fail
+  dsimp only [Bind.bind, VerifierProgram.bind, Pure.pure]
   simp [h0]
 
 end Aux
