@@ -128,7 +128,7 @@ private theorem rootPrice_insert (t : U256) :
             (U256.toBeBytes (timestampSlot t)))).getD message.currentTarget ∅ ↔
       U256.toBeBytes (rootSlot t) ∈
         substate.accessedStorageKeys.getD message.currentTarget ∅ := by
-    simp only [Std.ExtTreeMap.getD_insert_self, Std.ExtTreeSet.mem_insert, hne, false_or]
+    simp only [Std.ExtTreeMap.getD_insert_self, Std.ExtTreeSet.mem_insert, compare_eq_iff_eq, hne.symm, false_or]
   by_cases h : U256.toBeBytes (rootSlot t) ∈
       substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
     simp [h, hmem]
@@ -250,16 +250,16 @@ private theorem specExact (hfork : .shapella ≤ fork)
         (by simp) (by omega)) (fun _ hh => hh) ?_
       intro evm hh
       refine ⟨fun hne => absurd h hne, fun _ => halted_gas (by omega) hh,
-        fun hh3 => absurd hh3.2.1 ht, fun hh4 => absurd hh4.2.1 ht⟩
+        fun hh3 => absurd hh3.2.1 (fun h => h ht), fun hh4 => absurd hh4.2.1 (fun h => h ht)⟩
     · have hc0 : isZero (loadWord message.calldata 0 32) = 0 := by
         simp [isZero, show loadWord message.calldata 0 32 ≠ 0 from ht]
       have h205 : 205 ≤ gas := by
         have hne : ¬ message.calldata.size ≠ 32 := by omega
         by_cases h3 : storageOf state message.currentTarget
             (timestampSlot (inputWord message.calldata)) ≠ inputWord message.calldata
-        · have := hgas; simp only [hne, ht, h3, ↓reduceIte] at this
+        · have := hgas; rw [if_neg hne, if_neg ht, if_pos h3] at this
           split at this <;> omega
-        · have := hgas; simp only [hne, ht, h3, ↓reduceIte] at this
+        · have := hgas; rw [if_neg hne, if_neg ht, if_neg h3] at this
           split at this <;> split at this <;> omega
       evm_stepG [CODE, CODE_NUMBER]
       evm_stepG [CODE, CODE_NUMBER]
@@ -274,8 +274,8 @@ private theorem specExact (hfork : .shapella ≤ fork)
         have hne : ¬ message.calldata.size ≠ 32 := by omega
         by_cases h3 : storageOf state message.currentTarget
             (timestampSlot (inputWord message.calldata)) ≠ inputWord message.calldata
-        · have := hgas; simp only [hne, ht, h3, ↓reduceIte] at this; omega
-        · have := hgas; simp only [hne, ht, h3, ↓reduceIte] at this
+        · have := hgas; rw [if_neg hne, if_neg ht, if_pos h3] at this; omega
+        · have := hgas; rw [if_neg hne, if_neg ht, if_pos h3] at this
           split at this <;> omega
       refine SpecG.seq (sloadG (code := CODE) (pc := 52) (gas := gas - 84)
         (key := mod (loadWord message.calldata 0 32) 8191#256)
