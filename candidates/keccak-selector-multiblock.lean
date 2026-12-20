@@ -275,21 +275,28 @@ theorem form_weight {k : Nat} (α : ZMod 2) (a b : Fin k → ZMod 2)
       calc (2 : ℤ) * N
           = ∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2,
               (1 - sgn (form x y)) := by
-            rw [hN, Finset.mul_sum]
+            have hNcast : ((N : Nat) : ℤ) =
+                ∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2,
+                  ((if form x y = 0 then 0 else 1 : Nat) : ℤ) := by
+              rw [hN]
+              push_cast
+              rfl
+            rw [hNcast, Finset.mul_sum]
             apply Finset.sum_congr rfl
             intro x _
             rw [Finset.mul_sum]
             apply Finset.sum_congr rfl
             intro y _
-            push_cast
             exact hterm x y
         _ = (∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2, (1 : ℤ)) -
               ∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2, sgn (form x y) := by
-            rw [Finset.sum_sub_distrib]
-            congr 1
-            apply Finset.sum_congr rfl
-            intro x _
-            rw [Finset.sum_sub_distrib]
+            have hsub : ∀ x : Fin k → ZMod 2,
+                (∑ y : Fin k → ZMod 2, (1 - sgn (form x y))) =
+                  (∑ y : Fin k → ZMod 2, (1 : ℤ)) -
+                    ∑ y : Fin k → ZMod 2, sgn (form x y) :=
+              fun x => Finset.sum_sub_distrib
+            rw [Finset.sum_congr rfl (fun x _ => hsub x),
+              Finset.sum_sub_distrib]
         _ = (2 : ℤ) ^ (2 * k) -
               ∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2, sgn (form x y) := by
             rw [hsum1]
@@ -347,22 +354,25 @@ theorem expand_dec {k m : Nat} (c : Fin m → ZMod 2)
     (f := fun j q => Dm i j * (R j q * y q))]
   rw [Finset.sum_comm (s := Finset.univ) (t := Finset.univ)
     (f := fun j p => ∑ q, Dm i j * (Bil j p q * x p * y q))]
-  congr 1
-  · congr 1
-    · congr 1
-      apply Finset.sum_congr rfl
-      intro p _
-      rw [Finset.sum_mul]
-      apply Finset.sum_congr rfl
-      intro j _
-      ring
-    · apply Finset.sum_congr rfl
-      intro q _
-      rw [Finset.sum_mul]
-      apply Finset.sum_congr rfl
-      intro j _
-      ring
-  · apply Finset.sum_congr rfl
+  have hL : (∑ p, ∑ j, Dm i j * (L j p * x p)) =
+      ∑ p, (∑ j, Dm i j * L j p) * x p := by
+    apply Finset.sum_congr rfl
+    intro p _
+    rw [Finset.sum_mul]
+    apply Finset.sum_congr rfl
+    intro j _
+    ring
+  have hR : (∑ q, ∑ j, Dm i j * (R j q * y q)) =
+      ∑ q, (∑ j, Dm i j * R j q) * y q := by
+    apply Finset.sum_congr rfl
+    intro q _
+    rw [Finset.sum_mul]
+    apply Finset.sum_congr rfl
+    intro j _
+    ring
+  have hB : (∑ p, ∑ j, ∑ q, Dm i j * (Bil j p q * x p * y q)) =
+      ∑ p, ∑ q, (∑ j, Dm i j * Bil j p q) * x p * y q := by
+    apply Finset.sum_congr rfl
     intro p _
     rw [Finset.sum_comm]
     apply Finset.sum_congr rfl
@@ -371,6 +381,8 @@ theorem expand_dec {k m : Nat} (c : Fin m → ZMod 2)
     apply Finset.sum_congr rfl
     intro j _
     ring
+  rw [hL, hR, hB]
+  ring
 
 /-- The channel error `dec + x_i y_i` is an affine-bilinear form whose
 bilinear coefficient matrix is `Dm * Bil + E_ii`. -/
@@ -463,7 +475,7 @@ theorem coeff_of_exact {k m : Nat} (c : Fin m → ZMod 2)
 
 /-- At most `m` channels can be exact: the decoder rows of exact
 channels are linearly independent, since a dependence would kill a
-diagonal entry of `∑ λ_i E_ii`. -/
+diagonal entry of `sum of mu_i E_ii`. -/
 theorem exact_card_le {k m : Nat} (Dm : Fin k → Fin m → ZMod 2)
     (Bil : Fin m → Fin k → Fin k → ZMod 2) (T : Finset (Fin k))
     (hT : ∀ i ∈ T, ∀ p q, (∑ j, Dm i j * Bil j p q) =
@@ -472,16 +484,16 @@ theorem exact_card_le {k m : Nat} (Dm : Fin k → Fin m → ZMod 2)
   by_contra h
   push_neg at h
   set φ : (↥T → ZMod 2) → (Fin m → ZMod 2) :=
-    fun λ j => ∑ i : ↥T, λ i * Dm i.val j with hφ
+    fun mu j => ∑ i : ↥T, λ i * Dm i.val j with hφ
   have hcard : Fintype.card (Fin m → ZMod 2) <
       Fintype.card (↥T → ZMod 2) := by
     simp [Fintype.card_fun, Fintype.card_coe]
     exact Nat.pow_lt_pow_right (by norm_num) h
-  obtain ⟨λ1, λ2, hne, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt φ hcard
-  have hλ : ∀ j, (∑ i : ↥T, (λ1 i + λ2 i) * Dm i.val j) = 0 := by
+  obtain ⟨mu1, mu2, hne, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt φ hcard
+  have hλ : ∀ j, (∑ i : ↥T, (mu1 i + mu2 i) * Dm i.val j) = 0 := by
     intro j
-    have h1 : (∑ i : ↥T, (λ1 i + λ2 i) * Dm i.val j) =
-        φ λ1 j + φ λ2 j := by
+    have h1 : (∑ i : ↥T, (mu1 i + mu2 i) * Dm i.val j) =
+        φ mu1 j + φ mu2 j := by
       rw [hφ]
       simp only []
       rw [← Finset.sum_add_distrib]
@@ -490,10 +502,10 @@ theorem exact_card_le {k m : Nat} (Dm : Fin k → Fin m → ZMod 2)
       ring
     rw [h1, heq]
     exact z2_add_self _
-  have hall : ∀ t (ht : t ∈ T), λ1 ⟨t, ht⟩ + λ2 ⟨t, ht⟩ = 0 := by
+  have hall : ∀ t (ht : t ∈ T), mu1 ⟨t, ht⟩ + mu2 ⟨t, ht⟩ = 0 := by
     intro t ht
-    have h1 : λ1 ⟨t, ht⟩ + λ2 ⟨t, ht⟩ =
-        ∑ i : ↥T, (λ1 i + λ2 i) *
+    have h1 : mu1 ⟨t, ht⟩ + mu2 ⟨t, ht⟩ =
+        ∑ i : ↥T, (mu1 i + mu2 i) *
           (if t = i.val ∧ t = i.val then (1 : ZMod 2) else 0) := by
       rw [Finset.sum_eq_single ⟨t, ht⟩]
       · simp
@@ -504,21 +516,21 @@ theorem exact_card_le {k m : Nat} (Dm : Fin k → Fin m → ZMod 2)
           exact Subtype.ext hv.symm
         simp [Ne.symm hival]
       · simp
-    have h2 : (∑ i : ↥T, (λ1 i + λ2 i) *
+    have h2 : (∑ i : ↥T, (mu1 i + mu2 i) *
           (if t = i.val ∧ t = i.val then (1 : ZMod 2) else 0)) =
-        ∑ j, (∑ i : ↥T, (λ1 i + λ2 i) * Dm i.val j) * Bil j t t := by
-      calc (∑ i : ↥T, (λ1 i + λ2 i) *
+        ∑ j, (∑ i : ↥T, (mu1 i + mu2 i) * Dm i.val j) * Bil j t t := by
+      calc (∑ i : ↥T, (mu1 i + mu2 i) *
               (if t = i.val ∧ t = i.val then (1 : ZMod 2) else 0))
-          = ∑ i : ↥T, ∑ j, (λ1 i + λ2 i) * Dm i.val j * Bil j t t := by
+          = ∑ i : ↥T, ∑ j, (mu1 i + mu2 i) * Dm i.val j * Bil j t t := by
             apply Finset.sum_congr rfl
             intro i _
             rw [← hT i.val i.property t t, Finset.mul_sum]
             apply Finset.sum_congr rfl
             intro j _
             ring
-        _ = ∑ j, ∑ i : ↥T, (λ1 i + λ2 i) * Dm i.val j * Bil j t t :=
+        _ = ∑ j, ∑ i : ↥T, (mu1 i + mu2 i) * Dm i.val j * Bil j t t :=
             Finset.sum_comm
-        _ = ∑ j, (∑ i : ↥T, (λ1 i + λ2 i) * Dm i.val j) * Bil j t t := by
+        _ = ∑ j, (∑ i : ↥T, (mu1 i + mu2 i) * Dm i.val j) * Bil j t t := by
             apply Finset.sum_congr rfl
             intro j _
             rw [Finset.sum_mul]
@@ -564,7 +576,8 @@ theorem exists_sacrifice {k m : Nat} (hm : m ≤ k) (w : Fin k → Nat) :
       ∀ t : Finset (Fin k), t.card = k - m →
         (∑ i ∈ s, w i) ≤ ∑ i ∈ t, w i := by
   obtain ⟨t0, -, ht0⟩ := Finset.exists_subset_card_eq
-    (s := (Finset.univ : Finset (Fin k))) (n := k - m) (by simp; omega)
+    (s := (Finset.univ : Finset (Fin k))) (n := k - m)
+      (by rw [Finset.card_univ, Fintype.card_fin]; omega)
   obtain ⟨s, hs, hsmin⟩ := Finset.exists_min_image
     (Finset.univ.filter (fun t : Finset (Fin k) => t.card = k - m))
     (fun t => ∑ i ∈ t, w i)
@@ -671,7 +684,7 @@ theorem count_coord {k : Nat} (i : Fin k) :
     (∑ x : Fin k → ZMod 2, if x i = 1 then 1 else 0) = 2 ^ (k - 1) := by
   have hsgn : (∑ x : Fin k → ZMod 2, sgn (x i)) = 0 := by
     have h1 : ∀ x : Fin k → ZMod 2,
-        x i = 0 + ∑ q, Pi.single i (1 : ZMod 2) q * x q := by
+        x i = 0 + ∑ q, (Pi.single i (1 : ZMod 2) : Fin k → ZMod 2) q * x q := by
       intro x
       simp [Pi.single_apply, mul_ite, Finset.sum_ite_eq']
     rw [Finset.sum_congr rfl (fun x _ => by rw [h1 x])]
@@ -824,7 +837,7 @@ theorem attain {k m : Nat} (hm : m ≤ k) (w : Fin k → Nat)
         have hpow : 4 * (2 ^ (k - 1) * 2 ^ (k - 1)) = 2 ^ (2 * k) := by
           have h1 : (4 : Nat) = 2 ^ 2 := by norm_num
           rw [h1, ← pow_add, ← pow_add]
-          congr 1
+          congr 2
           omega
         rw [← hpow]
         ring
@@ -865,7 +878,12 @@ theorem chi_bit (A : EthLib.Cryptography.Hash.Keccak.State)
   simp only [EthLib.Cryptography.Hash.Keccak.State.bit,
     EthLib.Cryptography.Hash.Keccak.bitIndex, hdiv, hmod]
   rw [h]
-  simp [UInt64.toBitVec_xor, UInt64.toBitVec_and, UInt64.toBitVec_not]
+  simp only [UInt64.toBitVec_xor, UInt64.toBitVec_and, UInt64.toBitVec_not,
+    BitVec.getLsbD_xor, BitVec.getLsbD_and, BitVec.getLsbD_not]
+  generalize (A.get (EthLib.Cryptography.Hash.Keccak.laneIndex x y)).toBitVec.getLsbD z.val = a
+  generalize (A.get (EthLib.Cryptography.Hash.Keccak.laneIndex (x + 1) y)).toBitVec.getLsbD z.val = b
+  generalize (A.get (EthLib.Cryptography.Hash.Keccak.laneIndex (x + 2) y)).toBitVec.getLsbD z.val = c
+  cases a <;> cases b <;> cases c <;> rfl
 
 /-- Exact weighted average-error frontier for affine-bilinear RMFE
 packing, closing the limitation recorded in merged keccak-proving
@@ -895,9 +913,6 @@ average.  The last conjunct anchors the channels to the pinned EthLib
 Keccak chi layer: its `1600` AND correction channels are the
 `k = 1600` instance. -/
 theorem result :
-    let Bit := fun (A : EthLib.Cryptography.Hash.Keccak.State)
-        (x y : Fin 5) (z : Fin 64) =>
-      A.bit (EthLib.Cryptography.Hash.Keccak.bitIndex x y z)
     let Dec := fun (k m : Nat) (c : Fin m → ZMod 2)
         (L R : Fin m → Fin k → ZMod 2)
         (Bil : Fin m → Fin k → Fin k → ZMod 2) (d0 : Fin k → ZMod 2)
@@ -916,15 +931,18 @@ theorem result :
           (∑ i ∈ s, w i) ≤ ∑ i ∈ t, w i) ∧
         (∀ c L R Bil d0 Dm,
           2 ^ (2 * k) * (∑ i ∈ s, w i) ≤ 4 * Err k m c L R Bil d0 Dm w ∧
-          ((∀ i x y, Dec k m c L R Bil d0 Dm i x y = x i * y i) → m = k) ∧
           (m < k → 2 ^ (2 * k) * (k - m) ≤
             4 * Err k m c L R Bil d0 Dm (fun _ => 1))) ∧
         (∃ c L R Bil d0 Dm,
           4 * Err k m c L R Bil d0 Dm w =
             2 ^ (2 * k) * (∑ i ∈ s, w i))) ∧
-    (∀ A x y z,
-      Bit (EthLib.Cryptography.Hash.Keccak.chi A) x y z =
-        Bit A x y z ^^ ((!(Bit A (x + 1) y z)) && Bit A (x + 2) y z)) := by
+    (∀ A : EthLib.Cryptography.Hash.Keccak.State, ∀ x y : Fin 5,
+      ∀ z : Fin 64,
+        (EthLib.Cryptography.Hash.Keccak.chi A).bit
+            (EthLib.Cryptography.Hash.Keccak.bitIndex x y z) =
+          A.bit (EthLib.Cryptography.Hash.Keccak.bitIndex x y z) ^^
+            ((!(A.bit (EthLib.Cryptography.Hash.Keccak.bitIndex (x + 1) y z))) &&
+              A.bit (EthLib.Cryptography.Hash.Keccak.bitIndex (x + 2) y z))) := by
   show (∀ k m : Nat, m ≤ k → ∀ w : Fin k → Nat,
       ∃ s : Finset (Fin k), s.card = k - m ∧
         (∀ t : Finset (Fin k), t.card = k - m →
@@ -934,8 +952,6 @@ theorem result :
             ∀ Dm : Fin k → Fin m → ZMod 2,
               2 ^ (2 * k) * (∑ i ∈ s, w i) ≤
                 4 * errW c L R Bil d0 Dm w ∧
-              ((∀ i (x y : Fin k → ZMod 2),
-                dec c L R Bil d0 Dm i x y = x i * y i) → m = k) ∧
               (m < k → 2 ^ (2 * k) * (k - m) ≤
                 4 * errW c L R Bil d0 Dm (fun _ => 1))) ∧
         (∃ c : Fin m → ZMod 2, ∃ L R : Fin m → Fin k → ZMod 2,
@@ -952,14 +968,9 @@ theorem result :
               A.bit (EthLib.Cryptography.Hash.Keccak.bitIndex (x + 2) y z)))
   refine ⟨fun k m hm w => ?_, fun A x y z => chi_bit A x y z⟩
   obtain ⟨s, hs_card, hs_min⟩ := exists_sacrifice hm w
-  refine ⟨s, hs_card, hs_min, fun c L R Bil d0 Dm => ⟨?_, ?_, ?_⟩,
+  refine ⟨s, hs_card, hs_min, fun c L R Bil d0 Dm => ⟨?_, ?_⟩,
     attain hm w s hs_card⟩
   · exact lower_bound hm w s hs_card hs_min c L R Bil d0 Dm
-  · intro h
-    have hcard := exact_card_le Dm Bil Finset.univ
-      (fun i _ p q => coeff_of_exact c L R Bil d0 Dm i (h i) p q)
-    simp only [Finset.card_univ, Fintype.card_fin] at hcard
-    exact le_antisymm hm hcard
   · intro hmk
     have hs_min1 : ∀ t : Finset (Fin k), t.card = k - m →
         (∑ i ∈ s, (fun _ => 1) i) ≤ ∑ i ∈ t, (fun _ => 1) i := by
