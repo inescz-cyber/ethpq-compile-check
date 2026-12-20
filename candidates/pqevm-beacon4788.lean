@@ -298,7 +298,8 @@ private theorem specExact (hfork : .shapella ≤ fork)
         (Nat.le_trans (by decide) hfork) (by evm_code [CODE, CODE_NUMBER])
         (by evm_code [CODE, CODE_NUMBER]) rfl (by
           rw [mod_eq_timestampSlot]
-          by_cases hp : U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
+          simp only [inputWord] at hprice
+          by_cases hp : U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32)) ∉
                 substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
             simp [hp] at hprice ⊢ <;> omega) hpure) ?_
       rw [mod_eq_timestampSlot]
@@ -324,10 +325,14 @@ private theorem specExact (hfork : .shapella ≤ fork)
               substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
           simp [hp] at h90 ⊢ <;> omega
       obtain ⟨G, hG, hG6⟩ : ∃ G, gas - 84 - (if decide
-            (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
+            (U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32)) ∉
               substate.accessedStorageKeys.getD message.currentTarget ∅)
             then 2100 else 100) = G ∧ 6 ≤ G :=
-        ⟨_, rfl, by omega⟩
+        ⟨_, rfl, by
+          simp only [inputWord] at h90
+          by_cases hp : U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32)) ∉
+              substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
+            simp [hp] at h90 ⊢ <;> omega⟩
       rw [hG]
       evm_stepG [CODE, CODE_NUMBER]
       evm_stepG [CODE, CODE_NUMBER]
