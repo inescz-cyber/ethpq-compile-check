@@ -371,20 +371,20 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
         substate.accessedStorageKeys.getD message.currentTarget ∅) then 2100 else 100
     let p2 := if decide (U256.toBeBytes (rootSlot t) ∉
         substate.accessedStorageKeys.getD message.currentTarget ∅) then 2100 else 100
+    let v := storageOf state message.currentTarget (timestampSlot t)
+    let r := storageOf state message.currentTarget (rootSlot t)
     (message.calldata.size ≠ 32 → stopped.error ≠ none ∧
       (46 ≤ gas → Halted true .empty (gas - 46) state substate stopped)) ∧
     (message.calldata.size = 32 ∧ t = 0 →
       stopped.error ≠ none ∧
       (72 ≤ gas → Halted true .empty (gas - 72) state substate stopped)) ∧
-    (message.calldata.size = 32 ∧ t ≠ 0 ∧
-        storageOf state message.currentTarget (timestampSlot t) ≠ t →
+    (message.calldata.size = 32 ∧ t ≠ 0 ∧ v ≠ t →
       stopped.error ≠ none ∧
       (105 + p1 ≤ gas → ∃ st ss, Halted true .empty (gas - (105 + p1)) st ss stopped)) ∧
-    (message.calldata.size = 32 ∧ t ≠ 0 ∧
-        storageOf state message.currentTarget (timestampSlot t) = t →
+    (message.calldata.size = 32 ∧ t ≠ 0 ∧ v = t →
       (120 + p1 + p2 ≤ gas →
         ∃ st ss, Halted false
-          (wordBytes (storageOf state message.currentTarget (rootSlot t)))
+          (wordBytes r)
           (gas - (120 + p1 + p2)) st ss stopped) ∧
       (gas < 120 + p1 + p2 → stopped.error ≠ none)) := by
   dsimp only
@@ -428,7 +428,7 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
         have h3 : ¬ storageOf state message.currentTarget
             (timestampSlot (inputWord message.calldata)) ≠
             inputWord message.calldata := by omega
-        simpa only [hne, ↓reduceIte, hcond.2.1, h3] using hgcost
+        simpa only [hne, ↓reduceIte, hcond.2.1, h3] using hgcost)
       start within hrun hok
     exact hcost
   refine ⟨fun hcond => ⟨?_, fun hge => ?_⟩, fun hcond => ⟨?_, fun hge => ?_⟩,
