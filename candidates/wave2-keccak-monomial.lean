@@ -603,11 +603,11 @@ theorem D_foldr {m : Nat} (g : Fin m → W) (c : Nat → Bool)
       by_cases hj : j < m
       · show D (fun x => (if h : j < m then g ⟨j, h⟩ x else false)) zz u v =
           (true && Dg g j zz u v)
-        rw [dif_pos hj]
+        simp only [dif_pos hj]
         simp [Dg, hj]
       · show D (fun x => (if h : j < m then g ⟨j, h⟩ x else false)) zz u v =
           (true && Dg g j zz u v)
-        rw [dif_neg hj]
+        simp only [dif_neg hj]
         simp [D, Dg, hj]
 
 theorem Span_D {m : Nat} {g : Fin m → W} {s : Fin m → Prop} {f : W}
@@ -674,7 +674,11 @@ theorem Tk_eq (k : Nat) (x y : Fin 5) (z : Fin 64) :
       ((L^[k] (x, y)).1, (L^[k] (x, y)).2,
         z + ⟨sh k x y % 64, Nat.mod_lt _ (by decide)⟩) := by
   induction k with
-  | zero => rfl
+  | zero =>
+    refine Prod.ext rfl ?_
+    refine Prod.ext rfl ?_
+    apply Fin.ext
+    simp [sh]
   | succ k ih =>
     rw [Function.iterate_succ_apply', ih]
     have hL : L^[k + 1] (x, y) = L (L^[k] (x, y)) :=
@@ -729,7 +733,6 @@ theorem sh_add (a b : Nat) (x y : Fin 5) :
     have e2 : L^[a + b] (x, y) =
         L^[b] ((L^[a] (x, y)).1, (L^[a] (x, y)).2) := by
       rw [Nat.add_comm a b, Function.iterate_add_apply]
-      congr 1
     rw [ih, e2]
     omega
 
@@ -816,6 +819,8 @@ theorem T96_eq {x y : Fin 5} {z : Fin 64} (h : ¬ (x = 0 ∧ y = 0)) :
   refine Prod.ext rfl ?_
   apply Fin.ext
   simp only [Fin.val_add]
+  have hz := z.isLt
+  omega
 
 theorem T_fixed_lane (k : Nat) (z : Fin 64) :
     T^[k] ((0, 0, z) : Pos) = (0, 0, z) := by
@@ -1226,8 +1231,8 @@ theorem upper_96 {m : Nat} (h : 768 ≤ m) : Cp1 (coK 96) m := by
         rw [ite_eq_left ht, orb32_decode h1 h2 hw32]
         have e1 : T^[96] (x, y, w) = (x, y, z) := by
           rw [T96_eq hxy]
-          apply Prod.ext rfl
-          apply Prod.ext rfl
+          refine Prod.ext rfl ?_
+          refine Prod.ext rfl ?_
           apply Fin.ext
           simp only [Fin.val_add, hw]
           omega
@@ -1247,8 +1252,8 @@ theorem upper_96 {m : Nat} (h : 768 ≤ m) : Cp1 (coK 96) m := by
         show of (x, y, z) (T^[96] (x, y, z)) (T^[2 * 96] (x, y, z)) s = _
         have e1 : T^[96] (x, y, z) = (x, y, w) := by
           rw [T96_eq hxy]
-          apply Prod.ext rfl
-          apply Prod.ext rfl
+          refine Prod.ext rfl ?_
+          refine Prod.ext rfl ?_
           apply Fin.ext
           simp only [Fin.val_add, hw]
           omega
@@ -1366,20 +1371,39 @@ theorem opos8_inj {s t : Nat} (hs : s < 1472) (ht : t < 1472)
   by_cases h1 : s < 1408 <;> by_cases h2 : t < 1408 <;>
     simp [h1, h2] at heq <;> omega
 
-theorem cross8_lane : ∀ a b x y : Fin 5,
-    ((L^[8] (a, b) = (x + 1, y) ∧ L^[16] (a, b) = (x + 2, y)) ∨
-      (L^[8] (a, b) = (x + 2, y) ∧ L^[16] (a, b) = (x + 1, y))) →
-    (a = 1 ∧ b = 2) ∨ (a = 4 ∧ b = 3) := by decide
+theorem L8_eq (a b : Fin 5) : L^[8] (a, b) = (a + 4 * b, 3 * a + 3 * b) := by
+  have h : ∀ x y : Fin 5, L^[8] (x, y) = (x + 4 * y, 3 * x + 3 * y) := by
+    decide
+  exact h a b
+
+theorem L16_eq (a b : Fin 5) : L^[16] (a, b) = (3 * a + b, 2 * a + b) := by
+  have h : ∀ x y : Fin 5, L^[16] (x, y) = (3 * x + y, 2 * x + y) := by
+    decide
+  exact h a b
 
 theorem cross8_core (a b x y : Fin 5)
     (hlane : (L^[8] (a, b) = (x + 1, y) ∧ L^[16] (a, b) = (x + 2, y)) ∨
       (L^[8] (a, b) = (x + 2, y) ∧ L^[16] (a, b) = (x + 1, y)))
     (hsh : sh 8 a b % 64 = sh 16 a b % 64) : a = 4 ∧ b = 3 := by
-  rcases cross8_lane a b x y hlane with ⟨rfl, rfl⟩ | h
+  rw [L8_eq, L16_eq] at hlane
+  have hval : (a.val = 1 ∧ b.val = 2) ∨ (a.val = 4 ∧ b.val = 3) := by
+    have ha := a.isLt; have hb := b.isLt
+    have hx := x.isLt; have hy := y.isLt
+    rcases hlane with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
+      · have e1 := congrArg Fin.val (congrArg Prod.fst h1)
+        have e2 := congrArg Fin.val (congrArg Prod.snd h1)
+        have e3 := congrArg Fin.val (congrArg Prod.fst h2)
+        have e4 := congrArg Fin.val (congrArg Prod.snd h2)
+        simp only [Fin.val_add, Fin.val_mul] at e1 e2 e3 e4
+        omega
+  rcases hval with ⟨ha, hb⟩ | ⟨ha, hb⟩
   · have e1 : sh 8 1 2 % 64 = 20 := by decide
     have e2 : sh 16 1 2 % 64 = 40 := by decide
+    have ha' : a = 1 := Fin.ext ha
+    have hb' : b = 2 := Fin.ext hb
+    subst ha'; subst hb'
     omega
-  · exact h
+  · exact ⟨Fin.ext ha, Fin.ext hb⟩
 
 theorem cross8 {p : Pos} {x y : Fin 5} {z : Fin 64}
     (h : (T^[8] p = (x + 1, y, z) ∧ T^[2 * 8] p = (x + 2, y, z)) ∨
@@ -1693,8 +1717,7 @@ theorem cp2_joint_iff {m : Nat} :
   · rintro ⟨g, hgate, hout⟩
     refine ⟨g, hgate, ?_, ?_⟩
     · intro x y z
-      have h := hout 0 x y z
-      rwa [ite_eq_left rfl] at h
+      exact hout 0 x y z
     · intro x y z
       have h := hout 1 x y z
       rwa [ite_eq_right (by decide : (1 : Fin 2) ≠ 0)] at h
@@ -1703,7 +1726,6 @@ theorem cp2_joint_iff {m : Nat} :
     intro i x y z
     by_cases hi : i = 0
     · subst hi
-      rw [ite_eq_left rfl]
       exact hout1 x y z
     · have hi1 : i = 1 := by
         apply Fin.ext
@@ -1846,8 +1868,8 @@ elab "#canon_size" n:ident : command => do
       logInfo m!"CANON_BYTES_APPROX {10 + canonSize info.type}"
       logInfo m!"CANON_STATS nodes/consts/constbytes {exprStats info.type}"
       match info.type with
-      | .app (.app _ a) rest =>
-          logInfo m!"CANON_PART1 {canonSize a} REST {canonSize rest}"
+      | .letE _ _ v1 (.letE _ _ v2 (.letE _ _ v3 body _)) _ =>
+          logInfo m!"CANON_LETS W {canonSize v1} T {canonSize v2} CP {canonSize v3} BODY {canonSize body}"
       | _ => logInfo "CANON_PART none"
   | none => logError m!"not found {n.getId}"
 #canon_size Contribution.result
