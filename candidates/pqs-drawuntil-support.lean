@@ -76,7 +76,7 @@ private theorem countP_eq_zero_of_all_false {l : List S}
 
 private theorem count_eq_eraseIdx_add [DecidableEq S] {l : List S} {i : ℕ}
     (hi : i < l.length) (a : S) :
-    l.count a = (l.eraseIdx i).count a + (if l[i] = a then 1 else 0) := by
+    l.count a = (l.eraseIdx i).count a + (if l[i] == a then 1 else 0) := by
   have hsplit : l = l.take i ++ l[i] :: l.drop (i + 1) := by
     conv_lhs => rw [← List.take_append_drop i l]
     rw [← List.getElem_cons_drop hi]
@@ -84,9 +84,9 @@ private theorem count_eq_eraseIdx_add [DecidableEq S] {l : List S} {i : ℕ}
     List.eraseIdx_eq_take_drop_succ ..
   calc l.count a = (l.take i ++ l[i] :: l.drop (i + 1)).count a :=
         congrArg (List.count a) hsplit
-    _ = (l.eraseIdx i).count a + (if l[i] = a then 1 else 0) := by
+    _ = (l.eraseIdx i).count a + (if l[i] == a then 1 else 0) := by
         rw [herase]
-        simp [List.count_append, List.count_cons]
+        simp only [List.count_append, List.count_cons]
         omega
 
 private theorem mem_support_drawUntil_iff (accept : S → Bool) (n : ℕ) :
@@ -106,17 +106,17 @@ private theorem mem_support_drawUntil_iff (accept : S → Bool) (n : ℕ) :
           refine ⟨by simp, by simp, Or.inr rfl, ?_⟩
           intro e he hne
           simp at he
-          exact absurd he.symm hne
+          exact absurd he hne
         · subst hd
           refine ⟨by simp, by simp, Or.inr rfl, ?_⟩
           intro e he hne
           simp at he
-          exact absurd he.symm hne
+          exact absurd he hne
       · rintro ⟨hsub, -, -, -⟩
         have hd : d = [] := by
           have hlen := hsub.length_le
           simp at hlen
-          exact List.length_eq_zero_iff.mp hlen
+          exact hlen
         subst hd
         cases r <;> simp [ProbComp.drawUntil_zero, ProbComp.drawUntil_nil]
   | succ n ih =>
@@ -131,7 +131,7 @@ private theorem mem_support_drawUntil_iff (accept : S → Bool) (n : ℕ) :
             refine ⟨by simp, by simp, Or.inl rfl, ?_⟩
             intro e he hne
             simp at he
-            exact absurd he.symm hne
+            exact absurd he hne
           · rintro ⟨-, -, -, hpre⟩
             cases d with
             | nil => simp [ProbComp.drawUntil_zero]
@@ -166,6 +166,12 @@ private theorem mem_support_drawUntil_iff (accept : S → Bool) (n : ℕ) :
                   have h := List.countP_eraseIdx_of_pos hi hacc
                   simp [hacc]
                   omega
+            have hcount_head :
+                (((x :: xs)[(i : ℕ)]) :: rest).countP accept =
+                  rest.countP accept +
+                    (if accept ((x :: xs)[(i : ℕ)]) then 1 else 0) := by
+              cases hacc : accept ((x :: xs)[(i : ℕ)]) <;>
+                simp [List.countP_cons, hacc]
             refine ⟨?_, ?_, ?_, ?_⟩
             · classical
               rw [List.subperm_iff_count]
@@ -174,16 +180,15 @@ private theorem mem_support_drawUntil_iff (accept : S → Bool) (n : ℕ) :
               have hcount_l := count_eq_eraseIdx_add (l := x :: xs) hi a
               rw [List.count_cons]
               omega
-            · cases hacc : accept ((x :: xs)[(i : ℕ)]) <;>
-                simp [List.countP_cons, hacc] at hcount_rest herase ⊢ <;> omega
-            · cases hacc : accept ((x :: xs)[(i : ℕ)]) <;>
-                simp [List.countP_cons, hacc] at hcount_rest herase ⊢
-              · rcases hdisj_rest with h | h
-                · left; omega
-                · right; simp [hlen, hxs, h]
-              · rcases hdisj_rest with h | h
-                · left; omega
-                · right; simp [hlen, hxs, h]
+            · rw [hcount_head]
+              omega
+            · rcases hdisj_rest with h | h
+              · left
+                rw [hcount_head]
+                omega
+              · right
+                simp only [List.length_cons]
+                omega
             · intro e he hne
               cases e with
               | nil => simp
@@ -197,15 +202,21 @@ private theorem mem_support_drawUntil_iff (accept : S → Bool) (n : ℕ) :
                     apply hne
                     rw [hEq]
                   have hlt := hpre_rest e' hpre hne'
-                  cases hacc : accept ((x :: xs)[(i : ℕ)]) <;>
-                    simp [List.countP_cons, hacc] at hlt ⊢ <;> omega
+                  have hcount_head' :
+                      (((x :: xs)[(i : ℕ)]) :: e').countP accept =
+                        e'.countP accept +
+                          (if accept ((x :: xs)[(i : ℕ)]) then 1 else 0) := by
+                    cases hacc : accept ((x :: xs)[(i : ℕ)]) <;>
+                      simp [List.countP_cons, hacc]
+                  rw [hcount_head']
+                  omega
           · rintro ⟨hsub, hcount, hdisj, hpre⟩
             cases d with
             | nil =>
                 simp at hdisj
             | cons y rest =>
                 have hy_mem : y ∈ x :: xs :=
-                  hsub.subset (List.mem_cons_self y rest)
+                  hsub.subset (by simp)
                 obtain ⟨i, hi, hyi⟩ := List.mem_iff_getElem.mp hy_mem
                 have hlen : ((x :: xs).eraseIdx i).length = n := by
                   rw [List.length_eraseIdx_of_lt hi]
@@ -240,31 +251,29 @@ private theorem mem_support_drawUntil_iff (accept : S → Bool) (n : ℕ) :
                     rw [hyi] at hcount_l
                     rw [List.count_cons] at hle
                     omega
-                  · cases hacc : accept y <;>
-                      simp [List.countP_cons, hacc] at hcount herase ⊢ <;> omega
-                  · cases hacc : accept y <;>
-                      simp [List.countP_cons, hacc] at hcount hdisj ⊢
-                    · rcases hdisj with h | h
-                      · left; omega
-                      · right; simp [hlen, hxs] at h ⊢; omega
-                    · rcases hdisj with h | h
-                      · left; omega
-                      · right; simp [hlen, hxs] at h ⊢; omega
+                  · have hcount_head : (y :: rest).countP accept =
+                        rest.countP accept + (if accept y then 1 else 0) := by
+                      cases hacc : accept y <;> simp [List.countP_cons, hacc]
+                    omega
+                  · have hcount_head : (y :: rest).countP accept =
+                        rest.countP accept + (if accept y then 1 else 0) := by
+                      cases hacc : accept y <;> simp [List.countP_cons, hacc]
+                    rcases hdisj with h | h
+                    · left; omega
+                    · right
+                      simp only [List.length_cons] at h
+                      omega
                   · intro e' he' hne'
                     have hlt := hpre (y :: e')
                       (by obtain ⟨t, ht⟩ := he'; exact ⟨t, by simp [ht]⟩)
                       (by
                         intro hEq
-                        apply hne'
-                        injection hEq with _ hEq'
-                        exact hEq')
-                    cases hacc : accept y <;>
-                      simp [List.countP_cons, hacc] at hlt ⊢ <;> omega
-                have hacc_eq : accept ((x :: xs)[(⟨i, by simpa using hi⟩ :
-                    Fin (xs.length + 1)) : ℕ)]) = accept y := by
-                  simp only []
-                  rw [hyi]
-                simpa [hacc_eq] using hgoal
+                        exact hne' (List.cons.inj hEq).2)
+                    have hcount_head : (y :: e').countP accept =
+                        e'.countP accept + (if accept y then 1 else 0) := by
+                      cases hacc : accept y <;> simp [List.countP_cons, hacc]
+                    omega
+                simpa only [hyi] using hgoal
 
 theorem result {S : Type} (accept : S → Bool) (r : ℕ) (l : List S) :
     (∀ d : List S,
@@ -368,6 +377,7 @@ theorem result {S : Type} (accept : S → Bool) (r : ℕ) (l : List S) :
           have h2 : (acc.take r).count a ≤ acc.count a :=
             count_take_le acc r a
           have h3 := count_filter_add_count_filter_not (accept := accept) l a
+          rw [← hrej_def, ← hacc_def] at h3
           omega
         · rw [List.countP_append, hcount_rej, hcount_acc]
           omega
@@ -395,7 +405,7 @@ theorem result {S : Type} (accept : S → Bool) (r : ℕ) (l : List S) :
                 obtain ⟨t, ht⟩ := h2
                 have ht_len : t.length = 0 := by
                   have h := congrArg List.length ht
-                  simp [List.length_append, hlen_eq,
+                  simp only [List.length_append, hlen_eq,
                     List.length_take_of_le (show r ≤ acc.length by omega)] at h
                   omega
                 obtain rfl : t = [] := List.length_eq_zero_iff.mp ht_len
