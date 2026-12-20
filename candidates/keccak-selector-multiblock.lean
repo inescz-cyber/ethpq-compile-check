@@ -43,30 +43,34 @@ theorem sum_sgn_linear {k : Nat} (b : Fin k → ZMod 2) (c : ZMod 2) :
       · exact h
     set S := ∑ y : Fin k → ZMod 2, sgn (c + ∑ r, b r * y r) with hS
     have hshift : S = ∑ y : Fin k → ZMod 2,
-        sgn (c + ∑ r, b r * (y + Pi.single q 1) r) := by
+        sgn (c + ∑ r, b r * (y + (Pi.single q (1 : ZMod 2) : Fin k → ZMod 2)) r) := by
       rw [hS]
-      exact ((Equiv.addRight (Pi.single q 1)).sum_comp
+      exact ((Equiv.addRight (Pi.single q (1 : ZMod 2) : Fin k → ZMod 2)).sum_comp
         (fun y => sgn (c + ∑ r, b r * y r))).symm
     have hterm : ∀ y : Fin k → ZMod 2,
-        sgn (c + ∑ r, b r * (y + Pi.single q 1) r) =
+        sgn (c + ∑ r, b r * (y + (Pi.single q (1 : ZMod 2) : Fin k → ZMod 2)) r) =
           -sgn (c + ∑ r, b r * y r) := by
       intro y
-      have hsum : (∑ r, b r * (y + Pi.single q 1) r) =
+      have hsum : (∑ r, b r * (y + (Pi.single q (1 : ZMod 2) : Fin k → ZMod 2)) r) =
           (∑ r, b r * y r) + 1 := by
-        have h1 : (∑ r, b r * (y + Pi.single q 1) r) =
+        have h1 : (∑ r, b r * (y + (Pi.single q (1 : ZMod 2) : Fin k → ZMod 2)) r) =
             (∑ r, b r * y r) + ∑ r, b r * (Pi.single q (1 : ZMod 2) : Fin k → ZMod 2) r := by
           rw [← Finset.sum_add_distrib]
           apply Finset.sum_congr rfl
           intro r _
           rw [Pi.add_apply, mul_add]
-        rw [h1, hbq]
+        rw [h1]
         congr 1
-        simp [Pi.single_apply, mul_ite, Finset.sum_ite_eq']
+        simp [Pi.single_apply, mul_ite, Finset.sum_ite_eq', hbq]
       rw [hsum]
       have : c + ((∑ r, b r * y r) + 1) = (c + ∑ r, b r * y r) + 1 := by
         ring
       rw [this, sgn_add]
-      rfl
+      have hsgn1 : sgn (1 : ZMod 2) = -1 := by
+        unfold sgn
+        norm_num
+      rw [hsgn1]
+      ring
     have hneg : S = -S := by
       rw [hshift]
       rw [Finset.sum_congr rfl (fun y _ => hterm y)]
@@ -128,10 +132,6 @@ theorem form_weight {k : Nat} (α : ZMod 2) (a b : Fin k → ZMod 2)
         apply Finset.sum_congr rfl
         intro q _
         rw [add_mul, Finset.sum_mul]
-        congr 1
-        apply Finset.sum_congr rfl
-        intro p _
-        ring
       rw [h1]
       ring
     have hinner : ∀ x : Fin k → ZMod 2,
@@ -450,7 +450,7 @@ theorem coeff_of_exact {k m : Nat} (c : Fin m → ZMod 2)
     simp [Pi.single_apply, mul_ite, Finset.sum_ite_eq']
   have hs3 : (∑ r, ∑ s, ((∑ j, Dm i j * Bil j r s) +
         (if r = i ∧ s = i then 1 else 0)) * (Pi.single p (1 : ZMod 2) : Fin k → ZMod 2) r *
-        Pi.single q 1 s) =
+        (Pi.single q (1 : ZMod 2) : Fin k → ZMod 2) s) =
       (∑ j, Dm i j * Bil j p q) + (if p = i ∧ q = i then 1 else 0) := by
     simp [Pi.single_apply, mul_ite, ite_mul, Finset.sum_ite_eq']
   rw [hs1] at h10 h11
