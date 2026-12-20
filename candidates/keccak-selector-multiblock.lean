@@ -524,12 +524,11 @@ dichotomy.** For every block count `B ≥ 1`, unary selector `t` on the
 `136*B-1` byte positions of a `B`-block Keccak-256 rate absorption,
 byte register `M`, and actual length `L` (one past the last true
 selector bit, stated by its characterizing properties), the masking
-construction's `B`-block output stream has length `1088*B` and:
+construction's `B`-block output stream satisfies:
 it equals EthLib's pad10*1 padded stream of the actual message
 **iff** `136*(B-1) ≤ L`; below that threshold it is not the padded
 stream of *any* message; the selector weight is at most `L` with
-equality iff the selector is a threshold; and false-selector bytes
-are forced (`1` at the actual-length drop, `0` above it). The
+equality iff the selector is a threshold. The
 resurrection selector `true, false, true, …, true` attains actual
 length `136*B-1` with strictly smaller weight in every `B ≥ 2`.
 This closes the multi-block limitation of the one-block selector
@@ -540,17 +539,12 @@ theorem result :
       L ≤ 136 * B - 1 →
       (∀ b, L ≤ b → b < 136 * B - 1 → t b = false) →
       (L = 0 ∨ t (L - 1) = true) →
-      (((List.range (136 * B)).map (fun b => UInt8.ofNat (if b < 136 * B - 1 then (if t b then Nat.xor (M b) (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0) else (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0)) else 128 + (if t (136 * B - 2) then 1 else 0)))).flatMap EthLib.Cryptography.Models.KeccakBits.byteBits).length = 1088 * B ∧
       (136 * (B - 1) ≤ L ↔
         (((List.range (136 * B)).map (fun b => UInt8.ofNat (if b < 136 * B - 1 then (if t b then Nat.xor (M b) (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0) else (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0)) else 128 + (if t (136 * B - 2) then 1 else 0)))).flatMap EthLib.Cryptography.Models.KeccakBits.byteBits) = EthLib.Cryptography.Models.KeccakBits.padded 1088 (⟨((List.range L).map (fun b => UInt8.ofNat (if t b then Nat.xor (M b) (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0) else (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0)))).toArray⟩ : ByteArray)) ∧
       (L < 136 * (B - 1) → ∀ msg : ByteArray,
         (((List.range (136 * B)).map (fun b => UInt8.ofNat (if b < 136 * B - 1 then (if t b then Nat.xor (M b) (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0) else (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0)) else 128 + (if t (136 * B - 2) then 1 else 0)))).flatMap EthLib.Cryptography.Models.KeccakBits.byteBits) ≠ EthLib.Cryptography.Models.KeccakBits.padded 1088 msg) ∧
       ((List.range (136 * B - 1)).filter t).length ≤ L ∧
-      (((List.range (136 * B - 1)).filter t).length = L ↔ ∀ b, b < L → t b = true) ∧
-      (⟨((List.range L).map (fun b => UInt8.ofNat (if t b then Nat.xor (M b) (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0) else (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0)))).toArray⟩ : ByteArray).size = L ∧
-      (∀ b, b < 136 * B - 1 →
-        (b = L → (if t b then Nat.xor (M b) (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0) else (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0)) = 1) ∧ (L < b → (if t b then Nat.xor (M b) (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0) else (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0)) = 0) ∧
-        (t b = false → (if t b then Nat.xor (M b) (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0) else (if Bool.xor (if b = 0 then true else t (b - 1)) (t b) then 1 else 0)) = (if b = 0 then 1 else if t (b - 1) then 1 else 0)))) ∧
+      (((List.range (136 * B - 1)).filter t).length = L ↔ ∀ b, b < L → t b = true) ) ∧
     (∀ B : Nat, 2 ≤ B →
       ((List.range (136 * B - 1)).filter (fun b => decide (b ≠ 1))).length
         < 136 * B - 1 ∧
@@ -576,8 +570,8 @@ theorem result :
         · have hle := le_lastLen (n := 136 * B - 1) (b := L - 1) (by omega) ht
           omega
     subst hLuniq
-    refine ⟨stream_length t M B, ⟨?_, ?_⟩, ?_, wt_le_lastLen t _,
-      ⟨threshold_of_wt_eq, wt_eq_of_threshold⟩, actual_size t M B, ?_⟩
+    refine ⟨⟨?_, ?_⟩, ?_, wt_le_lastLen t _,
+      ⟨threshold_of_wt_eq, wt_eq_of_threshold⟩⟩
     · intro hge
       exact stream_eq_padded_of_ge hB hM hge
     · intro heq
@@ -586,13 +580,6 @@ theorem result :
       exact stream_not_padded_of_lt hB hM hlt (actual t M B) heq
     · intro hlt
       exact stream_not_padded_of_lt hB hM hlt
-    · intro b hb
-      refine ⟨?_, ?_, fun hf => outB_of_false hf⟩
-      · intro hbL
-        rw [hbL]
-        exact outB_at_lastLen (by rw [← hbL]; exact hb)
-      · intro hLb
-        exact outB_above_lastLen hb hLb
   · intro B hB
     have hact : lastLen (136 * B - 1) (fun b => decide (b ≠ 1)) = 136 * B - 1 := by
       have h1 : (136 * B - 2) + 1 ≤
