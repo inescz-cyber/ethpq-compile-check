@@ -425,10 +425,10 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
       (fun g hgB hgcost => by
         refine SpecG.consequence (specExact (gas := g) hfork hcaller hsize hpure ?_)
           (fun _ hh => hh) (fun evm hh => hh.2.2.2 hcond)
-        have hne : ¬ message.calldata.size ≠ 32 := by omega
+        have hne : ¬ message.calldata.size ≠ 32 := by have h1 := hcond.1; omega
         have h3 : ¬ storageOf state message.currentTarget
             (timestampSlot (inputWord message.calldata)) ≠
-            inputWord message.calldata := by omega
+            inputWord message.calldata := by have h2 := hcond.2.2; omega
         rw [if_neg hne, if_neg hcond.2.1, if_neg h3]; exact hgcost)
       start within hrun hok
     exact hcost
@@ -457,13 +457,13 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
       Halted true .empty (g - 72) state substate evm) (fun g hg => ?_) ?_ start within hrun
     · refine SpecG.consequence (specExact (gas := g) hfork hcaller hsize hpure ?_)
         (fun _ hh => hh) (fun evm hh => hh.2.1 hcond)
-      have hne : ¬ message.calldata.size ≠ 32 := by omega
+      have hne : ¬ message.calldata.size ≠ 32 := by have h1 := hcond.1; omega
       simp only [hne, ↓reduceIte, hcond.2]; omega
     · intro g evm hh
       rw [hh.2.1]; simp
   · obtain ⟨s, hs, hq⟩ := SpecG.runFrame
       (specExact hfork hcaller hsize hpure (by
-        have hne : ¬ message.calldata.size ≠ 32 := by omega
+        have hne : ¬ message.calldata.size ≠ 32 := by have h1 := hcond.1; omega
         simpa only [hne, ↓reduceIte, hcond.2] using hge)) start within
     rw [hrun] at hs
     cases hs
@@ -482,7 +482,7 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
       (fun g hg => ?_) ?_ start within hrun
     · refine SpecG.consequence (specExact (gas := g) hfork hcaller hsize hpure ?_)
         (fun _ hh => hh) (fun evm hh => hh.2.2.1 hcond)
-      have hne : ¬ message.calldata.size ≠ 32 := by omega
+      have hne : ¬ message.calldata.size ≠ 32 := by have h1 := hcond.1; omega
       have hprice : 105 + (if decide
             (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
               substate.accessedStorageKeys.getD message.currentTarget ∅)
@@ -495,17 +495,17 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
       rw [hh.2.1]; simp
   · obtain ⟨s, hs, hq⟩ := SpecG.runFrame
       (specExact hfork hcaller hsize hpure (by
-        have hne : ¬ message.calldata.size ≠ 32 := by omega
+        have hne : ¬ message.calldata.size ≠ 32 := by have h1 := hcond.1; omega
         rw [if_neg hne, if_neg hcond.2.1, if_pos hcond.2.2]; exact hge)) start within
     rw [hrun] at hs
     cases hs
     exact ⟨_, _, hq.2.2.1 hcond⟩
   · obtain ⟨s, hs, hq⟩ := SpecG.runFrame
       (specExact hfork hcaller hsize hpure (by
-        have hne : ¬ message.calldata.size ≠ 32 := by omega
+        have hne : ¬ message.calldata.size ≠ 32 := by have h1 := hcond.1; omega
         have h3 : ¬ storageOf state message.currentTarget
             (timestampSlot (inputWord message.calldata)) ≠
-            inputWord message.calldata := by omega
+            inputWord message.calldata := by have h2 := hcond.2.2; omega
         rw [if_neg hne, if_neg hcond.2.1, if_neg h3]; exact hge)) start within
     rw [hrun] at hs
     cases hs
@@ -533,6 +533,12 @@ open Lean Elab Command in
 elab "#canon_size" n:ident : command => do
   let env <- getEnv
   match env.find? n.getId with
-  | some info => logInfo m!"CANON_BYTES_APPROX {10 + canonSize info.type}"
+  | some info =>
+      logInfo m!"CANON_BYTES_APPROX {10 + canonSize info.type}"
+      let rec go : Expr -> Nat -> Lean.Elab.Command.CommandElabM Unit
+        | .forallE _ ty b _, n => do logInfo m!"CANON_PART forall{n} {canonSize ty}"; go b (n+1)
+        | .letE _ ty v b _, n => do logInfo m!"CANON_PART let{n} ty={canonSize ty} val={canonSize v}"; go b (n+1)
+        | e, n => logInfo m!"CANON_PART body{n} {canonSize e}"
+      go info.type 0
   | none => logError m!"not found {n.getId}"
 #canon_size Contribution.result
