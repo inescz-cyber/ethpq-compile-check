@@ -54,7 +54,7 @@ theorem sum_sgn_linear {k : Nat} (b : Fin k → ZMod 2) (c : ZMod 2) :
       have hsum : (∑ r, b r * (y + Pi.single q 1) r) =
           (∑ r, b r * y r) + 1 := by
         have h1 : (∑ r, b r * (y + Pi.single q 1) r) =
-            (∑ r, b r * y r) + ∑ r, b r * Pi.single q 1 r := by
+            (∑ r, b r * y r) + ∑ r, b r * (Pi.single q (1 : ZMod 2) : Fin k → ZMod 2) r := by
           rw [← Finset.sum_add_distrib]
           apply Finset.sum_congr rfl
           intro r _
@@ -199,7 +199,7 @@ theorem form_weight {k : Nat} (α : ZMod 2) (a b : Fin k → ZMod 2)
           have h2 : (∑ x : Fin k → ZMod 2,
               if (fun q => b q + ∑ p, M p q * x p) = 0 then (1 : ℤ) else 0) =
               F.card := by
-            rw [hF, Finset.sum_filter]
+            rw [hF, ← Finset.sum_filter]
             simp
           rw [h2] at h1
           exact h1
@@ -226,13 +226,8 @@ theorem form_weight {k : Nat} (α : ZMod 2) (a b : Fin k → ZMod 2)
               simp [Pi.single_apply, mul_ite, Finset.sum_ite_eq']
             rw [hsum] at hzq
             have : M p q = 0 := by
-              have h := hzq
-              rw [← hxq] at h
-              -- h : (b q + ∑ r, M r q * x r) + M p q = 0, hxq : b q + ... = 0
-              have h2 : (b q + ∑ r, M r q * x r) + M p q =
-                  M p q := by rw [hxq, zero_add]
-              rw [h2] at h
-              exact h
+              rw [← add_assoc, hxq, zero_add] at hzq
+              exact hzq
             exact hpq this
           have himage : (F.image (· + u)).card = F.card := by
             apply Finset.card_image_of_injOn
@@ -447,14 +442,14 @@ theorem coeff_of_exact {k m : Nat} (c : Fin m → ZMod 2)
   have h01 := hE 0 (Pi.single q 1)
   have h11 := hE (Pi.single p 1) (Pi.single q 1)
   simp only [Pi.zero_apply, mul_zero, Finset.sum_const_zero, add_zero] at h00 h10 h01 h11
-  have hs1 : (∑ r, (∑ j, Dm i j * L j r) * Pi.single p 1 r) =
+  have hs1 : (∑ r, (∑ j, Dm i j * L j r) * (Pi.single p (1 : ZMod 2) : Fin k → ZMod 2) r) =
       ∑ j, Dm i j * L j p := by
     simp [Pi.single_apply, mul_ite, Finset.sum_ite_eq']
-  have hs2 : (∑ r, (∑ j, Dm i j * R j r) * Pi.single q 1 r) =
+  have hs2 : (∑ r, (∑ j, Dm i j * R j r) * (Pi.single q (1 : ZMod 2) : Fin k → ZMod 2) r) =
       ∑ j, Dm i j * R j q := by
     simp [Pi.single_apply, mul_ite, Finset.sum_ite_eq']
   have hs3 : (∑ r, ∑ s, ((∑ j, Dm i j * Bil j r s) +
-        (if r = i ∧ s = i then 1 else 0)) * Pi.single p 1 r *
+        (if r = i ∧ s = i then 1 else 0)) * (Pi.single p (1 : ZMod 2) : Fin k → ZMod 2) r *
         Pi.single q 1 s) =
       (∑ j, Dm i j * Bil j p q) + (if p = i ∧ q = i then 1 else 0) := by
     simp [Pi.single_apply, mul_ite, ite_mul, Finset.sum_ite_eq']
@@ -513,7 +508,7 @@ theorem exact_card_le {k m : Nat} (Dm : Fin k → Fin m → ZMod 2)
         have hival : i.val ≠ t := by
           intro hv
           apply hi
-          exact Subtype.ext hv.symm
+          exact Subtype.ext hv
         simp [Ne.symm hival]
       · simp
     have h2 : (∑ i : ↥T, (mu1 i + mu2 i) *
@@ -534,9 +529,6 @@ theorem exact_card_le {k m : Nat} (Dm : Fin k → Fin m → ZMod 2)
             apply Finset.sum_congr rfl
             intro j _
             rw [Finset.sum_mul]
-            apply Finset.sum_congr rfl
-            intro i _
-            ring
     rw [h1, h2]
     apply Finset.sum_eq_zero
     intro j _
@@ -839,7 +831,6 @@ theorem attain {k m : Nat} (hm : m ≤ k) (w : Fin k → Nat)
           rw [h1, ← pow_add, ← pow_add,
             show 2 + ((k - 1) + (k - 1)) = 2 * k from by omega]
         rw [← hpow]
-        ring
     _ = 2 ^ (2 * k) * (∑ i ∈ s, w i) := by
         rw [Finset.mul_sum]
         apply Finset.sum_congr rfl
