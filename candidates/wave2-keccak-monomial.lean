@@ -570,6 +570,12 @@ theorem Span_add {m : Nat} {g : Fin m → W} {s : Fin m → Prop}
           cases (if h : j < m then g ⟨j, h⟩ x else false) <;> rfl
       exact h1
     rw [hfold]
+    show ((a1 x ^^ (List.range m).foldr
+        (fun j acc => (c1 j &&
+          (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false) ^^
+      (a2 x ^^ (List.range m).foldr
+        (fun j acc => (c2 j &&
+          (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false)) = _
     cases a1 x <;> cases a2 x <;>
       cases (List.range m).foldr
         (fun j acc => (c1 j &&
@@ -1372,14 +1378,10 @@ theorem opos8_inj {s t : Nat} (hs : s < 1472) (ht : t < 1472)
     simp [h1, h2] at heq <;> omega
 
 theorem L8_eq (a b : Fin 5) : L^[8] (a, b) = (a + 4 * b, 3 * a + 3 * b) := by
-  have h : ∀ x y : Fin 5, L^[8] (x, y) = (x + 4 * y, 3 * x + 3 * y) := by
-    decide
-  exact h a b
+  fin_cases a <;> fin_cases b <;> rfl
 
 theorem L16_eq (a b : Fin 5) : L^[16] (a, b) = (3 * a + b, 2 * a + b) := by
-  have h : ∀ x y : Fin 5, L^[16] (x, y) = (3 * x + y, 2 * x + y) := by
-    decide
-  exact h a b
+  fin_cases a <;> fin_cases b <;> rfl
 
 theorem cross8_core (a b x y : Fin 5)
     (hlane : (L^[8] (a, b) = (x + 1, y) ∧ L^[16] (a, b) = (x + 2, y)) ∨
@@ -1719,8 +1721,7 @@ theorem cp2_joint_iff {m : Nat} :
     · intro x y z
       exact hout 0 x y z
     · intro x y z
-      have h := hout 1 x y z
-      rwa [ite_eq_right (by decide : (1 : Fin 2) ≠ 0)] at h
+      exact hout 1 x y z
   · rintro ⟨g, hgate, hout1, hout2⟩
     refine ⟨g, hgate, ?_⟩
     intro i x y z
@@ -1733,7 +1734,6 @@ theorem cp2_joint_iff {m : Nat} :
         have h2 : i.val ≠ 0 := fun hv => hi (Fin.ext hv)
         omega
       subst hi1
-      rw [ite_eq_right (by decide : (1 : Fin 2) ≠ 0)]
       exact hout2 x y z
 
 /-- Bit view of an EthLib state: lane `(x, y)`, bit `z`. -/
@@ -1868,7 +1868,7 @@ elab "#canon_size" n:ident : command => do
       logInfo m!"CANON_BYTES_APPROX {10 + canonSize info.type}"
       logInfo m!"CANON_STATS nodes/consts/constbytes {exprStats info.type}"
       match info.type with
-      | .letE _ _ v1 (.letE _ _ v2 (.letE _ _ v3 body _)) _ =>
+      | .letE _ _ v1 (.letE _ _ v2 (.letE _ _ v3 body _) _) _ =>
           logInfo m!"CANON_LETS W {canonSize v1} T {canonSize v2} CP {canonSize v3} BODY {canonSize body}"
       | _ => logInfo "CANON_PART none"
   | none => logError m!"not found {n.getId}"
