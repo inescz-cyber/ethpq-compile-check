@@ -290,7 +290,7 @@ theorem result :
     apply (classification k s F).mp
     refine ⟨D, fun a b i => ?_⟩
     have h := hD a b i
-    show D (((∑ j, Polynomial.monomial (s j) (a j)) * F)
+    change D (((∑ j, Polynomial.monomial (s j) (a j)) * F)
       * ((∑ j, Polynomial.monomial (s j) (b j)) * F)) i = a i * b i at h
     rwa [hsum, hsum] at h
   · intro h
