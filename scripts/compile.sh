@@ -12,7 +12,6 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "capacity-zero" ] && CANDIDATE="ve-ifunc" # ve-ifunc-fix3466 alias
 [ "$CANDIDATE" = "ssz-depth" ] && CANDIDATE="pqtheory-rs-affine"
 [ "$CANDIDATE" = "go-keccak-rmfe" ] && CANDIDATE="keccak-selector-multiblock"
-[ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="ve-keccak-sat" # ve-keccak-sat temp alias
 [ "$CANDIDATE" = "neg-2090-ssz-empty-layers" ] && CANDIDATE="pqs-drawuntil-support" # pqs drawuntil reserve alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
