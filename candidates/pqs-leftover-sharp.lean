@@ -108,11 +108,15 @@ private theorem expectedCollision_le_sharp (F : TwoUniversalHashFamily X Y)
           (if x = x' then (p x) ^ 2 - (p x) ^ 2 / (Fintype.card Y : ℝ)
             else 0))
         = (∑ x, (p x) ^ 2) - (∑ x, (p x) ^ 2) / (Fintype.card Y : ℝ) := by
-      rw [← Finset.sum_div, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl (fun x _ => ?_)
-      rw [Finset.sum_ite_eq Finset.univ x
-        (fun _ => (p x) ^ 2 - (p x) ^ 2 / (Fintype.card Y : ℝ))]
-      simp
+      have h1 : (∑ x, ∑ x',
+            (if x = x' then (p x) ^ 2 - (p x) ^ 2 / (Fintype.card Y : ℝ)
+              else 0))
+          = ∑ x, ((p x) ^ 2 - (p x) ^ 2 / (Fintype.card Y : ℝ)) := by
+        refine Finset.sum_congr rfl (fun x _ => ?_)
+        rw [Finset.sum_ite_eq Finset.univ x
+          (fun _ => (p x) ^ 2 - (p x) ^ 2 / (Fintype.card Y : ℝ))]
+        simp
+      rw [h1, Finset.sum_sub_distrib, Finset.sum_div]
     have hoff : (∑ x, ∑ x', p x * p x' / (Fintype.card Y : ℝ))
         = 1 / (Fintype.card Y : ℝ) := by
       have hstep : (∑ x, ∑ x', p x * p x' / (Fintype.card Y : ℝ))
@@ -233,7 +237,6 @@ theorem result :
       have hIne : (Fintype.card F.I : ℝ) ≠ 0 := ne_of_gt hIpos
       have hYne' : (Fintype.card Y : ℝ) ≠ 0 := ne_of_gt hYpos
       field_simp
-      ring
     have hfinal : Real.sqrt ((Fintype.card F.I : ℝ) * (Fintype.card Y : ℝ)
           * (∑ i, ∑ y, (jointDev F p i y) ^ 2))
         ≤ Real.sqrt (((Fintype.card Y : ℝ) - 1) * collisionProb p) :=
@@ -256,7 +259,8 @@ theorem result :
       Real.sqrt_lt_sqrt (by positivity) hlt
     linarith [hsharp, hsqrtlt]
   · -- Attainment: identity/flip family on Fin 2, point mass at 0.
-    refine ⟨⟨Fin 2, fun i x => i + x, ?_⟩,
+    refine ⟨({ I := Fin 2, family := fun i x => i + x,
+        two_universal := ?_ } : TwoUniversalHashFamily (Fin 2) (Fin 2)),
       fun x => if x = 0 then 1 else 0, ?_, ?_, ?_⟩
     · intro x x' hxx
       have hfilt : (Finset.univ.filter
@@ -271,7 +275,7 @@ theorem result :
       by_cases hx : x = 0 <;> simp [hx]
     · simp [Fin.sum_univ_two]
     · norm_num [hashStatDist, jointDev, pushVec, collisionProb,
-        Fin.sum_univ_two, Finset.sum_filter]
+        Fin.sum_univ_two, Finset.sum_filter, Finset.filter]
 
 end Contribution
 
