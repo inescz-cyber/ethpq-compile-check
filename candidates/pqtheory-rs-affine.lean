@@ -732,7 +732,7 @@ theorem result :
               ¬ (((Lagrange.interpolate S id (u 0)).coeff k + ∑ i, c i * (Lagrange.interpolate S id (u i.succ)).coeff k = 0) ∧ ((Lagrange.interpolate T id (u 0)).coeff k + ∑ i, c i * (Lagrange.interpolate T id (u i.succ)).coeff k = 0))) := by
   refine ⟨?_, ?_⟩
   · intro F _ _ _ D k r hk hr u
-    have hiff := equality_iff (F := F) hk hr u
+    have hiff := equality_iff (F := F) (D := D) hk hr u
     constructor
     · rintro ⟨hjoint, hcount⟩
       obtain ⟨hdir, hdisj⟩ := hiff.mp ⟨noJoint_iff_coeff.mpr hjoint, hcount⟩
@@ -764,9 +764,9 @@ theorem result :
   · intro n k r hk hr hn
     obtain ⟨F, hField, hDec, hFin, D, hDcard, u, hjoint, hcount, hdisj⟩ :=
       sharpness n k r hk hr hn
-    haveI := hField
-    haveI := hDec
-    haveI := hFin
+    letI := hField
+    letI := hDec
+    letI := hFin
     refine ⟨F, hField, hDec, hFin, D, hDcard, u,
       noJoint_iff_coeff.mp hjoint, hcount, ?_⟩
     intro S hS T hT hne c hc
@@ -799,3 +799,21 @@ elab "#canon_size" n:ident : command => do
   | some info => logInfo m!"CANON_BYTES_APPROX {10 + canonSize info.type}"
   | none => logError m!"not found {n.getId}"
 #canon_size Contribution.result
+
+theorem testCoeff : ∀ (F : Type) [Field F] [DecidableEq F] [Fintype F]
+    (S : Finset F) (k r : Nat) (u : Fin (r + 1) → F → F),
+    (Lagrange.interpolate S id (u 0)).coeff k = 0 := by sorry
+theorem testDD : ∀ (F : Type) [Field F] [DecidableEq F] [Fintype F]
+    (S : Finset F) (k r : Nat) (u : Fin (r + 1) → F → F),
+    (∑ x ∈ S, (u 0) x * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0 := by sorry
+theorem testClose : ∀ (F : Type) [Field F] [DecidableEq F] [Fintype F]
+    (D : Finset F) (k r : Nat) (u : Fin (r + 1) → F → F),
+    Nat.card {c : Fin r → F // (∃ p : F[X], p.natDegree < k ∧ ∃ S ⊆ D, S.card = k + 1 ∧ ∀ x ∈ S, p.eval x = u 0 x + ∑ i, c i * u i.succ x)}
+      = D.card.choose (k + 1) * (Fintype.card F) ^ (r - 1) := by sorry
+theorem testEqAt : ∀ (F : Type) [Field F] [DecidableEq F] [Fintype F]
+    (S T : Finset F) (k r : Nat) (u : Fin (r + 1) → F → F) (c : Fin r → F),
+    ¬ (((Lagrange.interpolate S id (u 0)).coeff k + ∑ i, c i * (Lagrange.interpolate S id (u i.succ)).coeff k = 0) ∧ ((Lagrange.interpolate T id (u 0)).coeff k + ∑ i, c i * (Lagrange.interpolate T id (u i.succ)).coeff k = 0)) := by sorry
+#canon_size testCoeff
+#canon_size testDD
+#canon_size testClose
+#canon_size testEqAt
