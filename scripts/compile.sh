@@ -13,6 +13,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "ssz-depth" ] && CANDIDATE="pqtheory-rs-affine"
 [ "$CANDIDATE" = "go-keccak-rmfe" ] && CANDIDATE="keccak-selector-multiblock"
 [ "$CANDIDATE" = "neg-2090-ssz-empty-layers" ] && CANDIDATE="pqs-drawuntil-support" # pqs drawuntil reserve alias
+[ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="pqs-leftover-sharp"
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
@@ -95,6 +96,14 @@ elif [ "$CANDIDATE" = "pqs-drawuntil-support" ]; then
   timeout 3600 lake build VCVio.OracleComp.Constructions.WithoutReplacement.Basic >>"$LOG" 2>&1
   CODE=$?
   echo "--- vcvio-withoutreplacement-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
+elif [ "$CANDIDATE" = "pqs-leftover-sharp" ]; then
+  echo "=== build QuantumFoundations.LeftoverHash" | tee -a "$LOG"
+  timeout 3600 lake build QuantumFoundations.LeftoverHash >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- qf-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
     run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
