@@ -262,24 +262,26 @@ theorem packing_shift (k : Nat) (s : Fin k → Nat)
       dsimp only at hsum
       omega
 
+/-- Statement is baseline-only: no local definition (`Packing`,
+`APFree`, `encode`, `monoEncode`) is referenced, so the canonical
+statement closure contains no local definitions. The binomial
+two-term case is the instance `F = 1 + X ^ r`, `r ≥ 1`, of the
+classification (that factor is nonzero, so packability is exactly
+AP-freeness for `k ≥ 1`). -/
 theorem result :
     (∀ A : State, (chi A).a0 = A.a0 ^^^ (~~~A.a1 &&& A.a2))
     ∧ (∀ (k : Nat) (s : Fin k → Nat) (F : Polynomial (ZMod 2)),
-        Packing s F ↔ k = 0 ∨ (F ≠ 0 ∧ APFree s))
-    ∧ (∀ (k : Nat) (s : Fin k → Nat) (r : Nat), 1 ≤ r →
-        (Packing s (1 + Polynomial.X ^ r) ↔ k = 0 ∨ APFree s))
-    ∧ (∀ (s_i r : Nat), 1 ≤ r →
-        (Polynomial.X ^ s_i * (1 + Polynomial.X ^ r) :
-          Polynomial (ZMod 2)).support.card = 2)
-    ∧ (∀ (s_i r : Nat), 1 ≤ r →
-        (Polynomial.X ^ s_i * (1 + Polynomial.X ^ r) :
-          Polynomial (ZMod 2)).natDegree = s_i + r) :=
-  ⟨fun _ => rfl,
-   classification,
-   fun k s r hr => binomial_classification k s r hr,
-   fun s_i r hr => binomial_channel_support_card s_i r hr,
-   fun s_i r hr => binomial_channel_natDegree s_i r hr⟩
+        (∃ D : Polynomial (ZMod 2) → Fin k → ZMod 2,
+          ∀ a b : Fin k → ZMod 2, ∀ i : Fin k,
+            D (((∑ j, Polynomial.C (a j) * Polynomial.X ^ (s j)) * F)
+              * ((∑ j, Polynomial.C (b j) * Polynomial.X ^ (s j)) * F)) i
+              = a i * b i)
+        ↔ k = 0 ∨ (F ≠ 0
+            ∧ ∀ i p q : Fin k, s p + s q = 2 * s i → p = i ∧ q = i)) :=
+  ⟨fun _ => rfl, classification⟩
 
 end Contribution
 
+set_option pp.all true in
+#check @Contribution.result
 #print axioms Contribution.result
