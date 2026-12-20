@@ -477,7 +477,7 @@ def Span {m : Nat} (g : Fin m → W) (s : Fin m → Prop) (f : W) : Prop :=
   ∃ c : Nat → Bool, ∃ a : W, Af a ∧
     (∀ j (h : j < m), c j = true → s ⟨j, h⟩) ∧
     f = (fun x => a x ^^ (List.range m).foldr
-      (fun j acc => (c j && g (Fin.ofNat m j) x) ^^ acc)
+      (fun j acc => (c j && (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc)
       false)
 
 /-- XOR-AND circuit with `m` gates computing family `F`: each gate is
@@ -503,7 +503,7 @@ def Cp (F H : Fam) (m : Nat) : Prop :=
 def SpanO {m : Nat} (g : Fin m → W) (f : W) : Prop :=
   ∃ c : Nat → Bool, ∃ a : W, Af a ∧
     f = (fun x => a x ^^ (List.range m).foldr
-      (fun j acc => (c j && g (Fin.ofNat m j) x) ^^ acc) false)
+      (fun j acc => (c j && (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false)
 
 theorem Span.toSpanO {m : Nat} {g : Fin m → W} {s : Fin m → Prop}
     {f : W} (hf : Span g s f) : SpanO g f := by
@@ -534,7 +534,7 @@ theorem Span_aff {m : Nat} {g : Fin m → W} {s : Fin m → Prop} {f : W}
   funext x
   have hfold : (List.range m).foldr
       (fun j acc => ((fun _ => false) j &&
-        g (Fin.ofNat m j) x) ^^ acc) false = false :=
+        (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false = false :=
     xs_false m
   rw [hfold]
   cases f x <;> rfl
@@ -549,12 +549,8 @@ theorem Span_gate {m : Nat} {g : Fin m → W} {s : Fin m → Prop}
   · funext x
     show g ⟨t, ht⟩ x = ((fun _ => false) x ^^ xs m
       (fun j => decide (j = t) &&
-        g (Fin.ofNat m j) x))
-    rw [xs_indicator ht]
-    have hof : Fin.ofNat m t = ⟨t, ht⟩ := Fin.ext (by
-      simp only [Fin.ofNat_eq_cast, Fin.val_natCast]
-      omega)
-    rw [hof]
+        (if h : j < m then g ⟨j, h⟩ x else false)))
+    rw [xs_indicator ht, dif_pos ht]
     cases g ⟨t, ht⟩ x <;> rfl
 
 theorem Span_add {m : Nat} {g : Fin m → W} {s : Fin m → Prop}
@@ -571,77 +567,77 @@ theorem Span_add {m : Nat} {g : Fin m → W} {s : Fin m → Prop}
   · funext x
     have hfold : (List.range m).foldr
         (fun j acc => ((fun j => c1 j ^^ c2 j) j &&
-          g (Fin.ofNat m j) x) ^^ acc) false =
+          (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false =
         ((List.range m).foldr
           (fun j acc => (c1 j &&
-            g (Fin.ofNat m j) x) ^^ acc) false ^^
+            (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false ^^
         (List.range m).foldr
           (fun j acc => (c2 j &&
-            g (Fin.ofNat m j) x) ^^ acc) false) := by
+            (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false) := by
       have h1 : xs m (fun j => (c1 j ^^ c2 j) &&
-            g (Fin.ofNat m j) x) =
+            (if h : j < m then g ⟨j, h⟩ x else false)) =
           (xs m (fun j => c1 j &&
-              g (Fin.ofNat m j) x) ^^
+              (if h : j < m then g ⟨j, h⟩ x else false)) ^^
             xs m (fun j => c2 j &&
-              g (Fin.ofNat m j) x)) := by
+              (if h : j < m then g ⟨j, h⟩ x else false))) := by
         rw [← xs_xor]
         apply xs_congr
         intro j _
         cases c1 j <;> cases c2 j <;>
-          cases g (Fin.ofNat m j) x <;> rfl
+          cases (if h : j < m then g ⟨j, h⟩ x else false) <;> rfl
       exact h1
     rw [hfold]
     show ((a1 x ^^ (List.range m).foldr
         (fun j acc => (c1 j &&
-          g (Fin.ofNat m j) x) ^^ acc) false) ^^
+          (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false) ^^
       (a2 x ^^ (List.range m).foldr
         (fun j acc => (c2 j &&
-          g (Fin.ofNat m j) x) ^^ acc) false)) =
+          (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false)) =
       ((a1 x ^^ a2 x) ^^ ((List.range m).foldr
         (fun j acc => (c1 j &&
-          g (Fin.ofNat m j) x) ^^ acc) false ^^
+          (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false ^^
         (List.range m).foldr
         (fun j acc => (c2 j &&
-          g (Fin.ofNat m j) x) ^^ acc) false))
+          (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false))
     cases a1 x <;> cases a2 x <;>
       cases (List.range m).foldr
         (fun j acc => (c1 j &&
-          g (Fin.ofNat m j) x) ^^ acc) false <;>
+          (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false <;>
       cases (List.range m).foldr
         (fun j acc => (c2 j &&
-          g (Fin.ofNat m j) x) ^^ acc) false <;> rfl
+          (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false <;> rfl
 
 theorem D_foldr {m : Nat} (g : Fin m → W) (c : Nat → Bool)
-    (l : List Nat) (hl : ∀ j ∈ l, j < m) (u v : St) :
+    (l : List Nat) (u v : St) :
     D (fun x => l.foldr
         (fun j acc => (c j &&
-          g (Fin.ofNat m j) x) ^^ acc) false)
+          (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false)
         zz u v =
       l.foldr (fun j acc => (c j && Dg g j zz u v) ^^ acc) false := by
   induction l with
   | nil => simp [D]
   | cons j l ih =>
-    have hj : j < m := hl j (by simp)
-    have ih' := ih (fun t ht => hl t (by simp [ht]))
     simp only [List.foldr_cons]
     show D (fun x => (fun x => c j &&
-            g (Fin.ofNat m j) x) x ^^
+            (if h : j < m then g ⟨j, h⟩ x else false)) x ^^
           (fun x => l.foldr
             (fun j acc => (c j &&
-              g (Fin.ofNat m j) x) ^^ acc) false) x)
+              (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false) x)
         zz u v = _
-    rw [D_add, ih']
+    rw [D_add, ih]
     congr 1
     cases hc : c j with
     | false => simp [D, hc]
     | true =>
-      show D (fun x => g (Fin.ofNat m j) x) zz u v =
+      by_cases hj : j < m
+      · show D (fun x => (if h : j < m then g ⟨j, h⟩ x else false)) zz u v =
           (true && Dg g j zz u v)
-        have hof : Fin.ofNat m j = ⟨j, hj⟩ := Fin.ext (by
-          simp only [Fin.ofNat_eq_cast, Fin.val_natCast]
-          omega)
-        rw [hof]
+        simp only [dif_pos hj]
         simp [Dg, hj]
+      · show D (fun x => (if h : j < m then g ⟨j, h⟩ x else false)) zz u v =
+          (true && Dg g j zz u v)
+        simp only [dif_neg hj]
+        simp [D, Dg, hj]
 
 theorem Span_D {m : Nat} {g : Fin m → W} {s : Fin m → Prop} {f : W}
     (hf : Span g s f) :
@@ -651,8 +647,8 @@ theorem Span_D {m : Nat} {g : Fin m → W} {s : Fin m → Prop} {f : W}
   refine ⟨c, fun u v => ?_⟩
   show D (fun x => a x ^^ (List.range m).foldr
       (fun j acc => (c j &&
-        g (Fin.ofNat m j) x) ^^ acc) false) zz u v = _
-  rw [D_add, D_aff ha, D_foldr g c (List.range m) (fun j hj => List.mem_range.mp hj)]
+        (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false) zz u v = _
+  rw [D_add, D_aff ha, D_foldr]
   show (false ^^ (List.range m).foldr
       (fun j acc => (c j && Dg g j zz u v) ^^ acc) false) =
     (List.range m).foldr
@@ -1876,7 +1872,7 @@ standard family to the pinned EthLib `chi` on its first row. -/
 theorem result :
     let W := (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool
     let T := (fun p : Fin 5 × Fin 5 × Fin 64 => (Fin.ofNat 5 p.2.1.val, Fin.ofNat 5 (2 * p.1.val + 3 * p.2.1.val), Fin.ofNat 64 (p.2.2.val + (0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))
-    let Cp := (fun (F : Fin 2 → Fin 5 × Fin 5 × Fin 64 → W) (m : Nat) => ∃ g : Fin m → W, (∀ j, ∃ u v, g j = (fun s => u s && v s) ∧ (∃ c : Nat → Bool, ∃ a : W, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ u = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && g (Fin.ofNat m j') x) ^^ acc) false)) ∧ (∃ c : Nat → Bool, ∃ a : W, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ v = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && g (Fin.ofNat m j') x) ^^ acc) false))) ∧ (∀ i p, (∃ c : Nat → Bool, ∃ a : W, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ F i p = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && g (Fin.ofNat m j') x) ^^ acc) false))))
+    let Cp := (fun (F : Fin 2 → Fin 5 × Fin 5 × Fin 64 → W) (m : Nat) => ∃ g : Fin m → W, (∀ j, ∃ u v, g j = (fun s => u s && v s) ∧ (∃ c : Nat → Bool, ∃ a : W, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ u = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false)) ∧ (∃ c : Nat → Bool, ∃ a : W, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ v = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false))) ∧ (∀ i p, (∃ c : Nat → Bool, ∃ a : W, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ F i p = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false))))
     (∀ k m, Cp (fun _ p s => (let a := T^[k] p; let b := T^[2 * k] p; s p.1 p.2.1 p.2.2 ^^ (!(s a.1 a.2.1 a.2.2) && s b.1 b.2.1 b.2.2))) m ↔
       ((∃ q, k = 192 * q) ∧ 0 ≤ m) ∨
       ((∃ q, k = 192 * q + 96) ∧ 768 ≤ m) ∨
