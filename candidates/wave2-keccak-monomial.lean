@@ -290,20 +290,15 @@ theorem result :
     apply (classification k s F).mp
     refine ⟨D, fun a b i => ?_⟩
     have h := hD a b i
-    rw [show (∑ j, Finsupp.single (s j) (a j))
-          = ∑ j, Polynomial.monomial (s j) (a j) from rfl,
-        show (∑ j, Finsupp.single (s j) (b j))
-          = ∑ j, Polynomial.monomial (s j) (b j) from rfl,
-        hsum, hsum] at h
-    exact h
+    show D (((∑ j, Polynomial.monomial (s j) (a j)) * F)
+      * ((∑ j, Polynomial.monomial (s j) (b j)) * F)) i = a i * b i at h
+    rwa [hsum, hsum] at h
   · intro h
     obtain ⟨D, hD⟩ := (classification k s F).mpr h
     refine ⟨D, fun a b i => ?_⟩
-    rw [show (∑ j, Finsupp.single (s j) (a j))
-          = ∑ j, Polynomial.monomial (s j) (a j) from rfl,
-        show (∑ j, Finsupp.single (s j) (b j))
-          = ∑ j, Polynomial.monomial (s j) (b j) from rfl,
-        hsum, hsum]
+    show D (((∑ j, Polynomial.monomial (s j) (a j)) * F)
+      * ((∑ j, Polynomial.monomial (s j) (b j)) * F)) i = a i * b i
+    rw [hsum, hsum]
     exact hD a b i
 
 end Contribution
