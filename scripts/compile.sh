@@ -100,7 +100,7 @@ elif [ "$CANDIDATE" = "pqs-drawuntil-support" ]; then
   fi
 elif [ "$CANDIDATE" = "wave2-keccak-monomial" ]; then
   echo "=== build EthLib.Cryptography.Hash.Keccak" | tee -a "$LOG"
-  timeout 2400 lake build EthLib.Cryptography.Hash.Keccak EthLib.Cryptography.Hash.Keccak.State >>"$LOG" 2>&1
+  timeout 2400 lake build EthLib.Cryptography.Hash.Keccak EthLib.Cryptography.Hash.Keccak.State EthLib.Cryptography.Proofs.Models.KeccakBits >>"$LOG" 2>&1
   CODE=$?
   echo "--- ethlib-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
