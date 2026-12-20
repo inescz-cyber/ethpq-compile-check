@@ -575,7 +575,10 @@ theorem Span_add {m : Nat} {g : Fin m → W} {s : Fin m → Prop}
           (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false) ^^
       (a2 x ^^ (List.range m).foldr
         (fun j acc => (c2 j &&
-          (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false)) = _
+          (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false)) =
+      ((a1 x ^^ a2 x) ^^ (List.range m).foldr
+        (fun j acc => ((c1 j ^^ c2 j) &&
+          (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false)
     cases a1 x <;> cases a2 x <;>
       cases (List.range m).foldr
         (fun j acc => (c1 j &&
@@ -1425,6 +1428,7 @@ theorem cross8 {p : Pos} {x y : Fin 5} {z : Fin 64}
         have hc := c.isLt
         have hz64 := z.isLt
         omega
+  show a = 4 ∧ b = 3
   apply cross8_core a b x y _ hsh
   rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
   · exact Or.inl ⟨Prod.ext_iff.mpr ⟨congrArg (fun q : Pos => q.1) h1,
@@ -1870,6 +1874,14 @@ elab "#canon_size" n:ident : command => do
       match info.type with
       | .letE _ _ v1 (.letE _ _ v2 (.letE _ _ v3 body _) _) _ =>
           logInfo m!"CANON_LETS W {canonSize v1} T {canonSize v2} CP {canonSize v3} BODY {canonSize body}"
+          match body with
+          | .app (.app _ own) rest =>
+              logInfo m!"CANON_BODY own {canonSize own} rest {canonSize rest}"
+              match rest with
+              | .app (.app _ joint) anchor =>
+                  logInfo m!"CANON_BODY joint {canonSize joint} anchor {canonSize anchor}"
+              | _ => logInfo "CANON_BODY rest none"
+          | _ => logInfo "CANON_BODY none"
       | _ => logInfo "CANON_PART none"
   | none => logError m!"not found {n.getId}"
 #canon_size Contribution.result
