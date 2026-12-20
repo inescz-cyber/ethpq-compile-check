@@ -34,7 +34,8 @@ private theorem revertExact {pc : Nat} {stack : List U256} (hfork : .shapella �
     refine SpecG.consequence (revertG (code := CODE) (gas := gas - 4) (start := 0)
       (size := 0) (rest := stack) (memory := .empty) (message := message)
       (state := state) (substate := substate) (returnData := returnData)
-      (by evm_code [CODE, CODE_NUMBER]) (by evm_code [CODE, CODE_NUMBER])
+      (Nat.le_trans (by decide) hfork) (by evm_code [CODE, CODE_NUMBER])
+      (by evm_code [CODE, CODE_NUMBER])
       (by rw [extendMemory_of_length_eq_zero]; exact Nat.zero_le _)) (fun _ h => h) ?_
     intro evm h
     obtain ⟨h1, h2, h3, h4, h5, h6⟩ := h
@@ -121,9 +122,16 @@ private theorem rootPrice_insert (t : U256) :
       then 2100 else 100) := by
   have hne : U256.toBeBytes (rootSlot t) ≠ U256.toBeBytes (timestampSlot t) :=
     fun e => timestampSlot_ne_rootSlot t (U256.toBeBytes_inj e).symm
+  have hmem : U256.toBeBytes (rootSlot t) ∈
+        (substate.accessedStorageKeys.insert message.currentTarget
+          ((substate.accessedStorageKeys.getD message.currentTarget ∅).insert
+            (U256.toBeBytes (timestampSlot t)))).getD message.currentTarget ∅ ↔
+      U256.toBeBytes (rootSlot t) ∈
+        substate.accessedStorageKeys.getD message.currentTarget ∅ := by
+    simp [Std.ExtTreeMap.getD_insert_self, hne]
   by_cases h : U256.toBeBytes (rootSlot t) ∈
       substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
-    simp [Std.ExtTreeMap.getD_insert_self, h, hne]
+    simp [h, hmem]
 
 /-- The exact gas of a beacon root read, by the class of its input.
 
@@ -249,9 +257,9 @@ private theorem specExact (hfork : .shapella ≤ fork)
         have hne : ¬ message.calldata.size ≠ 32 := by omega
         by_cases h3 : storageOf state message.currentTarget
             (timestampSlot (inputWord message.calldata)) ≠ inputWord message.calldata
-        · have := hgas; simp only [hne, ↓reduceIte, ht, h3] at this
+        · have := hgas; rw [if_neg hne, if_neg ht, if_pos h3] at this
           split at this <;> omega
-        · have := hgas; simp only [hne, ↓reduceIte, ht, h3] at this
+        · have := hgas; rw [if_neg hne, if_neg ht, if_neg h3] at this
           split at this <;> split at this <;> omega
       evm_stepG [CODE, CODE_NUMBER]
       evm_stepG [CODE, CODE_NUMBER]
@@ -266,8 +274,8 @@ private theorem specExact (hfork : .shapella ≤ fork)
         have hne : ¬ message.calldata.size ≠ 32 := by omega
         by_cases h3 : storageOf state message.currentTarget
             (timestampSlot (inputWord message.calldata)) ≠ inputWord message.calldata
-        · have := hgas; simp only [hne, ↓reduceIte, ht, h3] at this; omega
-        · have := hgas; simp only [hne, ↓reduceIte, ht, h3] at this
+        · have := hgas; rw [if_neg hne, if_neg ht, if_pos h3] at this; omega
+        · have := hgas; rw [if_neg hne, if_neg ht, if_pos h3] at this
           split at this <;> omega
       refine SpecG.seq (sloadG (code := CODE) (pc := 52) (gas := gas - 84)
         (key := mod (loadWord message.calldata 0 32) 8191#256)
