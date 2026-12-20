@@ -883,7 +883,7 @@ theorem coK_fixed (k : Nat) (z : Fin 64) :
   funext s
   show of (0, 0, z) (T^[k] (0, 0, z)) (T^[2 * k] (0, 0, z)) s = r s (0, 0, z)
   rw [T_fixed_lane, T_fixed_lane]
-  show r s (0, 0, z) ^^ !(r s (0, 0, z)) && r s (0, 0, z) = r s (0, 0, z)
+  show (r s (0, 0, z) ^^ !(r s (0, 0, z)) && r s (0, 0, z)) = r s (0, 0, z)
   cases r s (0, 0, z) <;> rfl
 
 theorem coK_class96 (q : Nat) : coK (192 * q + 96) = coK 96 := by
@@ -969,7 +969,8 @@ theorem lower_gen {k : Nat}
     (uu := fun t => e (T^[k] (opos t)))
     (vv := fun t => e (T^[2 * k] (opos t)))
   · intro s _
-    exact Span_D (hout (oxOf s) (oyOf s) (ozOf s))
+    obtain ⟨c, hc⟩ := Span_D (hout (oxOf s) (oyOf s) (ozOf s))
+    exact ⟨c, fun t => hc _ _⟩
   · intro s t hs ht
     rw [D_outF, rd_e, rd_e, rd_e, rd_e]
     have hp : ¬ ((opos s).1 = 0 ∧ (opos s).2.1 = 0) := by
@@ -981,7 +982,9 @@ theorem lower_gen {k : Nat}
     by_cases hst : s = t
     · subst hst
       have hne := pair_ne_gen hk hp
-      simp [hne, Ne.symm hne]
+      rw [decide_eq_true rfl, decide_eq_true rfl, decide_eq_true rfl,
+        decide_eq_false hne, decide_eq_false (Ne.symm hne)]
+      rfl
     · rw [decide_eq_false hst]
       have hkey : ¬ ((T^[k] (opos s) = T^[k] (opos t) ∧
             T^[2 * k] (opos s) = T^[2 * k] (opos t)) ∨
@@ -994,7 +997,14 @@ theorem lower_gen {k : Nat}
         by_cases h2 : T^[2 * k] (opos s) = T^[2 * k] (opos t) <;>
         by_cases h3 : T^[k] (opos s) = T^[2 * k] (opos t) <;>
         by_cases h4 : T^[2 * k] (opos s) = T^[k] (opos t) <;>
-        simp [h1, h2, h3, h4] at hkey ⊢
+        first
+          | (exfalso; exact hkey (Or.inl ⟨h1, h2⟩))
+          | (exfalso; exact hkey (Or.inr ⟨h3, h4⟩))
+          | ((first | rw [decide_eq_true h1] | rw [decide_eq_false h1])
+            (first | rw [decide_eq_true h2] | rw [decide_eq_false h2])
+            (first | rw [decide_eq_true h3] | rw [decide_eq_false h3])
+            (first | rw [decide_eq_true h4] | rw [decide_eq_false h4])
+            rfl)
 
 theorem upper_gen {k m : Nat} (h : 1536 ≤ m) : Cp1 (coK k) m := by
   refine ⟨fun j => if j.val < 1536 then
@@ -1097,7 +1107,8 @@ theorem lower_96 {m : Nat} (h : Cp1 (coK 96) m) : 768 ≤ m := by
     (uu := fun t => e (T^[96] (opos32 t)))
     (vv := fun t => e (T^[2 * 96] (opos32 t)))
   · intro s _
-    exact Span_D (hout (ox32 s) (oy32 s) (oz32 s))
+    obtain ⟨c, hc⟩ := Span_D (hout (ox32 s) (oy32 s) (oz32 s))
+    exact ⟨c, fun t => hc _ _⟩
   · intro s t hs ht
     rw [D_outF, rd_e, rd_e, rd_e, rd_e]
     have hp := lane_ne32 hs
@@ -1111,16 +1122,18 @@ theorem lower_96 {m : Nat} (h : Cp1 (coK 96) m) : 768 ≤ m := by
       rw [h192]
       intro heq
       have hz1 : (oz32 s).val < 32 := (orb32_index hs).2.2
+      have hT : T^[96] (opos32 s) = (ox32 s, oy32 s, oz32 s + 32) :=
+        T96_eq hp
+      rw [hT] at heq
       have hcomp := congrArg (fun q : Pos => q.2.2) heq
-      obtain ⟨x, y, z⟩ := opos32 s
-      rw [T96_eq hp] at hcomp
       have hval := congrArg Fin.val hcomp
       simp only [Fin.val_add] at hval
-      have hz2 : z.val < 32 := hz1
       omega
     by_cases hst : s = t
     · subst hst
-      simp [hne, Ne.symm hne]
+      rw [decide_eq_true rfl, decide_eq_true rfl, decide_eq_true rfl,
+        decide_eq_false hne, decide_eq_false (Ne.symm hne)]
+      rfl
     · rw [decide_eq_false hst]
       have hkey : ¬ ((T^[96] (opos32 s) = T^[96] (opos32 t) ∧
             T^[2 * 96] (opos32 s) = T^[2 * 96] (opos32 t)) ∨
@@ -1132,10 +1145,10 @@ theorem lower_96 {m : Nat} (h : Cp1 (coK 96) m) : 768 ≤ m := by
         · rw [h192] at h1
           have hz1 : (oz32 s).val < 32 := (orb32_index hs).2.2
           have hz2 : (oz32 t).val < 32 := (orb32_index ht).2.2
+          have hT : T^[96] (opos32 s) = (ox32 s, oy32 s, oz32 s + 32) :=
+            T96_eq hp
+          rw [hT] at h1
           have hcomp := congrArg (fun q : Pos => q.2.2) h1
-          obtain ⟨x, y, z⟩ := opos32 s
-          obtain ⟨x', y', z'⟩ := opos32 t
-          rw [T96_eq hp] at hcomp
           have hval := congrArg Fin.val hcomp
           simp only [Fin.val_add] at hval
           omega
@@ -1143,7 +1156,14 @@ theorem lower_96 {m : Nat} (h : Cp1 (coK 96) m) : 768 ≤ m := by
         by_cases h2 : T^[2 * 96] (opos32 s) = T^[2 * 96] (opos32 t) <;>
         by_cases h3 : T^[96] (opos32 s) = T^[2 * 96] (opos32 t) <;>
         by_cases h4 : T^[2 * 96] (opos32 s) = T^[96] (opos32 t) <;>
-        simp [h1, h2, h3, h4] at hkey ⊢
+        first
+          | (exfalso; exact hkey (Or.inl ⟨h1, h2⟩))
+          | (exfalso; exact hkey (Or.inr ⟨h3, h4⟩))
+          | ((first | rw [decide_eq_true h1] | rw [decide_eq_false h1])
+            (first | rw [decide_eq_true h2] | rw [decide_eq_false h2])
+            (first | rw [decide_eq_true h3] | rw [decide_eq_false h3])
+            (first | rw [decide_eq_true h4] | rw [decide_eq_false h4])
+            rfl)
 
 theorem upper_96 {m : Nat} (h : 768 ≤ m) : Cp1 (coK 96) m := by
   refine ⟨fun j => if j.val < 768 then
@@ -1232,7 +1252,7 @@ theorem upper_96 {m : Nat} (h : 768 ≤ m) : Cp1 (coK 96) m := by
           rw [e]
           exact Tk_id_of_dvd192 ⟨1, rfl⟩ _
         rw [e1, e2]
-        show r s (x, y, z) ^^ !(r s (x, y, w)) && r s (x, y, z) =
+        show (r s (x, y, z) ^^ !(r s (x, y, w)) && r s (x, y, z)) =
           r s (x, y, w) ^^ (!(r s (x, y, z)) && r s (x, y, w))
         cases r s (x, y, z) <;> cases r s (x, y, w) <;> rfl
       rw [heq]
@@ -1247,7 +1267,7 @@ theorem upper_0 (m : Nat) : Cp1 (coK 0) m := by
     funext s
     show of (x, y, z) (T^[0] (x, y, z)) (T^[2 * 0] (x, y, z)) s =
       r s (x, y, z)
-    show r s (x, y, z) ^^ !(r s (x, y, z)) && r s (x, y, z) =
+    show (r s (x, y, z) ^^ !(r s (x, y, z)) && r s (x, y, z)) =
       r s (x, y, z)
     cases r s (x, y, z) <;> rfl
   rw [heq]
@@ -1273,7 +1293,9 @@ theorem own_class (k m : Nat) :
       intro p hp h
       obtain ⟨q, hq⟩ := Tk_eq_self_imp hp h
       have hcase : (∃ a, k = 192 * a) ∨ (∃ a, k = 192 * a + 96) := by
-        omega
+        by_cases hq2 : q % 2 = 0
+        · exact Or.inl ⟨q / 2, by omega⟩
+        · exact Or.inr ⟨q / 2, by omega⟩
       rcases hcase with hcase | hcase
       · exact hnot1 hcase
       · exact hnot2 hcase
@@ -1339,10 +1361,20 @@ theorem opos8_inj {s t : Nat} (hs : s < 1472) (ht : t < 1472)
   by_cases h1 : s < 1408 <;> by_cases h2 : t < 1408 <;>
     simp [h1, h2] at heq <;> omega
 
-theorem cross8_core : ∀ a b x y : Fin 5,
+theorem cross8_lane : ∀ a b x y : Fin 5,
     ((L^[8] (a, b) = (x + 1, y) ∧ L^[16] (a, b) = (x + 2, y)) ∨
       (L^[8] (a, b) = (x + 2, y) ∧ L^[16] (a, b) = (x + 1, y))) →
-    sh 8 a b % 64 = sh 16 a b % 64 → a = 4 ∧ b = 3 := by decide
+    (a = 1 ∧ b = 2) ∨ (a = 4 ∧ b = 3) := by decide
+
+theorem cross8_core (a b x y : Fin 5)
+    (hlane : (L^[8] (a, b) = (x + 1, y) ∧ L^[16] (a, b) = (x + 2, y)) ∨
+      (L^[8] (a, b) = (x + 2, y) ∧ L^[16] (a, b) = (x + 1, y)))
+    (hsh : sh 8 a b % 64 = sh 16 a b % 64) : a = 4 ∧ b = 3 := by
+  rcases cross8_lane a b x y hlane with ⟨rfl, rfl⟩ | h
+  · have e1 : sh 8 1 2 % 64 = 20 := by decide
+    have e2 : sh 16 1 2 % 64 = 40 := by decide
+    omega
+  · exact h
 
 theorem cross8 {p : Pos} {x y : Fin 5} {z : Fin 64}
     (h : (T^[8] p = (x + 1, y, z) ∧ T^[2 * 8] p = (x + 2, y, z)) ∨
@@ -1364,14 +1396,14 @@ theorem cross8 {p : Pos} {x y : Fin 5} {z : Fin 64}
         omega
   apply cross8_core a b x y _ hsh
   rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · exact Or.inl ⟨Prod.ext (congrArg Prod.fst h1)
-      (congrArg (fun q : Pos => q.2.1) h1),
-      Prod.ext (congrArg Prod.fst h2)
-      (congrArg (fun q : Pos => q.2.1) h2)⟩
-  · exact Or.inr ⟨Prod.ext (congrArg Prod.fst h1)
-      (congrArg (fun q : Pos => q.2.1) h1),
-      Prod.ext (congrArg Prod.fst h2)
-      (congrArg (fun q : Pos => q.2.1) h2)⟩
+  · exact Or.inl ⟨Prod.ext_iff.mpr ⟨congrArg Prod.fst h1,
+        congrArg (fun q : Pos => q.2.1) h1⟩,
+      Prod.ext_iff.mpr ⟨congrArg Prod.fst h2,
+        congrArg (fun q : Pos => q.2.1) h2⟩⟩
+  · exact Or.inr ⟨Prod.ext_iff.mpr ⟨congrArg Prod.fst h1,
+        congrArg (fun q : Pos => q.2.1) h1⟩,
+      Prod.ext_iff.mpr ⟨congrArg Prod.fst h2,
+        congrArg (fun q : Pos => q.2.1) h2⟩⟩
 
 theorem pair_ne8 {s : Nat} (hs : s < 3072) : pairA8 s ≠ pairB8 s := by
   by_cases h : s < 1600
@@ -1434,14 +1466,24 @@ theorem isolation8 {s t : Nat} (hs : s < 3072) (ht : t < 3072) :
   rw [out8, D_outF, rd_e, rd_e, rd_e, rd_e]
   by_cases hst : s = t
   · subst hst
-    simp [pair_ne8 hs]
+    have hne := pair_ne8 hs
+    rw [decide_eq_true rfl, decide_eq_true rfl, decide_eq_true rfl,
+      decide_eq_false hne, decide_eq_false (Ne.symm hne)]
+    rfl
   · rw [decide_eq_false hst]
     have hkey : ¬ ((pairA8 s = pairA8 t ∧ pairB8 s = pairB8 t) ∨
         (pairA8 s = pairB8 t ∧ pairB8 s = pairA8 t)) :=
       fun h => hst ((pair_key8 hs ht).mp h)
     by_cases h1 : pairA8 s = pairA8 t <;> by_cases h2 : pairB8 s = pairB8 t <;>
       by_cases h3 : pairA8 s = pairB8 t <;> by_cases h4 : pairB8 s = pairA8 t <;>
-      simp [h1, h2, h3, h4] at hkey ⊢
+      first
+        | (exfalso; exact hkey (Or.inl ⟨h1, h2⟩))
+        | (exfalso; exact hkey (Or.inr ⟨h3, h4⟩))
+        | ((first | rw [decide_eq_true h1] | rw [decide_eq_false h1])
+          (first | rw [decide_eq_true h2] | rw [decide_eq_false h2])
+          (first | rw [decide_eq_true h3] | rw [decide_eq_false h3])
+          (first | rw [decide_eq_true h4] | rw [decide_eq_false h4])
+          rfl)
 
 theorem lower_joint8 {m : Nat} (h : Cp cs (coK 8) m) : 3072 ≤ m := by
   obtain ⟨g, -, hout1, hout2⟩ := h
@@ -1454,7 +1496,8 @@ theorem lower_joint8 {m : Nat} (h : Cp cs (coK 8) m) : 3072 ≤ m := by
         simp only [posOf8, pairA8, pairB8, if_pos h1]
         rfl
       rw [heq]
-      exact Span_D (hout1 (xOf s) (yOf s) (zOf s))
+      obtain ⟨c, hc⟩ := Span_D (hout1 (xOf s) (yOf s) (zOf s))
+      exact ⟨c, fun t => hc _ _⟩
     · have heq : out8 s =
           coK 8 (opos8 (s - 1600)).1 (opos8 (s - 1600)).2.1
             (opos8 (s - 1600)).2.2 := by
@@ -1462,7 +1505,8 @@ theorem lower_joint8 {m : Nat} (h : Cp cs (coK 8) m) : 3072 ≤ m := by
         simp only [posOf8, pairA8, pairB8, if_neg h1]
         rfl
       rw [heq]
-      exact Span_D (hout2 _ _ _)
+      obtain ⟨c, hc⟩ := Span_D (hout2 _ _ _)
+      exact ⟨c, fun t => hc _ _⟩
   · intro s t hs ht
     exact isolation8 hs ht
 
@@ -1470,11 +1514,11 @@ theorem T8_43 (z : Fin 64) : T^[8] ((4, 3, z) : Pos) = (1, 1, z + 20) := by
   rw [Tk_eq]
   have hL : L^[8] ((4, 3) : Fin 5 × Fin 5) = (1, 1) := by decide
   have hsh : sh 8 4 3 % 64 = 20 := by decide
-  rw [hL, hsh]
+  rw [hL]
   apply Prod.ext rfl
   apply Prod.ext rfl
   apply Fin.ext
-  simp only [Fin.val_add]
+  simp only [Fin.val_add, hsh]
   have hz := z.isLt
   omega
 
@@ -1484,11 +1528,11 @@ theorem T16_43 (z : Fin 64) :
   rw [e16, Tk_eq]
   have hL : L^[16] ((4, 3) : Fin 5 × Fin 5) = (0, 1) := by decide
   have hsh : sh 16 4 3 % 64 = 20 := by decide
-  rw [hL, hsh]
+  rw [hL]
   apply Prod.ext rfl
   apply Prod.ext rfl
   apply Fin.ext
-  simp only [Fin.val_add]
+  simp only [Fin.val_add, hsh]
   have hz := z.isLt
   omega
 
@@ -1527,7 +1571,6 @@ theorem upper_joint8 {m : Nat} (h : 3072 ≤ m) : Cp cs (coK 8) m := by
         have hs0 : 320 * (4 : Fin 5).val + 64 * (1 : Fin 5).val +
             (z + 20).val < 3072 := by
           have h1 : (z + 20).val < 64 := (z + 20).isLt
-          simp only []
           omega
         have hs0M : 320 * (4 : Fin 5).val + 64 * (1 : Fin 5).val +
             (z + 20).val < m := by omega
@@ -1567,7 +1610,8 @@ theorem upper_joint8 {m : Nat} (h : 3072 ≤ m) : Cp cs (coK 8) m := by
           rw [hgate]
           show of (4, 3, z) (T^[8] (4, 3, z)) (T^[2 * 8] (4, 3, z)) s = _
           rw [T8_43, T16_43]
-          show r s (4, 3, z) ^^ !(r s (1, 1, z + 20)) && r s (0, 1, z + 20) =
+          show (r s (4, 3, z) ^^ !(r s (1, 1, z + 20)) &&
+              r s (0, 1, z + 20)) =
             (r s (4, 3, z) ^^ r s (0, 1, z + 20) ^^ r s (1, 1, z + 20)) ^^
               (!(r s (0, 1, z + 20)) && r s (1, 1, z + 20))
           cases r s (4, 3, z) <;> cases r s (0, 1, z + 20) <;>
@@ -1674,20 +1718,32 @@ Jointly with the standard chi layer, orbit-chi_8 is computable iff
 against the `1600 + 1536` separate price.  The last conjunct anchors
 the standard family to the pinned EthLib `chi`, bit by bit. -/
 theorem result :
-    (∀ k m,
-      ((∃ q, k = 192 * q) → ((∃ g : Fin m → (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ j, ∃ u v, g j = (fun s => u s && v s) ∧ (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ u = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false)) ∧ (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ v = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false))) ∧ (∀ x y z, (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → True) ∧ (fun x y z s => s x y z ^^ (!(s ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[k] (x, y, z)).1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[k] (x, y, z)).2.1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[k] (x, y, z)).2.2) && s ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[2 * k] (x, y, z)).1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[2 * k] (x, y, z)).2.1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[2 * k] (x, y, z)).2.2)) x y z = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false)))) ↔ 0 ≤ m)) ∧
-      ((∃ q, k = 192 * q + 96) → ((∃ g : Fin m → (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ j, ∃ u v, g j = (fun s => u s && v s) ∧ (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ u = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false)) ∧ (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ v = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false))) ∧ (∀ x y z, (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → True) ∧ (fun x y z s => s x y z ^^ (!(s ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[k] (x, y, z)).1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[k] (x, y, z)).2.1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[k] (x, y, z)).2.2) && s ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[2 * k] (x, y, z)).1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[2 * k] (x, y, z)).2.1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[2 * k] (x, y, z)).2.2)) x y z = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false)))) ↔ 768 ≤ m)) ∧
-      ((¬ ∃ q, k = 192 * q) ∧ (¬ ∃ q, k = 192 * q + 96) →
-        ((∃ g : Fin m → (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ j, ∃ u v, g j = (fun s => u s && v s) ∧ (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ u = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false)) ∧ (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ v = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false))) ∧ (∀ x y z, (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → True) ∧ (fun x y z s => s x y z ^^ (!(s ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[k] (x, y, z)).1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[k] (x, y, z)).2.1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[k] (x, y, z)).2.2) && s ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[2 * k] (x, y, z)).1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[2 * k] (x, y, z)).2.1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[2 * k] (x, y, z)).2.2)) x y z = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false)))) ↔ 1536 ≤ m))) ∧
+    (∀ k m, (∃ g : Fin m → (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ j, ∃ u v, g j = (fun s => u s && v s) ∧ (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ u = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false)) ∧ (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ v = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false))) ∧ (∀ x y z, (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → True) ∧ (fun x y z s => s x y z ^^ (!(s ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[k] (x, y, z)).1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[k] (x, y, z)).2.1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[k] (x, y, z)).2.2) && s ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[2 * k] (x, y, z)).1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[2 * k] (x, y, z)).2.1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[2 * k] (x, y, z)).2.2)) x y z = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false)))) ↔
+      ((∃ q, k = 192 * q) ∧ 0 ≤ m) ∨
+      ((∃ q, k = 192 * q + 96) ∧ 768 ≤ m) ∨
+      ((¬ ∃ q, k = 192 * q) ∧ (¬ ∃ q, k = 192 * q + 96) ∧
+        1536 ≤ m)) ∧
     (∀ m, (∃ g : Fin m → (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ j, ∃ u v, g j = (fun s => u s && v s) ∧ (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ u = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false)) ∧ (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ v = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false))) ∧ (∀ x y z, (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → True) ∧ (fun x y z s => s x y z ^^ (!(s (x + 1) y z) && s (x + 2) y z)) x y z = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false))) ∧ (∀ x y z, (∃ c : Nat → Bool, ∃ a : (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → True) ∧ (fun x y z s => s x y z ^^ (!(s ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[8] (x, y, z)).1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[8] (x, y, z)).2.1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[8] (x, y, z)).2.2) && s ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[2 * 8] (x, y, z)).1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[2 * 8] (x, y, z)).2.1 ((fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))^[2 * 8] (x, y, z)).2.2)) x y z = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false)))) ↔ 3072 ≤ m) ∧
     (∀ (A : EthLib.Cryptography.Hash.Keccak.State) (x y : Fin 5)
         (z : Fin 64),
       (fun s => s x y z ^^ (!(s (x + 1) y z) && s (x + 2) y z))
           (fun i j l => (EthLib.Cryptography.Hash.Keccak.State.get A (EthLib.Cryptography.Hash.Keccak.laneIndex i j)).toBitVec.getLsbD l.val) =
         ((EthLib.Cryptography.Hash.Keccak.State.get (EthLib.Cryptography.Hash.Keccak.chi A) (EthLib.Cryptography.Hash.Keccak.laneIndex x y)).toBitVec.getLsbD
-          z.val) := by
-  refine ⟨fun k m => own_class k m, fun m => ⟨lower_joint8, upper_joint8⟩,
+          z.val)) := by
+  refine ⟨fun k m => ?_, fun m => ⟨lower_joint8, upper_joint8⟩,
     fun A x y z => cs_ethlib A x y z⟩
+  have h := own_class k m
+  constructor
+  · intro hc
+    by_cases h0 : ∃ q, k = 192 * q
+    · exact Or.inl ⟨h0, (h.1 h0).mp hc⟩
+    · by_cases h96 : ∃ q, k = 192 * q + 96
+      · exact Or.inr (Or.inl ⟨h96, (h.2.1 h96).mp hc⟩)
+      · exact Or.inr (Or.inr ⟨h0, h96, (h.2.2 ⟨h0, h96⟩).mp hc⟩)
+  · rintro (⟨h0, hm⟩ | ⟨h96, hm⟩ | ⟨h0, h96, hm⟩)
+    · exact (h.1 h0).mpr hm
+    · exact (h.2.1 h96).mpr hm
+    · exact (h.2.2 ⟨h0, h96⟩).mpr hm
 
 end Contribution
 
