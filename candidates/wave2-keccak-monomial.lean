@@ -1487,6 +1487,7 @@ theorem pair_ne8 {s : Nat} (hs : s < 3072) : pairA8 s ≠ pairB8 s := by
     have ht : s - 1600 < 1472 := by omega
     exact pair_ne_gen hk8 (opos8_lane ht).2
 
+set_option maxHeartbeats 800000 in
 theorem pair_key8 {s t : Nat} (hs : s < 3072) (ht : t < 3072) :
     (pairA8 s = pairA8 t ∧ pairB8 s = pairB8 t) ∨
     (pairA8 s = pairB8 t ∧ pairB8 s = pairA8 t) ↔ s = t := by
@@ -1503,18 +1504,18 @@ theorem pair_key8 {s t : Nat} (hs : s < 3072) (ht : t < 3072) :
     constructor
     · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩) <;> exfalso
       · exact (opos8_lane (show t - 1600 < 1472 by omega)).1
-          (cross8 (Or.inl ⟨h1.symm, h2.symm⟩))
+          (@cross8 (opos8 (t - 1600)) (xOf s) (yOf s) (zOf s) (Or.inl ⟨h1.symm, h2.symm⟩))
       · exact (opos8_lane (show t - 1600 < 1472 by omega)).1
-          (cross8 (Or.inr ⟨h2.symm, h1.symm⟩))
+          (@cross8 (opos8 (t - 1600)) (xOf s) (yOf s) (zOf s) (Or.inr ⟨h2.symm, h1.symm⟩))
     · intro h
       omega
   · simp only [pairA8, pairB8, ite_eq_right hs1, ite_eq_left ht1]
     constructor
     · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩) <;> exfalso
       · exact (opos8_lane (show s - 1600 < 1472 by omega)).1
-          (cross8 (Or.inl ⟨h1, h2⟩))
+          (@cross8 (opos8 (s - 1600)) (xOf t) (yOf t) (zOf t) (Or.inl ⟨h1, h2⟩))
       · exact (opos8_lane (show s - 1600 < 1472 by omega)).1
-          (cross8 (Or.inr ⟨h2, h1⟩))
+          (@cross8 (opos8 (s - 1600)) (xOf t) (yOf t) (zOf t) (Or.inr ⟨h2, h1⟩))
     · intro h
       omega
   · simp only [pairA8, pairB8, ite_eq_right hs1, ite_eq_right ht1]
