@@ -408,6 +408,8 @@ private theorem specExact (hfork : .shapella ≤ fork)
         intro evm hh
         refine ⟨fun hne => absurd h hne, fun hh2 => absurd hh2.2 ht,
           fun _ => halted_gas (by
+            have hne : ¬ message.calldata.size ≠ 32 := by omega
+            simp only [hne, ↓reduceIte, ht, hm] at ⊢
             simp only [inputWord] at hG ⊢
             by_cases hc1 : U256.toBeBytes
                 (timestampSlot (loadWord message.calldata 0 32)) ∈
