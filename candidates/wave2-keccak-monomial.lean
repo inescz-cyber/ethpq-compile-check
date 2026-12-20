@@ -302,39 +302,3 @@ theorem result :
     exact hD a b i
 
 end Contribution
-
-open Lean Elab Command in
-partial def canonLevelSize : Level → Nat
-  | .zero => 1
-  | .succ l => 7 + canonLevelSize l
-  | .max a b => 6 + canonLevelSize a + canonLevelSize b
-  | .imax a b => 7 + canonLevelSize a + canonLevelSize b
-  | .param _ => 2
-  | .mvar _ => 2
-
-open Lean Elab Command in
-partial def canonSize : Expr → Nat
-  | .bvar i => 1 + (toString i).length
-  | .fvar _ => 2
-  | .mvar _ => 2
-  | .sort l => 7 + canonLevelSize l
-  | .const n ls =>
-      n.toString.length + (if ls.isEmpty then 0
-        else 3 + (ls.map canonLevelSize).foldl (· + ·) 0 + (ls.length - 1))
-  | .app f a => 7 + canonSize f + canonSize a
-  | .lam _ t b _ => 10 + canonSize t + canonSize b
-  | .forallE _ t b _ => 10 + canonSize t + canonSize b
-  | .letE _ t v b _ => 7 + canonSize t + canonSize v + canonSize b
-  | .lit (.natVal n) => (toString n).length
-  | .lit (.strVal s) => s.length + 2
-  | .mdata _ e => canonSize e
-  | .proj n i e => 8 + n.toString.length + (toString i).length + canonSize e
-
-open Lean Elab Command in
-elab "#canon_size" n:ident : command => do
-  let env ← getEnv
-  let some decl := env.find? n.getId | throwError "decl not found"
-  logInfo m!"CANON_BYTES {n} {canonSize decl.type + 10}"
-
-#canon_size Contribution.result
-#print axioms Contribution.result
