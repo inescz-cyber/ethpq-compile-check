@@ -1,6 +1,8 @@
 import QuantumFoundations.Measurement
 import QuantumFoundations.ForMathlib.Analysis.Matrix.PosSemidef
 
+open scoped Matrix ComplexOrder
+
 namespace Contribution
 
 /-- **Exact Born-rule, measurement-operator and projective-measurement
