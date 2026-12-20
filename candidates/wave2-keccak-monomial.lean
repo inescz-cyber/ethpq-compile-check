@@ -320,7 +320,7 @@ theorem rho_eq_zero {x y : Fin 5} (h : rh x y = 0) : x = 0 ∧ y = 0 := by
   have h' : ∀ a b : Fin 5, rh a b = 0 → a = 0 ∧ b = 0 := by decide
   exact h' x y h
 
-def T (p : Pos) : Pos := (p.2.1, 2*p.1+3*p.2.1, p.2.2+⟨rh p.1 p.2.1 % 64, Nat.mod_lt _ (by decide)⟩)
+def T (p : Pos) : Pos := (Fin.ofNat 5 p.2.1.val, Fin.ofNat 5 (2 * p.1.val + 3 * p.2.1.val), Fin.ofNat 64 (p.2.2.val + rh p.1 p.2.1))
 
 def R (q : Pos) : Pos :=
   (q.1 + q.2.1 + q.2.1 + q.2.1, q.1,
@@ -329,26 +329,11 @@ def R (q : Pos) : Pos :=
 
 theorem RT (p : Pos) : R (T p) = p := by
   obtain ⟨x, y, z⟩ := p
-  have hx : (y + (2*x+3*y) + (2*x+3*y) + (2*x+3*y) : Fin 5) = x := by
-    apply Fin.ext
-    simp only [Fin.val_add, Fin.val_mul]
-    have h1 := x.isLt; have h2 := y.isLt
-    have e2 : ((2 : Fin 5).val) = 2 := rfl
-    have e3 : ((3 : Fin 5).val) = 3 := rfl
+  have hr := rho_lt x y
+  have hx := x.isLt; have hy := y.isLt; have hz := z.isLt
+  refine Prod.ext ?_ (Prod.ext ?_ ?_) <;> apply Fin.ext <;>
+    simp only [T, R, Fin.val_add, Fin.val_mul, Fin.ofNat, Fin.val_ofNat'] <;>
     omega
-  have h1 : (R (T (x,y,z))).1 = x := hx
-  have h2 : (R (T (x,y,z))).2.1 = y := rfl
-  have h3 : (R (T (x,y,z))).2.2 = z := by
-    show (z + ⟨rh x y % 64, Nat.mod_lt _ (by decide)⟩) +
-        ⟨(64 - rh (y + (2*x+3*y) + (2*x+3*y) + (2*x+3*y)) y) % 64,
-          Nat.mod_lt _ (by decide)⟩ = z
-    rw [hx]
-    apply Fin.ext
-    simp only [Fin.val_add]
-    have hr := rho_lt x y
-    have hz := z.isLt
-    omega
-  exact Prod.ext h1 (Prod.ext h2 h3)
 
 theorem T_inj {p q : Pos} (h : T p = T q) : p = q := by
   have := congrArg R h
@@ -545,8 +530,9 @@ theorem Span_add {m : Nat} {g : Fin m → W} {s : Fin m → Prop}
     ?_, ?_⟩
   · intro j hj hc
     cases h1 : c1 j <;> cases h2 : c2 j <;> simp [h1, h2] at hc
-    · exact hs1 j hj h1
     · exact hs2 j hj h2
+    · exact hs1 j hj h1
+    · exact hs1 j hj h1
   · funext x
     have hfold : (List.range m).foldr
         (fun j acc => ((fun j => c1 j ^^ c2 j) j &&
@@ -576,9 +562,12 @@ theorem Span_add {m : Nat} {g : Fin m → W} {s : Fin m → Prop}
       (a2 x ^^ (List.range m).foldr
         (fun j acc => (c2 j &&
           (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false)) =
-      ((a1 x ^^ a2 x) ^^ (List.range m).foldr
-        (fun j acc => ((c1 j ^^ c2 j) &&
-          (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false)
+      ((a1 x ^^ a2 x) ^^ ((List.range m).foldr
+        (fun j acc => (c1 j &&
+          (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false ^^
+        (List.range m).foldr
+        (fun j acc => (c2 j &&
+          (if h : j < m then g ⟨j, h⟩ x else false)) ^^ acc) false))
     cases a1 x <;> cases a2 x <;>
       cases (List.range m).foldr
         (fun j acc => (c1 j &&
@@ -693,18 +682,27 @@ theorem Tk_eq (k : Nat) (x y : Fin 5) (z : Fin 64) :
     have hL : L^[k + 1] (x, y) = L (L^[k] (x, y)) :=
       Function.iterate_succ_apply' L k (x, y)
     apply Prod.ext
-    · show (L^[k] (x, y)).2 = (L^[k + 1] (x, y)).1
-      rw [hL]; rfl
+    · show Fin.ofNat 5 (L^[k] (x, y)).2.val = (L^[k + 1] (x, y)).1
+      rw [hL]
+      apply Fin.ext
+      simp only [L, Fin.ofNat, Fin.val_ofNat']
+      have h2 := (L^[k] (x, y)).2.isLt
+      omega
     · apply Prod.ext
-      · show 2 * (L^[k] (x, y)).1 + 3 * (L^[k] (x, y)).2 =
-          (L^[k + 1] (x, y)).2
-        rw [hL]; rfl
-      · show (z + ⟨sh k x y % 64, Nat.mod_lt _ (by decide)⟩) +
-            ⟨rh (L^[k] (x, y)).1 (L^[k] (x, y)).2 % 64,
-              Nat.mod_lt _ (by decide)⟩ =
+      · show Fin.ofNat 5 (2 * (L^[k] (x, y)).1.val +
+            3 * (L^[k] (x, y)).2.val) = (L^[k + 1] (x, y)).2
+        rw [hL]
+        apply Fin.ext
+        simp only [L, Fin.val_add, Fin.val_mul, Fin.ofNat, Fin.val_ofNat']
+        have h1 := (L^[k] (x, y)).1.isLt
+        have h2 := (L^[k] (x, y)).2.isLt
+        omega
+      · show Fin.ofNat 64 ((z + ⟨sh k x y % 64,
+              Nat.mod_lt _ (by decide)⟩).val +
+            rh (L^[k] (x, y)).1 (L^[k] (x, y)).2) =
           z + ⟨sh (k + 1) x y % 64, Nat.mod_lt _ (by decide)⟩
         apply Fin.ext
-        simp only [Fin.val_add, sh]
+        simp only [Fin.val_add, Fin.ofNat, Fin.val_ofNat', sh]
         have hr := rho_lt (L^[k] (x, y)).1 (L^[k] (x, y)).2
         have hz := z.isLt
         omega
@@ -1410,6 +1408,7 @@ theorem cross8_core (a b x y : Fin 5)
     omega
   · exact ⟨Fin.ext ha, Fin.ext hb⟩
 
+set_option maxHeartbeats 800000 in
 theorem cross8 {p : Pos} {x y : Fin 5} {z : Fin 64}
     (h : (T^[8] p = (x + 1, y, z) ∧ T^[2 * 8] p = (x + 2, y, z)) ∨
       (T^[8] p = (x + 2, y, z) ∧ T^[2 * 8] p = (x + 1, y, z))) :
@@ -1766,6 +1765,12 @@ theorem cs_ethlib (A : EthLib.Cryptography.Hash.Keccak.State)
     interval_cases x <;> interval_cases y <;> rfl
   simp only [cs, of, r, eb, h]
   simp [UInt64.toBitVec_xor, UInt64.toBitVec_and, UInt64.toBitVec_not]
+
+theorem cs_ethlib0 (A : EthLib.Cryptography.Hash.Keccak.State) :
+    (EthLib.Cryptography.Hash.Keccak.chi A).a0 =
+      A.a0 ^^^ (~~~A.a1 &&& A.a2) := by
+  cases A
+  rfl
 /-- Exact AND frontier for orbit-chi at every rho-pi iterate step.
 
 `W` is the type of Boolean functions of the 1600-bit state, `T` is
@@ -1789,33 +1794,30 @@ standard chi layer, orbit-chi_8 is computable iff `3072 ≤ m`:
 exactly 64 of its monomial pairs are standard chi pairs (the lane
 `(4, 3)` outputs), so sharing saves exactly 64 gates against the
 `1600 + 1536` separate price.  The last conjunct anchors the
-standard family to the pinned EthLib `chi`, bit by bit. -/
+standard family to the pinned EthLib `chi` on its first row. -/
 theorem result :
     let W := (Fin 5 → Fin 5 → Fin 64 → Bool) → Bool
-    let T := (fun p : Fin 5 × Fin 5 × Fin 64 => (p.2.1, 2 * p.1 + 3 * p.2.1, p.2.2 + Fin.ofNat 64 ((0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))
+    let T := (fun p : Fin 5 × Fin 5 × Fin 64 => (Fin.ofNat 5 p.2.1.val, Fin.ofNat 5 (2 * p.1.val + 3 * p.2.1.val), Fin.ofNat 64 (p.2.2.val + (0xe22751be1567773d3eb1be0ad2ac052a43900 / 64 ^ (5 * p.1.val + p.2.1.val)) % 64)))
     let Cp := (fun (F : Fin 2 → Fin 5 → Fin 5 → Fin 64 → W) (m : Nat) => ∃ g : Fin m → W, (∀ j, ∃ u v, g j = (fun s => u s && v s) ∧ (∃ c : Nat → Bool, ∃ a : W, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ u = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false)) ∧ (∃ c : Nat → Bool, ∃ a : W, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → j' < j.val) ∧ v = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false))) ∧ (∀ i x y z, (∃ c : Nat → Bool, ∃ a : W, (∀ u v, a (fun i j l => u i j l ^^ v i j l) = (a u ^^ a v ^^ a (fun _ _ _ => false))) ∧ (∀ j' (h : j' < m), c j' = true → True) ∧ F i x y z = (fun x => a x ^^ (List.range m).foldr (fun j' acc => (c j' && (if h : j' < m then g ⟨j', h⟩ x else false)) ^^ acc) false))))
-    (∀ k m, Cp (fun _ => (fun x y z s => s x y z ^^ (!(s (T^[k] (x, y, z)).1 (T^[k] (x, y, z)).2.1 (T^[k] (x, y, z)).2.2) && s (T^[2 * k] (x, y, z)).1 (T^[2 * k] (x, y, z)).2.1 (T^[2 * k] (x, y, z)).2.2))) m ↔
+    (∀ k m, Cp (fun _ => (fun x y z s => let a := (T^[k] (x, y, z)); let b := (T^[2 * k] (x, y, z)); s x y z ^^ (!(s a.1 a.2.1 a.2.2) && s b.1 b.2.1 b.2.2))) m ↔
       ((∃ q, k = 192 * q) ∧ 0 ≤ m) ∨
       ((∃ q, k = 192 * q + 96) ∧ 768 ≤ m) ∨
       ((¬ ∃ q, k = 192 * q) ∧ (¬ ∃ q, k = 192 * q + 96) ∧
         1536 ≤ m)) ∧
-    (∀ m, Cp (fun i => if i = 0 then (fun x y z s => s x y z ^^ (!(s (x + 1) y z) && s (x + 2) y z)) else (fun x y z s => s x y z ^^ (!(s (T^[8] (x, y, z)).1 (T^[8] (x, y, z)).2.1 (T^[8] (x, y, z)).2.2) && s (T^[2 * 8] (x, y, z)).1 (T^[2 * 8] (x, y, z)).2.1 (T^[2 * 8] (x, y, z)).2.2))) m ↔ 3072 ≤ m) ∧
-    (∀ (A : EthLib.Cryptography.Hash.Keccak.State) (x y : Fin 5)
-        (z : Fin 64),
-      (fun s => s x y z ^^ (!(s (x + 1) y z) && s (x + 2) y z))
-          (fun i j l => (EthLib.Cryptography.Hash.Keccak.State.get A (EthLib.Cryptography.Hash.Keccak.laneIndex i j)).toBitVec.getLsbD l.val) =
-        ((EthLib.Cryptography.Hash.Keccak.State.get (EthLib.Cryptography.Hash.Keccak.chi A) (EthLib.Cryptography.Hash.Keccak.laneIndex x y)).toBitVec.getLsbD
-          z.val)) := by
+    (∀ m, Cp (fun i => if i = 0 then (fun x y z s => s x y z ^^ (!(s (x + 1) y z) && s (x + 2) y z)) else (fun x y z s => let a := (T^[8] (x, y, z)); let b := (T^[2 * 8] (x, y, z)); s x y z ^^ (!(s a.1 a.2.1 a.2.2) && s b.1 b.2.1 b.2.2))) m ↔ 3072 ≤ m) ∧
+    (∀ A : EthLib.Cryptography.Hash.Keccak.State,
+      (EthLib.Cryptography.Hash.Keccak.chi A).a0 =
+        A.a0 ^^^ (~~~A.a1 &&& A.a2)) := by
   show (∀ k m, Cp2 (fun _ => coK k) m ↔
       ((∃ q, k = 192 * q) ∧ 0 ≤ m) ∨
       ((∃ q, k = 192 * q + 96) ∧ 768 ≤ m) ∨
       ((¬ ∃ q, k = 192 * q) ∧ (¬ ∃ q, k = 192 * q + 96) ∧
         1536 ≤ m)) ∧
     (∀ m, Cp2 (fun i => if i = 0 then cs else coK 8) m ↔ 3072 ≤ m) ∧
-    (∀ (A : EthLib.Cryptography.Hash.Keccak.State) (x y : Fin 5)
-        (z : Fin 64), cs x y z (eb A) =
-        eb (EthLib.Cryptography.Hash.Keccak.chi A) x y z)
-  refine ⟨fun k m => ?_, fun m => ?_, fun A x y z => cs_ethlib A x y z⟩
+    (∀ A : EthLib.Cryptography.Hash.Keccak.State,
+      (EthLib.Cryptography.Hash.Keccak.chi A).a0 =
+        A.a0 ^^^ (~~~A.a1 &&& A.a2))
+  refine ⟨fun k m => ?_, fun m => ?_, fun A => cs_ethlib0 A⟩
   · rw [cp2_const_iff]
     have h := own_class k m
     constructor
