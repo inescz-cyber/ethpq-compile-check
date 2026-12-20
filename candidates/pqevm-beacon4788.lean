@@ -245,6 +245,15 @@ private theorem specExact (hfork : .shapella ≤ fork)
         fun hh3 => absurd hh3.2.1 ht, fun hh4 => absurd hh4.2.1 ht⟩
     · have hc0 : isZero (loadWord message.calldata 0 32) = 0 := by
         simp [isZero, show loadWord message.calldata 0 32 ≠ 0 from ht]
+      have h205 : 205 ≤ gas := by
+        have hne : ¬ message.calldata.size ≠ 32 := by omega
+        by_cases h3 : storageOf state message.currentTarget
+            (timestampSlot (inputWord message.calldata)) ≠ inputWord message.calldata
+        · have := hgas; simp only [hne, ↓reduceIte, ht, h3] at this
+          split at this <;> omega
+        · have := hgas; simp only [hne, ↓reduceIte, ht, h3] at this
+          split at this <;> split at this <;> omega
+      evm_stepG [CODE, CODE_NUMBER]
       evm_stepG [CODE, CODE_NUMBER]
       evm_stepG [CODE, CODE_NUMBER]
       evm_stepG [CODE, CODE_NUMBER]
