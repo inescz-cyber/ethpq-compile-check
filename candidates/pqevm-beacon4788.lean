@@ -355,40 +355,52 @@ private theorem specExact (hfork : .shapella ≤ fork)
               (timestampSlot (inputWord message.calldata)) ≠
               inputWord message.calldata := by omega
           have := hgas; simp only [hne, ↓reduceIte, ht, h3] at this; exact this
-        refine SpecG.consequence (loadRootExact (gas := gas - (100 + (if decide
-              (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
-                substate.accessedStorageKeys.getD message.currentTarget ∅)
-              then 2100 else 100))) hfork hpure (by
-            rw [add_timestampSlot, rootPrice_insert]; omega)) (fun _ hh => hh) ?_
+        refine SpecG.consequence (loadRootExact (gas := G - 16)
+            (idx := timestampSlot (loadWord message.calldata 0 32))
+            (state := state.recordStorageRead message.currentTarget
+              (U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32))))
+            (substate := { substate with
+              accessedStorageKeys := (substate.accessedStorageKeys.insert
+                message.currentTarget
+                ((substate.accessedStorageKeys.getD message.currentTarget ∅).insert
+                  (U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32))))) })
+            hfork hpure (by
+              rw [add_timestampSlot, rootPrice_insert]
+              simp only [inputWord] at hsucc hG
+              omega)) (fun _ hh => hh) ?_
         intro evm hh
         rw [add_timestampSlot] at hh
         refine ⟨fun hne => absurd h hne, fun hh2 => absurd hh2.2 ht,
           fun hh3 => absurd hm hh3.2.2, fun _ => ?_⟩
         refine halted_gas ?_ hh
-        rw [Nat.sub_sub]
-        congr 1
-        by_cases hc1 : U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∈
-            substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
-          by_cases hc2 : U256.toBeBytes (rootSlot (inputWord message.calldata)) ∈
-            substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
-          simp [hc1, hc2, rootPrice_insert]
+        rw [rootPrice_insert]
+        simp only [inputWord] at hsucc hG ⊢
+        omega
       · have hc : equal (state.getStorage message.currentTarget
             (U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32))))
             (loadWord message.calldata 0 32) = 0 := by
           simp [equal, storageOf, inputWord] at hm ⊢; simp [hm]
         evm_stepG [CODE, CODE_NUMBER]
-        refine SpecG.consequence (revertExact (gas := gas - (101 + (if decide
-              (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
-                substate.accessedStorageKeys.getD message.currentTarget ∅)
-              then 2100 else 100))) hfork (by decide) (by simp) (by omega))
+        refine SpecG.consequence (revertExact (pc := 57)
+            (stack := [timestampSlot (loadWord message.calldata 0 32)])
+            (gas := G - 16)
+            (state := state.recordStorageRead message.currentTarget
+              (U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32))))
+            (substate := { substate with
+              accessedStorageKeys := (substate.accessedStorageKeys.insert
+                message.currentTarget
+                ((substate.accessedStorageKeys.getD message.currentTarget ∅).insert
+                  (U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32))))) })
+            hfork (by decide) (by simp) (by omega))
           (fun _ hh => hh) ?_
         intro evm hh
         refine ⟨fun hne => absurd h hne, fun hh2 => absurd hh2.2 ht,
           fun _ => halted_gas (by
-            rw [Nat.sub_sub]; congr 1
-            by_cases hc1 : U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∈
+            simp only [inputWord] at hG ⊢
+            by_cases hc1 : U256.toBeBytes
+                (timestampSlot (loadWord message.calldata 0 32)) ∈
                 substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
-              simp [hc1]) hh,
+              simp [hc1] at hG ⊢ <;> omega) hh,
           fun hh4 => absurd hh4.2.2 hm⟩
   · have hs : equal (BitVec.ofNat 256 message.calldata.size) 32#256 = 0 := by
       rw [equal, ite_eq_right_iff]
