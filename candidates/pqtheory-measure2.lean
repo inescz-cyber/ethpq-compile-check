@@ -178,7 +178,7 @@ theorem result
           _ = 1 := E.sum_eq_one
     · have hcomp : (1 : Matrix d d ℂ) - E.effect a =
           ∑ b ∈ Finset.univ.erase a, E.effect b :=
-        eq_sub_iff_add_eq.mpr (by rw [add_comm]; exact hsplit.symm)
+        by rw [← hsplit]; abel
       rw [hcomp]
       exact hpsd_sum (Finset.univ.erase a) E.effect
         (fun x _ => E.effect_psd x)
