@@ -279,6 +279,16 @@ elif [ "$CANDIDATE" = "ve-keccak-sat" ]; then
     export LEAN_PATH="$PWD/$UP:${LEAN_PATH:-}"
     run_lean candidate -R "$UP" "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
+elif [ "$CANDIDATE" = "pqevm-beacon4788" ]; then
+  echo "=== EthLib e01e5968 BeaconRoots LessGas" | tee -a "$LOG"
+  sed -i 's/212d502f4cdecf59985e427a7c31e5a623be5416/e01e59681bcd8bafc31f57d379922995829e2a2c/' lakefile.toml
+  lake update EthLib >>"$LOG" 2>&1
+  timeout 2400 lake build EthLib.Execution.Proofs.Blocks.SystemCall.BeaconRoots EthLib.Execution.Proofs.Evm.Logic.LessGas >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- ethlib-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
 else
   run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
 fi
