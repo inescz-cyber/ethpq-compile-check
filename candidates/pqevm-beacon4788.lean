@@ -11,7 +11,6 @@ variable {fork : Fork} {message : Message fork} {gas : Nat}
   {state : EthLib.Execution.State.TransactionState} {substate : Substate}
   {returnData : ByteArray}
 
-/-- A halted frame keeps its description when the gas left is renamed by an equality. -/
 private theorem halted_gas {reverted : Bool} {output : ByteArray} {g g' : Nat}
     {st : EthLib.Execution.State.TransactionState} {ss : Substate} {evm : Evm fork Nat}
     (h : g = g') (hh : Halted reverted output g st ss evm) :
@@ -19,7 +18,6 @@ private theorem halted_gas {reverted : Bool} {output : ByteArray} {g g' : Nat}
   obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hh
   exact ⟨h1, h2, h3, h ▸ h4, h5, h6⟩
 
-/-- PUSH0, PUSH0 and REVERT, at byte 33, 57 or 74, revert with no output for exactly 4 gas. -/
 private theorem revertExact {pc : Nat} {stack : List U256} (hfork : .shapella ≤ fork)
     (hpc : pc = 33 ∨ pc = 57 ∨ pc = 74) (hstack : stack.length ≤ 4) (hgas : 4 ≤ gas) :
     SpecG fork (At CODE message pc stack .empty gas state substate returnData)
@@ -44,7 +42,6 @@ private theorem revertExact {pc : Nat} {stack : List U256} (hfork : .shapella �
     rw [h3]
     rfl
 
-/-- PUSH0, MSTORE, PUSH1 32, PUSH0 and RETURN, at byte 67, return the word for 13 gas. -/
 private theorem returnExact {word : U256} (hfork : .shapella ≤ fork) (hgas : 13 ≤ gas) :
     SpecG fork (At CODE message 67 [word] .empty gas state substate returnData)
       (Halted false (wordBytes word) (gas - 13) state substate) := by
@@ -80,9 +77,6 @@ private theorem returnExact {word : U256} (hfork : .shapella ≤ fork) (hgas : 1
   rw [size_wordBytes]
   rfl
 
-/-- From byte 60, the code reads the root slot above `idx` and returns its word.
-
-It pays 20 gas plus the SLOAD price: 100 warm, 2100 cold. -/
 private theorem loadRootExact {idx : U256} (hfork : .shapella ≤ fork)
     (hpure : message.txEnv.pure = false)
     (hgas : 20 + (if decide (U256.toBeBytes (add 8191#256 idx) ∉
@@ -110,7 +104,6 @@ private theorem loadRootExact {idx : U256} (hfork : .shapella ≤ fork)
   intro evm h
   exact halted_gas (by omega) h
 
-/-- The root slot keeps its cold or warm price after the timestamp slot is recorded. -/
 private theorem rootPrice_insert (t : U256) :
     (if decide (U256.toBeBytes (rootSlot t) ∉
         (substate.accessedStorageKeys.insert message.currentTarget
@@ -142,12 +135,6 @@ private theorem rootPrice_insert (t : U256) :
       fun hm => h (hmem.mp hm)
     rw [if_pos (decide_eq_true h2), if_pos (decide_eq_true h)]
 
-/-- The exact gas of a beacon root read, by the class of its input.
-
-The frame pays 46 gas to revert on an input that is not 32 bytes, 72 to revert
-on a zero timestamp, 104 plus the first SLOAD price to revert on a timestamp
-whose slot no longer holds it, and 120 plus both SLOAD prices to return the
-root. Each SLOAD price is 100 warm and 2100 cold, by EIP-2929. -/
 private theorem specExact (hfork : .shapella ≤ fork)
     (hcaller : message.caller ≠ SYSTEM_ADDRESS)
     (hsize : message.calldata.size < 2 ^ 256)
@@ -417,19 +404,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
                   substate.accessedStorageKeys.getD message.currentTarget ∅)
                   then 2100 else 100) := rfl
             rw [hprice]
-            have hP : (if decide (U256.toBeBytes
-                  (timestampSlot (loadWord message.calldata 0 32)) ∉
-                  substate.accessedStorageKeys.getD message.currentTarget ∅)
-                  then 2100 else 100) = 100 ∨
-                (if decide (U256.toBeBytes
-                  (timestampSlot (loadWord message.calldata 0 32)) ∉
-                  substate.accessedStorageKeys.getD message.currentTarget ∅)
-                  then 2100 else 100) = 2100 := by
-              by_cases hp : U256.toBeBytes
-                  (timestampSlot (loadWord message.calldata 0 32)) ∈
-                  substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
-                simp [hp]
-            rcases hP with hP | hP <;> rw [hP] at hG ⊢ <;> omega) hh,
+            omega) hh,
           fun hh4 => absurd hh4.2.2 hm⟩
   · have hs : equal (BitVec.ofNat 256 message.calldata.size) 32#256 = 0 := by
       rw [equal, ite_eq_right_iff]
@@ -444,18 +419,6 @@ private theorem specExact (hfork : .shapella ≤ fork)
     refine ⟨fun _ => halted_gas (by omega) hh, fun hh2 => absurd hh2.1 h,
       fun hh3 => absurd hh3.1 h, fun hh4 => absurd hh4.1 h⟩
 
-/-- The exact minimum-gas frontier of an EIP-4788 beacon root read.
-
-From Shapella up to Glamsterdam, a non-pure call from an address other than
-the system address to the beacon roots code pays exactly 46 gas to revert on
-an input that is not 32 bytes, 72 to revert on a zero timestamp, and 104 plus
-the first SLOAD price (204 warm, 2204 cold) to revert on a timestamp whose
-slot no longer holds it; in each revert class every run ends with an error,
-and at or above the class price the run reverts with no output and exactly
-the class price spent. A timestamp whose slot still holds it returns the
-stored root for exactly 120 gas plus both SLOAD prices (320 warm and warm,
-2320 mixed, 4320 cold and cold), and no run with less gas than that price
-ends without an error. -/
 theorem result {fork : Fork} {message : Message fork} {gas : Nat}
     {state : EthLib.Execution.State.TransactionState} {substate : Substate}
     {returnData : ByteArray} {bound : Nat} {runChild : MessageRunner fork Nat bound}
