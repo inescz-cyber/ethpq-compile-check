@@ -250,7 +250,6 @@ private theorem specExact (hfork : .shapella ≤ fork)
       evm_stepG [CODE, CODE_NUMBER]
       evm_stepG [CODE, CODE_NUMBER]
       evm_stepG [CODE, CODE_NUMBER]
-      evm_stepG [CODE, CODE_NUMBER]
       have hprice : 84 + (if decide
             (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
               substate.accessedStorageKeys.getD message.currentTarget ∅)
