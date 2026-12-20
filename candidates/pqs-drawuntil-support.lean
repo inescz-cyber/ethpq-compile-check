@@ -8,7 +8,7 @@ variable {S : Type} {accept : S → Bool}
 private theorem countP_le_of_subperm {d l : List S} (h : List.Subperm d l) :
     d.countP accept ≤ l.countP accept := by
   obtain ⟨t, hperm, hsublist⟩ := h
-  have h1 : t.countP accept = d.countP accept := hperm.countP_eq
+  have h1 : t.countP accept = d.countP accept := hperm.countP_eq accept
   have h2 : t.countP accept ≤ l.countP accept := hsublist.countP_le
   omega
 
@@ -48,7 +48,7 @@ private theorem count_filter_add_count_filter_not [DecidableEq S]
   | nil => simp
   | cons x xs ih =>
       rcases eq_or_ne x a with rfl | hax
-      · cases hx : accept x <;> simp [hx, ih, List.count_eq_zero_iff]
+      · cases hx : accept x <;> simp [hx, ih, List.count_eq_zero_of_not_mem]
       · cases hx : accept x <;> simp [hx, hax, ih]
 
 private theorem count_take_le [DecidableEq S] (l : List S) (n : ℕ) (a : S) :
@@ -173,8 +173,9 @@ private theorem mem_support_drawUntil_iff (accept : S → Bool) (n : ℕ) :
               | false => simp [hacc]
               | true =>
                   simp only [hacc, ite_true]
-                  exact List.countP_pos.mpr
-                    ⟨(x :: xs)[(i : ℕ)], List.getElem_mem hi, hacc⟩
+                  rw [List.countP_eq_length_filter]
+                  exact List.length_pos_of_mem
+                    (List.mem_filter.mpr ⟨List.getElem_mem hi, hacc⟩)
             have hcount_head :
                 (((x :: xs)[(i : ℕ)]) :: rest).countP accept =
                   rest.countP accept +
@@ -268,7 +269,9 @@ private theorem mem_support_drawUntil_iff (accept : S → Bool) (n : ℕ) :
                   | false => simp [hacc]
                   | true =>
                       simp only [hacc, ite_true]
-                      exact List.countP_pos.mpr ⟨y, hy_mem, hacc⟩
+                      rw [List.countP_eq_length_filter]
+                      exact List.length_pos_of_mem
+                        (List.mem_filter.mpr ⟨hy_mem, hacc⟩)
                 rw [ProbComp.drawUntil_cons, mem_support_bind_iff]
                 refine ⟨⟨i, by simpa using hi⟩, by simp, ?_⟩
                 rw [support_map]
