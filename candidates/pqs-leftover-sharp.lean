@@ -272,9 +272,8 @@ theorem result :
     · intro x
       by_cases hx : x = 0 <;> simp [hx]
     · simp [Fin.sum_univ_two]
-    · norm_num [hashStatDist, jointDev, pushVec, collisionProb,
-        Fin.sum_univ_two, Finset.sum_filter, Finset.filter, Fintype.card_fin]
-      norm_num [Fin.sum_univ_two]
+    · dsimp only [hashStatDist, jointDev, pushVec, collisionProb]
+      norm_num [Fin.sum_univ_two, Finset.sum_filter, Finset.filter]
 
 end Contribution
 
