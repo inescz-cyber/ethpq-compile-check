@@ -1,7 +1,7 @@
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Tactic
-import EthLib.Cryptography.Proofs.Models.KeccakBits
+import EthLib.Cryptography.Models.KeccakBits
 import EthLib.Cryptography.Hash.Keccak
 import EthLib.Cryptography.Hash.Keccak.State
 
