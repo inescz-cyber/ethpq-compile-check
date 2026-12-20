@@ -339,9 +339,9 @@ private theorem specExact (hfork : .shapella ≤ fork)
       by_cases hm : storageOf state message.currentTarget
           (timestampSlot (inputWord message.calldata)) = inputWord message.calldata
       · have hc : equal (state.getStorage message.currentTarget
-            (U256.toBeBytes (timestampSlot (inputWord message.calldata))))
-            (inputWord message.calldata) ≠ 0 := by
-          simp [equal, storageOf] at hm ⊢; simp [hm]
+            (U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32))))
+            (loadWord message.calldata 0 32) ≠ 0 := by
+          simp [equal, storageOf, inputWord] at hm ⊢; simp [hm]
         evm_stepG [CODE, CODE_NUMBER]
         have hsucc : 120 + (if decide
               (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
@@ -373,9 +373,9 @@ private theorem specExact (hfork : .shapella ≤ fork)
             substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
           simp [hc1, hc2, rootPrice_insert]
       · have hc : equal (state.getStorage message.currentTarget
-            (U256.toBeBytes (timestampSlot (inputWord message.calldata))))
-            (inputWord message.calldata) = 0 := by
-          simp [equal, storageOf] at hm ⊢; simp [hm]
+            (U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32))))
+            (loadWord message.calldata 0 32) = 0 := by
+          simp [equal, storageOf, inputWord] at hm ⊢; simp [hm]
         evm_stepG [CODE, CODE_NUMBER]
         refine SpecG.consequence (revertExact (gas := gas - (101 + (if decide
               (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
