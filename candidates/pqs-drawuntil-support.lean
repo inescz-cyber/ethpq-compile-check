@@ -47,8 +47,9 @@ private theorem count_filter_add_count_filter_not [DecidableEq S]
   induction l with
   | nil => simp
   | cons x xs ih =>
-      rcases eq_or_ne x a with rfl | hax <;> cases hx : accept x <;>
-        simp [hx, hax, List.count_cons] <;> omega
+      rcases eq_or_ne x a with rfl | hax
+      · cases hx : accept x <;> simp [hx, ih]
+      · cases hx : accept x <;> simp [hx, hax, ih]
 
 private theorem count_take_le [DecidableEq S] (l : List S) (n : ℕ) (a : S) :
     (l.take n).count a ≤ l.count a :=
@@ -181,11 +182,27 @@ private theorem mem_support_drawUntil_iff (accept : S → Bool) (n : ℕ) :
               rw [List.count_cons]
               omega
             · rw [hcount_head]
-              omega
+              cases hacc : accept ((x :: xs)[(i : ℕ)]) with
+              | false =>
+                  rw [hacc] at hcount_rest herase ⊢
+                  simp only [Bool.false_eq_true, ite_false] at hcount_rest herase ⊢
+                  omega
+              | true =>
+                  rw [hacc] at hcount_rest herase ⊢
+                  simp only [ite_true] at hcount_rest herase ⊢
+                  omega
             · rcases hdisj_rest with h | h
               · left
                 rw [hcount_head]
-                omega
+                cases hacc : accept ((x :: xs)[(i : ℕ)]) with
+                | false =>
+                    rw [hacc] at h ⊢
+                    simp only [Bool.false_eq_true, ite_false] at h ⊢
+                    omega
+                | true =>
+                    rw [hacc] at h ⊢
+                    simp only [ite_true] at h ⊢
+                    omega
               · right
                 simp only [List.length_cons]
                 omega
@@ -209,7 +226,15 @@ private theorem mem_support_drawUntil_iff (accept : S → Bool) (n : ℕ) :
                     cases hacc : accept ((x :: xs)[(i : ℕ)]) <;>
                       simp [List.countP_cons, hacc]
                   rw [hcount_head']
-                  omega
+                  cases hacc : accept ((x :: xs)[(i : ℕ)]) with
+                  | false =>
+                      rw [hacc] at hlt ⊢
+                      simp only [Bool.false_eq_true, ite_false] at hlt ⊢
+                      omega
+                  | true =>
+                      rw [hacc] at hlt ⊢
+                      simp only [ite_true] at hlt ⊢
+                      omega
           · rintro ⟨hsub, hcount, hdisj, hpre⟩
             cases d with
             | nil =>
@@ -254,12 +279,29 @@ private theorem mem_support_drawUntil_iff (accept : S → Bool) (n : ℕ) :
                   · have hcount_head : (y :: rest).countP accept =
                         rest.countP accept + (if accept y then 1 else 0) := by
                       cases hacc : accept y <;> simp [List.countP_cons, hacc]
-                    omega
+                    cases hacc : accept y with
+                    | false =>
+                        rw [hacc] at hcount_head herase ⊢
+                        simp only [Bool.false_eq_true, ite_false] at hcount_head herase ⊢
+                        omega
+                    | true =>
+                        rw [hacc] at hcount_head herase ⊢
+                        simp only [ite_true] at hcount_head herase ⊢
+                        omega
                   · have hcount_head : (y :: rest).countP accept =
                         rest.countP accept + (if accept y then 1 else 0) := by
                       cases hacc : accept y <;> simp [List.countP_cons, hacc]
                     rcases hdisj with h | h
-                    · left; omega
+                    · left
+                      cases hacc : accept y with
+                      | false =>
+                          rw [hacc] at hcount_head ⊢
+                          simp only [Bool.false_eq_true, ite_false] at hcount_head ⊢
+                          omega
+                      | true =>
+                          rw [hacc] at hcount_head ⊢
+                          simp only [ite_true] at hcount_head ⊢
+                          omega
                     · right
                       simp only [List.length_cons] at h
                       omega
@@ -272,7 +314,15 @@ private theorem mem_support_drawUntil_iff (accept : S → Bool) (n : ℕ) :
                     have hcount_head : (y :: e').countP accept =
                         e'.countP accept + (if accept y then 1 else 0) := by
                       cases hacc : accept y <;> simp [List.countP_cons, hacc]
-                    omega
+                    cases hacc : accept y with
+                    | false =>
+                        rw [hacc] at hcount_head ⊢
+                        simp only [Bool.false_eq_true, ite_false] at hcount_head ⊢
+                        omega
+                    | true =>
+                        rw [hacc] at hcount_head ⊢
+                        simp only [ite_true] at hcount_head ⊢
+                        omega
                 simpa only [hyi] using hgoal
 
 theorem result {S : Type} (accept : S → Bool) (r : ℕ) (l : List S) :
