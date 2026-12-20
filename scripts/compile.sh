@@ -12,6 +12,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "capacity-zero" ] && CANDIDATE="ve-ifunc" # ve-ifunc-fix3466 alias
 [ "$CANDIDATE" = "ssz-depth" ] && CANDIDATE="pqtheory-rs-affine"
 [ "$CANDIDATE" = "go-keccak-rmfe" ] && CANDIDATE="keccak-selector-multiblock"
+[ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="ve-keccak-sat" # ve-keccak-sat temp alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
@@ -256,6 +257,27 @@ elif [ "$CANDIDATE" = "keccak-selector-multiblock" ]; then
   echo "--- ethlib-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
     run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
+elif [ "$CANDIDATE" = "ve-keccak-sat" ]; then
+  echo "=== clone leanVM ce9d18fe Spec closure" | tee -a "$LOG"
+  rm -rf .compile-out/leanvm-spec
+  git clone --filter=blob:none --no-checkout https://github.com/leanEthereum/leanVM .compile-out/leanvm-spec >>"$LOG" 2>&1
+  CODE=$?
+  if [ $CODE -eq 0 ]; then
+    git -C .compile-out/leanvm-spec sparse-checkout set formal/Spec >>"$LOG" 2>&1
+    git -C .compile-out/leanvm-spec checkout ce9d18fe2679781bd3e575182234dc4372b176ea >>"$LOG" 2>&1
+    CODE=$?
+  fi
+  UP=.compile-out/leanvm-spec/formal
+  if [ $CODE -eq 0 ]; then
+    for mod in Spec/Keccak Spec/Field Spec/LeanIsa Spec/Verifier/Parameters Spec/Verifier/Multilinear Spec/Verifier/Layout Spec/Verifier/Transcript Spec/Verifier/Bus Spec/Verifier/Keccak; do
+      run_lean "upstream-$mod" -R "$UP" "$UP/$mod.lean" -o "$UP/$mod.olean"; CODE=$?
+      [ $CODE -ne 0 ] && break
+    done
+  fi
+  if [ $CODE -eq 0 ]; then
+    export LEAN_PATH="$PWD/$UP:${LEAN_PATH:-}"
+    run_lean candidate -R "$UP" "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
 else
   run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
