@@ -146,7 +146,7 @@ theorem result :
         ≤ (1 / 2) * Real.sqrt (((Fintype.card Y : ℝ) - 1) * collisionProb p)
       ∧ hashStatDist F p
         < (1 / 2) * Real.sqrt ((Fintype.card Y : ℝ) * collisionProb p))
-    ∧ (∃ F : TwoUniversalHashFamily (Fin 2) (Fin 2), ∃ p : Fin 2 → ℝ,
+    ∧ (∃ F : TwoUniversalHashFamily.{0, 0, 0} (Fin 2) (Fin 2), ∃ p : Fin 2 → ℝ,
       (∀ x, 0 ≤ p x) ∧ (∑ x, p x) = 1
       ∧ hashStatDist F p
         = (1 / 2) * Real.sqrt
