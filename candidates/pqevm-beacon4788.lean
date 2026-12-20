@@ -416,7 +416,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
                   substate.accessedStorageKeys.getD message.currentTarget ∅)
                   then 2100 else 100)) = G := by omega
             clear hgas
-            rw [hG2]
+            rw [← hG]
             simp only [inputWord] at hG ⊢ hgas2
             by_cases hc1 : U256.toBeBytes
                 (timestampSlot (loadWord message.calldata 0 32)) ∈
