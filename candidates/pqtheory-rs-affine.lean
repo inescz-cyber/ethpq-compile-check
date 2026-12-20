@@ -6,39 +6,14 @@ import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Tactic.Ring
 open Finset Polynomial
 
-theorem testCombPc :
+theorem testDropFull :
     (∀ (F : Type) [Field F] [DecidableEq F] [Fintype F]
       (D : Finset F) (k r : Nat), 1 ≤ k → 1 ≤ r →
       ∀ u : Fin (r + 1) → F → F,
         ((¬ ∃ S ⊆ D, S.card = k + 1 ∧ ∀ c : Fin r → F, (∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0) ∧
           Nat.card {c : Fin r → F // (∃ p : F[X], p.natDegree < k ∧ ∃ S ⊆ D, S.card = k + 1 ∧ ∀ x ∈ S, p.eval x = u 0 x + ∑ i, c i * u i.succ x)}
             = D.card.choose (k + 1) * (Fintype.card F) ^ (r - 1))
-        ↔ ((∀ S ∈ D.powersetCard (k + 1),
-              ∃ i : Fin r, (∑ x ∈ S, (u i.succ) x * (∏ y ∈ S.erase x, (x - y))⁻¹) ≠ 0) ∧
-          ∀ S ⊆ D, S.card = k + 1 → ∀ T ⊆ D, T.card = k + 1 →
-            S ≠ T → ∀ c : Fin r → F,
-              ¬ ((∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0 ∧ (∑ x ∈ T, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ T.erase x, (x - y))⁻¹) = 0))) ∧
-    (∀ n k r : Nat, 1 ≤ k → 1 ≤ r → k + 1 ≤ n →
-      ∃ (F : Type) (_ : Field F) (_ : DecidableEq F) (_ : Fintype F)
-        (D : Finset F),
-        D.card = n ∧
-        ∃ u : Fin (r + 1) → F → F,
-          (¬ ∃ S ⊆ D, S.card = k + 1 ∧ ∀ c : Fin r → F, (∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0) ∧
-          Nat.card {c : Fin r → F // (∃ p : F[X], p.natDegree < k ∧ ∃ S ⊆ D, S.card = k + 1 ∧ ∀ x ∈ S, p.eval x = u 0 x + ∑ i, c i * u i.succ x)}
-            = n.choose (k + 1) * (Fintype.card F) ^ (r - 1) ∧
-          ∀ S ⊆ D, S.card = k + 1 → ∀ T ⊆ D, T.card = k + 1 →
-            S ≠ T → ∀ c : Fin r → F,
-              ¬ ((∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0 ∧ (∑ x ∈ T, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ T.erase x, (x - y))⁻¹) = 0)) := by sorry
-
-theorem testDropPc :
-    (∀ (F : Type) [Field F] [DecidableEq F] [Fintype F]
-      (D : Finset F) (k r : Nat), 1 ≤ k → 1 ≤ r →
-      ∀ u : Fin (r + 1) → F → F,
-        ((¬ ∃ S ⊆ D, S.card = k + 1 ∧ ∀ c : Fin r → F, (∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0) ∧
-          Nat.card {c : Fin r → F // (∃ p : F[X], p.natDegree < k ∧ ∃ S ⊆ D, S.card = k + 1 ∧ ∀ x ∈ S, p.eval x = u 0 x + ∑ i, c i * u i.succ x)}
-            = D.card.choose (k + 1) * (Fintype.card F) ^ (r - 1))
-        ↔ ((∀ S ∈ D.powersetCard (k + 1),
-              ∃ i : Fin r, (∑ x ∈ S, (u i.succ) x * (∏ y ∈ S.erase x, (x - y))⁻¹) ≠ 0) ∧
+        ↔ ((∀ S ⊆ D, S.card = k + 1 → ∃ i : Fin r, (∑ x ∈ S, (u i.succ) x * (∏ y ∈ S.erase x, (x - y))⁻¹) ≠ 0) ∧
           ∀ S ⊆ D, S.card = k + 1 → ∀ T ⊆ D, T.card = k + 1 →
             S ≠ T → ∀ c : Fin r → F,
               ¬ ((∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0 ∧ (∑ x ∈ T, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ T.erase x, (x - y))⁻¹) = 0))) ∧
@@ -51,47 +26,65 @@ theorem testDropPc :
           Nat.card {c : Fin r → F // (∃ p : F[X], p.natDegree < k ∧ ∃ S ⊆ D, S.card = k + 1 ∧ ∀ x ∈ S, p.eval x = u 0 x + ∑ i, c i * u i.succ x)}
             = n.choose (k + 1) * (Fintype.card F) ^ (r - 1)) := by sorry
 
-theorem testDropSupport :
+theorem testDropSucc :
     (∀ (F : Type) [Field F] [DecidableEq F] [Fintype F]
       (D : Finset F) (k r : Nat), 1 ≤ k → 1 ≤ r →
-      ∀ u : Fin (r + 1) → F → F,
-        ((¬ ∃ S ⊆ D, S.card = k + 1 ∧ ∀ c : Fin r → F, (∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0) ∧
-          Nat.card {c : Fin r → F // ∃ S ⊆ D, S.card = k + 1 ∧ (∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0}
-            = D.card.choose (k + 1) * (Fintype.card F) ^ (r - 1))
-        ↔ ((∀ S ∈ D.powersetCard (k + 1),
-              ∃ i : Fin r, (∑ x ∈ S, (u i.succ) x * (∏ y ∈ S.erase x, (x - y))⁻¹) ≠ 0) ∧
-          ∀ S ⊆ D, S.card = k + 1 → ∀ T ⊆ D, T.card = k + 1 →
+      ∀ u : Fin (r.succ) → F → F,
+        ((¬ ∃ S ⊆ D, S.card = k.succ ∧ ∀ c : Fin r → F, (∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0) ∧
+          Nat.card {c : Fin r → F // (∃ p : F[X], p.natDegree < k ∧ ∃ S ⊆ D, S.card = k.succ ∧ ∀ x ∈ S, p.eval x = u 0 x + ∑ i, c i * u i.succ x)}
+            = D.card.choose (k.succ) * (Fintype.card F) ^ (r.pred))
+        ↔ ((∀ S ⊆ D, S.card = k.succ → ∃ i : Fin r, (∑ x ∈ S, (u i.succ) x * (∏ y ∈ S.erase x, (x - y))⁻¹) ≠ 0) ∧
+          ∀ S ⊆ D, S.card = k.succ → ∀ T ⊆ D, T.card = k.succ →
             S ≠ T → ∀ c : Fin r → F,
               ¬ ((∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0 ∧ (∑ x ∈ T, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ T.erase x, (x - y))⁻¹) = 0))) ∧
-    (∀ n k r : Nat, 1 ≤ k → 1 ≤ r → k + 1 ≤ n →
+    (∀ n k r : Nat, 1 ≤ k → 1 ≤ r → k.succ ≤ n →
       ∃ (F : Type) (_ : Field F) (_ : DecidableEq F) (_ : Fintype F)
         (D : Finset F),
         D.card = n ∧
-        ∃ u : Fin (r + 1) → F → F,
-          (¬ ∃ S ⊆ D, S.card = k + 1 ∧ ∀ c : Fin r → F, (∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0) ∧
-          Nat.card {c : Fin r → F // ∃ S ⊆ D, S.card = k + 1 ∧ (∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0}
-            = n.choose (k + 1) * (Fintype.card F) ^ (r - 1)) := by sorry
+        ∃ u : Fin (r.succ) → F → F,
+          (¬ ∃ S ⊆ D, S.card = k.succ ∧ ∀ c : Fin r → F, (∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0) ∧
+          Nat.card {c : Fin r → F // (∃ p : F[X], p.natDegree < k ∧ ∃ S ⊆ D, S.card = k.succ ∧ ∀ x ∈ S, p.eval x = u 0 x + ∑ i, c i * u i.succ x)}
+            = n.choose (k.succ) * (Fintype.card F) ^ (r.pred)) := by sorry
 
-theorem testDropFt :
+theorem testDropFilter :
     (∀ (F : Type) [Field F] [DecidableEq F] [Fintype F]
       (D : Finset F) (k r : Nat), 1 ≤ k → 1 ≤ r →
-      ∀ u : Fin (r + 1) → F → F,
-        ((¬ ∃ S ⊆ D, S.card = k + 1 ∧ ∀ c : Fin r → F, (∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0) ∧
-          Fintype.card {c : Fin r → F // (∃ p : F[X], p.natDegree < k ∧ ∃ S ⊆ D, S.card = k + 1 ∧ ∀ x ∈ S, p.eval x = u 0 x + ∑ i, c i * u i.succ x)}
-            = D.card.choose (k + 1) * (Fintype.card F) ^ (r - 1))
-        ↔ ((∀ S ∈ D.powersetCard (k + 1),
-              ∃ i : Fin r, (∑ x ∈ S, (u i.succ) x * (∏ y ∈ S.erase x, (x - y))⁻¹) ≠ 0) ∧
-          ∀ S ⊆ D, S.card = k + 1 → ∀ T ⊆ D, T.card = k + 1 →
+      ∀ u : Fin (r.succ) → F → F,
+        ((¬ ∃ S ⊆ D, S.card = k.succ ∧ ∀ c : Fin r → F, (∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0) ∧
+          (Finset.univ.filter (fun c : Fin r → F => ∃ p : F[X], p.natDegree < k ∧ ∃ S ⊆ D, S.card = k.succ ∧ ∀ x ∈ S, p.eval x = u 0 x + ∑ i, c i * u i.succ x)).card
+            = D.card.choose (k.succ) * (Fintype.card F) ^ (r.pred))
+        ↔ ((∀ S ⊆ D, S.card = k.succ → ∃ i : Fin r, (∑ x ∈ S, (u i.succ) x * (∏ y ∈ S.erase x, (x - y))⁻¹) ≠ 0) ∧
+          ∀ S ⊆ D, S.card = k.succ → ∀ T ⊆ D, T.card = k.succ →
             S ≠ T → ∀ c : Fin r → F,
               ¬ ((∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0 ∧ (∑ x ∈ T, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ T.erase x, (x - y))⁻¹) = 0))) ∧
-    (∀ n k r : Nat, 1 ≤ k → 1 ≤ r → k + 1 ≤ n →
+    (∀ n k r : Nat, 1 ≤ k → 1 ≤ r → k.succ ≤ n →
       ∃ (F : Type) (_ : Field F) (_ : DecidableEq F) (_ : Fintype F)
         (D : Finset F),
         D.card = n ∧
-        ∃ u : Fin (r + 1) → F → F,
-          (¬ ∃ S ⊆ D, S.card = k + 1 ∧ ∀ c : Fin r → F, (∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0) ∧
-          Fintype.card {c : Fin r → F // (∃ p : F[X], p.natDegree < k ∧ ∃ S ⊆ D, S.card = k + 1 ∧ ∀ x ∈ S, p.eval x = u 0 x + ∑ i, c i * u i.succ x)}
-            = n.choose (k + 1) * (Fintype.card F) ^ (r - 1)) := by sorry
+        ∃ u : Fin (r.succ) → F → F,
+          (¬ ∃ S ⊆ D, S.card = k.succ ∧ ∀ c : Fin r → F, (∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0) ∧
+          (Finset.univ.filter (fun c : Fin r → F => ∃ p : F[X], p.natDegree < k ∧ ∃ S ⊆ D, S.card = k.succ ∧ ∀ x ∈ S, p.eval x = u 0 x + ∑ i, c i * u i.succ x)).card
+            = n.choose (k.succ) * (Fintype.card F) ^ (r.pred)) := by sorry
+
+theorem testDropNcard :
+    (∀ (F : Type) [Field F] [DecidableEq F] [Fintype F]
+      (D : Finset F) (k r : Nat), 1 ≤ k → 1 ≤ r →
+      ∀ u : Fin (r.succ) → F → F,
+        ((¬ ∃ S ⊆ D, S.card = k.succ ∧ ∀ c : Fin r → F, (∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0) ∧
+          Set.ncard {c : Fin r → F | ∃ p : F[X], p.natDegree < k ∧ ∃ S ⊆ D, S.card = k.succ ∧ ∀ x ∈ S, p.eval x = u 0 x + ∑ i, c i * u i.succ x}
+            = D.card.choose (k.succ) * (Fintype.card F) ^ (r.pred))
+        ↔ ((∀ S ⊆ D, S.card = k.succ → ∃ i : Fin r, (∑ x ∈ S, (u i.succ) x * (∏ y ∈ S.erase x, (x - y))⁻¹) ≠ 0) ∧
+          ∀ S ⊆ D, S.card = k.succ → ∀ T ⊆ D, T.card = k.succ →
+            S ≠ T → ∀ c : Fin r → F,
+              ¬ ((∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0 ∧ (∑ x ∈ T, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ T.erase x, (x - y))⁻¹) = 0))) ∧
+    (∀ n k r : Nat, 1 ≤ k → 1 ≤ r → k.succ ≤ n →
+      ∃ (F : Type) (_ : Field F) (_ : DecidableEq F) (_ : Fintype F)
+        (D : Finset F),
+        D.card = n ∧
+        ∃ u : Fin (r.succ) → F → F,
+          (¬ ∃ S ⊆ D, S.card = k.succ ∧ ∀ c : Fin r → F, (∑ x ∈ S, (u 0 x + ∑ i, c i * u i.succ x) * (∏ y ∈ S.erase x, (x - y))⁻¹) = 0) ∧
+          Set.ncard {c : Fin r → F | ∃ p : F[X], p.natDegree < k ∧ ∃ S ⊆ D, S.card = k.succ ∧ ∀ x ∈ S, p.eval x = u 0 x + ∑ i, c i * u i.succ x}
+            = n.choose (k.succ) * (Fintype.card F) ^ (r.pred)) := by sorry
 
 open Lean in
 partial def canonSize : Expr -> Nat
@@ -113,7 +106,7 @@ elab "#canon_size" n:ident : command => do
   match env.find? n.getId with
   | some info => logInfo m!"CANON_BYTES_APPROX {10 + canonSize info.type}"
   | none => logError m!"not found {n.getId}"
-#canon_size testCombPc
-#canon_size testDropPc
-#canon_size testDropSupport
-#canon_size testDropFt
+#canon_size testDropFull
+#canon_size testDropSucc
+#canon_size testDropFilter
+#canon_size testDropNcard
