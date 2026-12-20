@@ -10,7 +10,7 @@ CANDIDATE="${1:?candidate required}"
 # TEMP-ALIAS-VE-NTT: wave2-theory-noncollinear dispatch compiles ve-ntt-fiber (NTT #1161 fiber build).
 [ "$CANDIDATE" = "wave2-theory-noncollinear" ] && CANDIDATE="ve-ntt-fiber"
 [ "$CANDIDATE" = "capacity-zero" ] && CANDIDATE="ve-ifunc" # ve-ifunc-fix3466 alias
-[ "$CANDIDATE" = "ssz-depth" ] && CANDIDATE="pqtheory-unitary-phase"
+[ "$CANDIDATE" = "ssz-depth" ] && CANDIDATE="pqtheory-rs-affine"
 [ "$CANDIDATE" = "go-keccak-rmfe" ] && CANDIDATE="keccak-selector-multiblock"
 [ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="ve-keccak-sat" # ve-keccak-sat temp alias
 [ "$CANDIDATE" = "neg-2090-ssz-empty-layers" ] && CANDIDATE="pqs-drawuntil-support" # pqs drawuntil reserve alias
@@ -296,14 +296,6 @@ elif [ "$CANDIDATE" = "pqevm-beacon4788" ]; then
   timeout 2400 lake build EthLib.Execution.Proofs.Blocks.SystemCall.BeaconRoots EthLib.Execution.Proofs.Evm.Logic.LessGas >>"$LOG" 2>&1
   CODE=$?
   echo "--- ethlib-build exit=$CODE" | tee -a "$LOG"
-  if [ $CODE -eq 0 ]; then
-    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
-  fi
-elif [ "$CANDIDATE" = "pqtheory-unitary-phase" ]; then
-  echo "=== build QuantumFoundations.UnitaryChannel" | tee -a "$LOG"
-  timeout 3600 lake build QuantumFoundations.UnitaryChannel >>"$LOG" 2>&1
-  CODE=$?
-  echo "--- qf-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
     run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
