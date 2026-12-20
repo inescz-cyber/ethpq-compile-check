@@ -1513,7 +1513,7 @@ theorem pair_key8 {s t : Nat} (hs : s < 3072) (ht : t < 3072) :
       · have key : p.1 = 4 ∧
             p.2.1 = 3 :=
           @cross8 p (xOf s) (yOf s) (zOf s)
-            (Or.inr ⟨h1.symm, h2.symm⟩)
+            (Or.inr ⟨h2.symm, h1.symm⟩)
         rw [hp] at key
         exact (opos8_lane (show t - 1600 < 1472 by omega)).1 key
     · intro h
