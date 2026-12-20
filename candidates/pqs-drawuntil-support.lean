@@ -196,7 +196,7 @@ private theorem mem_support_drawUntil_iff (accept : S → Bool) (n : ℕ) :
                   simp only [hacc, Bool.false_eq_true, ite_false] at hcount_rest herase ⊢
                   omega
               | true =>
-                  simp only [hacc, ite_true] at hcount_rest herase ⊢
+                  simp only [hacc, ite_true] at hcount_rest herase hpool_ge ⊢
                   omega
             · rcases hdisj_rest with h | h
               · left
