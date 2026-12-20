@@ -303,7 +303,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
                 substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
             simp [hp] at hprice ⊢ <;> omega) hpure) ?_
       rw [mod_eq_timestampSlot]
-      have h90 : 100 + (if decide
+      have h90 : 105 + (if decide
             (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
               substate.accessedStorageKeys.getD message.currentTarget ∅)
             then 2100 else 100) ≤ gas := by
@@ -327,7 +327,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
       obtain ⟨G, hG, hG6⟩ : ∃ G, gas - 84 - (if decide
             (U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32)) ∉
               substate.accessedStorageKeys.getD message.currentTarget ∅)
-            then 2100 else 100) = G ∧ 16 ≤ G :=
+            then 2100 else 100) = G ∧ 21 ≤ G :=
         ⟨_, rfl, by
           simp only [inputWord] at h90
           by_cases hp : U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32)) ∉
@@ -412,7 +412,8 @@ private theorem specExact (hfork : .shapella ≤ fork)
             by_cases hc1 : U256.toBeBytes
                 (timestampSlot (loadWord message.calldata 0 32)) ∈
                 substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
-              have hGeq := hG; simp [hc1] at hGeq ⊢ <;> omega) hh,
+              simp only [hc1, ↓reduceIte, decide_eq_false_iff_not, not_not] at hG ⊢ <;>
+              omega) hh,
           fun hh4 => absurd hh4.2.2 hm⟩
   · have hs : equal (BitVec.ofNat 256 message.calldata.size) 32#256 = 0 := by
       rw [equal, ite_eq_right_iff]
