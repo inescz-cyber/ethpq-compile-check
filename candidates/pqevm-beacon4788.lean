@@ -130,7 +130,7 @@ private theorem rootPrice_insert (t : U256) :
         substate.accessedStorageKeys.getD message.currentTarget ∅ := by
     have hcmp : compare (U256.toBeBytes (timestampSlot t))
           (U256.toBeBytes (rootSlot t)) ≠ Ordering.eq :=
-        fun hc => hne.symm (eq_of_compare_eq hc)
+        fun hc => hne.symm (Std.LawfulEqOrd.compare_eq_iff_eq.mp hc)
     simp only [Std.ExtTreeMap.getD_insert_self, Std.ExtTreeSet.mem_insert, hcmp, false_or]
   by_cases h : U256.toBeBytes (rootSlot t) ∈
       substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
@@ -255,7 +255,8 @@ private theorem specExact (hfork : .shapella ≤ fork)
       refine ⟨fun hne => absurd h hne, fun _ => halted_gas (by omega) hh,
         fun hh3 => absurd hh3.2.1 (fun h => h ht), fun hh4 => absurd hh4.2.1 (fun h => h ht)⟩
     · have hc0 : isZero (loadWord message.calldata 0 32) = 0 := by
-        simp [isZero, show loadWord message.calldata 0 32 ≠ 0 from ht]
+        simp only [isZero, inputWord] at ht ⊢
+        rw [if_neg ht]
       have h205 : 205 ≤ gas := by
         have hne : ¬ message.calldata.size ≠ 32 := by omega
         by_cases h3 : storageOf state message.currentTarget
@@ -279,14 +280,14 @@ private theorem specExact (hfork : .shapella ≤ fork)
             (timestampSlot (inputWord message.calldata)) ≠ inputWord message.calldata
         · have := hgas; rw [if_neg hne, if_neg ht, if_pos h3] at this; omega
         · have := hgas; rw [if_neg hne, if_neg ht, if_neg h3] at this
-          split at this <;> omega
+          split at this <;> split at this <;> split <;> omega
       refine SpecG.seq (sloadG (code := CODE) (pc := 52) (gas := gas - 84)
         (key := mod (loadWord message.calldata 0 32) 8191#256)
         (rest := [loadWord message.calldata 0 32,
           mod (loadWord message.calldata 0 32) 8191#256])
         (Nat.le_trans (by decide) hfork) (by evm_code [CODE, CODE_NUMBER])
         (by evm_code [CODE, CODE_NUMBER]) rfl (by
-          rw [mod_eq_timestampSlot]; omega) hpure) ?_
+          rw [mod_eq_timestampSlot]; split <;> omega) hpure) ?_
       rw [mod_eq_timestampSlot]
       evm_stepG [CODE, CODE_NUMBER]
       evm_stepG [CODE, CODE_NUMBER]
