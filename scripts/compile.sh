@@ -301,7 +301,7 @@ elif [ "$CANDIDATE" = "pqevm-beacon4788" ]; then
   if [ $CODE -eq 0 ]; then
     (cd .compile-out/beacon4788 && timeout 900 lake env lean --trust=0 Candidate.lean >>../../"$LOG" 2>&1); CODE=$?
     echo "--- candidate exit=$CODE" | tee -a "$LOG"
-    grep -E "error" "$LOG" | head -n 50
+    grep -E -A 14 "error" "$LOG" | head -n 220
   fi
 else
   run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
