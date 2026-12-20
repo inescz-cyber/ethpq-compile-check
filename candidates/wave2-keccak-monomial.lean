@@ -270,21 +270,22 @@ classification (that factor is nonzero, so packability is exactly
 AP-freeness for `k ≥ 1`). -/
 theorem result :
     (∀ A : State, (chi A).a0 = A.a0 ^^^ (~~~A.a1 &&& A.a2))
-    ∧ (∀ (k : Nat) (s : Fin k → Nat) (F : Polynomial (ZMod 2)),
-        (∃ D : Polynomial (ZMod 2) → Fin k → ZMod 2,
+    ∧ (∀ (k : Nat) (s : Fin k → Nat) (F : AddMonoidAlgebra (ZMod 2) Nat),
+        (∃ D : AddMonoidAlgebra (ZMod 2) Nat → Fin k → ZMod 2,
           ∀ a b : Fin k → ZMod 2, ∀ i : Fin k,
-            D (((∑ j, Polynomial.monomial (s j) (a j)) * F)
-              * ((∑ j, Polynomial.monomial (s j) (b j)) * F)) i
+            D (((∑ j, Finsupp.single (s j) (a j)) * F)
+              * ((∑ j, Finsupp.single (s j) (b j)) * F)) i
               = a i * b i)
         ↔ k = 0 ∨ (F ≠ 0
             ∧ ∀ i p q : Fin k, s p + s q = 2 * s i → p = i ∧ q = i)) := by
   refine ⟨fun _ => rfl, fun k s F => ?_⟩
   have hsum : ∀ a : Fin k → ZMod 2,
-      (∑ j, Polynomial.monomial (s j) (a j)) = monoEncode s a := by
+      (∑ j, Finsupp.single (s j) (a j) : AddMonoidAlgebra (ZMod 2) Nat)
+        = monoEncode s a := by
     intro a
     unfold monoEncode
-    exact Finset.sum_congr rfl fun j _ =>
-      (Polynomial.C_mul_X_pow_eq_monomial (a j) (s j)).symm
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [Polynomial.C_mul_X_pow_eq_monomial]
   constructor
   · rintro ⟨D, hD⟩
     apply (classification k s F).mp
@@ -298,17 +299,6 @@ theorem result :
     exact hD a b i
 
 end Contribution
-
-theorem result_ama :
-    (∀ (k : Nat) (s : Fin k → Nat) (F : AddMonoidAlgebra (ZMod 2) Nat),
-        (∃ D : AddMonoidAlgebra (ZMod 2) Nat → Fin k → ZMod 2,
-          ∀ a b : Fin k → ZMod 2, ∀ i : Fin k,
-            D (((∑ j, Finsupp.single (s j) (a j)) * F)
-              * ((∑ j, Finsupp.single (s j) (b j)) * F)) i
-              = a i * b i)
-        ↔ k = 0 ∨ (F ≠ 0
-            ∧ ∀ i p q : Fin k, s p + s q = 2 * s i → p = i ∧ q = i)) := by
-  sorry
 
 open Lean Elab Command in
 partial def canonLevelSize : Level → Nat
@@ -344,5 +334,4 @@ elab "#canon_size" n:ident : command => do
   logInfo m!"CANON_BYTES {n} {canonSize decl.type + 10}"
 
 #canon_size Contribution.result
-#canon_size result_ama
 #print axioms Contribution.result
