@@ -45,7 +45,7 @@ theorem pow_bit (k : Nat) (s : State) (x : Fin 5) (y : Fin 5) (z : Fin 64) :
   | zero =>
       fin_cases x <;> rfl
   | succ k ih =>
-      rw [Function.iterate_succ_apply, chi_bit, ih, ih, ih, ih, ih]
+      rw [Function.iterate_succ_apply', chi_bit, ih, ih, ih, ih, ih]
       rfl
 
 theorem chi_pow_four (s : State) : chi^[4] s = s := by
@@ -907,7 +907,8 @@ PR #2407 verbatim: "Interactive two-way protocols, other cuts,
 theta/rho/pi/iota composition and multi-round inversion are not
 claimed."
 
-`Task colsA k m` says: Alice holds the columns with `colsA x = true`
+`Task mask k m` says: Alice holds the columns `x` with bit `x` of
+`mask` set (`Nat.testBit mask x.val = true`)
 and sends one message from a finite type `M`, the sketch depending
 only on her columns; Bob holds the remaining columns and his decoder
 must output the `chi^[k]` bit of the columnwise merged state on each
@@ -934,22 +935,22 @@ representative Alice states against arbitrary nonlinear sketch and
 decoder functions. The last conjunct anchors the layer to the pinned
 EthLib `chi` by its first-row lane equation. -/
 theorem result :
-    let Task := fun (colsA : Fin 5 → Bool) (k m : Nat) =>
+    let Task := fun (mask k m : Nat) =>
       IsLeast {n : Nat | ∃ (M : Type) (inst : Fintype M) (sk : State → M)
         (dec : M → State → Fin 5 → Fin 5 → Fin 64 → Bool),
         @Fintype.card M inst = n ∧
-        (∀ a a', (∀ x y z, colsA x = true → a x y z = a' x y z) →
+        (∀ a a', (∀ x y z, Nat.testBit mask x.val = true → a x y z = a' x y z) →
           sk a = sk a') ∧
-        (∀ a b x, colsA x = false → ∀ y z, dec (sk a) b x y z =
-          (chi^[k] (fun x' y' z' => if colsA x' then a x' y' z'
+        (∀ a b x, Nat.testBit mask x.val = false → ∀ y z, dec (sk a) b x y z =
+          (chi^[k] (fun x' y' z' => if Nat.testBit mask x'.val then a x' y' z'
             else b x' y' z')) x y z)}
         (m ^ 320)
-    Task (fun x => decide (x = 0)) 2 2 ∧ Task (fun x => decide (x = 0 ∨ x = 1)) 1 3 ∧ Task (fun x => decide (x = 0 ∨ x = 1)) 2 4 ∧ Task (fun x => decide (x = 0 ∨ x = 2)) 1 4 ∧ Task (fun x => decide (x = 0 ∨ x = 2)) 2 3 ∧ Task (fun x => decide (x = 0 ∨ x = 1 ∨ x = 2)) 1 3 ∧ Task (fun x => decide (x = 0 ∨ x = 1 ∨ x = 2)) 2 3 ∧ Task (fun x => decide (x = 0 ∨ x = 1 ∨ x = 2)) 3 5 ∧ Task (fun x => decide (x = 0 ∨ x = 1 ∨ x = 3)) 1 4 ∧ Task (fun x => decide (x = 0 ∨ x = 1 ∨ x = 3)) 2 3 ∧ Task (fun x => decide (x = 0 ∨ x = 1 ∨ x = 3)) 3 5 ∧ Task (fun x => decide (x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3)) 2 2 ∧
+    Task 1 2 2 ∧ Task 3 1 3 ∧ Task 3 2 4 ∧ Task 5 1 4 ∧ Task 5 2 3 ∧ Task 7 1 3 ∧ Task 7 2 3 ∧ Task 7 3 5 ∧ Task 11 1 4 ∧ Task 11 2 3 ∧ Task 11 3 5 ∧ Task 15 2 2 ∧
     (∀ s : State, chi^[4] s = s) ∧
     (∀ A : EthLib.Cryptography.Hash.Keccak.State,
       (EthLib.Cryptography.Hash.Keccak.chi A).a0 =
         A.a0 ^^^ (~~~A.a1 &&& A.a2)) := by
-  refine ⟨caseS0k2, caseS01k1, caseS01k2, caseS02k1, caseS02k2, caseS012k1, caseS012k2, caseS012k3, caseS013k1, caseS013k2, caseS013k3, caseS0123k2, chi_pow_four, ?_⟩
+  refine ⟨(by show TaskForm (fun x => Nat.testBit 1 x.val) 2 2; rw [show (fun x : Fin 5 => Nat.testBit 1 x.val) = (fun x => decide (x = 0)) from by funext x; fin_cases x <;> rfl]; exact caseS0k2), (by show TaskForm (fun x => Nat.testBit 3 x.val) 1 3; rw [show (fun x : Fin 5 => Nat.testBit 3 x.val) = (fun x => decide (x = 0 ∨ x = 1)) from by funext x; fin_cases x <;> rfl]; exact caseS01k1), (by show TaskForm (fun x => Nat.testBit 3 x.val) 2 4; rw [show (fun x : Fin 5 => Nat.testBit 3 x.val) = (fun x => decide (x = 0 ∨ x = 1)) from by funext x; fin_cases x <;> rfl]; exact caseS01k2), (by show TaskForm (fun x => Nat.testBit 5 x.val) 1 4; rw [show (fun x : Fin 5 => Nat.testBit 5 x.val) = (fun x => decide (x = 0 ∨ x = 2)) from by funext x; fin_cases x <;> rfl]; exact caseS02k1), (by show TaskForm (fun x => Nat.testBit 5 x.val) 2 3; rw [show (fun x : Fin 5 => Nat.testBit 5 x.val) = (fun x => decide (x = 0 ∨ x = 2)) from by funext x; fin_cases x <;> rfl]; exact caseS02k2), (by show TaskForm (fun x => Nat.testBit 7 x.val) 1 3; rw [show (fun x : Fin 5 => Nat.testBit 7 x.val) = (fun x => decide (x = 0 ∨ x = 1 ∨ x = 2)) from by funext x; fin_cases x <;> rfl]; exact caseS012k1), (by show TaskForm (fun x => Nat.testBit 7 x.val) 2 3; rw [show (fun x : Fin 5 => Nat.testBit 7 x.val) = (fun x => decide (x = 0 ∨ x = 1 ∨ x = 2)) from by funext x; fin_cases x <;> rfl]; exact caseS012k2), (by show TaskForm (fun x => Nat.testBit 7 x.val) 3 5; rw [show (fun x : Fin 5 => Nat.testBit 7 x.val) = (fun x => decide (x = 0 ∨ x = 1 ∨ x = 2)) from by funext x; fin_cases x <;> rfl]; exact caseS012k3), (by show TaskForm (fun x => Nat.testBit 11 x.val) 1 4; rw [show (fun x : Fin 5 => Nat.testBit 11 x.val) = (fun x => decide (x = 0 ∨ x = 1 ∨ x = 3)) from by funext x; fin_cases x <;> rfl]; exact caseS013k1), (by show TaskForm (fun x => Nat.testBit 11 x.val) 2 3; rw [show (fun x : Fin 5 => Nat.testBit 11 x.val) = (fun x => decide (x = 0 ∨ x = 1 ∨ x = 3)) from by funext x; fin_cases x <;> rfl]; exact caseS013k2), (by show TaskForm (fun x => Nat.testBit 11 x.val) 3 5; rw [show (fun x : Fin 5 => Nat.testBit 11 x.val) = (fun x => decide (x = 0 ∨ x = 1 ∨ x = 3)) from by funext x; fin_cases x <;> rfl]; exact caseS013k3), (by show TaskForm (fun x => Nat.testBit 15 x.val) 2 2; rw [show (fun x : Fin 5 => Nat.testBit 15 x.val) = (fun x => decide (x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3)) from by funext x; fin_cases x <;> rfl]; exact caseS0123k2), chi_pow_four, ?_⟩
   intro A
   cases A
   rfl
