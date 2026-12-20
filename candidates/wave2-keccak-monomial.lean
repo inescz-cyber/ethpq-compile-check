@@ -179,7 +179,7 @@ def repS0k2 (s : Fin 2) : Bool :=
   else true
 
 def decS0k2 (s : Fin 2) (b1 b2 b3 b4 : Bool) (x : Fin 5) : Bool :=
-  powBit 2 repS0k2 s b1 b2 b3 b4 x
+  powBit 2 (repS0k2 s) b1 b2 b3 b4 x
 
 theorem row_decS0k2 (a0 b1 b2 b3 b4 : Bool) (x : Fin 5)
     (hx : x = 1 ∨ x = 2 ∨ x = 3 ∨ x = 4) :
@@ -188,7 +188,7 @@ theorem row_decS0k2 (a0 b1 b2 b3 b4 : Bool) (x : Fin 5)
   rcases hx with rfl | rfl | rfl | rfl <;> cases a0 <;> cases b1 <;> cases b2 <;> cases b3 <;> cases b4 <;> decide
 
 theorem sym_repS0k2 (s : Fin 2) :
-    symS0k2 repS0k2 s = s := by
+    symS0k2 (repS0k2 s) = s := by
   fin_cases s <;> rfl
 
 theorem witS0k2 (s t : Fin 2) (h : s ≠ t) :
@@ -200,14 +200,14 @@ theorem witS0k2 (s t : Fin 2) (h : s ≠ t) :
 theorem caseS0k2 : TaskForm (fun x => decide (x = 0)) 2 2 := by
   apply task_of_generic
   have h := generic_cut (fun x => decide (x = 0)) (fun r => symS0k2 (r 0))
-    (fun s x => if x = 0 then repS0k2 s else false)
+    (fun s x => if x = 0 then (repS0k2 s) else false)
     (fun s q x => decS0k2 s (q 1) (q 2) (q 3) (q 4) x) (fun r x => powBit 2 (r 0) (r 1) (r 2) (r 3) (r 4) x) ?_ ?_ ?_ ?_
   · simpa using h
   · intro r r' h
     show symS0k2 (r 0) = symS0k2 (r' 0)
     rw [h 0 (by decide)]
   · intro s
-    show symS0k2 repS0k2 s = s
+    show symS0k2 (repS0k2 s) = s
     exact sym_repS0k2 s
   · intro r q x hx
     have hx' : x = 1 ∨ x = 2 ∨ x = 3 ∨ x = 4 := by
