@@ -5,21 +5,21 @@ namespace Contribution
 
 variable {S : Type} {accept : S → Bool}
 
-private theorem countP_le_of_subperm {d l : List S} (h : d <+~ l) :
+private theorem countP_le_of_subperm {d l : List S} (h : List.Subperm d l) :
     d.countP accept ≤ l.countP accept := by
   obtain ⟨t, ht⟩ := h
   have h1 : (d ++ t).countP accept = l.countP accept := ht.countP_eq
   rw [List.countP_append] at h1
   omega
 
-private theorem countP_prefix_le {e d : List S} (h : e <+: d) :
+private theorem countP_prefix_le {e d : List S} (h : List.IsPrefix e d) :
     e.countP accept ≤ d.countP accept := by
   obtain ⟨t, ht⟩ := h
   rw [← ht, List.countP_append]
   omega
 
-private theorem prefix_append_cases {a b e : List S} (h : e <+: a ++ b) :
-    e <+: a ∨ ∃ e₂, e₂ <+: b ∧ e = a ++ e₂ := by
+private theorem prefix_append_cases {a b e : List S} (h : List.IsPrefix e (a ++ b)) :
+    List.IsPrefix e a ∨ ∃ e₂, List.IsPrefix e₂ b ∧ e = a ++ e₂ := by
   induction a generalizing e with
   | nil =>
       right
@@ -47,12 +47,12 @@ private theorem count_filter_add_count_filter_not [DecidableEq S]
   induction l with
   | nil => simp
   | cons x xs ih =>
-      cases hx : accept x <;> by_cases hax : a = x <;>
-        simp [hx, hax, List.count_cons, ih] <;> omega
+      rcases eq_or_ne x a with rfl | hax <;> cases hx : accept x <;>
+        simp [hx, hax, List.count_cons] <;> omega
 
 private theorem count_take_le [DecidableEq S] (l : List S) (n : ℕ) (a : S) :
     (l.take n).count a ≤ l.count a :=
-  List.Sublist.count_le (List.take_sublist n l) a
+  (List.take_sublist n l).count_le a
 
 private theorem countP_eq_length_of_all {l : List S}
     (h : ∀ y ∈ l, accept y = true) : l.countP accept = l.length := by
@@ -82,16 +82,19 @@ private theorem count_eq_eraseIdx_add [DecidableEq S] {l : List S} {i : ℕ}
     rw [← List.getElem_cons_drop hi]
   have herase : l.eraseIdx i = l.take i ++ l.drop (i + 1) :=
     List.eraseIdx_eq_take_drop_succ ..
-  rw [hsplit, herase]
-  simp [List.count_append, List.count_cons]
-  omega
+  calc l.count a = (l.take i ++ l[i] :: l.drop (i + 1)).count a :=
+        congrArg (List.count a) hsplit
+    _ = (l.eraseIdx i).count a + (if l[i] = a then 1 else 0) := by
+        rw [herase]
+        simp [List.count_append, List.count_cons]
+        omega
 
 private theorem mem_support_drawUntil_iff (accept : S → Bool) (n : ℕ) :
     ∀ (r : ℕ) (l : List S), l.length = n → ∀ d : List S,
       d ∈ support (ProbComp.drawUntil accept r l) ↔
-        d <+~ l ∧ d.countP accept = min r (l.countP accept) ∧
+        List.Subperm d l ∧ d.countP accept = min r (l.countP accept) ∧
           (d.countP accept = r ∨ d.length = l.length) ∧
-          ∀ e : List S, e <+: d → e ≠ d → e.countP accept < r := by
+          ∀ e : List S, List.IsPrefix e d → e ≠ d → e.countP accept < r := by
   induction n with
   | zero =>
       intro r l hl d
@@ -188,7 +191,7 @@ private theorem mem_support_drawUntil_iff (accept : S → Bool) (n : ℕ) :
                   obtain ⟨t, ht⟩ := he
                   simp only [List.cons_append, List.cons.injEq] at ht
                   obtain ⟨rfl, ht'⟩ := ht
-                  have hpre : e' <+: rest := ⟨t, ht'⟩
+                  have hpre : List.IsPrefix e' rest := ⟨t, ht'⟩
                   have hne' : e' ≠ rest := by
                     intro hEq
                     apply hne
@@ -266,9 +269,9 @@ private theorem mem_support_drawUntil_iff (accept : S → Bool) (n : ℕ) :
 theorem result {S : Type} (accept : S → Bool) (r : ℕ) (l : List S) :
     (∀ d : List S,
       d ∈ support (ProbComp.drawUntil accept r l) ↔
-        d <+~ l ∧ d.countP accept = min r (l.countP accept) ∧
+        List.Subperm d l ∧ d.countP accept = min r (l.countP accept) ∧
           (d.countP accept = r ∨ d.length = l.length) ∧
-          ∀ e : List S, e <+: d → e ≠ d → e.countP accept < r) ∧
+          ∀ e : List S, List.IsPrefix e d → e ≠ d → e.countP accept < r) ∧
     (∀ k : ℕ,
       (∃ d ∈ support (ProbComp.drawUntil accept r l), d.length = k) ↔
         (r = 0 ∧ k = 0) ∨
@@ -277,9 +280,9 @@ theorem result {S : Type} (accept : S → Bool) (r : ℕ) (l : List S) :
             k ≤ r + (l.length - l.countP accept))) := by
   have hiff : ∀ d : List S,
       d ∈ support (ProbComp.drawUntil accept r l) ↔
-        d <+~ l ∧ d.countP accept = min r (l.countP accept) ∧
+        List.Subperm d l ∧ d.countP accept = min r (l.countP accept) ∧
           (d.countP accept = r ∨ d.length = l.length) ∧
-          ∀ e : List S, e <+: d → e ≠ d → e.countP accept < r :=
+          ∀ e : List S, List.IsPrefix e d → e ≠ d → e.countP accept < r :=
     fun d => mem_support_drawUntil_iff accept l.length r l rfl d
   refine ⟨hiff, ?_⟩
   intro k
