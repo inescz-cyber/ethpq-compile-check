@@ -20,7 +20,7 @@ theorem zip3_take {α β γ δ : Type} (a : List α) (b : List β) (c : List γ)
   have hlen : (List.zip a (List.zip b (List.zip c d))).length ≤ a.length := by
     simp [List.length_zip]
   rw [← List.take_of_length_le hlen]
-  simp [List.take_zip]
+  simp [List.zip_take]
 
 /-- Zipping against `b` in the middle sees only the first `b.length` entries
 of the inner lists. -/
@@ -33,7 +33,7 @@ theorem zip3_take_mid {α β γ δ : Type} (a : List α) (b : List β) (c : List
   have hlen : (List.zip b (List.zip c d)).length ≤ b.length := by
     simp [List.length_zip]
   rw [← List.take_of_length_le hlen]
-  simp [List.take_zip]
+  simp [List.zip_take]
 
 /-- The first `k` table weights depend only on the first `k` heights. -/
 theorem tableWeights_take (heights : List Nat) (equalityPoint point : List E)
@@ -63,7 +63,7 @@ theorem tableWeights_take (heights : List Nat) (equalityPoint point : List E)
       simp [List.take_zipWith]
   unfold tableWeights
   rw [key]
-  simp [List.take_map]
+  simp [List.map_take]
 
 theorem le_foldl_max (l : List Nat) (a : Nat) : a ≤ l.foldl max a := by
   induction l generalizing a with
@@ -115,7 +115,8 @@ theorem busForms_take_six (heights : List Nat) (busForms : List (List Form))
           equalityPoint target := by
   apply tableSumcheck_eq_of _ _ _ _ _ _ _ _ rfl
   intro point
-  rw [zip3_take, zip3_take]
+  conv_lhs => rw [zip3_take]
+  conv_rhs => rw [zip3_take]
   simp [tables_length, List.take_take]
 
 /-- Bus forms past the number of heights are invisible: tables past the
@@ -129,7 +130,8 @@ theorem busForms_take_heights (heights : List Nat)
           constraintPowers formPowers equalityPoint target := by
   apply tableSumcheck_eq_of _ _ _ _ _ _ _ _ rfl
   intro point
-  rw [zip3_take_mid, zip3_take_mid]
+  conv_lhs => rw [zip3_take_mid]
+  conv_rhs => rw [zip3_take_mid]
   simp [List.take_take]
 
 /-- Heights past the sixth table are visible only through their maximum
@@ -145,27 +147,30 @@ theorem heights_tail_max (heights : List Nat) (busForms : List (List Form))
   apply tableSumcheck_eq_of _ _ _ _ _ _ _ _
     (foldl_max_take_six_append heights).symm
   intro point
-  rw [zip3_take, zip3_take]
   have hlen : (heights.take 6).length = 6 := by
     simp [List.length_take, h6]
   have htake : (heights.take 6 ++ [heights.foldl max 0]).take 6
       = heights.take 6 := by
     simp [List.take_append, hlen]
+  conv_lhs => rw [zip3_take]
+  conv_rhs => rw [zip3_take]
   simp [tables_length, List.take_take, htake, tableWeights_take]
 
 theorem empty_zero (constraintPowers formPowers equalityPoint : List E) :
     tableSumcheck [] [] constraintPowers formPowers equalityPoint 0
       = VerifierProgram.ret [] := by
-  simp [tableSumcheck, sumcheck, tableWeights, tableTerms,
-    VerifierProgram.require, VerifierProgram.bind]
+  unfold tableSumcheck sumcheck tableWeights tableTerms
+    VerifierProgram.require
+  rfl
 
 theorem empty_ne_zero (constraintPowers formPowers equalityPoint : List E)
     (target : E) (htarget : target ≠ 0) :
     tableSumcheck [] [] constraintPowers formPowers equalityPoint target
       = VerifierProgram.fail := by
   have h0 : (0 : E) ≠ target := Ne.symm htarget
-  simp [tableSumcheck, sumcheck, tableWeights, tableTerms,
-    VerifierProgram.require, VerifierProgram.bind, h0]
+  unfold tableSumcheck sumcheck tableWeights tableTerms
+    VerifierProgram.require
+  simp [h0]
 
 end Aux
 
