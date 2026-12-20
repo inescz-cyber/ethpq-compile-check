@@ -184,24 +184,20 @@ private theorem mem_support_drawUntil_iff (accept : S → Bool) (n : ℕ) :
             · rw [hcount_head]
               cases hacc : accept ((x :: xs)[(i : ℕ)]) with
               | false =>
-                  rw [hacc] at hcount_rest herase ⊢
-                  simp only [Bool.false_eq_true, ite_false] at hcount_rest herase ⊢
+                  simp only [hacc, Bool.false_eq_true, ite_false] at hcount_rest herase ⊢
                   omega
               | true =>
-                  rw [hacc] at hcount_rest herase ⊢
-                  simp only [ite_true] at hcount_rest herase ⊢
+                  simp only [hacc, ite_true] at hcount_rest herase ⊢
                   omega
             · rcases hdisj_rest with h | h
               · left
                 rw [hcount_head]
                 cases hacc : accept ((x :: xs)[(i : ℕ)]) with
                 | false =>
-                    rw [hacc] at h ⊢
-                    simp only [Bool.false_eq_true, ite_false] at h ⊢
+                    simp only [hacc, Bool.false_eq_true, ite_false] at h ⊢
                     omega
                 | true =>
-                    rw [hacc] at h ⊢
-                    simp only [ite_true] at h ⊢
+                    simp only [hacc, ite_true] at h ⊢
                     omega
               · right
                 simp only [List.length_cons]
@@ -228,12 +224,10 @@ private theorem mem_support_drawUntil_iff (accept : S → Bool) (n : ℕ) :
                   rw [hcount_head']
                   cases hacc : accept ((x :: xs)[(i : ℕ)]) with
                   | false =>
-                      rw [hacc] at hlt ⊢
-                      simp only [Bool.false_eq_true, ite_false] at hlt ⊢
+                      simp only [hacc, Bool.false_eq_true, ite_false] at hlt ⊢
                       omega
                   | true =>
-                      rw [hacc] at hlt ⊢
-                      simp only [ite_true] at hlt ⊢
+                      simp only [hacc, ite_true] at hlt ⊢
                       omega
           · rintro ⟨hsub, hcount, hdisj, hpre⟩
             cases d with
