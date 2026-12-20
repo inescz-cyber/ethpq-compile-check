@@ -411,9 +411,17 @@ private theorem specExact (hfork : .shapella ≤ fork)
             simp only [inputWord] at hG ⊢
             by_cases hc1 : U256.toBeBytes
                 (timestampSlot (loadWord message.calldata 0 32)) ∈
-                substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
-              simp only [hc1, ↓reduceIte, decide_eq_false_iff_not, decide_eq_true_eq, not_true_eq_false, decide_false, decide_true, not_false_eq_true] at hG ⊢ <;>
-              omega) hh,
+                substate.accessedStorageKeys.getD message.currentTarget ∅
+            · have hp : (if decide (U256.toBeBytes
+                  (timestampSlot (loadWord message.calldata 0 32)) ∉
+                  substate.accessedStorageKeys.getD message.currentTarget ∅)
+                  then 2100 else 100) = 100 := if_neg (by simp [hc1])
+              rw [hp] at hG ⊢; omega
+            · have hp : (if decide (U256.toBeBytes
+                  (timestampSlot (loadWord message.calldata 0 32)) ∉
+                  substate.accessedStorageKeys.getD message.currentTarget ∅)
+                  then 2100 else 100) = 2100 := if_pos (by simp [hc1])
+              rw [hp] at hG ⊢; omega) hh,
           fun hh4 => absurd hh4.2.2 hm⟩
   · have hs : equal (BitVec.ofNat 256 message.calldata.size) 32#256 = 0 := by
       rw [equal, ite_eq_right_iff]
