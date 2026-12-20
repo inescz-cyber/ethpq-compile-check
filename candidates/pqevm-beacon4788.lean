@@ -411,6 +411,10 @@ private theorem specExact (hfork : .shapella ≤ fork)
             have hne : ¬ message.calldata.size ≠ 32 := by omega
             have hgas2 := hgas
             simp only [hne, ↓reduceIte, ht, hm] at hgas2
+            have hG2 : gas - (84 + (if decide (U256.toBeBytes
+                  (timestampSlot (loadWord message.calldata 0 32)) ∉
+                  substate.accessedStorageKeys.getD message.currentTarget ∅)
+                  then 2100 else 100)) = G := by omega
             clear hgas
             simp only [inputWord] at hG ⊢ hgas2
             by_cases hc1 : U256.toBeBytes
