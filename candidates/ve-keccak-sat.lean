@@ -16,13 +16,13 @@ index `keccakDepth * (segment + 1) - step - 1`. -/
 theorem iota_eq_of_ge (segs weights : List LeanVM.Parameters.E) (step : Nat)
     (hstep : 23 ≤ step) :
     sumE ((List.range keccakSegments).map fun segment =>
-      let constant := keccakRC.getD (keccakDepth * (segment + 1) - step - 1) 0
       segs.getD segment 0 * sumE ((List.range 64).filterMap fun z =>
-        if constant.toNat.testBit z then some (weights.getD z 0) else none))
+        if (keccakRC.getD (keccakDepth * (segment + 1) - step - 1) 0).toNat.testBit z
+        then some (weights.getD z 0) else none))
     = sumE ((List.range keccakSegments).map fun segment =>
-      let constant := keccakRC.getD (keccakDepth * (segment + 1) - 23 - 1) 0
       segs.getD segment 0 * sumE ((List.range 64).filterMap fun z =>
-        if constant.toNat.testBit z then some (weights.getD z 0) else none)) := by
+        if (keccakRC.getD (keccakDepth * (segment + 1) - 23 - 1) 0).toNat.testBit z
+        then some (weights.getD z 0) else none)) := by
   have h0 : keccakDepth * (0 + 1) - step - 1 = 0 := by
     simp only [keccakDepth]; omega
   have h1 : keccakDepth * (1 + 1) - step - 1 = 0 := by
@@ -38,8 +38,14 @@ theorem layer_eq_of_ge (logSteps step : Nat) (claim : KeccakClaim)
     (hstep : 23 ≤ step) :
     verifyKeccakLayer logSteps step claim
       = verifyKeccakLayer logSteps 23 claim := by
+  have h := iota_eq_of_ge (eqKernel (claim.point.drop (logSteps - 4)))
+    claim.weights step hstep
   unfold verifyKeccakLayer
-  rw [iota_eq_of_ge]
+  first
+    | rw [h]
+    | simp only [h]
+    | (simp only [keccakSegments, keccakDepth] at h ⊢
+       rw [h])
 
 end Aux
 
