@@ -105,6 +105,13 @@ theorem result
       rw [Finset.sum_insert hc]
       exact (hF c (Finset.mem_insert_self c s)).add
         (ih (fun x hx => hF x (Finset.mem_insert_of_mem hx)))
+  have hre_sum : ∀ (s : Finset α) (f : α → ℂ),
+      (∑ x ∈ s, f x).re = ∑ x ∈ s, (f x).re := by
+    intro s f
+    induction s using Finset.induction with
+    | empty => simp
+    | insert c s hc ih => rw [Finset.sum_insert hc, Finset.sum_insert hc,
+        Complex.add_re, ih]
   -- A vanishing sum of positive semidefinite matrices vanishes termwise,
   -- through the trace.
   have hpsd_sum_zero : ∀ (s : Finset α) (F : α → Matrix d d ℂ),
@@ -125,13 +132,6 @@ theorem result
     have hctrace : (F c).trace = 0 :=
       Complex.ext hcre (him c hc)
     exact (hF c hc).trace_eq_zero_iff.mp hctrace
-  have hre_sum : ∀ (s : Finset α) (f : α → ℂ),
-      (∑ x ∈ s, f x).re = ∑ x ∈ s, (f x).re := by
-    intro s f
-    induction s using Finset.induction with
-    | empty => simp
-    | insert c s hc ih => rw [Finset.sum_insert hc, Finset.sum_insert hc,
-        Complex.add_re, ih]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro E F
     constructor
@@ -178,7 +178,7 @@ theorem result
           _ = 1 := E.sum_eq_one
     · have hcomp : (1 : Matrix d d ℂ) - E.effect a =
           ∑ b ∈ Finset.univ.erase a, E.effect b :=
-        (eq_sub_of_add_eq hsplit).symm
+        eq_sub_iff_add_eq.mpr (by rw [add_comm]; exact hsplit.symm)
       rw [hcomp]
       exact hpsd_sum (Finset.univ.erase a) E.effect
         (fun x _ => E.effect_psd x)
@@ -188,9 +188,10 @@ theorem result
     have him : (Quantum.Measurement.bornProb E ρ a).im = 0 := by
       have hstar : star (Quantum.Measurement.bornProb E ρ a) =
           Quantum.Measurement.bornProb E ρ a := by
-        simp only [Quantum.Measurement.bornProb, ← Matrix.trace_conjTranspose,
-          Matrix.conjTranspose_mul, (E.effect_psd a).isHermitian.eq,
-          hρ.isHermitian.eq, Matrix.trace_mul_comm]
+        show star (E.effect a * ρ).trace = (E.effect a * ρ).trace
+        rw [← Matrix.trace_conjTranspose, Matrix.conjTranspose_mul,
+          (E.effect_psd a).isHermitian.eq, hρ.isHermitian.eq,
+          Matrix.trace_mul_comm]
       have h := congrArg Complex.im hstar
       simp only [Complex.star_def, Complex.conj_im] at h
       linarith
@@ -242,10 +243,12 @@ theorem result
       have hsplit : P.op b * P.op b * P.op b +
           ∑ c ∈ Finset.univ.erase b, P.op b * P.op c * P.op b =
           P.op b := by
-        rw [Finset.add_sum_erase _ _ (Finset.mem_univ b)]
-        exact hsand
+        have h := Finset.add_sum_erase Finset.univ
+          (fun c => P.op b * P.op c * P.op b) (Finset.mem_univ b)
+        rw [hsand] at h
+        exact h
       have hdiag : P.op b * P.op b * P.op b = P.op b := by
-        rw [P.idempotent b]
+        rw [P.idempotent b, P.idempotent b]
       have herase : ∑ c ∈ Finset.univ.erase b,
           P.op b * P.op c * P.op b = 0 := by
         rw [hdiag] at hsplit
@@ -261,9 +264,9 @@ theorem result
         have heq : (P.op a * P.op b)ᴴ * (P.op a * P.op b) =
             P.op b * P.op a * P.op b := by
           simp only [Matrix.conjTranspose_mul, P.self_adjoint]
-          rw [← mul_assoc (P.op b) (P.op a) (P.op a * P.op b),
-            ← mul_assoc (P.op a) (P.op a) (P.op b), P.idempotent a,
-            mul_assoc]
+          rw [show P.op b * P.op a * (P.op a * P.op b) =
+              P.op b * (P.op a * P.op a) * P.op b from by noncomm_ring,
+            P.idempotent a]
         rw [heq, hterm, Matrix.trace_zero]
       exact Matrix.trace_conjTranspose_mul_self_eq_zero_iff.mp hgram0
     · intro a ρ
@@ -272,7 +275,7 @@ theorem result
         show P.op a * ρ * (P.op a)ᴴ = P.op a * ρ * P.op a
         rw [P.self_adjoint a]
       refine ⟨hbranch, ?_⟩
-      rw [hbranch, Matrix.trace_mul_cycle, ← mul_assoc, P.idempotent a]
+      rw [hbranch, Matrix.trace_mul_cycle, P.idempotent a]
 
 end Contribution
 
