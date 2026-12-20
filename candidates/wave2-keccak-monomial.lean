@@ -273,14 +273,42 @@ theorem result :
     ∧ (∀ (k : Nat) (s : Fin k → Nat) (F : Polynomial (ZMod 2)),
         (∃ D : Polynomial (ZMod 2) → Fin k → ZMod 2,
           ∀ a b : Fin k → ZMod 2, ∀ i : Fin k,
-            D (((∑ j, Polynomial.C (a j) * Polynomial.X ^ (s j)) * F)
-              * ((∑ j, Polynomial.C (b j) * Polynomial.X ^ (s j)) * F)) i
+            D (((∑ j, Polynomial.monomial (s j) (a j)) * F)
+              * ((∑ j, Polynomial.monomial (s j) (b j)) * F)) i
               = a i * b i)
         ↔ k = 0 ∨ (F ≠ 0
-            ∧ ∀ i p q : Fin k, s p + s q = 2 * s i → p = i ∧ q = i)) :=
-  ⟨fun _ => rfl, classification⟩
+            ∧ ∀ i p q : Fin k, s p + s q = 2 * s i → p = i ∧ q = i)) := by
+  refine ⟨fun _ => rfl, fun k s F => ?_⟩
+  have hsum : ∀ a : Fin k → ZMod 2,
+      (∑ j, Polynomial.monomial (s j) (a j)) = monoEncode s a := by
+    intro a
+    unfold monoEncode
+    exact Finset.sum_congr rfl fun j _ =>
+      (Polynomial.C_mul_X_pow_eq_monomial (a j) (s j)).symm
+  constructor
+  · rintro ⟨D, hD⟩
+    apply (classification k s F).mp
+    refine ⟨D, fun a b i => ?_⟩
+    have h := hD a b i
+    rwa [hsum, hsum] at h
+  · intro h
+    obtain ⟨D, hD⟩ := (classification k s F).mpr h
+    refine ⟨D, fun a b i => ?_⟩
+    rw [hsum, hsum]
+    exact hD a b i
 
 end Contribution
+
+theorem result_ama :
+    (∀ (k : Nat) (s : Fin k → Nat) (F : AddMonoidAlgebra (ZMod 2) Nat),
+        (∃ D : AddMonoidAlgebra (ZMod 2) Nat → Fin k → ZMod 2,
+          ∀ a b : Fin k → ZMod 2, ∀ i : Fin k,
+            D (((∑ j, Finsupp.single (s j) (a j)) * F)
+              * ((∑ j, Finsupp.single (s j) (b j)) * F)) i
+              = a i * b i)
+        ↔ k = 0 ∨ (F ≠ 0
+            ∧ ∀ i p q : Fin k, s p + s q = 2 * s i → p = i ∧ q = i)) := by
+  sorry
 
 open Lean Elab Command in
 partial def canonLevelSize : Level → Nat
@@ -313,6 +341,8 @@ open Lean Elab Command in
 elab "#canon_size" n:ident : command => do
   let env ← getEnv
   let some decl := env.find? n.getId | throwError "decl not found"
-  logInfo m!"CANON_BYTES {canonSize decl.type + 10}"
+  logInfo m!"CANON_BYTES {n} {canonSize decl.type + 10}"
 
 #canon_size Contribution.result
+#canon_size result_ama
+#print axioms Contribution.result
