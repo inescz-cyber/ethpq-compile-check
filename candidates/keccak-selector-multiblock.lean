@@ -484,7 +484,7 @@ theorem exact_card_le {k m : Nat} (Dm : Fin k → Fin m → ZMod 2)
   by_contra h
   push_neg at h
   set φ : (↥T → ZMod 2) → (Fin m → ZMod 2) :=
-    fun mu j => ∑ i : ↥T, λ i * Dm i.val j with hφ
+    fun mu j => ∑ i : ↥T, mu i * Dm i.val j with hφ
   have hcard : Fintype.card (Fin m → ZMod 2) <
       Fintype.card (↥T → ZMod 2) := by
     simp [Fintype.card_fun, Fintype.card_coe]
@@ -688,8 +688,8 @@ theorem count_coord {k : Nat} (i : Fin k) :
       intro x
       simp [Pi.single_apply, mul_ite, Finset.sum_ite_eq']
     rw [Finset.sum_congr rfl (fun x _ => by rw [h1 x])]
-    rw [sum_sgn_linear (Pi.single i (1 : ZMod 2)) 0]
-    have hne : Pi.single i (1 : ZMod 2) ≠ 0 := by
+    rw [sum_sgn_linear (Pi.single i (1 : ZMod 2) : Fin k → ZMod 2) 0]
+    have hne : (Pi.single i (1 : ZMod 2) : Fin k → ZMod 2) ≠ 0 := by
       intro hzero
       have := congrFun hzero i
       simp at this
@@ -837,8 +837,7 @@ theorem attain {k m : Nat} (hm : m ≤ k) (w : Fin k → Nat)
         have hpow : 4 * (2 ^ (k - 1) * 2 ^ (k - 1)) = 2 ^ (2 * k) := by
           have h1 : (4 : Nat) = 2 ^ 2 := by norm_num
           rw [h1, ← pow_add, ← pow_add]
-          congr 2
-          omega
+          congr 1
         rw [← hpow]
         ring
     _ = 2 ^ (2 * k) * (∑ i ∈ s, w i) := by
@@ -883,7 +882,7 @@ theorem chi_bit (A : EthLib.Cryptography.Hash.Keccak.State)
   generalize (A.get (EthLib.Cryptography.Hash.Keccak.laneIndex x y)).toBitVec.getLsbD z.val = a
   generalize (A.get (EthLib.Cryptography.Hash.Keccak.laneIndex (x + 1) y)).toBitVec.getLsbD z.val = b
   generalize (A.get (EthLib.Cryptography.Hash.Keccak.laneIndex (x + 2) y)).toBitVec.getLsbD z.val = c
-  cases a <;> cases b <;> cases c <;> rfl
+  cases a <;> cases b <;> cases c <;> simp [z.isLt]
 
 /-- Exact weighted average-error frontier for affine-bilinear RMFE
 packing, closing the limitation recorded in merged keccak-proving
