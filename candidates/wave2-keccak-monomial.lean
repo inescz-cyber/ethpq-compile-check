@@ -1000,11 +1000,11 @@ theorem lower_gen {k : Nat}
         first
           | (exfalso; exact hkey (Or.inl ⟨h1, h2⟩))
           | (exfalso; exact hkey (Or.inr ⟨h3, h4⟩))
-          | ((first | rw [decide_eq_true h1] | rw [decide_eq_false h1])
+          | (first | rw [decide_eq_true h1] | rw [decide_eq_false h1])
             (first | rw [decide_eq_true h2] | rw [decide_eq_false h2])
             (first | rw [decide_eq_true h3] | rw [decide_eq_false h3])
             (first | rw [decide_eq_true h4] | rw [decide_eq_false h4])
-            rfl)
+            rfl
 
 theorem upper_gen {k m : Nat} (h : 1536 ≤ m) : Cp1 (coK k) m := by
   refine ⟨fun j => if j.val < 1536 then
@@ -1039,7 +1039,7 @@ theorem upper_gen {k m : Nat} (h : 1536 ≤ m) : Cp1 (coK k) m := by
             r s (T^[2 * k]
               (opos (64 * (5 * x.val + y.val - 1) + z.val)))) else
           fun _ => false) = _
-      rw [if_pos ht]
+      rw [ite_eq_left ht]
       obtain ⟨h3, h4, h5⟩ := orb_decode z h1 h2
       have hopos : opos (64 * (5 * x.val + y.val - 1) + z.val) = (x, y, z) :=
         Prod.ext h3 (Prod.ext h4 h5)
@@ -1159,11 +1159,11 @@ theorem lower_96 {m : Nat} (h : Cp1 (coK 96) m) : 768 ≤ m := by
         first
           | (exfalso; exact hkey (Or.inl ⟨h1, h2⟩))
           | (exfalso; exact hkey (Or.inr ⟨h3, h4⟩))
-          | ((first | rw [decide_eq_true h1] | rw [decide_eq_false h1])
+          | (first | rw [decide_eq_true h1] | rw [decide_eq_false h1])
             (first | rw [decide_eq_true h2] | rw [decide_eq_false h2])
             (first | rw [decide_eq_true h3] | rw [decide_eq_false h3])
             (first | rw [decide_eq_true h4] | rw [decide_eq_false h4])
-            rfl)
+            rfl
 
 theorem upper_96 {m : Nat} (h : 768 ≤ m) : Cp1 (coK 96) m := by
   refine ⟨fun j => if j.val < 768 then
@@ -1199,7 +1199,7 @@ theorem upper_96 {m : Nat} (h : 768 ≤ m) : Cp1 (coK 96) m := by
               r s (T^[2 * 96]
                 (opos32 (32 * (5 * x.val + y.val - 1) + z.val)))) else
             fun _ => false) = _
-        rw [if_pos ht, orb32_decode h1 h2 hz32]
+        rw [ite_eq_left ht, orb32_decode h1 h2 hz32]
       exact span_out htM (T^[96] (x, y, z)) (T^[2 * 96] (x, y, z))
         (x, y, z) hgate
     · -- representative with z - 32; output = coordinate xor its gate
@@ -1218,7 +1218,7 @@ theorem upper_96 {m : Nat} (h : 768 ≤ m) : Cp1 (coK 96) m := by
               r s (T^[2 * 96]
                 (opos32 (32 * (5 * x.val + y.val - 1) + w.val)))) else
             fun _ => false) = _
-        rw [if_pos ht, orb32_decode h1 h2 hw32]
+        rw [ite_eq_left ht, orb32_decode h1 h2 hw32]
         have e1 : T^[96] (x, y, w) = (x, y, z) := by
           rw [T96_eq hxy]
           apply Prod.ext rfl
@@ -1253,7 +1253,7 @@ theorem upper_96 {m : Nat} (h : 768 ≤ m) : Cp1 (coK 96) m := by
           exact Tk_id_of_dvd192 ⟨1, rfl⟩ _
         rw [e1, e2]
         show (r s (x, y, z) ^^ !(r s (x, y, w)) && r s (x, y, z)) =
-          r s (x, y, w) ^^ (!(r s (x, y, z)) && r s (x, y, w))
+          (r s (x, y, w) ^^ (!(r s (x, y, z)) && r s (x, y, w)))
         cases r s (x, y, z) <;> cases r s (x, y, w) <;> rfl
       rw [heq]
       exact span_out_aff htM (aff_coord (x, y, w))
@@ -1407,13 +1407,13 @@ theorem cross8 {p : Pos} {x y : Fin 5} {z : Fin 64}
 
 theorem pair_ne8 {s : Nat} (hs : s < 3072) : pairA8 s ≠ pairB8 s := by
   by_cases h : s < 1600
-  · simp only [pairA8, pairB8, if_pos h]
+  · simp only [pairA8, pairB8, ite_eq_left h]
     intro heq
     have h1 : xOf s + 1 = xOf s + 2 := congrArg Prod.fst heq
     have h2 := fin5_add_eq h1
     have h3 := (xOf s).isLt
     omega
-  · simp only [pairA8, pairB8, if_neg h]
+  · simp only [pairA8, pairB8, ite_eq_right h]
     have ht : s - 1600 < 1472 := by omega
     exact pair_ne_gen hk8 (opos8_lane ht).2
 
@@ -1421,7 +1421,7 @@ theorem pair_key8 {s t : Nat} (hs : s < 3072) (ht : t < 3072) :
     (pairA8 s = pairA8 t ∧ pairB8 s = pairB8 t) ∨
     (pairA8 s = pairB8 t ∧ pairB8 s = pairA8 t) ↔ s = t := by
   by_cases hs1 : s < 1600 <;> by_cases ht1 : t < 1600
-  · simp only [pairA8, pairB8, if_pos hs1, if_pos ht1]
+  · simp only [pairA8, pairB8, ite_eq_left hs1, ite_eq_left ht1]
     constructor
     · intro h
       obtain ⟨hx, hy, hz⟩ := std_pair_key.mp h
@@ -1429,7 +1429,7 @@ theorem pair_key8 {s t : Nat} (hs : s < 3072) (ht : t < 3072) :
     · intro h
       subst h
       exact Or.inl ⟨rfl, rfl⟩
-  · simp only [pairA8, pairB8, if_pos hs1, if_neg ht1]
+  · simp only [pairA8, pairB8, ite_eq_left hs1, ite_eq_right ht1]
     constructor
     · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩) <;> exfalso
       · exact (opos8_lane (show t - 1600 < 1472 by omega)).1
@@ -1438,7 +1438,7 @@ theorem pair_key8 {s t : Nat} (hs : s < 3072) (ht : t < 3072) :
           (cross8 (Or.inr ⟨h2.symm, h1.symm⟩))
     · intro h
       omega
-  · simp only [pairA8, pairB8, if_neg hs1, if_pos ht1]
+  · simp only [pairA8, pairB8, ite_eq_right hs1, ite_eq_left ht1]
     constructor
     · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩) <;> exfalso
       · exact (opos8_lane (show s - 1600 < 1472 by omega)).1
@@ -1447,7 +1447,7 @@ theorem pair_key8 {s t : Nat} (hs : s < 3072) (ht : t < 3072) :
           (cross8 (Or.inr ⟨h2, h1⟩))
     · intro h
       omega
-  · simp only [pairA8, pairB8, if_neg hs1, if_neg ht1]
+  · simp only [pairA8, pairB8, ite_eq_right hs1, ite_eq_right ht1]
     constructor
     · intro h
       have hp := (opos8_lane (show s - 1600 < 1472 by omega)).2
@@ -1479,11 +1479,11 @@ theorem isolation8 {s t : Nat} (hs : s < 3072) (ht : t < 3072) :
       first
         | (exfalso; exact hkey (Or.inl ⟨h1, h2⟩))
         | (exfalso; exact hkey (Or.inr ⟨h3, h4⟩))
-        | ((first | rw [decide_eq_true h1] | rw [decide_eq_false h1])
+        | (first | rw [decide_eq_true h1] | rw [decide_eq_false h1])
           (first | rw [decide_eq_true h2] | rw [decide_eq_false h2])
           (first | rw [decide_eq_true h3] | rw [decide_eq_false h3])
           (first | rw [decide_eq_true h4] | rw [decide_eq_false h4])
-          rfl)
+          rfl
 
 theorem lower_joint8 {m : Nat} (h : Cp cs (coK 8) m) : 3072 ≤ m := by
   obtain ⟨g, -, hout1, hout2⟩ := h
@@ -1493,7 +1493,7 @@ theorem lower_joint8 {m : Nat} (h : Cp cs (coK 8) m) : 3072 ≤ m := by
     by_cases h1 : s < 1600
     · have heq : out8 s = cs (xOf s) (yOf s) (zOf s) := by
         show of (posOf8 s) (pairA8 s) (pairB8 s) = _
-        simp only [posOf8, pairA8, pairB8, if_pos h1]
+        simp only [posOf8, pairA8, pairB8, ite_eq_left h1]
         rfl
       rw [heq]
       obtain ⟨c, hc⟩ := Span_D (hout1 (xOf s) (yOf s) (zOf s))
@@ -1502,7 +1502,7 @@ theorem lower_joint8 {m : Nat} (h : Cp cs (coK 8) m) : 3072 ≤ m := by
           coK 8 (opos8 (s - 1600)).1 (opos8 (s - 1600)).2.1
             (opos8 (s - 1600)).2.2 := by
         show of (posOf8 s) (pairA8 s) (pairB8 s) = _
-        simp only [posOf8, pairA8, pairB8, if_neg h1]
+        simp only [posOf8, pairA8, pairB8, ite_eq_right h1]
         rfl
       rw [heq]
       obtain ⟨c, hc⟩ := Span_D (hout2 _ _ _)
@@ -1519,8 +1519,6 @@ theorem T8_43 (z : Fin 64) : T^[8] ((4, 3, z) : Pos) = (1, 1, z + 20) := by
   apply Prod.ext rfl
   apply Fin.ext
   simp only [Fin.val_add, hsh]
-  have hz := z.isLt
-  omega
 
 theorem T16_43 (z : Fin 64) :
     T^[2 * 8] ((4, 3, z) : Pos) = (0, 1, z + 20) := by
@@ -1533,8 +1531,6 @@ theorem T16_43 (z : Fin 64) :
   apply Prod.ext rfl
   apply Fin.ext
   simp only [Fin.val_add, hsh]
-  have hz := z.isLt
-  omega
 
 theorem upper_joint8 {m : Nat} (h : 3072 ≤ m) : Cp cs (coK 8) m := by
   refine ⟨fun j => if j.val < 3072 then
@@ -1554,10 +1550,10 @@ theorem upper_joint8 {m : Nat} (h : 3072 ≤ m) : Cp cs (coK 8) m := by
           (fun s => !(r s (pairA8 (320 * x.val + 64 * y.val + z.val))) &&
             r s (pairB8 (320 * x.val + 64 * y.val + z.val))) else
           fun _ => false) = _
-      rw [if_pos ht]
+      rw [ite_eq_left ht]
       obtain ⟨h1, h2, h3⟩ := std_decode x y z
       have hlt : 320 * x.val + 64 * y.val + z.val < 1600 := by omega
-      simp only [pairA8, pairB8, if_pos hlt, h1, h2, h3]
+      simp only [pairA8, pairB8, ite_eq_left hlt, h1, h2, h3]
     exact span_out htM (x + 1, y, z) (x + 2, y, z) (x, y, z) hgate
   · intro x y z
     by_cases hxy : x = 0 ∧ y = 0
@@ -1588,13 +1584,13 @@ theorem upper_joint8 {m : Nat} (h : 3072 ≤ m) : Cp cs (coK 8) m := by
                 r s (pairB8
                   (320 * (4 : Fin 5).val + 64 * (1 : Fin 5).val +
                     (z + 20).val))) else fun _ => false) = _
-          rw [if_pos hs0]
+          rw [ite_eq_left hs0]
           obtain ⟨h1, h2, h3⟩ := std_decode (4 : Fin 5) (1 : Fin 5) (z + 20)
           have hlt : 320 * (4 : Fin 5).val + 64 * (1 : Fin 5).val +
               (z + 20).val < 1600 := by
             have h4 : (z + 20).val < 64 := (z + 20).isLt
             omega
-          simp only [pairA8, pairB8, if_pos hlt, h1, h2, h3]
+          simp only [pairA8, pairB8, ite_eq_left hlt, h1, h2, h3]
           have e1 : (4 : Fin 5) + 1 = 0 := by decide
           have e2 : (4 : Fin 5) + 2 = 1 := by decide
           rw [e1, e2]
@@ -1612,8 +1608,8 @@ theorem upper_joint8 {m : Nat} (h : 3072 ≤ m) : Cp cs (coK 8) m := by
           rw [T8_43, T16_43]
           show (r s (4, 3, z) ^^ !(r s (1, 1, z + 20)) &&
               r s (0, 1, z + 20)) =
-            (r s (4, 3, z) ^^ r s (0, 1, z + 20) ^^ r s (1, 1, z + 20)) ^^
-              (!(r s (0, 1, z + 20)) && r s (1, 1, z + 20))
+            ((r s (4, 3, z) ^^ r s (0, 1, z + 20) ^^ r s (1, 1, z + 20)) ^^
+              (!(r s (0, 1, z + 20)) && r s (1, 1, z + 20)))
           cases r s (4, 3, z) <;> cases r s (0, 1, z + 20) <;>
             cases r s (1, 1, z + 20) <;> rfl
         rw [heq]
@@ -1663,10 +1659,10 @@ theorem upper_joint8 {m : Nat} (h : 3072 ≤ m) : Cp cs (coK 8) m := by
           show (if 1600 + t < 3072 then
               (fun s => !(r s (pairA8 (1600 + t))) &&
                 r s (pairB8 (1600 + t))) else fun _ => false) = _
-          rw [if_pos hgateIdx]
+          rw [ite_eq_left hgateIdx]
           have hge : ¬ (1600 + t < 1600) := by omega
           have hsub : 1600 + t - 1600 = t := by omega
-          simp only [pairA8, pairB8, if_neg hge, hsub, hopos8]
+          simp only [pairA8, pairB8, ite_eq_right hge, hsub, hopos8]
         exact span_out hgateIdxM (T^[8] (x, y, z)) (T^[2 * 8] (x, y, z))
           (x, y, z) hgate
 
@@ -1763,10 +1759,30 @@ partial def canonSize : Expr → Nat
   | .proj n i e => 8 + n.toString.length + (toString i).length + canonSize e
   | .mdata _ e => canonSize e
   | _ => 4
+open Lean in
+partial def exprStats : Expr → Nat × Nat × Nat
+  | .app f a => let (x,y,z) := exprStats f; let (x2,y2,z2) := exprStats a
+      (x + x2 + 1, y + y2, z + z2)
+  | .lam _ t b _ => let (x,y,z) := exprStats t; let (x2,y2,z2) := exprStats b
+      (x + x2 + 1, y + y2, z + z2)
+  | .forallE _ t b _ => let (x,y,z) := exprStats t; let (x2,y2,z2) := exprStats b
+      (x + x2 + 1, y + y2, z + z2)
+  | .letE _ t v b _ => let (x,y,z) := exprStats t; let (x2,y2,z2) := exprStats v
+      let (x3,y3,z3) := exprStats b; (x + x2 + x3 + 1, y + y2 + y3, z + z2 + z3)
+  | .const n _ => (1, 1, n.toString.length)
+  | .proj _ _ e => let (x,y,z) := exprStats e; (x + 1, y, z)
+  | .mdata _ e => exprStats e
+  | _ => (1, 0, 0)
 open Lean Elab Command in
 elab "#canon_size" n:ident : command => do
   let env ← getEnv
   match env.find? n.getId with
-  | some info => logInfo m!"CANON_BYTES_APPROX {10 + canonSize info.type}"
+  | some info =>
+      logInfo m!"CANON_BYTES_APPROX {10 + canonSize info.type}"
+      logInfo m!"CANON_STATS nodes/consts/constbytes {exprStats info.type}"
+      match info.type with
+      | .app (.app _ a) rest =>
+          logInfo m!"CANON_PART1 {canonSize a} REST {canonSize rest}"
+      | _ => logInfo "CANON_PART none"
   | none => logError m!"not found {n.getId}"
 #canon_size Contribution.result
