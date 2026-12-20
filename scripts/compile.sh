@@ -10,7 +10,7 @@ CANDIDATE="${1:?candidate required}"
 # TEMP-ALIAS-VE-NTT: wave2-theory-noncollinear dispatch compiles ve-ntt-fiber (NTT #1161 fiber build).
 [ "$CANDIDATE" = "wave2-theory-noncollinear" ] && CANDIDATE="ve-ntt-fiber"
 [ "$CANDIDATE" = "capacity-zero" ] && CANDIDATE="ve-ifunc" # ve-ifunc-fix3466 alias
-[ "$CANDIDATE" = "ssz-depth" ] && CANDIDATE="pqtheory-measure2"
+[ "$CANDIDATE" = "ssz-depth" ] && CANDIDATE="pqtheory-rs-affine"
 [ "$CANDIDATE" = "go-keccak-rmfe" ] && CANDIDATE="keccak-selector-multiblock"
 [ "$CANDIDATE" = "neg-2090-ssz-empty-layers" ] && CANDIDATE="pqs-drawuntil-support" # pqs drawuntil reserve alias
 [ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="pqs-leftover-sharp"
@@ -311,14 +311,6 @@ elif [ "$CANDIDATE" = "pqevm-beacon4788" ]; then
     (cd .compile-out/beacon4788 && timeout 900 lake env lean --trust=0 Candidate.lean >>../../"$LOG" 2>&1); CODE=$?
     echo "--- candidate exit=$CODE" | tee -a "$LOG"
     grep -E -A 14 "error" "$LOG" | head -n 220
-  fi
-elif [ "$CANDIDATE" = "pqtheory-measure2" ]; then
-  echo "=== build QuantumFoundations.Measurement" | tee -a "$LOG"
-  timeout 3600 lake build QuantumFoundations.Measurement QuantumFoundations.ForMathlib.Analysis.Matrix.PosSemidef >>"$LOG" 2>&1
-  CODE=$?
-  echo "--- qf-build exit=$CODE" | tee -a "$LOG"
-  if [ $CODE -eq 0 ]; then
-    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
 else
   run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
