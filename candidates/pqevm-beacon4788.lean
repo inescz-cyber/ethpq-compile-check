@@ -303,7 +303,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
                 substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
             simp [hp] at hprice ⊢ <;> omega) hpure) ?_
       rw [mod_eq_timestampSlot]
-      have h90 : 90 + (if decide
+      have h90 : 100 + (if decide
             (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
               substate.accessedStorageKeys.getD message.currentTarget ∅)
             then 2100 else 100) ≤ gas := by
@@ -327,7 +327,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
       obtain ⟨G, hG, hG6⟩ : ∃ G, gas - 84 - (if decide
             (U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32)) ∉
               substate.accessedStorageKeys.getD message.currentTarget ∅)
-            then 2100 else 100) = G ∧ 6 ≤ G :=
+            then 2100 else 100) = G ∧ 16 ≤ G :=
         ⟨_, rfl, by
           simp only [inputWord] at h90
           by_cases hp : U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32)) ∉
@@ -375,7 +375,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
       · have hc : equal (state.getStorage message.currentTarget
             (U256.toBeBytes (timestampSlot (inputWord message.calldata))))
             (inputWord message.calldata) = 0 := by
-          simp [equal, storageOf, hm]
+          simp [equal, storageOf] at hm ⊢; simp [hm]
         evm_stepG [CODE, CODE_NUMBER]
         refine SpecG.consequence (revertExact (gas := gas - (101 + (if decide
               (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
