@@ -273,14 +273,14 @@ theorem result :
     ∧ (∀ (k : Nat) (s : Fin k → Nat) (F : AddMonoidAlgebra (ZMod 2) Nat),
         (∃ D : AddMonoidAlgebra (ZMod 2) Nat → Fin k → ZMod 2,
           ∀ a b : Fin k → ZMod 2, ∀ i : Fin k,
-            D (((∑ j, Finsupp.single (s j) (a j)) * F)
-              * ((∑ j, Finsupp.single (s j) (b j)) * F)) i
+            D (((∑ j, (Finsupp.single (s j) (a j) : AddMonoidAlgebra (ZMod 2) Nat)) * F)
+              * ((∑ j, (Finsupp.single (s j) (b j) : AddMonoidAlgebra (ZMod 2) Nat)) * F)) i
               = a i * b i)
         ↔ k = 0 ∨ (F ≠ 0
             ∧ ∀ i p q : Fin k, s p + s q = 2 * s i → p = i ∧ q = i)) := by
   refine ⟨fun _ => rfl, fun k s F => ?_⟩
   have hsum : ∀ a : Fin k → ZMod 2,
-      (∑ j, Finsupp.single (s j) (a j) : AddMonoidAlgebra (ZMod 2) Nat)
+      (∑ j, (Finsupp.single (s j) (a j) : AddMonoidAlgebra (ZMod 2) Nat))
         = monoEncode s a := by
     intro a
     unfold monoEncode
