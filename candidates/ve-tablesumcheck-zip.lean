@@ -10,6 +10,18 @@ open LeanVM.Protocol.Compile
 
 namespace Aux
 
+theorem take_zip_aux {α β : Type} (n : Nat) (a : List α) (b : List β) :
+    (List.zip a b).take n = List.zip (a.take n) (b.take n) := by
+  induction n generalizing a b with
+  | zero => rfl
+  | succ n ih =>
+    cases a with
+    | nil => rfl
+    | cons x a =>
+      cases b with
+      | nil => rfl
+      | cons y b => simp [ih]
+
 /-- Zipping against a list of length `n` sees only the first `n` entries of
 every zipped list. -/
 theorem zip3_take {α β γ δ : Type} (a : List α) (b : List β) (c : List γ)
@@ -20,7 +32,7 @@ theorem zip3_take {α β γ δ : Type} (a : List α) (b : List β) (c : List γ)
   have hlen : (List.zip a (List.zip b (List.zip c d))).length ≤ a.length := by
     simp [List.length_zip]
   rw [← List.take_of_length_le hlen]
-  simp [List.zip_take]
+  simp [take_zip_aux]
 
 /-- Zipping against `b` in the middle sees only the first `b.length` entries
 of the inner lists. -/
@@ -33,7 +45,7 @@ theorem zip3_take_mid {α β γ δ : Type} (a : List α) (b : List β) (c : List
   have hlen : (List.zip b (List.zip c d)).length ≤ b.length := by
     simp [List.length_zip]
   rw [← List.take_of_length_le hlen]
-  simp [List.zip_take]
+  simp [take_zip_aux]
 
 /-- The first `k` table weights depend only on the first `k` heights. -/
 theorem tableWeights_take (heights : List Nat) (equalityPoint point : List E)
@@ -170,7 +182,8 @@ theorem empty_ne_zero (constraintPowers formPowers equalityPoint : List E)
   have h0 : (0 : E) ≠ target := Ne.symm htarget
   unfold tableSumcheck sumcheck tableWeights tableTerms
     VerifierProgram.require
-  simp [h0]
+  simp only [pure_bind]
+  simp [h0, VerifierProgram.bind]
 
 end Aux
 
