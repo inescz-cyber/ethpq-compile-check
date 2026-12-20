@@ -287,6 +287,7 @@ theorem form_weight {k : Nat} (α : ZMod 2) (a b : Fin k → ZMod 2)
             rw [Finset.mul_sum]
             apply Finset.sum_congr rfl
             intro y _
+            push_cast
             exact hterm x y
         _ = (∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2, (1 : ℤ)) -
               ∑ x : Fin k → ZMod 2, ∑ y : Fin k → ZMod 2, sgn (form x y) := by
@@ -294,7 +295,7 @@ theorem form_weight {k : Nat} (α : ZMod 2) (a b : Fin k → ZMod 2)
                 (∑ y : Fin k → ZMod 2, (1 - sgn (form x y))) =
                   (∑ y : Fin k → ZMod 2, (1 : ℤ)) -
                     ∑ y : Fin k → ZMod 2, sgn (form x y) :=
-              fun x => Finset.sum_sub_distrib
+              fun x => Finset.sum_sub_distrib (fun _ => (1 : ℤ)) (fun y => sgn (form x y))
             rw [Finset.sum_congr rfl (fun x _ => hsub x),
               Finset.sum_sub_distrib]
         _ = (2 : ℤ) ^ (2 * k) -
@@ -377,7 +378,7 @@ theorem expand_dec {k m : Nat} (c : Fin m → ZMod 2)
     rw [Finset.sum_comm]
     apply Finset.sum_congr rfl
     intro q _
-    rw [Finset.sum_mul]
+    rw [Finset.sum_mul, Finset.sum_mul]
     apply Finset.sum_congr rfl
     intro j _
     ring
@@ -445,8 +446,7 @@ theorem coeff_of_exact {k m : Nat} (c : Fin m → ZMod 2)
   have h10 := hE (Pi.single p 1) 0
   have h01 := hE 0 (Pi.single q 1)
   have h11 := hE (Pi.single p 1) (Pi.single q 1)
-  simp only [Pi.zero_apply, mul_zero, Finset.sum_const_zero, add_zero] at
-    h00 h10 h01 h11
+  simp only [Pi.zero_apply, mul_zero, Finset.sum_const_zero, add_zero] at h00 h10 h01 h11
   have hs1 : (∑ r, (∑ j, Dm i j * L j r) * Pi.single p 1 r) =
       ∑ j, Dm i j * L j p := by
     simp [Pi.single_apply, mul_ite, Finset.sum_ite_eq']
@@ -490,7 +490,7 @@ theorem exact_card_le {k m : Nat} (Dm : Fin k → Fin m → ZMod 2)
     simp [Fintype.card_fun, Fintype.card_coe]
     exact Nat.pow_lt_pow_right (by norm_num) h
   obtain ⟨mu1, mu2, hne, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt φ hcard
-  have hλ : ∀ j, (∑ i : ↥T, (mu1 i + mu2 i) * Dm i.val j) = 0 := by
+  have hmu : ∀ j, (∑ i : ↥T, (mu1 i + mu2 i) * Dm i.val j) = 0 := by
     intro j
     have h1 : (∑ i : ↥T, (mu1 i + mu2 i) * Dm i.val j) =
         φ mu1 j + φ mu2 j := by
@@ -540,7 +540,7 @@ theorem exact_card_le {k m : Nat} (Dm : Fin k → Fin m → ZMod 2)
     rw [h1, h2]
     apply Finset.sum_eq_zero
     intro j _
-    rw [hλ j, zero_mul]
+    rw [hmu j, zero_mul]
   apply hne
   funext i
   exact z2_eq_of_add_eq_zero _ _ (hall i.val i.property)
@@ -836,8 +836,8 @@ theorem attain {k m : Nat} (hm : m ≤ k) (w : Fin k → Nat)
           exact i.elim0
         have hpow : 4 * (2 ^ (k - 1) * 2 ^ (k - 1)) = 2 ^ (2 * k) := by
           have h1 : (4 : Nat) = 2 ^ 2 := by norm_num
-          rw [h1, ← pow_add, ← pow_add]
-          congr 1
+          rw [h1, ← pow_add, ← pow_add,
+            show 2 + ((k - 1) + (k - 1)) = 2 * k from by omega]
         rw [← hpow]
         ring
     _ = 2 ^ (2 * k) * (∑ i ∈ s, w i) := by
