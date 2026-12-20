@@ -5,7 +5,7 @@ namespace Contribution
 
 open Quantum Quantum.Database
 
-private theorem label_update_some_true {X Y : Type*} [DecidableEq X]
+private theorem label_update_some_true {X Y : Type*} [Fintype X] [DecidableEq X] [DecidableEq Y]
     {D : Database X Y} {x : X} (hx : D x = none) (y : Y) :
     collisionLabel (Function.update D x (some y)) = true ↔
       ¬D.CollisionFree ∨ (∃ z, D z = some y) := by
@@ -61,12 +61,12 @@ private theorem values_card_eq_size_iff {X Y : Type*} [Fintype X] [DecidableEq Y
       push Not at hcon
       exact hcol (fun a a' v ha ha' => by
         by_contra hne
-        exact hcon a a' v ha ha' hne)
+        exact hne (hcon a a' v ha ha'))
     have hvalues : D.values =
         (Finset.univ.erase a').biUnion fun z => (D z).toFinset := by
       ext v
       simp only [values, Finset.mem_biUnion, Finset.mem_univ, true_and,
-        Finset.mem_erase, ne_eq]
+        Finset.mem_erase, ne_eq, and_true]
       constructor
       · rintro ⟨z, hz⟩
         by_cases hza : z = a'
@@ -138,21 +138,15 @@ theorem result {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y]
         D.values := by
     rintro ⟨hbad, hfree⟩
     ext y
-    have hnone : bad || collisionLabel (Function.update D x none) = false := by
-      simp [hbad, hupd, collisionLabel_eq_false, hfree]
-    simp only [Quantum.binaryFlipSet, Finset.mem_filter, Finset.mem_univ, true_and]
-    rw [hnone]
-    constructor
-    · intro hy
-      by_contra hnot
-      have hfree' := (collisionFree_update_some_iff hx hnot).mpr hfree
-      simp [hbad, collisionLabel_eq_false, hfree'] at hy
-    · intro hy
-      rw [mem_values] at hy
-      obtain ⟨z, hz⟩ := hy
-      have hlabel : collisionLabel (Function.update D x (some y)) = true :=
-        (label_update_some_true hx y).mpr (Or.inr ⟨z, hz⟩)
-      simp [hbad, hlabel]
+    have hlabelD : collisionLabel D = false :=
+      (collisionLabel_eq_false D).mpr hfree
+    simp only [Quantum.binaryFlipSet, Finset.mem_filter, Finset.mem_univ, true_and,
+      hbad, hupd, hlabelD, Bool.false_or]
+    rw [show (collisionLabel (Function.update D x (some y)) ≠ false) ↔
+          collisionLabel (Function.update D x (some y)) = true from by
+        cases collisionLabel (Function.update D x (some y)) <;> simp,
+      label_update_some_true hx, mem_values]
+    simp [hfree]
   have hflip_neg : ¬(bad = false ∧ D.CollisionFree) →
       Quantum.binaryFlipSet (fun a => bad || collisionLabel (Function.update D x a)) =
         ∅ := by
@@ -165,11 +159,11 @@ theorem result {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y]
     · have hbadf : bad = false := by cases bad <;> simp_all
       have hcol : ¬D.CollisionFree := by
         intro hfree; exact h ⟨hbadf, hfree⟩
-      have hnone : bad || collisionLabel (Function.update D x none) = true := by
-        simp [hbadf, hupd, collisionLabel_eq_false, hcol]
-      have hsome : bad || collisionLabel (Function.update D x (some y)) = true := by
-        simp [hbadf, (label_update_some_true hx y).mpr (Or.inl hcol)]
-      simp [hnone, hsome]
+      have hlabelD : collisionLabel D = true := by
+        rw [← Bool.not_eq_false, collisionLabel_eq_false]; exact hcol
+      have hsome : collisionLabel (Function.update D x (some y)) = true :=
+        (label_update_some_true hx y).mpr (Or.inl hcol)
+      simp [hbadf, hupd, hlabelD, hsome]
   refine ⟨hflip_pos, hflip_neg, ?_, values_card_eq_size_iff D⟩
   constructor
   · intro heq
