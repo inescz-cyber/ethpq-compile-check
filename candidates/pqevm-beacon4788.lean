@@ -408,17 +408,16 @@ private theorem specExact (hfork : .shapella ≤ fork)
         intro evm hh
         refine ⟨fun hne => absurd h hne, fun hh2 => absurd hh2.2 ht,
           fun _ => halted_gas (by
-            have hne : ¬ message.calldata.size ≠ 32 := by omega
-            have hgas2 := hgas
-            simp only [hne, ↓reduceIte, ht, hm] at hgas2
-            have hG2 : gas - (84 + (if decide (U256.toBeBytes
+            have hprice : (if decide (U256.toBeBytes
+                  (timestampSlot (inputWord message.calldata)) ∉
+                  substate.accessedStorageKeys.getD message.currentTarget ∅)
+                  then 2100 else 100) =
+                (if decide (U256.toBeBytes
                   (timestampSlot (loadWord message.calldata 0 32)) ∉
                   substate.accessedStorageKeys.getD message.currentTarget ∅)
-                  then 2100 else 100)) = G := by omega
-            clear hgas
-            rw [← hG]
-            simp only [inputWord] at hG ⊢ hgas2
-            split at ⊢ <;> split at hG2 <;> omega) hh,
+                  then 2100 else 100) := rfl
+            rw [hprice]
+            omega) hh,
           fun hh4 => absurd hh4.2.2 hm⟩
   · have hs : equal (BitVec.ofNat 256 message.calldata.size) 32#256 = 0 := by
       rw [equal, ite_eq_right_iff]
