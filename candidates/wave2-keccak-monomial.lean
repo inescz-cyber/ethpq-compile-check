@@ -806,21 +806,21 @@ theorem upper1 (i : Fin 5) :
         single_eq_zero_of_not_lt (show (0 : Fin 6) < 3 by decide),
         by simp, fun x => ?_⟩
       simp [sum_single_mul, A_single, A_const, A_gate_aff, h] <;>
-        exact Or.inl trivial
+        exact Or.inl (by ring)
     · refine ⟨(((fun j => if j = i ∨ j = i + 2
           then (1 : ZMod 2) else 0), 0), Pi.single 0 1),
         ((Pi.single (i + 3) 1, 0), 0),
         single_eq_zero_of_not_lt (show (0 : Fin 6) < 4 by decide),
         by simp, fun x => ?_⟩
       simp [sum_single_mul, A_single, A_const, A_gate_aff, h] <;>
-        exact Or.inl trivial
+        exact Or.inl (by ring)
     · refine ⟨(((fun j => if j = i ∨ j = i + 2
           then (1 : ZMod 2) else 0), 0), Pi.single 0 1),
         ((Pi.single (i + 4) 1, 0), 0),
         single_eq_zero_of_not_lt (show (0 : Fin 6) < 5 by decide),
         by simp, fun x => ?_⟩
       simp [sum_single_mul, A_single, A_const, A_gate_aff, h] <;>
-        exact Or.inl trivial
+        exact Or.inl (by ring)
   · refine ⟨fun p => (aff1 i p,
       fun s => if s = 0 then p.2 + p.1 (i + 2)
         else if s = 1 then p.1 (i + 1)
