@@ -551,8 +551,22 @@ theorem readout1_id (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
     rcases zmod2_cases (x 3) with h3 | h3 <;>
     rcases zmod2_cases (x 4) with h4 | h4 <;>
     simp only [A, L, h, aff1, Fin.sum_univ_five, h0, h1, h2, h3, h4,
-      add_zero, mul_zero, zero_mul, mul_one, zero_add] <;>
-    ring
+      add_zero, mul_zero, zero_mul, mul_one, zero_add, ite_true,
+      ite_false] <;>
+    (first | ring |
+      (have e0 : p.1 0 = p.1 0 := rfl;
+       have e1 : p.1 1 = p.1 1 := rfl;
+       have e2 : p.1 2 = p.1 2 := rfl;
+       have e3 : p.1 3 = p.1 3 := rfl;
+       have e4 : p.1 4 = p.1 4 := rfl;
+       have ec : p.2 = p.2 := rfl;
+       generalize p.1 0 = a0 at e0 ⊢;
+       generalize p.1 1 = a1 at e1 ⊢;
+       generalize p.1 2 = a2 at e2 ⊢;
+       generalize p.1 3 = a3 at e3 ⊢;
+       generalize p.1 4 = a4 at e4 ⊢;
+       generalize p.2 = c at ec ⊢;
+       revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide))
 
 theorem A_gate_aff (i : Fin 5) (x : Row) :
     A ((fun j => if j = i ∨ j = i + 2 then (1 : ZMod 2) else 0), 0) x
@@ -591,7 +605,7 @@ theorem upper1 (i : Fin 5) :
         by simp, fun x => ?_⟩
       simp only [sum_single_mul, A_single, A_const, A_gate_aff, h,
         Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
-        Matrix.cons_val_fin_one]
+        Matrix.tail_cons, Matrix.cons_val_fin_one]
       ring
     · refine ⟨(((fun j => if j = i ∨ j = i + 2
           then (1 : ZMod 2) else 0), 0), Pi.single 0 1),
@@ -600,7 +614,7 @@ theorem upper1 (i : Fin 5) :
         by simp, fun x => ?_⟩
       simp only [sum_single_mul, A_single, A_const, A_gate_aff, h,
         Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
-        Matrix.cons_val_fin_one]
+        Matrix.tail_cons, Matrix.cons_val_fin_one]
       ring
     · refine ⟨(((fun j => if j = i ∨ j = i + 2
           then (1 : ZMod 2) else 0), 0), Pi.single 0 1),
@@ -609,7 +623,7 @@ theorem upper1 (i : Fin 5) :
         by simp, fun x => ?_⟩
       simp only [sum_single_mul, A_single, A_const, A_gate_aff, h,
         Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
-        Matrix.cons_val_fin_one]
+        Matrix.tail_cons, Matrix.cons_val_fin_one]
       ring
   · refine ⟨fun p => (aff1 i p,
       ![p.2 + p.1 (i + 2), p.1 (i + 1), p.1 (i + 2), p.1 i,
