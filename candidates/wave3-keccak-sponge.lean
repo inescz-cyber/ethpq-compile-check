@@ -307,7 +307,24 @@ theorem result :
     · intro j hj hji
       interval_cases i <;> interval_cases j <;>
         first | (exfalso; exact hji rfl) | decide
-    · interval_cases i <;> decide
+    · interval_cases i <;> intro heq <;>
+        first
+          | (have hb := congrArg (fun v : Vector UInt8 64 => v[0]'(by norm_num)) heq
+             simp [Internal.squeeze512, State.xorLane, State.zero] at hb)
+          | (have hb := congrArg (fun v : Vector UInt8 64 => v[8]'(by norm_num)) heq
+             simp [Internal.squeeze512, State.xorLane, State.zero] at hb)
+          | (have hb := congrArg (fun v : Vector UInt8 64 => v[16]'(by norm_num)) heq
+             simp [Internal.squeeze512, State.xorLane, State.zero] at hb)
+          | (have hb := congrArg (fun v : Vector UInt8 64 => v[24]'(by norm_num)) heq
+             simp [Internal.squeeze512, State.xorLane, State.zero] at hb)
+          | (have hb := congrArg (fun v : Vector UInt8 64 => v[32]'(by norm_num)) heq
+             simp [Internal.squeeze512, State.xorLane, State.zero] at hb)
+          | (have hb := congrArg (fun v : Vector UInt8 64 => v[40]'(by norm_num)) heq
+             simp [Internal.squeeze512, State.xorLane, State.zero] at hb)
+          | (have hb := congrArg (fun v : Vector UInt8 64 => v[48]'(by norm_num)) heq
+             simp [Internal.squeeze512, State.xorLane, State.zero] at hb)
+          | (have hb := congrArg (fun v : Vector UInt8 64 => v[56]'(by norm_num)) heq
+             simp [Internal.squeeze512, State.xorLane, State.zero] at hb)
   · refine ⟨⟨#[0x2a]⟩, rfl, pad_zero _, ?_⟩
     cases hu : unpad 0 (pad 0 ⟨#[0x2a]⟩) with
     | none => rfl
