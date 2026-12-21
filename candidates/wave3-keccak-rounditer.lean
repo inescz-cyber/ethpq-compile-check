@@ -291,6 +291,7 @@ theorem rep_mono {q : St → Bool} {m m' n n' : Nat} (hm : m ≤ m')
 theorem rep_of_degS {q : St → Bool} {m n : Nat} {f : St → Bool}
     (hf : DegS m f) : Rep q m n f :=
   ⟨f, fun _ => false, hf, degS_const n false, fun A => by
+    dsimp only
     cases f A <;> rfl⟩
 
 theorem rep_self {q : St → Bool} {m n : Nat} : Rep q m n q :=
@@ -305,6 +306,7 @@ theorem rep_xor {q : St → Bool} {m n : Nat} {f g : St → Bool}
   refine ⟨fun A => Bool.xor (a A) (c A),
     fun A => Bool.xor (b A) (d A), degS_xor ha hc, degS_xor hb hd,
     fun A => ?_⟩
+  dsimp only
   rw [hfe A, hge A]
   cases q A <;> cases a A <;> cases b A <;> cases c A <;>
     cases d A <;> rfl
@@ -313,6 +315,7 @@ theorem rep_not {q : St → Bool} {m n : Nat} {f : St → Bool}
     (hf : Rep q m n f) : Rep q m n (fun A => !f A) := by
   obtain ⟨a, b, ha, hb, hfe⟩ := hf
   refine ⟨fun A => !a A, b, degS_not ha, hb, fun A => ?_⟩
+  dsimp only
   rw [hfe A]
   cases q A <;> cases a A <;> cases b A <;> rfl
 
@@ -322,6 +325,7 @@ theorem rep_xor_const {q : St → Bool} {m n : Nat} {f : St → Bool}
   obtain ⟨a, b, ha, hb, hfe⟩ := hf
   refine ⟨fun A => Bool.xor (a A) c, b, degS_xor_const ha c, hb,
     fun A => ?_⟩
+  dsimp only
   rw [hfe A]
   cases q A <;> cases a A <;> cases b A <;> cases c <;> rfl
 
@@ -337,11 +341,12 @@ theorem rep_and {q : St → Bool} {m n : Nat} (hnm : n ≤ m)
     fun A => Bool.xor (Bool.xor (a A && d A) (b A && c A))
       (b A && d A),
     degS_and ha hc, ?_, fun A => ?_⟩
-  · apply degS_xor_le (c := m + n)
-    · exact degS_xor_le (by omega) (by omega)
-        (degS_and ha hd) (degS_and hb hc)
-    · exact degS_mono (by omega) (degS_and hb hd)
-  · rw [hfe A, hge A]
+  · exact degS_xor_le (by omega) (by omega)
+      (degS_xor_le (by omega) (by omega)
+        (degS_and ha hd) (degS_and hb hc))
+      (degS_mono (by omega) (degS_and hb hd))
+  · dsimp only
+    rw [hfe A, hge A]
     cases q A <;> cases a A <;> cases b A <;> cases c A <;>
       cases d A <;> rfl
 
@@ -351,7 +356,8 @@ theorem degS_of_rep {q : St → Bool} (hq : DegS 2 q)
   obtain ⟨a, b, ha, hb, hf⟩ := h
   have heq : f = fun A => Bool.xor (a A) (q A && b A) := funext hf
   rw [heq]
-  exact degS_xor_le le_max_left le_max_right ha (degS_and hq hb)
+  exact degS_xor_le (le_max_left _ _) (le_max_right _ _) ha
+    (degS_and hq hb)
 
 /-! ## Slice-degree profile of the first round -/
 
@@ -680,9 +686,9 @@ theorem result :
       fun a b c => decide (a = 4 ∧ b = 0 ∧ c = 0)],
       fun _ _ _ => false, 0, 0, 0, rfl, ?_, ?_⟩
     · intro D hD a b c hc
-      simp only [List.mem_cons, List.mem_singleton] at hD
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hD
       rcases hD with rfl | rfl | rfl | rfl | rfl <;> simp [hc]
-    · decide
+    · decide +kernel
 
 end Contribution
 
