@@ -45,7 +45,7 @@ theorem toList_eq_data (bytes : ByteArray) : bytes.toList = bytes.data.toList :=
       rw [get, List.reverse_cons, List.append_assoc, List.singleton_append,
         ← List.drop_eq_getElem_cons]
     | case2 i out done =>
-      rw [List.drop_eq_nil_of_le (by rw [Array.length_toList]; omega), List.append_nil]
+      rw [List.drop_eq_nil_of_le (by rw [Array.length_toList]; exact Nat.le_of_not_lt done), List.append_nil]
   unfold ByteArray.toList
   simpa using loop 0 [] (Nat.zero_le _)
 
@@ -92,8 +92,8 @@ theorem trailing_pad {rate : Nat} (hr : 0 < rate) (msg : ByteArray) :
       ∃ m, rate - msg.size % rate = m + 2 := by
     rcases hk : rate - msg.size % rate with _ | _ | m
     · omega
-    · exact .inl hk
-    · exact .inr ⟨m, hk⟩
+    · exact .inl (by omega)
+    · exact .inr ⟨m, by omega⟩
   rcases hcases with hk | ⟨m, hk⟩
   · rw [ofFn_paddingByte_one hk, hk]
     rfl
@@ -141,7 +141,7 @@ theorem trailing_eq_zero_iff (padded : ByteArray) :
       simp at hlen
     · unfold trailingPaddingSize at h
       rw [hr] at h
-      split at h <;> omega
+      split at h <;> simp at h
   · intro h
     have hnil : padded.toList = [] := by
       have := length_toList padded
@@ -268,7 +268,7 @@ theorem result :
     · have h1 := unpad_pad_pos hr a
       rw [hab] at h1
       rw [unpad_pad_pos hr b] at h1
-      exact Option.some.inj h1
+      exact Option.some.inj h1.symm
   · intro rate msg hr
     refine ⟨trailing_pad hr msg, ?_, rfl⟩
     have hmod := Nat.mod_lt msg.size hr
@@ -282,12 +282,13 @@ theorem result :
     have h2 := h 2 (by norm_num)
     have h3 := h 3 (by norm_num)
     simp only [State.getD] at h0 h1 h2 h3
-    simp [Internal.squeeze256, Internal.squeezeLanes256, h0, h1, h2, h3]
+    simp only [Internal.squeeze256, Internal.squeezeLanes256, h0, h1, h2, h3]
   · intro i hi
-    interval_cases i <;>
-      refine ⟨State.zero, State.zero.xorLane _ 1, ?_, by decide⟩ <;>
-      intro j hj hji <;> interval_cases j <;>
-      simp [State.getD, State.xorLane, State.zero] at hji ⊢
+    refine ⟨State.zero, State.zero.xorLane i 1, ?_, ?_⟩
+    · intro j hj hji
+      interval_cases i <;> interval_cases j <;>
+        simp [State.getD, State.xorLane, State.zero] at hji ⊢
+    · interval_cases i <;> decide
   · intro S T h
     have h0 := h 0 (by norm_num)
     have h1 := h 1 (by norm_num)
@@ -298,12 +299,13 @@ theorem result :
     have h6 := h 6 (by norm_num)
     have h7 := h 7 (by norm_num)
     simp only [State.getD] at h0 h1 h2 h3 h4 h5 h6 h7
-    simp [Internal.squeeze512, h0, h1, h2, h3, h4, h5, h6, h7]
+    simp only [Internal.squeeze512, h0, h1, h2, h3, h4, h5, h6, h7]
   · intro i hi
-    interval_cases i <;>
-      refine ⟨State.zero, State.zero.xorLane _ 1, ?_, by decide⟩ <;>
-      intro j hj hji <;> interval_cases j <;>
-      simp [State.getD, State.xorLane, State.zero] at hji ⊢
+    refine ⟨State.zero, State.zero.xorLane i 1, ?_, ?_⟩
+    · intro j hj hji
+      interval_cases i <;> interval_cases j <;>
+        simp [State.getD, State.xorLane, State.zero] at hji ⊢
+    · interval_cases i <;> decide
   · refine ⟨⟨#[0x2a]⟩, rfl, pad_zero _, ?_⟩
     cases hu : unpad 0 (pad 0 ⟨#[0x2a]⟩) with
     | none => rfl
@@ -314,7 +316,8 @@ theorem result :
       rcases h2.2 with h | h
       · omega
       · rw [hm] at h
-        simp at h
+        simp only [ByteArray.size, Array.size_singleton] at h
+        omega
 
 end Contribution
 
