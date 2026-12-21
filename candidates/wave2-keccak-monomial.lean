@@ -536,6 +536,156 @@ def aff1 (i : Fin 5) (p : Row × ZMod 2) : Row × ZMod 2 :=
   ((fun j => if j = i then p.2
     else if j = i + 2 then p.2 + p.1 (i + 2) else 0), 0)
 
+theorem readout1_id_0 (p : Row × ZMod 2) (x : Row) :
+    h x 0 * A p x = A (aff1 0 p) x
+      + (p.2 + p.1 (0 + 2)) * (x (0 + 1) * x (0 + 2))
+      + p.1 (0 + 1) * (x 0 * x (0 + 1))
+      + p.1 (0 + 2) * (x 0 * x (0 + 2))
+      + p.1 0 * (h x 0 * x 0)
+      + p.1 (0 + 3) * (h x 0 * x (0 + 3))
+      + p.1 (0 + 4) * (h x 0 * x (0 + 4)) := by
+  rcases zmod2_cases (x 0) with h0 | h0 <;>
+    rcases zmod2_cases (x 1) with h1 | h1 <;>
+    rcases zmod2_cases (x 2) with h2 | h2 <;>
+    rcases zmod2_cases (x 3) with h3 | h3 <;>
+    rcases zmod2_cases (x 4) with h4 | h4 <;>
+    simp only [A, L, h, aff1, Fin.sum_univ_five, h0, h1, h2, h3, h4,
+      add_zero, mul_zero, zero_mul, mul_one, zero_add, ite_true,
+      ite_false] <;>
+    (have e0 : p.1 0 = p.1 0 := rfl;
+     have e1 : p.1 1 = p.1 1 := rfl;
+     have e2 : p.1 2 = p.1 2 := rfl;
+     have e3 : p.1 3 = p.1 3 := rfl;
+     have e4 : p.1 4 = p.1 4 := rfl;
+     have ec : p.2 = p.2 := rfl;
+     generalize p.1 0 = a0 at e0 ⊢;
+     generalize p.1 1 = a1 at e1 ⊢;
+     generalize p.1 2 = a2 at e2 ⊢;
+     generalize p.1 3 = a3 at e3 ⊢;
+     generalize p.1 4 = a4 at e4 ⊢;
+     generalize p.2 = c at ec ⊢;
+     revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
+
+theorem readout1_id_1 (p : Row × ZMod 2) (x : Row) :
+    h x 1 * A p x = A (aff1 1 p) x
+      + (p.2 + p.1 (1 + 2)) * (x (1 + 1) * x (1 + 2))
+      + p.1 (1 + 1) * (x 1 * x (1 + 1))
+      + p.1 (1 + 2) * (x 1 * x (1 + 2))
+      + p.1 1 * (h x 1 * x 1)
+      + p.1 (1 + 3) * (h x 1 * x (1 + 3))
+      + p.1 (1 + 4) * (h x 1 * x (1 + 4)) := by
+  rcases zmod2_cases (x 0) with h0 | h0 <;>
+    rcases zmod2_cases (x 1) with h1 | h1 <;>
+    rcases zmod2_cases (x 2) with h2 | h2 <;>
+    rcases zmod2_cases (x 3) with h3 | h3 <;>
+    rcases zmod2_cases (x 4) with h4 | h4 <;>
+    simp only [A, L, h, aff1, Fin.sum_univ_five, h0, h1, h2, h3, h4,
+      add_zero, mul_zero, zero_mul, mul_one, zero_add, ite_true,
+      ite_false] <;>
+    (have e0 : p.1 0 = p.1 0 := rfl;
+     have e1 : p.1 1 = p.1 1 := rfl;
+     have e2 : p.1 2 = p.1 2 := rfl;
+     have e3 : p.1 3 = p.1 3 := rfl;
+     have e4 : p.1 4 = p.1 4 := rfl;
+     have ec : p.2 = p.2 := rfl;
+     generalize p.1 0 = a0 at e0 ⊢;
+     generalize p.1 1 = a1 at e1 ⊢;
+     generalize p.1 2 = a2 at e2 ⊢;
+     generalize p.1 3 = a3 at e3 ⊢;
+     generalize p.1 4 = a4 at e4 ⊢;
+     generalize p.2 = c at ec ⊢;
+     revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
+
+theorem readout1_id_2 (p : Row × ZMod 2) (x : Row) :
+    h x 2 * A p x = A (aff1 2 p) x
+      + (p.2 + p.1 (2 + 2)) * (x (2 + 1) * x (2 + 2))
+      + p.1 (2 + 1) * (x 2 * x (2 + 1))
+      + p.1 (2 + 2) * (x 2 * x (2 + 2))
+      + p.1 2 * (h x 2 * x 2)
+      + p.1 (2 + 3) * (h x 2 * x (2 + 3))
+      + p.1 (2 + 4) * (h x 2 * x (2 + 4)) := by
+  rcases zmod2_cases (x 0) with h0 | h0 <;>
+    rcases zmod2_cases (x 1) with h1 | h1 <;>
+    rcases zmod2_cases (x 2) with h2 | h2 <;>
+    rcases zmod2_cases (x 3) with h3 | h3 <;>
+    rcases zmod2_cases (x 4) with h4 | h4 <;>
+    simp only [A, L, h, aff1, Fin.sum_univ_five, h0, h1, h2, h3, h4,
+      add_zero, mul_zero, zero_mul, mul_one, zero_add, ite_true,
+      ite_false] <;>
+    (have e0 : p.1 0 = p.1 0 := rfl;
+     have e1 : p.1 1 = p.1 1 := rfl;
+     have e2 : p.1 2 = p.1 2 := rfl;
+     have e3 : p.1 3 = p.1 3 := rfl;
+     have e4 : p.1 4 = p.1 4 := rfl;
+     have ec : p.2 = p.2 := rfl;
+     generalize p.1 0 = a0 at e0 ⊢;
+     generalize p.1 1 = a1 at e1 ⊢;
+     generalize p.1 2 = a2 at e2 ⊢;
+     generalize p.1 3 = a3 at e3 ⊢;
+     generalize p.1 4 = a4 at e4 ⊢;
+     generalize p.2 = c at ec ⊢;
+     revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
+
+theorem readout1_id_3 (p : Row × ZMod 2) (x : Row) :
+    h x 3 * A p x = A (aff1 3 p) x
+      + (p.2 + p.1 (3 + 2)) * (x (3 + 1) * x (3 + 2))
+      + p.1 (3 + 1) * (x 3 * x (3 + 1))
+      + p.1 (3 + 2) * (x 3 * x (3 + 2))
+      + p.1 3 * (h x 3 * x 3)
+      + p.1 (3 + 3) * (h x 3 * x (3 + 3))
+      + p.1 (3 + 4) * (h x 3 * x (3 + 4)) := by
+  rcases zmod2_cases (x 0) with h0 | h0 <;>
+    rcases zmod2_cases (x 1) with h1 | h1 <;>
+    rcases zmod2_cases (x 2) with h2 | h2 <;>
+    rcases zmod2_cases (x 3) with h3 | h3 <;>
+    rcases zmod2_cases (x 4) with h4 | h4 <;>
+    simp only [A, L, h, aff1, Fin.sum_univ_five, h0, h1, h2, h3, h4,
+      add_zero, mul_zero, zero_mul, mul_one, zero_add, ite_true,
+      ite_false] <;>
+    (have e0 : p.1 0 = p.1 0 := rfl;
+     have e1 : p.1 1 = p.1 1 := rfl;
+     have e2 : p.1 2 = p.1 2 := rfl;
+     have e3 : p.1 3 = p.1 3 := rfl;
+     have e4 : p.1 4 = p.1 4 := rfl;
+     have ec : p.2 = p.2 := rfl;
+     generalize p.1 0 = a0 at e0 ⊢;
+     generalize p.1 1 = a1 at e1 ⊢;
+     generalize p.1 2 = a2 at e2 ⊢;
+     generalize p.1 3 = a3 at e3 ⊢;
+     generalize p.1 4 = a4 at e4 ⊢;
+     generalize p.2 = c at ec ⊢;
+     revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
+
+theorem readout1_id_4 (p : Row × ZMod 2) (x : Row) :
+    h x 4 * A p x = A (aff1 4 p) x
+      + (p.2 + p.1 (4 + 2)) * (x (4 + 1) * x (4 + 2))
+      + p.1 (4 + 1) * (x 4 * x (4 + 1))
+      + p.1 (4 + 2) * (x 4 * x (4 + 2))
+      + p.1 4 * (h x 4 * x 4)
+      + p.1 (4 + 3) * (h x 4 * x (4 + 3))
+      + p.1 (4 + 4) * (h x 4 * x (4 + 4)) := by
+  rcases zmod2_cases (x 0) with h0 | h0 <;>
+    rcases zmod2_cases (x 1) with h1 | h1 <;>
+    rcases zmod2_cases (x 2) with h2 | h2 <;>
+    rcases zmod2_cases (x 3) with h3 | h3 <;>
+    rcases zmod2_cases (x 4) with h4 | h4 <;>
+    simp only [A, L, h, aff1, Fin.sum_univ_five, h0, h1, h2, h3, h4,
+      add_zero, mul_zero, zero_mul, mul_one, zero_add, ite_true,
+      ite_false] <;>
+    (have e0 : p.1 0 = p.1 0 := rfl;
+     have e1 : p.1 1 = p.1 1 := rfl;
+     have e2 : p.1 2 = p.1 2 := rfl;
+     have e3 : p.1 3 = p.1 3 := rfl;
+     have e4 : p.1 4 = p.1 4 := rfl;
+     have ec : p.2 = p.2 := rfl;
+     generalize p.1 0 = a0 at e0 ⊢;
+     generalize p.1 1 = a1 at e1 ⊢;
+     generalize p.1 2 = a2 at e2 ⊢;
+     generalize p.1 3 = a3 at e3 ⊢;
+     generalize p.1 4 = a4 at e4 ⊢;
+     generalize p.2 = c at ec ⊢;
+     revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
+
 theorem readout1_id (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
     h x i * A p x = A (aff1 i p) x
       + (p.2 + p.1 (i + 2)) * (x (i + 1) * x (i + 2))
@@ -544,29 +694,12 @@ theorem readout1_id (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
       + p.1 i * (h x i * x i)
       + p.1 (i + 3) * (h x i * x (i + 3))
       + p.1 (i + 4) * (h x i * x (i + 4)) := by
-  fin_cases i <;>
-    rcases zmod2_cases (x 0) with h0 | h0 <;>
-    rcases zmod2_cases (x 1) with h1 | h1 <;>
-    rcases zmod2_cases (x 2) with h2 | h2 <;>
-    rcases zmod2_cases (x 3) with h3 | h3 <;>
-    rcases zmod2_cases (x 4) with h4 | h4 <;>
-    simp only [A, L, h, aff1, Fin.sum_univ_five, h0, h1, h2, h3, h4,
-      add_zero, mul_zero, zero_mul, mul_one, zero_add, ite_true,
-      ite_false] <;>
-    (first | ring |
-      (have e0 : p.1 0 = p.1 0 := rfl;
-       have e1 : p.1 1 = p.1 1 := rfl;
-       have e2 : p.1 2 = p.1 2 := rfl;
-       have e3 : p.1 3 = p.1 3 := rfl;
-       have e4 : p.1 4 = p.1 4 := rfl;
-       have ec : p.2 = p.2 := rfl;
-       generalize p.1 0 = a0 at e0 ⊢;
-       generalize p.1 1 = a1 at e1 ⊢;
-       generalize p.1 2 = a2 at e2 ⊢;
-       generalize p.1 3 = a3 at e3 ⊢;
-       generalize p.1 4 = a4 at e4 ⊢;
-       generalize p.2 = c at ec ⊢;
-       revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide))
+  fin_cases i
+  · exact readout1_id_0 p x
+  · exact readout1_id_1 p x
+  · exact readout1_id_2 p x
+  · exact readout1_id_3 p x
+  · exact readout1_id_4 p x
 
 theorem A_gate_aff (i : Fin 5) (x : Row) :
     A ((fun j => if j = i ∨ j = i + 2 then (1 : ZMod 2) else 0), 0) x
