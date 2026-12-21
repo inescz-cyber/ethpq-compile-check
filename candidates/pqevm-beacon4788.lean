@@ -34,9 +34,8 @@ private theorem cost_mem (hfork : .shapella ≤ fork) (hglam : fork < .glamsterd
   unfold sstoreResetCost sstoreReadCost
   simp only [gasSchedule, hberlin, hnglam, ↓reduceIte, COLD_STORAGE_ACCESS,
     STORAGE_SET, COLD_STORAGE_WRITE, WARM_ACCESS]
-  by_cases hclean : original = current ∧ current ≠ new <;>
-    by_cases hzero : original = 0 <;> cases cold <;>
-    simp only [hclean, hzero, ↓reduceIte, Bool.false_eq_true] <;> omega
+  cases cold <;> simp only [↓reduceIte, Bool.false_eq_true] <;>
+    split <;> try split <;> omega
 /-- Recording the timestamp slot does not change whether the root slot is cold. -/
 private theorem rootCold_insert (t : U256) :
     decide (U256.toBeBytes (rootSlot t) ∉
@@ -166,7 +165,8 @@ private theorem specExact (hfork : .shapella ≤ fork) (hglam : fork < .glamster
     rw [mod_eq_timestampSlot, ← hc1]
   change SpecG fork (At CODE message 87 _ _ _ _ _ _) _
   rw [hcost1]
-  evm_stepG [CODE, CODE_NUMBER]
+  refine SpecG.seq (push0G hfork (by evm_code [CODE, CODE_NUMBER])
+    (by evm_code [CODE, CODE_NUMBER]) (by omega) (by simp [STACK_LIMIT])) ?_
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
@@ -281,7 +281,8 @@ private theorem stuckExact (hfork : .shapella ≤ fork) (hglam : fork < .glamste
       rw [mod_eq_timestampSlot, ← hc1]
     change HoareG fork (At CODE message 87 _ _ _ _ _ _) Stuck
     rw [hcost1]
-    evm_stepG [CODE, CODE_NUMBER]
+    refine Triple.seq (push0G hfork (by evm_code [CODE, CODE_NUMBER])
+      (by evm_code [CODE, CODE_NUMBER]) (by omega) (by simp [STACK_LIMIT])) ?_
     evm_stepG [CODE, CODE_NUMBER]
     evm_stepG [CODE, CODE_NUMBER]
     evm_stepG [CODE, CODE_NUMBER]
