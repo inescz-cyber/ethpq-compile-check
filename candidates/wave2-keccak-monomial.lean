@@ -654,15 +654,25 @@ theorem readout2_expanded_0 (p : Row × ZMod 2) (x : Row) :
     rcases zmod2_cases (x 2) with h2 | h2 <;>
     rcases zmod2_cases (x 3) with h3 | h3 <;>
     rcases zmod2_cases (x 4) with h4 | h4 <;>
-    simp [A, L, h, aff2, mon, Fin.sum_univ_five,
+    simp only [A, L, h, aff2, mon, Fin.sum_univ_five,
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
-      zero_mul, mul_one, one_mul, zero_add, if_true, if_false] <;>
-    (first | ring |
-      linear_combination (norm := module) mul_two_zmod2 (p.1 0) |
-      linear_combination (norm := module) mul_two_nat (p.1 0) |
-      linear_combination mul_two_zmod2 (p.1 0) |
-      linear_combination mul_two_nat (p.1 0))
+      zero_mul, mul_one, one_mul, zero_add, if_true, if_false,
+      show ((0 : Fin 5) + 1) = 1 by decide,
+      show ((0 : Fin 5) + 2) = 2 by decide,
+      show ((0 : Fin 5) + 3) = 3 by decide,
+      show ((0 : Fin 5) + 4) = 4 by decide,
+      show ((0 : Fin 5) = 0) by decide,
+      show ¬((0 : Fin 5) = (0 : Fin 5) + 2) by decide,
+      show ¬((1 : Fin 5) = 0) by decide,
+      show ¬((1 : Fin 5) = (0 : Fin 5) + 2) by decide,
+      show ¬((2 : Fin 5) = 0) by decide,
+      show ((2 : Fin 5) = (0 : Fin 5) + 2) by decide,
+      show ¬((3 : Fin 5) = 0) by decide,
+      show ¬((3 : Fin 5) = (0 : Fin 5) + 2) by decide,
+      show ¬((4 : Fin 5) = 0) by decide,
+      show ¬((4 : Fin 5) = (0 : Fin 5) + 2) by decide] <;>
+    ring
 
 theorem readout2_expanded_1 (p : Row × ZMod 2) (x : Row) :
     h x 1 * A p x = A (aff2 1 p) x
@@ -681,15 +691,25 @@ theorem readout2_expanded_1 (p : Row × ZMod 2) (x : Row) :
     rcases zmod2_cases (x 2) with h2 | h2 <;>
     rcases zmod2_cases (x 3) with h3 | h3 <;>
     rcases zmod2_cases (x 4) with h4 | h4 <;>
-    simp [A, L, h, aff2, mon, Fin.sum_univ_five,
+    simp only [A, L, h, aff2, mon, Fin.sum_univ_five,
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
-      zero_mul, mul_one, one_mul, zero_add, if_true, if_false] <;>
-    (first | ring |
-      linear_combination (norm := module) mul_two_zmod2 (p.1 0) |
-      linear_combination (norm := module) mul_two_nat (p.1 0) |
-      linear_combination mul_two_zmod2 (p.1 0) |
-      linear_combination mul_two_nat (p.1 0))
+      zero_mul, mul_one, one_mul, zero_add, if_true, if_false,
+      show ((1 : Fin 5) + 1) = 2 by decide,
+      show ((1 : Fin 5) + 2) = 3 by decide,
+      show ((1 : Fin 5) + 3) = 4 by decide,
+      show ((1 : Fin 5) + 4) = 0 by decide,
+      show ¬((0 : Fin 5) = 1) by decide,
+      show ¬((0 : Fin 5) = (1 : Fin 5) + 2) by decide,
+      show ((1 : Fin 5) = 1) by decide,
+      show ¬((1 : Fin 5) = (1 : Fin 5) + 2) by decide,
+      show ¬((2 : Fin 5) = 1) by decide,
+      show ¬((2 : Fin 5) = (1 : Fin 5) + 2) by decide,
+      show ¬((3 : Fin 5) = 1) by decide,
+      show ((3 : Fin 5) = (1 : Fin 5) + 2) by decide,
+      show ¬((4 : Fin 5) = 1) by decide,
+      show ¬((4 : Fin 5) = (1 : Fin 5) + 2) by decide] <;>
+    ring
 
 theorem readout2_expanded_2 (p : Row × ZMod 2) (x : Row) :
     h x 2 * A p x = A (aff2 2 p) x
@@ -708,15 +728,25 @@ theorem readout2_expanded_2 (p : Row × ZMod 2) (x : Row) :
     rcases zmod2_cases (x 2) with h2 | h2 <;>
     rcases zmod2_cases (x 3) with h3 | h3 <;>
     rcases zmod2_cases (x 4) with h4 | h4 <;>
-    simp [A, L, h, aff2, mon, Fin.sum_univ_five,
+    simp only [A, L, h, aff2, mon, Fin.sum_univ_five,
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
-      zero_mul, mul_one, one_mul, zero_add, if_true, if_false] <;>
-    (first | ring |
-      linear_combination (norm := module) mul_two_zmod2 (p.1 0) |
-      linear_combination (norm := module) mul_two_nat (p.1 0) |
-      linear_combination mul_two_zmod2 (p.1 0) |
-      linear_combination mul_two_nat (p.1 0))
+      zero_mul, mul_one, one_mul, zero_add, if_true, if_false,
+      show ((2 : Fin 5) + 1) = 3 by decide,
+      show ((2 : Fin 5) + 2) = 4 by decide,
+      show ((2 : Fin 5) + 3) = 0 by decide,
+      show ((2 : Fin 5) + 4) = 1 by decide,
+      show ¬((0 : Fin 5) = 2) by decide,
+      show ¬((0 : Fin 5) = (2 : Fin 5) + 2) by decide,
+      show ¬((1 : Fin 5) = 2) by decide,
+      show ¬((1 : Fin 5) = (2 : Fin 5) + 2) by decide,
+      show ((2 : Fin 5) = 2) by decide,
+      show ¬((2 : Fin 5) = (2 : Fin 5) + 2) by decide,
+      show ¬((3 : Fin 5) = 2) by decide,
+      show ¬((3 : Fin 5) = (2 : Fin 5) + 2) by decide,
+      show ¬((4 : Fin 5) = 2) by decide,
+      show ((4 : Fin 5) = (2 : Fin 5) + 2) by decide] <;>
+    ring
 
 theorem readout2_expanded_3 (p : Row × ZMod 2) (x : Row) :
     h x 3 * A p x = A (aff2 3 p) x
@@ -735,15 +765,25 @@ theorem readout2_expanded_3 (p : Row × ZMod 2) (x : Row) :
     rcases zmod2_cases (x 2) with h2 | h2 <;>
     rcases zmod2_cases (x 3) with h3 | h3 <;>
     rcases zmod2_cases (x 4) with h4 | h4 <;>
-    simp [A, L, h, aff2, mon, Fin.sum_univ_five,
+    simp only [A, L, h, aff2, mon, Fin.sum_univ_five,
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
-      zero_mul, mul_one, one_mul, zero_add, if_true, if_false] <;>
-    (first | ring |
-      linear_combination (norm := module) mul_two_zmod2 (p.1 0) |
-      linear_combination (norm := module) mul_two_nat (p.1 0) |
-      linear_combination mul_two_zmod2 (p.1 0) |
-      linear_combination mul_two_nat (p.1 0))
+      zero_mul, mul_one, one_mul, zero_add, if_true, if_false,
+      show ((3 : Fin 5) + 1) = 4 by decide,
+      show ((3 : Fin 5) + 2) = 0 by decide,
+      show ((3 : Fin 5) + 3) = 1 by decide,
+      show ((3 : Fin 5) + 4) = 2 by decide,
+      show ¬((0 : Fin 5) = 3) by decide,
+      show ((0 : Fin 5) = (3 : Fin 5) + 2) by decide,
+      show ¬((1 : Fin 5) = 3) by decide,
+      show ¬((1 : Fin 5) = (3 : Fin 5) + 2) by decide,
+      show ¬((2 : Fin 5) = 3) by decide,
+      show ¬((2 : Fin 5) = (3 : Fin 5) + 2) by decide,
+      show ((3 : Fin 5) = 3) by decide,
+      show ¬((3 : Fin 5) = (3 : Fin 5) + 2) by decide,
+      show ¬((4 : Fin 5) = 3) by decide,
+      show ¬((4 : Fin 5) = (3 : Fin 5) + 2) by decide] <;>
+    ring
 
 theorem readout2_expanded_4 (p : Row × ZMod 2) (x : Row) :
     h x 4 * A p x = A (aff2 4 p) x
@@ -762,15 +802,25 @@ theorem readout2_expanded_4 (p : Row × ZMod 2) (x : Row) :
     rcases zmod2_cases (x 2) with h2 | h2 <;>
     rcases zmod2_cases (x 3) with h3 | h3 <;>
     rcases zmod2_cases (x 4) with h4 | h4 <;>
-    simp [A, L, h, aff2, mon, Fin.sum_univ_five,
+    simp only [A, L, h, aff2, mon, Fin.sum_univ_five,
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
-      zero_mul, mul_one, one_mul, zero_add, if_true, if_false] <;>
-    (first | ring |
-      linear_combination (norm := module) mul_two_zmod2 (p.1 0) |
-      linear_combination (norm := module) mul_two_nat (p.1 0) |
-      linear_combination mul_two_zmod2 (p.1 0) |
-      linear_combination mul_two_nat (p.1 0))
+      zero_mul, mul_one, one_mul, zero_add, if_true, if_false,
+      show ((4 : Fin 5) + 1) = 0 by decide,
+      show ((4 : Fin 5) + 2) = 1 by decide,
+      show ((4 : Fin 5) + 3) = 2 by decide,
+      show ((4 : Fin 5) + 4) = 3 by decide,
+      show ¬((0 : Fin 5) = 4) by decide,
+      show ¬((0 : Fin 5) = (4 : Fin 5) + 2) by decide,
+      show ¬((1 : Fin 5) = 4) by decide,
+      show ((1 : Fin 5) = (4 : Fin 5) + 2) by decide,
+      show ¬((2 : Fin 5) = 4) by decide,
+      show ¬((2 : Fin 5) = (4 : Fin 5) + 2) by decide,
+      show ¬((3 : Fin 5) = 4) by decide,
+      show ¬((3 : Fin 5) = (4 : Fin 5) + 2) by decide,
+      show ((4 : Fin 5) = 4) by decide,
+      show ¬((4 : Fin 5) = (4 : Fin 5) + 2) by decide] <;>
+    ring
 
 theorem readout2_expanded (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
     h x i * A p x = A (aff2 i p) x
