@@ -551,7 +551,10 @@ theorem readout1_id_0 (p : Row × ZMod 2) (x : Row) :
     rcases zmod2_cases (x 4) with h4 | h4 <;>
     simp only [A, L, h, aff1, Fin.sum_univ_five, h0, h1, h2, h3, h4,
       add_zero, mul_zero, zero_mul, mul_one, zero_add, ite_true,
-      ite_false] <;>
+      ite_false, show ((0 : Fin 5) + 1) = 1 by decide,
+      show ((0 : Fin 5) + 2) = 2 by decide,
+      show ((0 : Fin 5) + 3) = 3 by decide,
+      show ((0 : Fin 5) + 4) = 4 by decide] <;>
     (have e0 : p.1 0 = p.1 0 := rfl;
      have e1 : p.1 1 = p.1 1 := rfl;
      have e2 : p.1 2 = p.1 2 := rfl;
@@ -581,7 +584,10 @@ theorem readout1_id_1 (p : Row × ZMod 2) (x : Row) :
     rcases zmod2_cases (x 4) with h4 | h4 <;>
     simp only [A, L, h, aff1, Fin.sum_univ_five, h0, h1, h2, h3, h4,
       add_zero, mul_zero, zero_mul, mul_one, zero_add, ite_true,
-      ite_false] <;>
+      ite_false, show ((1 : Fin 5) + 1) = 2 by decide,
+      show ((1 : Fin 5) + 2) = 3 by decide,
+      show ((1 : Fin 5) + 3) = 4 by decide,
+      show ((1 : Fin 5) + 4) = 0 by decide] <;>
     (have e0 : p.1 0 = p.1 0 := rfl;
      have e1 : p.1 1 = p.1 1 := rfl;
      have e2 : p.1 2 = p.1 2 := rfl;
@@ -611,7 +617,10 @@ theorem readout1_id_2 (p : Row × ZMod 2) (x : Row) :
     rcases zmod2_cases (x 4) with h4 | h4 <;>
     simp only [A, L, h, aff1, Fin.sum_univ_five, h0, h1, h2, h3, h4,
       add_zero, mul_zero, zero_mul, mul_one, zero_add, ite_true,
-      ite_false] <;>
+      ite_false, show ((2 : Fin 5) + 1) = 3 by decide,
+      show ((2 : Fin 5) + 2) = 4 by decide,
+      show ((2 : Fin 5) + 3) = 0 by decide,
+      show ((2 : Fin 5) + 4) = 1 by decide] <;>
     (have e0 : p.1 0 = p.1 0 := rfl;
      have e1 : p.1 1 = p.1 1 := rfl;
      have e2 : p.1 2 = p.1 2 := rfl;
@@ -641,7 +650,10 @@ theorem readout1_id_3 (p : Row × ZMod 2) (x : Row) :
     rcases zmod2_cases (x 4) with h4 | h4 <;>
     simp only [A, L, h, aff1, Fin.sum_univ_five, h0, h1, h2, h3, h4,
       add_zero, mul_zero, zero_mul, mul_one, zero_add, ite_true,
-      ite_false] <;>
+      ite_false, show ((3 : Fin 5) + 1) = 4 by decide,
+      show ((3 : Fin 5) + 2) = 0 by decide,
+      show ((3 : Fin 5) + 3) = 1 by decide,
+      show ((3 : Fin 5) + 4) = 2 by decide] <;>
     (have e0 : p.1 0 = p.1 0 := rfl;
      have e1 : p.1 1 = p.1 1 := rfl;
      have e2 : p.1 2 = p.1 2 := rfl;
@@ -671,7 +683,10 @@ theorem readout1_id_4 (p : Row × ZMod 2) (x : Row) :
     rcases zmod2_cases (x 4) with h4 | h4 <;>
     simp only [A, L, h, aff1, Fin.sum_univ_five, h0, h1, h2, h3, h4,
       add_zero, mul_zero, zero_mul, mul_one, zero_add, ite_true,
-      ite_false] <;>
+      ite_false, show ((4 : Fin 5) + 1) = 0 by decide,
+      show ((4 : Fin 5) + 2) = 1 by decide,
+      show ((4 : Fin 5) + 3) = 2 by decide,
+      show ((4 : Fin 5) + 4) = 3 by decide] <;>
     (have e0 : p.1 0 = p.1 0 := rfl;
      have e1 : p.1 1 = p.1 1 := rfl;
      have e2 : p.1 2 = p.1 2 := rfl;
