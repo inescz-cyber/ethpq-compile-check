@@ -80,6 +80,12 @@ theorem Q1invop_add (a : Nat) (C D : Par) :
   simp only [Q1invop, Pi.add_apply]
   ring
 
+theorem eq_of_add_eq_zero_par {C D : Par} (h : C + D = 0) : C = D := by
+  funext x z
+  have h1 := congrFun (congrFun h x) z
+  simp only [Pi.add_apply, Pi.zero_apply] at h1
+  exact eq_of_add_eq_zero h1
+
 theorem iterate_add_of_add {F : Par → Par}
     (hF : ∀ C D, F (C + D) = F C + F D) (n : Nat) (C D : Par) :
     F^[n] (C + D) = F^[n] C + F^[n] D := by
@@ -116,7 +122,7 @@ theorem Epow (a : Nat) (C : Par) (x : ZMod 5) (z : ZMod 64) :
       ring
     rw [h5, h64]
     ring_nf
-    exact add_self _
+    simp [show (2 : ZMod 2) = 0 by decide]
 
 /-- `Mop^[2^a] C = C + Eop^[2^a] C`. -/
 theorem Mpow_eq (a : Nat) (C : Par) :
@@ -130,7 +136,7 @@ theorem Mpow_eq (a : Nat) (C : Par) :
     have h2 : (2 : Nat) ^ (a + 1) = 2 ^ a + 2 ^ a := by ring
     rw [h2, Function.iterate_add_apply]
     calc Mop^[2 ^ a] (Mop^[2 ^ a] C)
-        = Mop^[2 ^ a] (C + Eop^[2 ^ a] C) := by rw [ih]
+        = Mop^[2 ^ a] (C + Eop^[2 ^ a] C) := by congr 1; exact ih C
       _ = Mop^[2 ^ a] C + Mop^[2 ^ a] (Eop^[2 ^ a] C) :=
           iterate_add_of_add Mop_add _ _ _
       _ = (C + Eop^[2 ^ a] C)
@@ -143,7 +149,7 @@ theorem Mpow_eq (a : Nat) (C : Par) :
           funext x z
           simp only [Pi.add_apply]
           ring_nf
-          exact add_self _
+          simp [show (2 : ZMod 2) = 0 by decide]
 
 /-- `Eop^[3 * 2^a]` expanded: four taps. -/
 theorem Epow_three (a : Nat) (C : Par) (x : ZMod 5) (z : ZMod 64) :
@@ -161,6 +167,8 @@ theorem Epow_three (a : Nat) (C : Par) (x : ZMod 5) (z : ZMod 64) :
     push_cast
     ring
   rw [h5, h64]
+  ring_nf
+  simp [show (2 : ZMod 2) = 0 by decide]
 
 /-- Cube of the dyadic block `B = Mop^[2^a]`:
 `B^[3] C = C + Eop^[2^a] C + Eop^[2^(a+1)] C + Eop^[3 * 2^a] C`. -/
@@ -183,9 +191,6 @@ theorem Bcube (a : Nat) (C : Par) :
     congr 2
     ring
   rw [hE]
-  funext x z
-  simp only [Pi.add_apply]
-  ring
 
 /-- If `C` is `2^a`-periodic in `z`, the dyadic block cubed fixes it:
 the three correction terms cancel in pairs. -/
@@ -219,12 +224,25 @@ theorem Bcube_fixed_of_periodic (a : Nat) (C : Par)
   rw [h5, h64]
   simp only [hp1, hp2, hp3]
   ring_nf
+  have hs5 : ((2 ^ a : Nat) : ZMod 5) * 5 = 0 := by
+    rw [mul_comm]
+    simp
+  have e1 : ∀ y : ZMod 5, y - ((2 ^ a : Nat) : ZMod 5) * 3
+      = y + ((2 ^ a : Nat) : ZMod 5) * 2 := by
+    intro y
+    linear_combination -hs5
+  have e2 : ∀ y : ZMod 5, y + ((2 ^ a : Nat) : ZMod 5) * 3
+      = y - ((2 ^ a : Nat) : ZMod 5) * 2 := by
+    intro y
+    linear_combination hs5
+  simp only [e1, e2, show (2 : ZMod 2) = 0 by decide, mul_zero, add_zero,
+    zero_add]
+  ring
 
 /-- Theta on parities has period dividing 192. -/
 theorem Mpow192 (C : Par) : Mop^[192] C = C := by
   have h : Mop^[192] C = (Mop^[2 ^ 6])^[3] C := by
-    rw [← Function.iterate_mul]
-    norm_num
+    rw [← Function.iterate_mul, show 2 ^ 6 * 3 = 192 by norm_num]
   rw [h]
   apply Bcube_fixed_of_periodic
   intro x t z
@@ -242,15 +260,14 @@ theorem iterate_fixed_gcd {F : Par → Par} {N : Nat} (hN : 0 < N)
     have hN' : N - 1 + 1 = N := by omega
     have : F^[N - 1] (F D) = F^[N] D := by
       rw [← hN', Function.iterate_succ_apply']
-    rw [this, hF]
+    rw [this]
+    exact hF D
   have hsub : ∀ u v, v ≤ u → F^[u] C = C → F^[v] C = C →
       F^[u - v] C = C := by
     intro u v hle hu hv
     apply hinj.iterate v
     have h1 : F^[v] (F^[u - v] C) = F^[u] C := by
-      rw [← Function.iterate_add_apply]
-      congr 2
-      omega
+      rw [← Function.iterate_add_apply, show v + (u - v) = u by omega]
     rw [h1, hu, hv]
   have hsubmul : ∀ n u v, n * v ≤ u → F^[u] C = C → F^[v] C = C →
       F^[u - n * v] C = C := by
@@ -261,13 +278,16 @@ theorem iterate_fixed_gcd {F : Par → Par} {N : Nat} (hN : 0 < N)
       simpa using hu
     | succ n ih =>
       intro u v hle hu hv
+      have hle' : n * v + v ≤ u := by
+        have h := hle
+        rwa [Nat.succ_mul] at h
       have h1 : F^[u - n * v] C = C :=
-        ih u v (by nlinarith [hle]) hu hv
+        ih u v (by omega) hu hv
       have h2 : u - (n + 1) * v = (u - n * v) - v := by
         rw [Nat.succ_mul]
         omega
       rw [h2]
-      exact hsub _ _ (by nlinarith [hle]) h1 hv
+      exact hsub _ _ (by omega) h1 hv
   intro u v
   induction v using Nat.strong_induction_on generalizing u with
   | _ v ih =>
@@ -278,6 +298,7 @@ theorem iterate_fixed_gcd {F : Par → Par} {N : Nat} (hN : 0 < N)
         have h1 : u % v = u - (u / v) * v := by
           have h := Nat.div_add_mod u v
           have h2 : (u / v) * v ≤ u := Nat.div_mul_le_self u v
+          rw [mul_comm (u / v) v] at h2
           omega
         rw [h1]
         exact hsubmul _ _ _ (Nat.div_mul_le_self u v) hu hv
@@ -293,7 +314,8 @@ theorem periodic_of_shift (a : Nat) (C : Par)
   have hplus : ∀ x z, C x (z + ((2 ^ a : Nat) : ZMod 64)) = C x z := by
     intro x z
     have h1 := h x (z + ((2 ^ a : Nat) : ZMod 64))
-    rwa [add_sub_cancel_right] at h1
+    rw [add_sub_cancel_right] at h1
+    exact h1.symm
   have hnat : ∀ (n : Nat) x z,
       C x (z + (n : ZMod 64) * ((2 ^ a : Nat) : ZMod 64)) = C x z := by
     intro n
@@ -396,11 +418,11 @@ theorem E_fixed (a : Nat) (C : Par) (h : Eop^[2 ^ a] C = 0) :
         ring
       rw [e1]
   intro x x' z
+  haveI : Fact (Nat.Prime 5) := ⟨by norm_num⟩
   have hs : (2 * ((2 ^ a : Nat) : ZMod 5)) ≠ 0 := by
     have h1 : ((2 ^ a : Nat) : ZMod 5) = (2 : ZMod 5) ^ a := by push_cast; ring
     rw [h1]
     exact mul_ne_zero (by decide) (pow_ne_zero a (by decide))
-  haveI : Fact (Nat.Prime 5) := ⟨by norm_num⟩
   set y := (x' - x) / (2 * ((2 ^ a : Nat) : ZMod 5)) with hy
   obtain ⟨n, hn⟩ : ∃ n : Nat, y = (n : ZMod 5) := ⟨y.val, by simp⟩
   have h2 := hxiter n x z
@@ -415,7 +437,7 @@ theorem E_fixed (a : Nat) (C : Par) (h : Eop^[2 ^ a] C = 0) :
 theorem Pop_pow_two (a b : Nat) (C : Par) (x : ZMod 5) (z : ZMod 64) :
     (Pop a)^[2 ^ b] C x z
       = C x z + C x (z - ((2 ^ (a + b) : Nat) : ZMod 64)) := by
-  induction b with
+  induction b generalizing C x z with
   | zero =>
     simp only [pow_zero, Function.iterate_one, Pop, add_zero]
   | succ b ih =>
@@ -429,12 +451,12 @@ theorem Pop_pow_two (a b : Nat) (C : Par) (x : ZMod 5) (z : ZMod 64) :
       ring
     rw [h64]
     ring_nf
-    exact add_self _
+    simp [show (2 : ZMod 2) = 0 by decide]
 
 theorem Pop64 (a : Nat) (C : Par) : (Pop a)^[64] C = 0 := by
   funext x z
-  have h : (64 : Nat) = 2 ^ 6 := by norm_num
-  rw [h, Pop_pow_two]
+  show (Pop a)^[2 ^ 6] C x z = 0
+  rw [Pop_pow_two]
   have h0 : ((2 ^ (a + 6) : Nat) : ZMod 64) = 0 := by
     have h1 : (2 : Nat) ^ (a + 6) = 64 * 2 ^ a := by ring
     rw [h1]
@@ -459,14 +481,78 @@ theorem Pop_Q0 (a : Nat) (C : Par) :
     ring
   rw [h5, h64]
   ring_nf
-  simp [show (2 : ZMod 2) = 0 by decide]
+  have hs5 : ((2 ^ a : Nat) : ZMod 5) * 5 = 0 := by
+    rw [mul_comm]
+    simp
+  have e5 : ∀ y : ZMod 5, y + ((2 ^ a : Nat) : ZMod 5) * 5 = y := by
+    intro y
+    linear_combination hs5
+  have e6 : ∀ y : ZMod 5, y + ((2 ^ a : Nat) : ZMod 5) * 6
+      = y + ((2 ^ a : Nat) : ZMod 5) := by
+    intro y
+    linear_combination hs5
+  have e7 : ∀ y : ZMod 5, y + ((2 ^ a : Nat) : ZMod 5) * 7
+      = y + ((2 ^ a : Nat) : ZMod 5) * 2 := by
+    intro y
+    linear_combination hs5
+  have e8 : ∀ y : ZMod 5, y + ((2 ^ a : Nat) : ZMod 5) * 8
+      = y + ((2 ^ a : Nat) : ZMod 5) * 3 := by
+    intro y
+    linear_combination hs5
+  have em1 : ∀ y : ZMod 5, y - ((2 ^ a : Nat) : ZMod 5)
+      = y + ((2 ^ a : Nat) : ZMod 5) * 4 := by
+    intro y
+    linear_combination -hs5
+  have em2 : ∀ y : ZMod 5, y - ((2 ^ a : Nat) : ZMod 5) * 2
+      = y + ((2 ^ a : Nat) : ZMod 5) * 3 := by
+    intro y
+    linear_combination -hs5
+  have em3 : ∀ y : ZMod 5, y - ((2 ^ a : Nat) : ZMod 5) * 3
+      = y + ((2 ^ a : Nat) : ZMod 5) * 2 := by
+    intro y
+    linear_combination -hs5
+  simp only [e5, e6, e7, e8, em1, em2, em3,
+    show (2 : ZMod 2) = 0 by decide, mul_zero, add_zero, zero_add]
+  ring
 
 theorem Q1inv_Q0 (a : Nat) (C : Par) :
     Q1invop a (Q0op a C) = C + Pop a (Rop a C) := by
   funext x z
   simp only [Q1invop, Q0op, Pop, Rop, Pi.add_apply]
   ring_nf
-  simp [show (2 : ZMod 2) = 0 by decide]
+  have hs5 : ((2 ^ a : Nat) : ZMod 5) * 5 = 0 := by
+    rw [mul_comm]
+    simp
+  have e5 : ∀ y : ZMod 5, y + ((2 ^ a : Nat) : ZMod 5) * 5 = y := by
+    intro y
+    linear_combination hs5
+  have e6 : ∀ y : ZMod 5, y + ((2 ^ a : Nat) : ZMod 5) * 6
+      = y + ((2 ^ a : Nat) : ZMod 5) := by
+    intro y
+    linear_combination hs5
+  have e7 : ∀ y : ZMod 5, y + ((2 ^ a : Nat) : ZMod 5) * 7
+      = y + ((2 ^ a : Nat) : ZMod 5) * 2 := by
+    intro y
+    linear_combination hs5
+  have e8 : ∀ y : ZMod 5, y + ((2 ^ a : Nat) : ZMod 5) * 8
+      = y + ((2 ^ a : Nat) : ZMod 5) * 3 := by
+    intro y
+    linear_combination hs5
+  have em1 : ∀ y : ZMod 5, y - ((2 ^ a : Nat) : ZMod 5)
+      = y + ((2 ^ a : Nat) : ZMod 5) * 4 := by
+    intro y
+    linear_combination -hs5
+  have em2 : ∀ y : ZMod 5, y - ((2 ^ a : Nat) : ZMod 5) * 2
+      = y + ((2 ^ a : Nat) : ZMod 5) * 3 := by
+    intro y
+    linear_combination -hs5
+  have em3 : ∀ y : ZMod 5, y - ((2 ^ a : Nat) : ZMod 5) * 3
+      = y + ((2 ^ a : Nat) : ZMod 5) * 2 := by
+    intro y
+    linear_combination -hs5
+  simp only [e5, e6, e7, e8, em1, em2, em3,
+    show (2 : ZMod 2) = 0 by decide, mul_zero, add_zero, zero_add]
+  ring
 
 theorem commute_Q1inv_Pop (a : Nat) (C : Par) :
     Q1invop a (Pop a C) = Pop a (Q1invop a C) := by
@@ -513,7 +599,7 @@ theorem periodic_of_Bcube (a : Nat) (C : Par)
     have h3 : Pop a (Pop a (Rop a F)) = (Pop a)^[2] (Rop a F) := by
       rw [Function.iterate_succ_apply, Function.iterate_one]
     rw [h3] at h2
-    exact eq_of_add_eq_zero h2
+    exact eq_of_add_eq_zero_par h2
   have hRfixed : ∀ n : Nat, (Mop^[2 ^ a])^[3] ((Rop a)^[n] C) = (Rop a)^[n] C := by
     intro n
     have hcomm : ∀ D, (Rop a)^[n] ((Mop^[2 ^ a])^[3] D)
@@ -521,8 +607,9 @@ theorem periodic_of_Bcube (a : Nat) (C : Par)
       intro D
       have h1 : ∀ E, Rop a (Mop^[2 ^ a] E) = Mop^[2 ^ a] (Rop a E) :=
         fun E => commute_iterate (commute_Rop_Mop a) (2 ^ a) E
-      have h2 : ∀ E, (Rop a)^[n] (Mop^[2 ^ a] E) = Mop^[2 ^ a] ((Rop a)^[n] E) :=
-        fun E => commute_iterate h1 n E
+      have h2 : ∀ E, (Rop a)^[n] (Mop^[2 ^ a] E)
+          = Mop^[2 ^ a] ((Rop a)^[n] E) :=
+        fun E => (commute_iterate (fun D => (h1 D).symm) n E).symm
       exact commute_iterate h2 3 D
     rw [← hcomm, hC]
   have hiter : ∀ n : Nat, Pop a C = (Pop a)^[n + 1] ((Rop a)^[n] C) := by
@@ -538,9 +625,9 @@ theorem periodic_of_Bcube (a : Nat) (C : Par)
         rfl
       have h3 : (Pop a)^[n] ((Pop a)^[2] (Rop a ((Rop a)^[n] C)))
           = (Pop a)^[n + 1 + 1] ((Rop a)^[n + 1] C) := by
-        rw [← Function.iterate_add_apply, Function.iterate_succ_apply']
-        congr 2
-        omega
+        show (Pop a)^[n + 2] (Rop a ((Rop a)^[n] C))
+          = (Pop a)^[n + 2] (Rop a ((Rop a)^[n] C))
+        rw [Function.iterate_add_apply]
       rw [ih, h2, h1, h3]
   have hPop : Pop a C = 0 := by
     have h := hiter 63
@@ -622,12 +709,12 @@ theorem result :
   have hBN : ∀ D : Par, (Mop^[2 ^ a])^[3 * 2 ^ (6 - a)] D = D := by
     intro D
     have h1 : (Mop^[2 ^ a])^[3 * 2 ^ (6 - a)] D = Mop^[192] D := by
-      rw [← Function.iterate_mul]
-      congr 2
       have h2 : 2 ^ a * 2 ^ (6 - a) = 64 := by
         rw [← pow_add, show a + (6 - a) = 6 by omega]
-      calc 2 ^ a * (3 * 2 ^ (6 - a)) = 3 * (2 ^ a * 2 ^ (6 - a)) := by ring
-        _ = 192 := by rw [h2]; norm_num
+      have hexp : 2 ^ a * (3 * 2 ^ (6 - a)) = 192 := by
+        calc 2 ^ a * (3 * 2 ^ (6 - a)) = 3 * (2 ^ a * 2 ^ (6 - a)) := by ring
+          _ = 192 := by rw [h2]; norm_num
+      rw [← Function.iterate_mul, hexp]
     rw [h1, Mpow192]
   constructor
   · intro hfixed
@@ -693,8 +780,11 @@ theorem result :
             (z - ((2 ^ a : Nat) : ZMod 64))
             = C (x + ((2 ^ a : Nat) : ZMod 5)) z := by
           have h1 := hper (x + ((2 ^ a : Nat) : ZMod 5)) (-1) z
-          rwa [neg_one_mul] at h1
+          have e1 : z + (-1) * ((2 ^ a : Nat) : ZMod 64)
+              = z - ((2 ^ a : Nat) : ZMod 64) := by ring
+          rwa [e1] at h1
         rw [hp, hx _ x z, hx _ x z]
+        simp only [Pi.zero_apply]
         exact add_self _
       have hB : Mop^[2 ^ a] C = C := by
         rw [Mpow_eq, hE, add_zero]
