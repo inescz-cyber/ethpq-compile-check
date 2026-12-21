@@ -1,7 +1,7 @@
 import QuantumFoundations.MatrixMap.ProjectorPair
 import Mathlib.Tactic
 
-open scoped Matrix Matrix.Norms.L2Operator
+open scoped Matrix ComplexOrder Matrix.Norms.L2Operator
 
 namespace Contribution
 
@@ -162,7 +162,7 @@ theorem result
     intro hne
     have ht := htPpos hne
     constructor
-    · exact nonneg_of_mul_nonneg_right hgeP ht
+    · exact nonneg_of_mul_nonneg_right (by rw [mul_comm]; exact hgeP) ht
     · have h : a * P.trace.re ≤ 1 * P.trace.re := by
         rwa [one_mul]
       exact le_of_mul_le_mul_right h ht
@@ -170,7 +170,7 @@ theorem result
     intro hne
     have ht := htQpos hne
     constructor
-    · exact nonneg_of_mul_nonneg_right hgeQ ht
+    · exact nonneg_of_mul_nonneg_right (by rw [mul_comm]; exact hgeQ) ht
     · have h : a * Q.trace.re ≤ 1 * Q.trace.re := by
         rwa [one_mul]
       exact le_of_mul_le_mul_right h ht
@@ -196,12 +196,12 @@ theorem result
     · subst hP0
       rw [ha] at hQPQ
       simp at hQPQ
-      exact hQPQ.symm
+      exact hQPQ
     · have h := hnorm (Or.inl hP0)
       rw [ha] at h
       have h0 : ‖P - Q‖ = 0 := by
         have h2 : ‖P - Q‖ ^ 2 = 0 := by rw [h]; norm_num
-        exact pow_eq_zero h2
+        exact (pow_eq_zero_iff two_ne_zero).mp h2
       exact sub_eq_zero.mp (norm_eq_zero.mp h0)
   have hPQeq : P = Q → P ≠ 0 → a = 1 := by
     intro hPQ hP0
