@@ -2,28 +2,30 @@ import Bridge.Elf.Binary.Elf64
 import Mathlib.Tactic
 
 namespace Aux
-partial def sortedDiff : List (String × Lean.Name) → List (String × Lean.Name) → List Lean.Name
+partial def sortedDiffStr : List String → List String → List String
   | [], _ => []
-  | xs, [] => xs.map Prod.snd
+  | xs, [] => xs
   | x :: xs, y :: ys =>
-    if x.1 == y.1 then sortedDiff xs ys
-    else if x.1 < y.1 then x.2 :: sortedDiff xs (y :: ys)
-    else sortedDiff (x :: xs) ys
-initialize envSnapshot : IO.Ref (Array (String × Lean.Name)) ← IO.mkRef #[]
+    if x == y then sortedDiffStr xs ys
+    else if x < y then x :: sortedDiffStr xs (y :: ys)
+    else sortedDiffStr (x :: xs) ys
 end Aux
 open Lean Elab Command in
 elab "#snapshot_env" : command => do
   let env ← getEnv
-  let arr := (env.constants.toList.map fun p => (p.1.toString, p.1)).toArray.qsort (fun a b => a.1 < b.1)
-  Aux.envSnapshot.set arr
+  let arr := (env.constants.toList.map fun p => p.1.toString).toArray.qsort (fun a b => a < b)
+  liftIO (IO.FS.writeFile "/tmp/env-before.txt" ("
+".intercalate arr.toList))
 open Lean Elab Command in
 elab "#env_diff_audit" : command => do
   let env ← getEnv
-  let before ← Aux.envSnapshot.get
-  let now := (env.constants.toList.map fun p => (p.1.toString, p.1)).toArray.qsort (fun a b => a.1 < b.1)
-  let newDecls := Aux.sortedDiff now.toList before.toList
+  let beforeStr ← liftIO (IO.FS.readFile "/tmp/env-before.txt")
+  let before := beforeStr.splitOn "
+"
+  let now := (env.constants.toList.map fun p => p.1.toString).toArray.qsort (fun a b => a < b)
+  let newDecls := Aux.sortedDiffStr now.toList before
   let bad := newDecls.filter fun n =>
-    !(n.toString.startsWith "Aux." || n.toString.startsWith "Contribution.")
+    !(n.startsWith "Aux." || n.startsWith "Contribution.")
   if bad.isEmpty then logInfo m!"ENV_DIFF_OK new={newDecls}"
   else logError m!"ENV_DIFF_BAD {bad}"
 #snapshot_env
