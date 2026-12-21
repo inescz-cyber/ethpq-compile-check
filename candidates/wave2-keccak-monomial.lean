@@ -771,8 +771,8 @@ theorem readout2_sum (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
   fin_cases i <;>
     simp [Fintype.sum_prod_type, Fin.sum_univ_four,
       Fin.sum_univ_five, R2, Sset, mon, Finset.prod_insert,
-      Finset.prod_singleton, show (2 : ZMod 2) = 0 from rfl] <;>
-    ring
+      Finset.prod_singleton] <;>
+    module
 
 theorem readout2_id (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
     h x i * A p x = A (aff2 i p) x
@@ -1043,6 +1043,10 @@ theorem result :
   · intro ι _ lt hcard
     exact lowerT lt hcard
 
+#print axioms lower2
+#print axioms hindep2
+#print axioms not_joint_of_basis
+#print axioms lower1
 end Contribution
 
 #print axioms Contribution.result
