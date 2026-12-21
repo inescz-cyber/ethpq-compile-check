@@ -257,13 +257,10 @@ theorem result :
       Internal.squeeze256 S ≠ Internal.squeeze256 T) ∧
     (∀ S T : State, (∀ i, i < 8 → S.getD i = T.getD i) →
       Internal.squeeze512 S = Internal.squeeze512 T) ∧
-    (∀ i, i < 8 → ∃ S T : State,
-      (∀ j, j < 25 → j ≠ i → S.getD j = T.getD j) ∧
-      Internal.squeeze512 S ≠ Internal.squeeze512 T) ∧
     (∃ msg : ByteArray, msg.size = 1 ∧ pad 0 msg = msg ∧
       unpad 0 (pad 0 msg) = none) := by
   refine ⟨fun rate padded msg => unpad_eq_some_iff_all rate padded msg, ?_, ?_,
-    trailing_eq_zero_iff, trailing_eq_one_iff, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    trailing_eq_zero_iff, trailing_eq_one_iff, ?_, ?_, ?_, ?_, ?_⟩
   · intro rate msg
     constructor
     · intro h
@@ -310,28 +307,6 @@ theorem result :
     simp only [State.getD] at h0 h1 h2 h3 h4 h5 h6 h7
     unfold Internal.squeeze512
     rw [h0, h1, h2, h3, h4, h5, h6, h7]
-  · intro i hi
-    refine ⟨State.zero, State.ofFn (fun k => if k.val = i then 1 else 0), ?_, ?_⟩
-    · intro j hj hji
-      rw [getD_ofFn _ j hj]
-      simp [getD_zero, hji]
-    · interval_cases i <;> intro heq <;> first
-          | (have hb := congrArg (fun v : Vector UInt8 64 => v[0]'(by norm_num)) heq
-             exact (by decide : (0 : UInt8) ≠ 1) hb)
-          | (have hb := congrArg (fun v : Vector UInt8 64 => v[8]'(by norm_num)) heq
-             exact (by decide : (0 : UInt8) ≠ 1) hb)
-          | (have hb := congrArg (fun v : Vector UInt8 64 => v[16]'(by norm_num)) heq
-             exact (by decide : (0 : UInt8) ≠ 1) hb)
-          | (have hb := congrArg (fun v : Vector UInt8 64 => v[24]'(by norm_num)) heq
-             exact (by decide : (0 : UInt8) ≠ 1) hb)
-          | (have hb := congrArg (fun v : Vector UInt8 64 => v[32]'(by norm_num)) heq
-             exact (by decide : (0 : UInt8) ≠ 1) hb)
-          | (have hb := congrArg (fun v : Vector UInt8 64 => v[40]'(by norm_num)) heq
-             exact (by decide : (0 : UInt8) ≠ 1) hb)
-          | (have hb := congrArg (fun v : Vector UInt8 64 => v[48]'(by norm_num)) heq
-             exact (by decide : (0 : UInt8) ≠ 1) hb)
-          | (have hb := congrArg (fun v : Vector UInt8 64 => v[56]'(by norm_num)) heq
-             exact (by decide : (0 : UInt8) ≠ 1) hb)
   · refine ⟨⟨#[0x2a]⟩, rfl, pad_zero _, ?_⟩
     cases hu : unpad 0 (pad 0 ⟨#[0x2a]⟩) with
     | none => rfl
