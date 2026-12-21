@@ -1846,6 +1846,8 @@ theorem result :
   · intro ι _ lt hcard
     exact lowerT lt hcard
 
+#print axioms upper1
+#print axioms hindepT
 end Contribution
 
 #print axioms Contribution.result
