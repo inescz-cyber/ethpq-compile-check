@@ -1,7 +1,7 @@
 import QuantumFoundations.MatrixMap.ProjectorPair
 import Mathlib.Tactic
 
-open scoped Matrix.Norms.L2Operator
+open scoped Matrix Matrix.Norms.L2Operator
 
 namespace Contribution
 
