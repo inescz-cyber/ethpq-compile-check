@@ -35,8 +35,8 @@ private theorem cost_mem (hfork : .shapella ≤ fork) (hglam : fork < .glamsterd
   simp only [gasSchedule, hberlin, hnglam, ↓reduceIte, COLD_STORAGE_ACCESS,
     STORAGE_SET, COLD_STORAGE_WRITE, WARM_ACCESS]
   by_cases hclean : original = current ∧ current ≠ new <;>
-    by_cases hzero : original = 0 <;> cases cold <;>
-    simp [hclean, hzero]
+    by_cases hzero : original = 0 <;> by_cases hcur : current = 0 <;> cases cold <;>
+    simp [hclean, hzero, hcur]
 /-- Recording the timestamp slot does not change whether the root slot is cold. -/
 private theorem rootCold_insert (t : U256) :
     decide (U256.toBeBytes (rootSlot t) ∉
@@ -57,15 +57,8 @@ private theorem rootCold_insert (t : U256) :
           (U256.toBeBytes (rootSlot t)) ≠ Ordering.eq :=
         fun hc => hne.symm (Std.LawfulEqOrd.compare_eq_iff_eq.mp hc)
     simp only [Std.ExtTreeMap.getD_insert_self, Std.ExtTreeSet.mem_insert, hcmp, false_or]
-  by_cases h : U256.toBeBytes (rootSlot t) ∈
-      substate.accessedStorageKeys.getD message.currentTarget ∅
-  · simp [h, hmem.mpr h]
-  · have h2 : U256.toBeBytes (rootSlot t) ∉
-        (substate.accessedStorageKeys.insert message.currentTarget
-          ((substate.accessedStorageKeys.getD message.currentTarget ∅).insert
-            (U256.toBeBytes (timestampSlot t)))).getD message.currentTarget ∅ :=
-      fun hm => h (hmem.mp hm)
-    simp [h, h2]
+  rw [decide_eq_decide]
+  exact not_congr hmem
 private theorem specExact (hfork : .shapella ≤ fork) (hglam : fork < .glamsterdam)
     (hcaller : message.caller = SYSTEM_ADDRESS) (hstatic : message.isStatic = false)
     (hpure : message.txEnv.pure = false)
@@ -96,10 +89,10 @@ private theorem specExact (hfork : .shapella ≤ fork) (hglam : fork < .glamster
   have hberlin : Fork.berlin ≤ fork := Nat.le_trans (by decide) hfork
   have hc1ge : 100 ≤ c1 := by
     rw [hc1]
-    rcases cost_mem hfork hglam _ _ _ _ with h | h | h | h | h | h <;> omega
+    rcases cost_mem hfork hglam _ _ _ _ with h | h | h | h | h | h <;> simp [h]
   have hc2ge : 100 ≤ c2 := by
     rw [hc2]
-    rcases cost_mem hfork hglam _ _ _ _ with h | h | h | h | h | h <;> omega
+    rcases cost_mem hfork hglam _ _ _ _ with h | h | h | h | h | h <;> simp [h]
   have hspent : 51 + c1 + c2 ≤ gas := Nat.le_trans (Nat.le_max_left _ _) hgas
   have hgate : 2352 + c1 ≤ gas := Nat.le_trans (Nat.le_max_right _ _) hgas
   obtain ⟨s1, hs1, ho1, horig1, ha1, hcode1, -, h1⟩ := sstore_of_accountG (code := CODE)
@@ -120,6 +113,8 @@ private theorem specExact (hfork : .shapella ≤ fork) (hglam : fork < .glamster
     (pc := 95) (gas := gas - 37 - c1 - 14) (rest := [])
     (key := add 8191#256 (mod message.blockEnv.timestamp 8191#256))
     (new := loadWord message.calldata 0 32)
+    (cold := decide (U256.toBeBytes (rootSlot message.blockEnv.timestamp) ∉
+      substate.accessedStorageKeys.getD message.currentTarget ∅))
     (state := s1)
     (substate := { substate with
       accessedStorageKeys := substate.accessedStorageKeys.insert message.currentTarget
@@ -136,15 +131,15 @@ private theorem specExact (hfork : .shapella ≤ fork) (hglam : fork < .glamster
     (by rw [mod_eq_timestampSlot, add_timestampSlot]; exact rootCold_insert _)
     (by simp only [CALL_STIPEND]; omega)
     (by
-      rw [mod_eq_timestampSlot, add_timestampSlot, horig1, hrootcur, rootCold_insert]
-      show c2 ≤ gas - 37 - c1 - 14
+      rw [mod_eq_timestampSlot, add_timestampSlot, horig1, hrootcur]
+      have hword : loadWord message.calldata 0 32 = inputWord message.calldata := rfl
+      rw [hword, ← hc2]
       omega)
     (by rw [ha1]; exact hacc)
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
   rw [hcaller, equal_SYSTEM_ADDRESS_self]
-  evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
@@ -165,7 +160,11 @@ private theorem specExact (hfork : .shapella ≤ fork) (hglam : fork < .glamster
   intro evm hh
   rw [mod_eq_timestampSlot] at hs1 ho1
   rw [mod_eq_timestampSlot, add_timestampSlot] at hs2 ho2
-  refine ⟨s2, _, halted_gas (by omega) hh, ?_⟩
+  refine ⟨s2, _, halted_gas (by
+    rw [mod_eq_timestampSlot, add_timestampSlot, horig1, hrootcur]
+    have hword : loadWord message.calldata 0 32 = inputWord message.calldata := rfl
+    rw [hword, ← hc2]
+    omega) hh, ?_⟩
   refine ⟨fun slot => ?_, fun o k h => by rw [ho2 o k (.inl h), ho1 o k (.inl h)],
     fun o => by rw [ha2, ha1], fun c => by rw [hcode2, hcode1]⟩
   · unfold storageOf setRoot
@@ -208,16 +207,15 @@ private theorem stuckExact (hfork : .shapella ≤ fork) (hglam : fork < .glamste
   have hist : Fork.istanbul ≤ fork := Nat.le_trans (by decide) hfork
   have hc1ge : 100 ≤ c1 := by
     rw [hc1]
-    rcases cost_mem hfork hglam _ _ _ _ with h | h | h | h | h | h <;> omega
+    rcases cost_mem hfork hglam _ _ _ _ with h | h | h | h | h | h <;> simp [h]
   have hc2ge : 100 ≤ c2 := by
     rw [hc2]
-    rcases cost_mem hfork hglam _ _ _ _ with h | h | h | h | h | h <;> omega
+    rcases cost_mem hfork hglam _ _ _ _ with h | h | h | h | h | h <;> simp [h]
   by_cases hfirst : gas < 2338
   · evm_stepG [CODE, CODE_NUMBER]
     evm_stepG [CODE, CODE_NUMBER]
     evm_stepG [CODE, CODE_NUMBER]
     rw [hcaller, equal_SYSTEM_ADDRESS_self]
-    evm_stepG [CODE, CODE_NUMBER]
     evm_stepG [CODE, CODE_NUMBER]
     evm_stepG [CODE, CODE_NUMBER]
     evm_stepG [CODE, CODE_NUMBER]
@@ -240,7 +238,6 @@ private theorem stuckExact (hfork : .shapella ≤ fork) (hglam : fork < .glamste
     evm_stepG [CODE, CODE_NUMBER]
     evm_stepG [CODE, CODE_NUMBER]
     rw [hcaller, equal_SYSTEM_ADDRESS_self]
-    evm_stepG [CODE, CODE_NUMBER]
     evm_stepG [CODE, CODE_NUMBER]
     evm_stepG [CODE, CODE_NUMBER]
     evm_stepG [CODE, CODE_NUMBER]
@@ -353,8 +350,6 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
           message.blockEnv.timestamp
           (decide (U256.toBeBytes (timestampSlot message.blockEnv.timestamp) ∉
             substate.accessedStorageKeys.getD message.currentTarget ∅)) := by
-        by_contra hcon
-        push_neg at hcon
         omega
       exact no_ok_stuck_at
         (stuckExact hfork hglam hcaller hstatic hpure hacc rfl rfl (by omega) hgate)
