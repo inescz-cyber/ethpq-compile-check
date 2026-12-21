@@ -551,7 +551,7 @@ theorem readout1_id (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
     rcases zmod2_cases (x 3) with h3 | h3 <;>
     rcases zmod2_cases (x 4) with h4 | h4 <;>
     simp only [A, L, h, aff1, Fin.sum_univ_five, h0, h1, h2, h3, h4,
-      add_zero, mul_zero, zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
+      add_zero, mul_zero, zero_mul, mul_one, zero_add] <;>
     ring
 
 theorem A_gate_aff (i : Fin 5) (x : Row) :
@@ -657,7 +657,7 @@ theorem readout2_expanded_0 (p : Row × ZMod 2) (x : Row) :
     simp [A, L, h, aff2, mon, Fin.sum_univ_five,
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
-      zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
+      zero_mul, mul_one, zero_add] <;>
     (first | ring |
       (abel_nf; simp only [show (3 : ZMod 2) = 1 from rfl,
         show (2 : ZMod 2) = 0 from rfl, one_mul, mul_one, zero_mul,
@@ -683,7 +683,7 @@ theorem readout2_expanded_1 (p : Row × ZMod 2) (x : Row) :
     simp [A, L, h, aff2, mon, Fin.sum_univ_five,
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
-      zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
+      zero_mul, mul_one, zero_add] <;>
     (first | ring |
       (abel_nf; simp only [show (3 : ZMod 2) = 1 from rfl,
         show (2 : ZMod 2) = 0 from rfl, one_mul, mul_one, zero_mul,
@@ -709,7 +709,7 @@ theorem readout2_expanded_2 (p : Row × ZMod 2) (x : Row) :
     simp [A, L, h, aff2, mon, Fin.sum_univ_five,
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
-      zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
+      zero_mul, mul_one, zero_add] <;>
     (first | ring |
       (abel_nf; simp only [show (3 : ZMod 2) = 1 from rfl,
         show (2 : ZMod 2) = 0 from rfl, one_mul, mul_one, zero_mul,
@@ -735,7 +735,7 @@ theorem readout2_expanded_3 (p : Row × ZMod 2) (x : Row) :
     simp [A, L, h, aff2, mon, Fin.sum_univ_five,
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
-      zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
+      zero_mul, mul_one, zero_add] <;>
     (first | ring |
       (abel_nf; simp only [show (3 : ZMod 2) = 1 from rfl,
         show (2 : ZMod 2) = 0 from rfl, one_mul, mul_one, zero_mul,
@@ -761,7 +761,7 @@ theorem readout2_expanded_4a (p : Row × ZMod 2) (x : Row)
     simp [A, L, h, aff2, mon, Fin.sum_univ_five,
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
-      zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
+      zero_mul, mul_one, zero_add] <;>
     (first | ring |
       (abel_nf; simp only [show (3 : ZMod 2) = 1 from rfl,
         show (2 : ZMod 2) = 0 from rfl, one_mul, mul_one, zero_mul,
@@ -786,7 +786,7 @@ theorem readout2_expanded_4b0 (p : Row × ZMod 2) (x : Row)
     simp [A, L, h, aff2, mon, Fin.sum_univ_five,
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
-      zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
+      zero_mul, mul_one, zero_add] <;>
     (first | ring |
       (abel_nf; simp only [show (3 : ZMod 2) = 1 from rfl,
         show (2 : ZMod 2) = 0 from rfl, one_mul, mul_one, zero_mul,
@@ -810,7 +810,7 @@ theorem readout2_expanded_4b1_0 (p : Row × ZMod 2) (x : Row)
     simp [A, L, h, aff2, mon, Fin.sum_univ_five,
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
-      zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
+      zero_mul, mul_one, zero_add] <;>
     (have e0 : p.1 0 = p.1 0 := rfl;
        have e1 : p.1 1 = p.1 1 := rfl;
        have e2 : p.1 2 = p.1 2 := rfl;
@@ -841,7 +841,7 @@ theorem readout2_expanded_4b1_1 (p : Row × ZMod 2) (x : Row)
     simp [A, L, h, aff2, mon, Fin.sum_univ_five,
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
-      zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
+      zero_mul, mul_one, zero_add] <;>
     (have e0 : p.1 0 = p.1 0 := rfl;
        have e1 : p.1 1 = p.1 1 := rfl;
        have e2 : p.1 2 = p.1 2 := rfl;
@@ -872,7 +872,7 @@ theorem readout2_expanded_4b1_2 (p : Row × ZMod 2) (x : Row)
     simp [A, L, h, aff2, mon, Fin.sum_univ_five,
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
-      zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
+      zero_mul, mul_one, zero_add] <;>
     (have e0 : p.1 0 = p.1 0 := rfl;
        have e1 : p.1 1 = p.1 1 := rfl;
        have e2 : p.1 2 = p.1 2 := rfl;
@@ -903,7 +903,7 @@ theorem readout2_expanded_4b1_3 (p : Row × ZMod 2) (x : Row)
     simp [A, L, h, aff2, mon, Fin.sum_univ_five,
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
-      zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
+      zero_mul, mul_one, zero_add] <;>
     (have e0 : p.1 0 = p.1 0 := rfl;
        have e1 : p.1 1 = p.1 1 := rfl;
        have e2 : p.1 2 = p.1 2 := rfl;
@@ -934,7 +934,7 @@ theorem readout2_expanded_4b1_4 (p : Row × ZMod 2) (x : Row)
     simp [A, L, h, aff2, mon, Fin.sum_univ_five,
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
-      zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
+      zero_mul, mul_one, zero_add] <;>
     (have e0 : p.1 0 = p.1 0 := rfl;
        have e1 : p.1 1 = p.1 1 := rfl;
        have e2 : p.1 2 = p.1 2 := rfl;
@@ -965,7 +965,7 @@ theorem readout2_expanded_4b1_5 (p : Row × ZMod 2) (x : Row)
     simp [A, L, h, aff2, mon, Fin.sum_univ_five,
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
-      zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
+      zero_mul, mul_one, zero_add] <;>
     (have e0 : p.1 0 = p.1 0 := rfl;
        have e1 : p.1 1 = p.1 1 := rfl;
        have e2 : p.1 2 = p.1 2 := rfl;
@@ -996,7 +996,7 @@ theorem readout2_expanded_4b1_6 (p : Row × ZMod 2) (x : Row)
     simp [A, L, h, aff2, mon, Fin.sum_univ_five,
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
-      zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
+      zero_mul, mul_one, zero_add] <;>
     (have e0 : p.1 0 = p.1 0 := rfl;
        have e1 : p.1 1 = p.1 1 := rfl;
        have e2 : p.1 2 = p.1 2 := rfl;
@@ -1027,7 +1027,7 @@ theorem readout2_expanded_4b1_7 (p : Row × ZMod 2) (x : Row)
     simp [A, L, h, aff2, mon, Fin.sum_univ_five,
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
-      zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
+      zero_mul, mul_one, zero_add] <;>
     (have e0 : p.1 0 = p.1 0 := rfl;
        have e1 : p.1 1 = p.1 1 := rfl;
        have e2 : p.1 2 = p.1 2 := rfl;
