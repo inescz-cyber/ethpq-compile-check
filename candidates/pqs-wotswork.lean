@@ -142,7 +142,10 @@ private theorem ds_succ {w : ℕ} (hw : 1 < w) :
   | zero =>
       intro c
       obtain ⟨hnd, hd⟩ := div_mod_succ hw c
-      rw [ds_succ_len, ds_succ_len, ds_zero, ds_zero, add_zero, add_zero]
+      have e1 := ds_succ_len w (c + 1) 0
+      have e2 := ds_succ_len w c 0
+      simp only [digitsOfBaseW, List.sum_nil, add_zero] at e1 e2
+      rw [e1, e2]
       by_cases hcase : w ∣ c + 1
       · obtain ⟨-, hmod, hcmod⟩ := hd hcase
         rw [hmod, hcmod]
@@ -153,7 +156,9 @@ private theorem ds_succ {w : ℕ} (hw : 1 < w) :
   | succ len ih =>
       intro c
       obtain ⟨hnd, hd⟩ := div_mod_succ hw c
-      rw [ds_succ_len, ds_succ_len]
+      have e1 := ds_succ_len w (c + 1) (len + 1)
+      have e2 := ds_succ_len w c (len + 1)
+      rw [e1, e2]
       by_cases hcase : w ∣ c + 1
       · obtain ⟨hdiv, hmod, hcmod⟩ := hd hcase
         obtain ⟨ih1, -, -⟩ := ih (c / w)
