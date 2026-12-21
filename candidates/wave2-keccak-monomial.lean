@@ -659,8 +659,10 @@ theorem readout2_expanded_0 (p : Row × ZMod 2) (x : Row) :
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, if_true, if_false] <;>
     (first | ring |
-      (simp only [mul_two_zmod2, mul_three_zmod2, mul_two_nat,
-        mul_three_nat, add_zero, zero_add]; ring))
+      linear_combination (norm := module) mul_two_zmod2 (p.1 0) |
+      linear_combination (norm := module) mul_two_nat (p.1 0) |
+      linear_combination mul_two_zmod2 (p.1 0) |
+      linear_combination mul_two_nat (p.1 0))
 
 theorem readout2_expanded_1 (p : Row × ZMod 2) (x : Row) :
     h x 1 * A p x = A (aff2 1 p) x
@@ -684,8 +686,10 @@ theorem readout2_expanded_1 (p : Row × ZMod 2) (x : Row) :
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, if_true, if_false] <;>
     (first | ring |
-      (simp only [mul_two_zmod2, mul_three_zmod2, mul_two_nat,
-        mul_three_nat, add_zero, zero_add]; ring))
+      linear_combination (norm := module) mul_two_zmod2 (p.1 0) |
+      linear_combination (norm := module) mul_two_nat (p.1 0) |
+      linear_combination mul_two_zmod2 (p.1 0) |
+      linear_combination mul_two_nat (p.1 0))
 
 theorem readout2_expanded_2 (p : Row × ZMod 2) (x : Row) :
     h x 2 * A p x = A (aff2 2 p) x
@@ -709,8 +713,10 @@ theorem readout2_expanded_2 (p : Row × ZMod 2) (x : Row) :
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, if_true, if_false] <;>
     (first | ring |
-      (simp only [mul_two_zmod2, mul_three_zmod2, mul_two_nat,
-        mul_three_nat, add_zero, zero_add]; ring))
+      linear_combination (norm := module) mul_two_zmod2 (p.1 0) |
+      linear_combination (norm := module) mul_two_nat (p.1 0) |
+      linear_combination mul_two_zmod2 (p.1 0) |
+      linear_combination mul_two_nat (p.1 0))
 
 theorem readout2_expanded_3 (p : Row × ZMod 2) (x : Row) :
     h x 3 * A p x = A (aff2 3 p) x
@@ -734,8 +740,10 @@ theorem readout2_expanded_3 (p : Row × ZMod 2) (x : Row) :
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, if_true, if_false] <;>
     (first | ring |
-      (simp only [mul_two_zmod2, mul_three_zmod2, mul_two_nat,
-        mul_three_nat, add_zero, zero_add]; ring))
+      linear_combination (norm := module) mul_two_zmod2 (p.1 0) |
+      linear_combination (norm := module) mul_two_nat (p.1 0) |
+      linear_combination mul_two_zmod2 (p.1 0) |
+      linear_combination mul_two_nat (p.1 0))
 
 theorem readout2_expanded_4 (p : Row × ZMod 2) (x : Row) :
     h x 4 * A p x = A (aff2 4 p) x
@@ -759,8 +767,10 @@ theorem readout2_expanded_4 (p : Row × ZMod 2) (x : Row) :
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, if_true, if_false] <;>
     (first | ring |
-      (simp only [mul_two_zmod2, mul_three_zmod2, mul_two_nat,
-        mul_three_nat, add_zero, zero_add]; ring))
+      linear_combination (norm := module) mul_two_zmod2 (p.1 0) |
+      linear_combination (norm := module) mul_two_nat (p.1 0) |
+      linear_combination mul_two_zmod2 (p.1 0) |
+      linear_combination mul_two_nat (p.1 0))
 
 theorem readout2_expanded (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
     h x i * A p x = A (aff2 i p) x
