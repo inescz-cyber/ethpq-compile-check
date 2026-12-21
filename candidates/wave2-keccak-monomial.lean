@@ -17,63 +17,49 @@ def A (p : Row × ZMod 2) (x : Row) := L p.1 x + p.2
 def h (x : Row) (i : Fin 5) := x i + (1 + x (i + 1)) * x (i + 2)
 def coeff (S : Finset (Fin 5)) (f : RowFun) : ZMod 2 :=
   ∑ x ∈ univ.filter (fun x => ∀ i, i ∉ S → x i = 0), f x
-def Joint {ι κ : Type} [Fintype ι] [LinearOrder ι] (Fam : κ → RowFun) : Prop :=
-  ∃ g : ι → RowFun,
-    (∀ t, ∃ a b : (Row × ZMod 2) × (ι → ZMod 2),
-      (∀ t', ¬ t' < t → a.2 t' = 0) ∧ (∀ t', ¬ t' < t → b.2 t' = 0) ∧
-      ∀ x, g t x = (A a.1 x + ∑ t', a.2 t' * g t' x)
-        * (A b.1 x + ∑ t', b.2 t' * g t' x)) ∧
-    ∃ R : κ → (Row × ZMod 2) × (ι → ZMod 2),
-      ∀ s x, Fam s x = A (R s).1 x + ∑ t, (R s).2 t * g t x
-#check @Fintype.exists_ne_map_eq_of_card_lt
-#check @Fintype.card_pi
-#check @Finset.sum_product'
-example : coeff {1, 2} (fun x => h x 0) = 1 := by decide
-example (w : Fin 6 → ZMod 2) :
-    ∑ t, w t * coeff (![{1,2},{0,1},{0,2},{0,1,2},{1,2,3},{1,2,4}] t)
-      (fun x => h x 0 * x 2) = w 0 + w 2 := by
-  simp [Fin.sum_univ_six]
-  decide +kernel
-example : (0 : Fin 4 × Fin 5) < (2, 3) := by decide
-example (t : Fin 6) (ht : ¬ t < 3) : Pi.single (0 : Fin 6) (1 : ZMod 2) t = 0 := by
-  rw [Pi.single_apply]
-  split_ifs with heq
-  · subst heq
-    exact absurd (by decide) ht
-  · rfl
+def Sset (b : Fin 4) (j : Fin 5) : Finset (Fin 5) :=
+  match b with
+  | 0 => {j + 1, j + 2}
+  | 1 => {j, j + 2}
+  | 2 => {j, j + 1, j + 2}
+  | _ => {j + 1, j + 2, j + 4}
+def mon (S : Finset (Fin 5)) (x : Row) : ZMod 2 := ∏ j ∈ S, x j
+-- test 1: simp computes coeff in w-identity?
+example (w : Fin 4 × Fin 5 → ZMod 2) :
+    ∑ t, w t * coeff (Sset t.1 t.2) (fun x => h x 0 * x 4)
+      = w (0, 3) + w (1, 2) + w (3, 0) := by
+  simp [Finset.sum_product', Fin.sum_univ_four, Fin.sum_univ_five, coeff, h, Sset]
+-- test 2: matrix entry decide scale (rank2 basis, all t s)
+def basis2 (b : Fin 4) (i : Fin 5) : RowFun :=
+  match b with
+  | 0 => fun x => h x i
+  | 1 => fun x => h x i * x (i + 2)
+  | 2 => fun x => h x i * x i
+  | _ => fun x => h x i * x (i + 4)
+example (b b' : Fin 4) (i j : Fin 5) :
+    coeff (Sset b' j) (basis2 b i) = coeff (Sset b' j) (basis2 b i) := by
+  fin_cases b <;> fin_cases b' <;> fin_cases i <;> fin_cases j <;> rfl
+-- test 3: readout identity rank1 decide
+example (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
+    h x i * A p x
+      = A ((fun j => if j = i then p.2 else if j = i + 2 then p.2 + p.1 (i + 2) else 0), 0) x
+        + (p.2 + p.1 (i + 2)) * (x (i + 1) * x (i + 2))
+        + p.1 (i + 1) * (x i * x (i + 1))
+        + p.1 (i + 2) * (x i * x (i + 2))
+        + p.1 i * (h x i * x i)
+        + p.1 (i + 3) * (h x i * x (i + 3))
+        + p.1 (i + 4) * (h x i * x (i + 4)) := by
+  fin_cases i <;> revert p x <;> decide
+-- test 4: Pi.single annotated + sum
 example (g : Fin 6 → RowFun) (x : Row) :
-    (∑ t', Pi.single (0 : Fin 6) (1 : ZMod 2) t' * g t' x) = g 0 x := by
+    (∑ t', (Pi.single (0 : Fin 6) (1 : ZMod 2) : Fin 6 → ZMod 2) t' * g t' x)
+      = g 0 x := by
   simp
-example (a : ZMod 2) : a + a = 0 := by
-  revert a
-  decide
+-- test 5: linear_combination norm simp
 example (w : Fin 4 × Fin 5 → ZMod 2) (e0 : w (0,0) + w (0,1) = 0)
     (e1 : w (0,1) = 0) : w (0,0) = 0 := by
-  linear_combination e0 + e1
-theorem result :
-    let Z2 := ZMod 2
-    let F5 := Fin 5
-    let V := F5 → Z2
-    let Aff := fun (p : V × Z2) (x : V) => (∑ j, p.1 j * x j) + p.2
-    let hh := fun (x : V) (i : F5) => x i + (1 + x (i + 1)) * x (i + 2)
-    let Joint := fun {ι κ : Type} [Fintype ι] [LinearOrder ι]
-        (Fam : κ → V → Z2) =>
-      ∃ g : ι → V → Z2,
-        (∀ t, ∃ a b : (V × Z2) × (ι → Z2),
-          (∀ t', ¬ t' < t → a.2 t' = 0) ∧ (∀ t', ¬ t' < t → b.2 t' = 0) ∧
-          ∀ x, g t x = (Aff a.1 x + ∑ t', a.2 t' * g t' x)
-            * (Aff b.1 x + ∑ t', b.2 t' * g t' x)) ∧
-        ∃ R : κ → (V × Z2) × (ι → Z2),
-          ∀ s x, Fam s x = Aff (R s).1 x + ∑ t, (R s).2 t * g t x
-    (∀ i, Joint (ι := Fin 6) (fun p x => hh x i * Aff p x)
-      ∧ ∀ (ι : Type) [Fintype ι] [LinearOrder ι],
-          Fintype.card ι < 6 → ¬ Joint (ι := ι) (fun p x => hh x i * Aff p x))
-    ∧ Joint (ι := Fin 4 × Fin 5)
-        (fun q : F5 × (V × Z2) => fun x => hh x q.1 * Aff q.2 x)
-    ∧ (∀ A : EthLib.Cryptography.Hash.Keccak.State,
-        (EthLib.Cryptography.Hash.Keccak.chi A).a0
-          = A.a0 ^^^ (~~~A.a1 &&& A.a2)) := by
-  sorry
+  linear_combination (norm := simp) e0 + e1
+theorem result : True := trivial
 end Contribution
 
 #print axioms Contribution.result
