@@ -456,83 +456,83 @@ theorem hindepT (w : Fin 4 × Fin 5 → ZMod 2) (hw : w ≠ 0) :
       (tripBasis b i)) = 0 := fun b i => hcon (b, i)
   have f0 : w (0, 0) + w (0, 4) + w (2, 0) = 0 := by
     have hthis := e 0 0
-    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_0, mul_one, mul_zero, add_zero, zero_add] at hthis
+    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_0] at hthis
     linear_combination hthis
   have f1 : w (0, 0) + w (0, 1) + w (2, 1) = 0 := by
     have hthis := e 0 1
-    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_0, mul_one, mul_zero, add_zero, zero_add] at hthis
+    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_0] at hthis
     linear_combination hthis
   have f2 : w (0, 1) + w (0, 2) + w (2, 2) = 0 := by
     have hthis := e 0 2
-    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_0, mul_one, mul_zero, add_zero, zero_add] at hthis
+    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_0] at hthis
     linear_combination hthis
   have f3 : w (0, 2) + w (0, 3) + w (2, 3) = 0 := by
     have hthis := e 0 3
-    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_0, mul_one, mul_zero, add_zero, zero_add] at hthis
+    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_0] at hthis
     linear_combination hthis
   have f4 : w (0, 3) + w (0, 4) + w (2, 4) = 0 := by
     have hthis := e 0 4
-    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_0, mul_one, mul_zero, add_zero, zero_add] at hthis
+    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_0] at hthis
     linear_combination hthis
   have f5 : w (0, 0) + w (0, 1) + w (0, 4) + w (1, 0) + w (1, 3) + w (2, 1) = 0 := by
     have hthis := e 1 0
-    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_1, mul_one, mul_zero, add_zero, zero_add] at hthis
+    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_1] at hthis
     linear_combination hthis
   have f6 : w (0, 0) + w (0, 1) + w (0, 2) + w (1, 1) + w (1, 4) + w (2, 2) = 0 := by
     have hthis := e 1 1
-    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_1, mul_one, mul_zero, add_zero, zero_add] at hthis
+    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_1] at hthis
     linear_combination hthis
   have f7 : w (0, 1) + w (0, 2) + w (0, 3) + w (1, 0) + w (1, 2) + w (2, 3) = 0 := by
     have hthis := e 1 2
-    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_1, mul_one, mul_zero, add_zero, zero_add] at hthis
+    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_1] at hthis
     linear_combination hthis
   have f8 : w (0, 2) + w (0, 3) + w (0, 4) + w (1, 1) + w (1, 3) + w (2, 4) = 0 := by
     have hthis := e 1 3
-    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_1, mul_one, mul_zero, add_zero, zero_add] at hthis
+    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_1] at hthis
     linear_combination hthis
   have f9 : w (0, 0) + w (0, 3) + w (0, 4) + w (1, 2) + w (1, 4) + w (2, 0) = 0 := by
     have hthis := e 1 4
-    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_1, mul_one, mul_zero, add_zero, zero_add] at hthis
+    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_1] at hthis
     linear_combination hthis
   have f10 : w (0, 0) + w (0, 1) + w (0, 3) + w (1, 0) + w (1, 2) + w (1, 3) + w (2, 1) + w (3, 0) = 0 := by
     have hthis := e 2 0
-    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_2, mul_one, mul_zero, add_zero, zero_add] at hthis
+    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_2] at hthis
     linear_combination hthis
   have f11 : w (0, 1) + w (0, 2) + w (0, 4) + w (1, 1) + w (1, 3) + w (1, 4) + w (2, 2) + w (3, 1) = 0 := by
     have hthis := e 2 1
-    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_2, mul_one, mul_zero, add_zero, zero_add] at hthis
+    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_2] at hthis
     linear_combination hthis
   have f12 : w (0, 0) + w (0, 2) + w (0, 3) + w (1, 0) + w (1, 2) + w (1, 4) + w (2, 3) + w (3, 2) = 0 := by
     have hthis := e 2 2
-    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_2, mul_one, mul_zero, add_zero, zero_add] at hthis
+    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_2] at hthis
     linear_combination hthis
   have f13 : w (0, 1) + w (0, 3) + w (0, 4) + w (1, 0) + w (1, 1) + w (1, 3) + w (2, 4) + w (3, 3) = 0 := by
     have hthis := e 2 3
-    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_2, mul_one, mul_zero, add_zero, zero_add] at hthis
+    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_2] at hthis
     linear_combination hthis
   have f14 : w (0, 0) + w (0, 2) + w (0, 4) + w (1, 1) + w (1, 2) + w (1, 4) + w (2, 0) + w (3, 4) = 0 := by
     have hthis := e 2 4
-    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_2, mul_one, mul_zero, add_zero, zero_add] at hthis
+    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_2] at hthis
     linear_combination hthis
   have f15 : w (0, 3) + w (0, 4) + w (1, 0) + w (1, 2) + w (2, 0) + w (3, 0) = 0 := by
     have hthis := e 3 0
-    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_3, mul_one, mul_zero, add_zero, zero_add] at hthis
+    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_3] at hthis
     linear_combination hthis
   have f16 : w (0, 0) + w (0, 4) + w (1, 1) + w (1, 3) + w (2, 1) + w (3, 1) = 0 := by
     have hthis := e 3 1
-    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_3, mul_one, mul_zero, add_zero, zero_add] at hthis
+    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_3] at hthis
     linear_combination hthis
   have f17 : w (0, 0) + w (0, 1) + w (1, 2) + w (1, 4) + w (2, 2) + w (3, 2) = 0 := by
     have hthis := e 3 2
-    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_3, mul_one, mul_zero, add_zero, zero_add] at hthis
+    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_3] at hthis
     linear_combination hthis
   have f18 : w (0, 1) + w (0, 2) + w (1, 0) + w (1, 3) + w (2, 3) + w (3, 3) = 0 := by
     have hthis := e 3 3
-    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_3, mul_one, mul_zero, add_zero, zero_add] at hthis
+    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_3] at hthis
     linear_combination hthis
   have f19 : w (0, 2) + w (0, 3) + w (1, 1) + w (1, 4) + w (2, 4) + w (3, 4) = 0 := by
     have hthis := e 3 4
-    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_3, mul_one, mul_zero, add_zero, zero_add] at hthis
+    simp only [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, coeff_trip_3] at hthis
     linear_combination hthis
   -- The 20 equations e0..e3 at the five positions have invertible
   -- coefficient matrix; each weight is an explicit sum of
