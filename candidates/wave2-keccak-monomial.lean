@@ -659,9 +659,10 @@ theorem readout2_expanded_0 (p : Row × ZMod 2) (x : Row) :
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, if_true, if_false] <;>
     (first | ring |
-      simp only [show (2 : ZMod 2) = 0 from rfl,
+      (simp only [Nat.cast_ofNat, ZMod.natCast_self,
+        show (2 : ZMod 2) = 0 from rfl,
         show (3 : ZMod 2) = 1 from rfl, mul_zero, mul_one, add_zero,
-        zero_add])
+        zero_add]; ring))
 
 theorem readout2_expanded_1 (p : Row × ZMod 2) (x : Row) :
     h x 1 * A p x = A (aff2 1 p) x
@@ -685,9 +686,10 @@ theorem readout2_expanded_1 (p : Row × ZMod 2) (x : Row) :
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, if_true, if_false] <;>
     (first | ring |
-      simp only [show (2 : ZMod 2) = 0 from rfl,
+      (simp only [Nat.cast_ofNat, ZMod.natCast_self,
+        show (2 : ZMod 2) = 0 from rfl,
         show (3 : ZMod 2) = 1 from rfl, mul_zero, mul_one, add_zero,
-        zero_add])
+        zero_add]; ring))
 
 theorem readout2_expanded_2 (p : Row × ZMod 2) (x : Row) :
     h x 2 * A p x = A (aff2 2 p) x
@@ -711,9 +713,10 @@ theorem readout2_expanded_2 (p : Row × ZMod 2) (x : Row) :
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, if_true, if_false] <;>
     (first | ring |
-      simp only [show (2 : ZMod 2) = 0 from rfl,
+      (simp only [Nat.cast_ofNat, ZMod.natCast_self,
+        show (2 : ZMod 2) = 0 from rfl,
         show (3 : ZMod 2) = 1 from rfl, mul_zero, mul_one, add_zero,
-        zero_add])
+        zero_add]; ring))
 
 theorem readout2_expanded_3 (p : Row × ZMod 2) (x : Row) :
     h x 3 * A p x = A (aff2 3 p) x
@@ -737,9 +740,10 @@ theorem readout2_expanded_3 (p : Row × ZMod 2) (x : Row) :
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, if_true, if_false] <;>
     (first | ring |
-      simp only [show (2 : ZMod 2) = 0 from rfl,
+      (simp only [Nat.cast_ofNat, ZMod.natCast_self,
+        show (2 : ZMod 2) = 0 from rfl,
         show (3 : ZMod 2) = 1 from rfl, mul_zero, mul_one, add_zero,
-        zero_add])
+        zero_add]; ring))
 
 theorem readout2_expanded_4 (p : Row × ZMod 2) (x : Row) :
     h x 4 * A p x = A (aff2 4 p) x
@@ -763,9 +767,10 @@ theorem readout2_expanded_4 (p : Row × ZMod 2) (x : Row) :
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, if_true, if_false] <;>
     (first | ring |
-      simp only [show (2 : ZMod 2) = 0 from rfl,
+      (simp only [Nat.cast_ofNat, ZMod.natCast_self,
+        show (2 : ZMod 2) = 0 from rfl,
         show (3 : ZMod 2) = 1 from rfl, mul_zero, mul_one, add_zero,
-        zero_add])
+        zero_add]; ring))
 
 theorem readout2_expanded (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
     h x i * A p x = A (aff2 i p) x
