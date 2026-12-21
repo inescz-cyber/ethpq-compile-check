@@ -172,7 +172,6 @@ theorem Epow_three (a : Nat) (C : Par) (x : ZMod 5) (z : ZMod 64) :
     ring
   rw [h5, h64]
   ring_nf
-  simp [show (2 : ZMod 2) = 0 by decide]
 
 /-- Cube of the dyadic block `B = Mop^[2^a]`:
 `B^[3] C = C + Eop^[2^a] C + Eop^[2^(a+1)] C + Eop^[3 * 2^a] C`. -/
@@ -196,6 +195,7 @@ theorem Bcube (a : Nat) (C : Par) :
   rw [hE]
   funext x z
   simp only [Pi.add_apply]
+  ring
 
 /-- If `C` is `2^a`-periodic in `z`, the dyadic block cubed fixes it:
 the three correction terms cancel in pairs. -/
@@ -428,8 +428,11 @@ theorem E_fixed (a : Nat) (C : Par) (h : Eop^[2 ^ a] C = 0) :
   have hs : (2 * ((2 ^ a : Nat) : ZMod 5)) ≠ 0 := by
     have h1 : ((2 ^ a : Nat) : ZMod 5) = (2 : ZMod 5) ^ a := by push_cast; ring
     rw [h1]
-    exact mul_ne_zero (show (2 : ZMod 5) ≠ 0 by decide)
-      (pow_ne_zero a (show (2 : ZMod 5) ≠ 0 by decide))
+    have h2ne : (2 : ZMod 5) ≠ 0 := by
+      intro h
+      have h1 := congrArg ZMod.val h
+      simp at h1
+    exact mul_ne_zero h2ne (pow_ne_zero a h2ne)
   set y := (x' - x) / (2 * ((2 ^ a : Nat) : ZMod 5)) with hy
   obtain ⟨n, hn⟩ : ∃ n : Nat, y = (n : ZMod 5) := ⟨y.val, by simp⟩
   have h2 := hxiter n x z
@@ -462,7 +465,8 @@ theorem Pop_pow_two (a b : Nat) (C : Par) (x : ZMod 5) (z : ZMod 64) :
 
 theorem Pop64 (a : Nat) (C : Par) : (Pop a)^[64] C = 0 := by
   funext x z
-  show (Pop a)^[2 ^ 6] C x z = 0
+  simp only [Pi.zero_apply]
+  nth_rewrite 1 [show (64 : Nat) = 2 ^ 6 from rfl]
   rw [Pop_pow_two]
   have h0 : ((2 ^ (a + 6) : Nat) : ZMod 64) = 0 := by
     have h1 : (2 : Nat) ^ (a + 6) = 64 * 2 ^ a := by ring
@@ -519,7 +523,6 @@ theorem Pop_Q0 (a : Nat) (C : Par) :
   simp only [e5, e6, e7, e8, em1, em2, em3,
     mul_two_zmod2, add_zero, zero_add]
   ring_nf
-  simp only [mul_two_zmod2, add_zero, zero_add]
 
 theorem Q1inv_Q0 (a : Nat) (C : Par) :
     Q1invop a (Q0op a C) = C + Pop a (Rop a C) := by
