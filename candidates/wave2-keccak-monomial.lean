@@ -806,21 +806,21 @@ theorem upper1 (i : Fin 5) :
         single_eq_zero_of_not_lt (show (0 : Fin 6) < 3 by decide),
         by simp, fun x => ?_⟩
       simp [sum_single_mul, A_single, A_const, A_gate_aff, h] <;>
-        try ring
+        (first | ring | simp)
     · refine ⟨(((fun j => if j = i ∨ j = i + 2
           then (1 : ZMod 2) else 0), 0), Pi.single 0 1),
         ((Pi.single (i + 3) 1, 0), 0),
         single_eq_zero_of_not_lt (show (0 : Fin 6) < 4 by decide),
         by simp, fun x => ?_⟩
       simp [sum_single_mul, A_single, A_const, A_gate_aff, h] <;>
-        try ring
+        (first | ring | simp)
     · refine ⟨(((fun j => if j = i ∨ j = i + 2
           then (1 : ZMod 2) else 0), 0), Pi.single 0 1),
         ((Pi.single (i + 4) 1, 0), 0),
         single_eq_zero_of_not_lt (show (0 : Fin 6) < 5 by decide),
         by simp, fun x => ?_⟩
       simp [sum_single_mul, A_single, A_const, A_gate_aff, h] <;>
-        try ring
+        (first | ring | simp)
   · refine ⟨fun p => (aff1 i p,
       fun s => if s = 0 then p.2 + p.1 (i + 2)
         else if s = 1 then p.1 (i + 1)
@@ -833,8 +833,1038 @@ theorem upper1 (i : Fin 5) :
     convert readout1_id i p x using 1
     ring
 
-#print axioms upper1
-theorem result : True := trivial
+/-- Rank-2 readout coefficients for the 20 monomial helpers. -/
+def R2 (i : Fin 5) (p : Row × ZMod 2) (b : Fin 4) (j : Fin 5) :
+    ZMod 2 :=
+  if b = 0 then
+    if j = i then p.2 + p.1 (i + 2)
+    else if j = i + 1 then p.1 (i + 3)
+    else if j = i + 3 then p.1 (i + 4)
+    else if j = i + 4 then p.1 (i + 1)
+    else 0
+  else if b = 1 then
+    if j = i then p.1 i + p.1 (i + 2)
+    else if j = i + 2 then p.1 (i + 4)
+    else if j = i + 3 then p.1 (i + 3)
+    else 0
+  else if b = 2 then
+    if j = i then p.1 i else if j = i + 1 then p.1 (i + 3) else 0
+  else if j = i then p.1 (i + 4) else 0
+
+/-- Rank-2 readout affine part. -/
+def aff2 (i : Fin 5) (p : Row × ZMod 2) : Row × ZMod 2 :=
+  ((fun j => if j = i then p.2 + p.1 i
+    else if j = i + 2 then p.2 + p.1 (i + 2) else 0), 0)
+
+
+theorem readout2_expanded_0a (p : Row × ZMod 2) (x : Row)
+    (h0 : x 0 = 0) :
+    h x 0 * A p x = A (aff2 0 p) x
+      + (p.2 + p.1 2) * mon {1, 2} x
+      + p.1 1 * mon {0, 1} x
+      + (p.1 0 + p.1 2) * mon {0, 2} x
+      + p.1 3 * mon {0, 3} x
+      + p.1 4 * mon {0, 4} x
+      + p.1 3 * mon {2, 3} x
+      + p.1 4 * mon {2, 4} x
+      + p.1 0 * mon {0, 1, 2} x
+      + p.1 3 * mon {1, 2, 3} x
+      + p.1 4 * mon {1, 2, 4} x := by
+  rcases zmod2_cases (x 1) with h1 | h1 <;>
+    rcases zmod2_cases (x 2) with h2 | h2 <;>
+    rcases zmod2_cases (x 3) with h3 | h3 <;>
+    rcases zmod2_cases (x 4) with h4 | h4 <;>
+    simp [A, L, h, aff2, mon, Fin.sum_univ_five,
+      Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
+      Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
+      zero_mul, mul_one, zero_add] <;>
+    (have e0 : p.1 0 = p.1 0 := rfl;
+     have e1 : p.1 1 = p.1 1 := rfl;
+     have e2 : p.1 2 = p.1 2 := rfl;
+     have e3 : p.1 3 = p.1 3 := rfl;
+     have e4 : p.1 4 = p.1 4 := rfl;
+     have ec : p.2 = p.2 := rfl;
+     generalize p.1 0 = a0 at e0 ⊢;
+     generalize p.1 1 = a1 at e1 ⊢;
+     generalize p.1 2 = a2 at e2 ⊢;
+     generalize p.1 3 = a3 at e3 ⊢;
+     generalize p.1 4 = a4 at e4 ⊢;
+     generalize p.2 = c at ec ⊢;
+     revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
+
+theorem readout2_expanded_0b (p : Row × ZMod 2) (x : Row)
+    (h0 : x 0 = 1) :
+    h x 0 * A p x = A (aff2 0 p) x
+      + (p.2 + p.1 2) * mon {1, 2} x
+      + p.1 1 * mon {0, 1} x
+      + (p.1 0 + p.1 2) * mon {0, 2} x
+      + p.1 3 * mon {0, 3} x
+      + p.1 4 * mon {0, 4} x
+      + p.1 3 * mon {2, 3} x
+      + p.1 4 * mon {2, 4} x
+      + p.1 0 * mon {0, 1, 2} x
+      + p.1 3 * mon {1, 2, 3} x
+      + p.1 4 * mon {1, 2, 4} x := by
+  rcases zmod2_cases (x 1) with h1 | h1 <;>
+    rcases zmod2_cases (x 2) with h2 | h2 <;>
+    rcases zmod2_cases (x 3) with h3 | h3 <;>
+    rcases zmod2_cases (x 4) with h4 | h4 <;>
+    simp [A, L, h, aff2, mon, Fin.sum_univ_five,
+      Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
+      Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
+      zero_mul, mul_one, zero_add] <;>
+    (have e0 : p.1 0 = p.1 0 := rfl;
+     have e1 : p.1 1 = p.1 1 := rfl;
+     have e2 : p.1 2 = p.1 2 := rfl;
+     have e3 : p.1 3 = p.1 3 := rfl;
+     have e4 : p.1 4 = p.1 4 := rfl;
+     have ec : p.2 = p.2 := rfl;
+     generalize p.1 0 = a0 at e0 ⊢;
+     generalize p.1 1 = a1 at e1 ⊢;
+     generalize p.1 2 = a2 at e2 ⊢;
+     generalize p.1 3 = a3 at e3 ⊢;
+     generalize p.1 4 = a4 at e4 ⊢;
+     generalize p.2 = c at ec ⊢;
+     revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
+
+theorem readout2_expanded_0 (p : Row × ZMod 2) (x : Row) :
+    h x 0 * A p x = A (aff2 0 p) x
+      + (p.2 + p.1 2) * mon {1, 2} x
+      + p.1 1 * mon {0, 1} x
+      + (p.1 0 + p.1 2) * mon {0, 2} x
+      + p.1 3 * mon {0, 3} x
+      + p.1 4 * mon {0, 4} x
+      + p.1 3 * mon {2, 3} x
+      + p.1 4 * mon {2, 4} x
+      + p.1 0 * mon {0, 1, 2} x
+      + p.1 3 * mon {1, 2, 3} x
+      + p.1 4 * mon {1, 2, 4} x := by
+  rcases zmod2_cases (x 0) with h0 | h0
+  · exact readout2_expanded_0a p x h0
+  · exact readout2_expanded_0b p x h0
+
+theorem readout2_expanded_1a (p : Row × ZMod 2) (x : Row)
+    (h0 : x 0 = 0) :
+    h x 1 * A p x = A (aff2 1 p) x
+      + (p.2 + p.1 3) * mon {2, 3} x
+      + p.1 2 * mon {1, 2} x
+      + (p.1 1 + p.1 3) * mon {1, 3} x
+      + p.1 4 * mon {1, 4} x
+      + p.1 0 * mon {1, 0} x
+      + p.1 4 * mon {3, 4} x
+      + p.1 0 * mon {3, 0} x
+      + p.1 1 * mon {1, 2, 3} x
+      + p.1 4 * mon {2, 3, 4} x
+      + p.1 0 * mon {2, 3, 0} x := by
+  rcases zmod2_cases (x 1) with h1 | h1 <;>
+    rcases zmod2_cases (x 2) with h2 | h2 <;>
+    rcases zmod2_cases (x 3) with h3 | h3 <;>
+    rcases zmod2_cases (x 4) with h4 | h4 <;>
+    simp [A, L, h, aff2, mon, Fin.sum_univ_five,
+      Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
+      Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
+      zero_mul, mul_one, zero_add] <;>
+    (have e0 : p.1 0 = p.1 0 := rfl;
+     have e1 : p.1 1 = p.1 1 := rfl;
+     have e2 : p.1 2 = p.1 2 := rfl;
+     have e3 : p.1 3 = p.1 3 := rfl;
+     have e4 : p.1 4 = p.1 4 := rfl;
+     have ec : p.2 = p.2 := rfl;
+     generalize p.1 0 = a0 at e0 ⊢;
+     generalize p.1 1 = a1 at e1 ⊢;
+     generalize p.1 2 = a2 at e2 ⊢;
+     generalize p.1 3 = a3 at e3 ⊢;
+     generalize p.1 4 = a4 at e4 ⊢;
+     generalize p.2 = c at ec ⊢;
+     revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
+
+theorem readout2_expanded_1b (p : Row × ZMod 2) (x : Row)
+    (h0 : x 0 = 1) :
+    h x 1 * A p x = A (aff2 1 p) x
+      + (p.2 + p.1 3) * mon {2, 3} x
+      + p.1 2 * mon {1, 2} x
+      + (p.1 1 + p.1 3) * mon {1, 3} x
+      + p.1 4 * mon {1, 4} x
+      + p.1 0 * mon {1, 0} x
+      + p.1 4 * mon {3, 4} x
+      + p.1 0 * mon {3, 0} x
+      + p.1 1 * mon {1, 2, 3} x
+      + p.1 4 * mon {2, 3, 4} x
+      + p.1 0 * mon {2, 3, 0} x := by
+  rcases zmod2_cases (x 1) with h1 | h1 <;>
+    rcases zmod2_cases (x 2) with h2 | h2 <;>
+    rcases zmod2_cases (x 3) with h3 | h3 <;>
+    rcases zmod2_cases (x 4) with h4 | h4 <;>
+    simp [A, L, h, aff2, mon, Fin.sum_univ_five,
+      Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
+      Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
+      zero_mul, mul_one, zero_add] <;>
+    (have e0 : p.1 0 = p.1 0 := rfl;
+     have e1 : p.1 1 = p.1 1 := rfl;
+     have e2 : p.1 2 = p.1 2 := rfl;
+     have e3 : p.1 3 = p.1 3 := rfl;
+     have e4 : p.1 4 = p.1 4 := rfl;
+     have ec : p.2 = p.2 := rfl;
+     generalize p.1 0 = a0 at e0 ⊢;
+     generalize p.1 1 = a1 at e1 ⊢;
+     generalize p.1 2 = a2 at e2 ⊢;
+     generalize p.1 3 = a3 at e3 ⊢;
+     generalize p.1 4 = a4 at e4 ⊢;
+     generalize p.2 = c at ec ⊢;
+     revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
+
+theorem readout2_expanded_1 (p : Row × ZMod 2) (x : Row) :
+    h x 1 * A p x = A (aff2 1 p) x
+      + (p.2 + p.1 3) * mon {2, 3} x
+      + p.1 2 * mon {1, 2} x
+      + (p.1 1 + p.1 3) * mon {1, 3} x
+      + p.1 4 * mon {1, 4} x
+      + p.1 0 * mon {1, 0} x
+      + p.1 4 * mon {3, 4} x
+      + p.1 0 * mon {3, 0} x
+      + p.1 1 * mon {1, 2, 3} x
+      + p.1 4 * mon {2, 3, 4} x
+      + p.1 0 * mon {2, 3, 0} x := by
+  rcases zmod2_cases (x 0) with h0 | h0
+  · exact readout2_expanded_1a p x h0
+  · exact readout2_expanded_1b p x h0
+
+theorem readout2_expanded_2a (p : Row × ZMod 2) (x : Row)
+    (h0 : x 0 = 0) :
+    h x 2 * A p x = A (aff2 2 p) x
+      + (p.2 + p.1 4) * mon {3, 4} x
+      + p.1 3 * mon {2, 3} x
+      + (p.1 2 + p.1 4) * mon {2, 4} x
+      + p.1 0 * mon {2, 0} x
+      + p.1 1 * mon {2, 1} x
+      + p.1 0 * mon {4, 0} x
+      + p.1 1 * mon {4, 1} x
+      + p.1 2 * mon {2, 3, 4} x
+      + p.1 0 * mon {3, 4, 0} x
+      + p.1 1 * mon {3, 4, 1} x := by
+  rcases zmod2_cases (x 1) with h1 | h1 <;>
+    rcases zmod2_cases (x 2) with h2 | h2 <;>
+    rcases zmod2_cases (x 3) with h3 | h3 <;>
+    rcases zmod2_cases (x 4) with h4 | h4 <;>
+    simp [A, L, h, aff2, mon, Fin.sum_univ_five,
+      Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
+      Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
+      zero_mul, mul_one, zero_add] <;>
+    (have e0 : p.1 0 = p.1 0 := rfl;
+     have e1 : p.1 1 = p.1 1 := rfl;
+     have e2 : p.1 2 = p.1 2 := rfl;
+     have e3 : p.1 3 = p.1 3 := rfl;
+     have e4 : p.1 4 = p.1 4 := rfl;
+     have ec : p.2 = p.2 := rfl;
+     generalize p.1 0 = a0 at e0 ⊢;
+     generalize p.1 1 = a1 at e1 ⊢;
+     generalize p.1 2 = a2 at e2 ⊢;
+     generalize p.1 3 = a3 at e3 ⊢;
+     generalize p.1 4 = a4 at e4 ⊢;
+     generalize p.2 = c at ec ⊢;
+     revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
+
+theorem readout2_expanded_2b (p : Row × ZMod 2) (x : Row)
+    (h0 : x 0 = 1) :
+    h x 2 * A p x = A (aff2 2 p) x
+      + (p.2 + p.1 4) * mon {3, 4} x
+      + p.1 3 * mon {2, 3} x
+      + (p.1 2 + p.1 4) * mon {2, 4} x
+      + p.1 0 * mon {2, 0} x
+      + p.1 1 * mon {2, 1} x
+      + p.1 0 * mon {4, 0} x
+      + p.1 1 * mon {4, 1} x
+      + p.1 2 * mon {2, 3, 4} x
+      + p.1 0 * mon {3, 4, 0} x
+      + p.1 1 * mon {3, 4, 1} x := by
+  rcases zmod2_cases (x 1) with h1 | h1 <;>
+    rcases zmod2_cases (x 2) with h2 | h2 <;>
+    rcases zmod2_cases (x 3) with h3 | h3 <;>
+    rcases zmod2_cases (x 4) with h4 | h4 <;>
+    simp [A, L, h, aff2, mon, Fin.sum_univ_five,
+      Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
+      Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
+      zero_mul, mul_one, zero_add] <;>
+    (have e0 : p.1 0 = p.1 0 := rfl;
+     have e1 : p.1 1 = p.1 1 := rfl;
+     have e2 : p.1 2 = p.1 2 := rfl;
+     have e3 : p.1 3 = p.1 3 := rfl;
+     have e4 : p.1 4 = p.1 4 := rfl;
+     have ec : p.2 = p.2 := rfl;
+     generalize p.1 0 = a0 at e0 ⊢;
+     generalize p.1 1 = a1 at e1 ⊢;
+     generalize p.1 2 = a2 at e2 ⊢;
+     generalize p.1 3 = a3 at e3 ⊢;
+     generalize p.1 4 = a4 at e4 ⊢;
+     generalize p.2 = c at ec ⊢;
+     revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
+
+theorem readout2_expanded_2 (p : Row × ZMod 2) (x : Row) :
+    h x 2 * A p x = A (aff2 2 p) x
+      + (p.2 + p.1 4) * mon {3, 4} x
+      + p.1 3 * mon {2, 3} x
+      + (p.1 2 + p.1 4) * mon {2, 4} x
+      + p.1 0 * mon {2, 0} x
+      + p.1 1 * mon {2, 1} x
+      + p.1 0 * mon {4, 0} x
+      + p.1 1 * mon {4, 1} x
+      + p.1 2 * mon {2, 3, 4} x
+      + p.1 0 * mon {3, 4, 0} x
+      + p.1 1 * mon {3, 4, 1} x := by
+  rcases zmod2_cases (x 0) with h0 | h0
+  · exact readout2_expanded_2a p x h0
+  · exact readout2_expanded_2b p x h0
+
+theorem readout2_expanded_3a (p : Row × ZMod 2) (x : Row)
+    (h0 : x 0 = 0) :
+    h x 3 * A p x = A (aff2 3 p) x
+      + (p.2 + p.1 0) * mon {4, 0} x
+      + p.1 4 * mon {3, 4} x
+      + (p.1 3 + p.1 0) * mon {3, 0} x
+      + p.1 1 * mon {3, 1} x
+      + p.1 2 * mon {3, 2} x
+      + p.1 1 * mon {0, 1} x
+      + p.1 2 * mon {0, 2} x
+      + p.1 3 * mon {3, 4, 0} x
+      + p.1 1 * mon {4, 0, 1} x
+      + p.1 2 * mon {4, 0, 2} x := by
+  rcases zmod2_cases (x 1) with h1 | h1 <;>
+    rcases zmod2_cases (x 2) with h2 | h2 <;>
+    rcases zmod2_cases (x 3) with h3 | h3 <;>
+    rcases zmod2_cases (x 4) with h4 | h4 <;>
+    simp [A, L, h, aff2, mon, Fin.sum_univ_five,
+      Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
+      Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
+      zero_mul, mul_one, zero_add] <;>
+    (have e0 : p.1 0 = p.1 0 := rfl;
+     have e1 : p.1 1 = p.1 1 := rfl;
+     have e2 : p.1 2 = p.1 2 := rfl;
+     have e3 : p.1 3 = p.1 3 := rfl;
+     have e4 : p.1 4 = p.1 4 := rfl;
+     have ec : p.2 = p.2 := rfl;
+     generalize p.1 0 = a0 at e0 ⊢;
+     generalize p.1 1 = a1 at e1 ⊢;
+     generalize p.1 2 = a2 at e2 ⊢;
+     generalize p.1 3 = a3 at e3 ⊢;
+     generalize p.1 4 = a4 at e4 ⊢;
+     generalize p.2 = c at ec ⊢;
+     revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
+
+theorem readout2_expanded_3b (p : Row × ZMod 2) (x : Row)
+    (h0 : x 0 = 1) :
+    h x 3 * A p x = A (aff2 3 p) x
+      + (p.2 + p.1 0) * mon {4, 0} x
+      + p.1 4 * mon {3, 4} x
+      + (p.1 3 + p.1 0) * mon {3, 0} x
+      + p.1 1 * mon {3, 1} x
+      + p.1 2 * mon {3, 2} x
+      + p.1 1 * mon {0, 1} x
+      + p.1 2 * mon {0, 2} x
+      + p.1 3 * mon {3, 4, 0} x
+      + p.1 1 * mon {4, 0, 1} x
+      + p.1 2 * mon {4, 0, 2} x := by
+  rcases zmod2_cases (x 1) with h1 | h1 <;>
+    rcases zmod2_cases (x 2) with h2 | h2 <;>
+    rcases zmod2_cases (x 3) with h3 | h3 <;>
+    rcases zmod2_cases (x 4) with h4 | h4 <;>
+    simp [A, L, h, aff2, mon, Fin.sum_univ_five,
+      Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
+      Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
+      zero_mul, mul_one, zero_add] <;>
+    (have e0 : p.1 0 = p.1 0 := rfl;
+     have e1 : p.1 1 = p.1 1 := rfl;
+     have e2 : p.1 2 = p.1 2 := rfl;
+     have e3 : p.1 3 = p.1 3 := rfl;
+     have e4 : p.1 4 = p.1 4 := rfl;
+     have ec : p.2 = p.2 := rfl;
+     generalize p.1 0 = a0 at e0 ⊢;
+     generalize p.1 1 = a1 at e1 ⊢;
+     generalize p.1 2 = a2 at e2 ⊢;
+     generalize p.1 3 = a3 at e3 ⊢;
+     generalize p.1 4 = a4 at e4 ⊢;
+     generalize p.2 = c at ec ⊢;
+     revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
+
+theorem readout2_expanded_3 (p : Row × ZMod 2) (x : Row) :
+    h x 3 * A p x = A (aff2 3 p) x
+      + (p.2 + p.1 0) * mon {4, 0} x
+      + p.1 4 * mon {3, 4} x
+      + (p.1 3 + p.1 0) * mon {3, 0} x
+      + p.1 1 * mon {3, 1} x
+      + p.1 2 * mon {3, 2} x
+      + p.1 1 * mon {0, 1} x
+      + p.1 2 * mon {0, 2} x
+      + p.1 3 * mon {3, 4, 0} x
+      + p.1 1 * mon {4, 0, 1} x
+      + p.1 2 * mon {4, 0, 2} x := by
+  rcases zmod2_cases (x 0) with h0 | h0
+  · exact readout2_expanded_3a p x h0
+  · exact readout2_expanded_3b p x h0
+
+theorem readout2_expanded_4a (p : Row × ZMod 2) (x : Row)
+    (h0 : x 0 = 0) :
+    h x 4 * A p x = A (aff2 4 p) x
+      + (p.2 + p.1 1) * mon {0, 1} x
+      + p.1 0 * mon {4, 0} x
+      + (p.1 4 + p.1 1) * mon {4, 1} x
+      + p.1 2 * mon {4, 2} x
+      + p.1 3 * mon {4, 3} x
+      + p.1 2 * mon {1, 2} x
+      + p.1 3 * mon {1, 3} x
+      + p.1 4 * mon {4, 0, 1} x
+      + p.1 2 * mon {0, 1, 2} x
+      + p.1 3 * mon {0, 1, 3} x := by
+  rcases zmod2_cases (x 1) with h1 | h1 <;>
+    rcases zmod2_cases (x 2) with h2 | h2 <;>
+    rcases zmod2_cases (x 3) with h3 | h3 <;>
+    rcases zmod2_cases (x 4) with h4 | h4 <;>
+    simp [A, L, h, aff2, mon, Fin.sum_univ_five,
+      Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
+      Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
+      zero_mul, mul_one, zero_add] <;>
+    (first | ring |
+      (abel_nf; simp only [show (3 : ZMod 2) = 1 from rfl,
+        show (2 : ZMod 2) = 0 from rfl, one_mul, mul_one, zero_mul,
+        mul_zero, add_zero, zero_add]))
+
+theorem readout2_expanded_4b0 (p : Row × ZMod 2) (x : Row)
+    (h0 : x 0 = 1) (h1 : x 1 = 0) :
+    h x 4 * A p x = A (aff2 4 p) x
+      + (p.2 + p.1 1) * mon {0, 1} x
+      + p.1 0 * mon {4, 0} x
+      + (p.1 4 + p.1 1) * mon {4, 1} x
+      + p.1 2 * mon {4, 2} x
+      + p.1 3 * mon {4, 3} x
+      + p.1 2 * mon {1, 2} x
+      + p.1 3 * mon {1, 3} x
+      + p.1 4 * mon {4, 0, 1} x
+      + p.1 2 * mon {0, 1, 2} x
+      + p.1 3 * mon {0, 1, 3} x := by
+  rcases zmod2_cases (x 2) with h2 | h2 <;>
+    rcases zmod2_cases (x 3) with h3 | h3 <;>
+    rcases zmod2_cases (x 4) with h4 | h4 <;>
+    simp [A, L, h, aff2, mon, Fin.sum_univ_five,
+      Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
+      Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
+      zero_mul, mul_one, zero_add] <;>
+    (first | ring |
+      (abel_nf; simp only [show (3 : ZMod 2) = 1 from rfl,
+        show (2 : ZMod 2) = 0 from rfl, one_mul, mul_one, zero_mul,
+        mul_zero, add_zero, zero_add]))
+
+
+theorem readout2_expanded_4b1_0 (p : Row × ZMod 2) (x : Row)
+    (h0 : x 0 = 1) (h1 : x 1 = 1) (h2 : x 2 = 0) (h3 : x 3 = 0)
+    (h4 : x 4 = 0) :
+    h x 4 * A p x = A (aff2 4 p) x
+      + (p.2 + p.1 1) * mon {0, 1} x
+      + p.1 0 * mon {4, 0} x
+      + (p.1 4 + p.1 1) * mon {4, 1} x
+      + p.1 2 * mon {4, 2} x
+      + p.1 3 * mon {4, 3} x
+      + p.1 2 * mon {1, 2} x
+      + p.1 3 * mon {1, 3} x
+      + p.1 4 * mon {4, 0, 1} x
+      + p.1 2 * mon {0, 1, 2} x
+      + p.1 3 * mon {0, 1, 3} x := by
+    simp [A, L, h, aff2, mon, Fin.sum_univ_five,
+      Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
+      Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
+      zero_mul, mul_one, zero_add] <;>
+    (have e0 : p.1 0 = p.1 0 := rfl;
+       have e1 : p.1 1 = p.1 1 := rfl;
+       have e2 : p.1 2 = p.1 2 := rfl;
+       have e3 : p.1 3 = p.1 3 := rfl;
+       have e4 : p.1 4 = p.1 4 := rfl;
+       have ec : p.2 = p.2 := rfl;
+       generalize p.1 0 = a0 at e0 ⊢;
+       generalize p.1 1 = a1 at e1 ⊢;
+       generalize p.1 2 = a2 at e2 ⊢;
+       generalize p.1 3 = a3 at e3 ⊢;
+       generalize p.1 4 = a4 at e4 ⊢;
+       generalize p.2 = c at ec ⊢;
+       revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
+theorem readout2_expanded_4b1_1 (p : Row × ZMod 2) (x : Row)
+    (h0 : x 0 = 1) (h1 : x 1 = 1) (h2 : x 2 = 0) (h3 : x 3 = 0)
+    (h4 : x 4 = 1) :
+    h x 4 * A p x = A (aff2 4 p) x
+      + (p.2 + p.1 1) * mon {0, 1} x
+      + p.1 0 * mon {4, 0} x
+      + (p.1 4 + p.1 1) * mon {4, 1} x
+      + p.1 2 * mon {4, 2} x
+      + p.1 3 * mon {4, 3} x
+      + p.1 2 * mon {1, 2} x
+      + p.1 3 * mon {1, 3} x
+      + p.1 4 * mon {4, 0, 1} x
+      + p.1 2 * mon {0, 1, 2} x
+      + p.1 3 * mon {0, 1, 3} x := by
+    simp [A, L, h, aff2, mon, Fin.sum_univ_five,
+      Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
+      Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
+      zero_mul, mul_one, zero_add] <;>
+    (have e0 : p.1 0 = p.1 0 := rfl;
+       have e1 : p.1 1 = p.1 1 := rfl;
+       have e2 : p.1 2 = p.1 2 := rfl;
+       have e3 : p.1 3 = p.1 3 := rfl;
+       have e4 : p.1 4 = p.1 4 := rfl;
+       have ec : p.2 = p.2 := rfl;
+       generalize p.1 0 = a0 at e0 ⊢;
+       generalize p.1 1 = a1 at e1 ⊢;
+       generalize p.1 2 = a2 at e2 ⊢;
+       generalize p.1 3 = a3 at e3 ⊢;
+       generalize p.1 4 = a4 at e4 ⊢;
+       generalize p.2 = c at ec ⊢;
+       revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
+theorem readout2_expanded_4b1_2 (p : Row × ZMod 2) (x : Row)
+    (h0 : x 0 = 1) (h1 : x 1 = 1) (h2 : x 2 = 0) (h3 : x 3 = 1)
+    (h4 : x 4 = 0) :
+    h x 4 * A p x = A (aff2 4 p) x
+      + (p.2 + p.1 1) * mon {0, 1} x
+      + p.1 0 * mon {4, 0} x
+      + (p.1 4 + p.1 1) * mon {4, 1} x
+      + p.1 2 * mon {4, 2} x
+      + p.1 3 * mon {4, 3} x
+      + p.1 2 * mon {1, 2} x
+      + p.1 3 * mon {1, 3} x
+      + p.1 4 * mon {4, 0, 1} x
+      + p.1 2 * mon {0, 1, 2} x
+      + p.1 3 * mon {0, 1, 3} x := by
+    simp [A, L, h, aff2, mon, Fin.sum_univ_five,
+      Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
+      Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
+      zero_mul, mul_one, zero_add] <;>
+    (have e0 : p.1 0 = p.1 0 := rfl;
+       have e1 : p.1 1 = p.1 1 := rfl;
+       have e2 : p.1 2 = p.1 2 := rfl;
+       have e3 : p.1 3 = p.1 3 := rfl;
+       have e4 : p.1 4 = p.1 4 := rfl;
+       have ec : p.2 = p.2 := rfl;
+       generalize p.1 0 = a0 at e0 ⊢;
+       generalize p.1 1 = a1 at e1 ⊢;
+       generalize p.1 2 = a2 at e2 ⊢;
+       generalize p.1 3 = a3 at e3 ⊢;
+       generalize p.1 4 = a4 at e4 ⊢;
+       generalize p.2 = c at ec ⊢;
+       revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
+theorem readout2_expanded_4b1_3 (p : Row × ZMod 2) (x : Row)
+    (h0 : x 0 = 1) (h1 : x 1 = 1) (h2 : x 2 = 0) (h3 : x 3 = 1)
+    (h4 : x 4 = 1) :
+    h x 4 * A p x = A (aff2 4 p) x
+      + (p.2 + p.1 1) * mon {0, 1} x
+      + p.1 0 * mon {4, 0} x
+      + (p.1 4 + p.1 1) * mon {4, 1} x
+      + p.1 2 * mon {4, 2} x
+      + p.1 3 * mon {4, 3} x
+      + p.1 2 * mon {1, 2} x
+      + p.1 3 * mon {1, 3} x
+      + p.1 4 * mon {4, 0, 1} x
+      + p.1 2 * mon {0, 1, 2} x
+      + p.1 3 * mon {0, 1, 3} x := by
+    simp [A, L, h, aff2, mon, Fin.sum_univ_five,
+      Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
+      Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
+      zero_mul, mul_one, zero_add] <;>
+    (have e0 : p.1 0 = p.1 0 := rfl;
+       have e1 : p.1 1 = p.1 1 := rfl;
+       have e2 : p.1 2 = p.1 2 := rfl;
+       have e3 : p.1 3 = p.1 3 := rfl;
+       have e4 : p.1 4 = p.1 4 := rfl;
+       have ec : p.2 = p.2 := rfl;
+       generalize p.1 0 = a0 at e0 ⊢;
+       generalize p.1 1 = a1 at e1 ⊢;
+       generalize p.1 2 = a2 at e2 ⊢;
+       generalize p.1 3 = a3 at e3 ⊢;
+       generalize p.1 4 = a4 at e4 ⊢;
+       generalize p.2 = c at ec ⊢;
+       revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
+theorem readout2_expanded_4b1_4 (p : Row × ZMod 2) (x : Row)
+    (h0 : x 0 = 1) (h1 : x 1 = 1) (h2 : x 2 = 1) (h3 : x 3 = 0)
+    (h4 : x 4 = 0) :
+    h x 4 * A p x = A (aff2 4 p) x
+      + (p.2 + p.1 1) * mon {0, 1} x
+      + p.1 0 * mon {4, 0} x
+      + (p.1 4 + p.1 1) * mon {4, 1} x
+      + p.1 2 * mon {4, 2} x
+      + p.1 3 * mon {4, 3} x
+      + p.1 2 * mon {1, 2} x
+      + p.1 3 * mon {1, 3} x
+      + p.1 4 * mon {4, 0, 1} x
+      + p.1 2 * mon {0, 1, 2} x
+      + p.1 3 * mon {0, 1, 3} x := by
+    simp [A, L, h, aff2, mon, Fin.sum_univ_five,
+      Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
+      Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
+      zero_mul, mul_one, zero_add] <;>
+    (have e0 : p.1 0 = p.1 0 := rfl;
+       have e1 : p.1 1 = p.1 1 := rfl;
+       have e2 : p.1 2 = p.1 2 := rfl;
+       have e3 : p.1 3 = p.1 3 := rfl;
+       have e4 : p.1 4 = p.1 4 := rfl;
+       have ec : p.2 = p.2 := rfl;
+       generalize p.1 0 = a0 at e0 ⊢;
+       generalize p.1 1 = a1 at e1 ⊢;
+       generalize p.1 2 = a2 at e2 ⊢;
+       generalize p.1 3 = a3 at e3 ⊢;
+       generalize p.1 4 = a4 at e4 ⊢;
+       generalize p.2 = c at ec ⊢;
+       revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
+theorem readout2_expanded_4b1_5 (p : Row × ZMod 2) (x : Row)
+    (h0 : x 0 = 1) (h1 : x 1 = 1) (h2 : x 2 = 1) (h3 : x 3 = 0)
+    (h4 : x 4 = 1) :
+    h x 4 * A p x = A (aff2 4 p) x
+      + (p.2 + p.1 1) * mon {0, 1} x
+      + p.1 0 * mon {4, 0} x
+      + (p.1 4 + p.1 1) * mon {4, 1} x
+      + p.1 2 * mon {4, 2} x
+      + p.1 3 * mon {4, 3} x
+      + p.1 2 * mon {1, 2} x
+      + p.1 3 * mon {1, 3} x
+      + p.1 4 * mon {4, 0, 1} x
+      + p.1 2 * mon {0, 1, 2} x
+      + p.1 3 * mon {0, 1, 3} x := by
+    simp [A, L, h, aff2, mon, Fin.sum_univ_five,
+      Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
+      Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
+      zero_mul, mul_one, zero_add] <;>
+    (have e0 : p.1 0 = p.1 0 := rfl;
+       have e1 : p.1 1 = p.1 1 := rfl;
+       have e2 : p.1 2 = p.1 2 := rfl;
+       have e3 : p.1 3 = p.1 3 := rfl;
+       have e4 : p.1 4 = p.1 4 := rfl;
+       have ec : p.2 = p.2 := rfl;
+       generalize p.1 0 = a0 at e0 ⊢;
+       generalize p.1 1 = a1 at e1 ⊢;
+       generalize p.1 2 = a2 at e2 ⊢;
+       generalize p.1 3 = a3 at e3 ⊢;
+       generalize p.1 4 = a4 at e4 ⊢;
+       generalize p.2 = c at ec ⊢;
+       revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
+theorem readout2_expanded_4b1_6 (p : Row × ZMod 2) (x : Row)
+    (h0 : x 0 = 1) (h1 : x 1 = 1) (h2 : x 2 = 1) (h3 : x 3 = 1)
+    (h4 : x 4 = 0) :
+    h x 4 * A p x = A (aff2 4 p) x
+      + (p.2 + p.1 1) * mon {0, 1} x
+      + p.1 0 * mon {4, 0} x
+      + (p.1 4 + p.1 1) * mon {4, 1} x
+      + p.1 2 * mon {4, 2} x
+      + p.1 3 * mon {4, 3} x
+      + p.1 2 * mon {1, 2} x
+      + p.1 3 * mon {1, 3} x
+      + p.1 4 * mon {4, 0, 1} x
+      + p.1 2 * mon {0, 1, 2} x
+      + p.1 3 * mon {0, 1, 3} x := by
+    simp [A, L, h, aff2, mon, Fin.sum_univ_five,
+      Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
+      Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
+      zero_mul, mul_one, zero_add] <;>
+    (have e0 : p.1 0 = p.1 0 := rfl;
+       have e1 : p.1 1 = p.1 1 := rfl;
+       have e2 : p.1 2 = p.1 2 := rfl;
+       have e3 : p.1 3 = p.1 3 := rfl;
+       have e4 : p.1 4 = p.1 4 := rfl;
+       have ec : p.2 = p.2 := rfl;
+       generalize p.1 0 = a0 at e0 ⊢;
+       generalize p.1 1 = a1 at e1 ⊢;
+       generalize p.1 2 = a2 at e2 ⊢;
+       generalize p.1 3 = a3 at e3 ⊢;
+       generalize p.1 4 = a4 at e4 ⊢;
+       generalize p.2 = c at ec ⊢;
+       revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
+theorem readout2_expanded_4b1_7 (p : Row × ZMod 2) (x : Row)
+    (h0 : x 0 = 1) (h1 : x 1 = 1) (h2 : x 2 = 1) (h3 : x 3 = 1)
+    (h4 : x 4 = 1) :
+    h x 4 * A p x = A (aff2 4 p) x
+      + (p.2 + p.1 1) * mon {0, 1} x
+      + p.1 0 * mon {4, 0} x
+      + (p.1 4 + p.1 1) * mon {4, 1} x
+      + p.1 2 * mon {4, 2} x
+      + p.1 3 * mon {4, 3} x
+      + p.1 2 * mon {1, 2} x
+      + p.1 3 * mon {1, 3} x
+      + p.1 4 * mon {4, 0, 1} x
+      + p.1 2 * mon {0, 1, 2} x
+      + p.1 3 * mon {0, 1, 3} x := by
+    simp [A, L, h, aff2, mon, Fin.sum_univ_five,
+      Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
+      Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
+      zero_mul, mul_one, zero_add] <;>
+    (have e0 : p.1 0 = p.1 0 := rfl;
+       have e1 : p.1 1 = p.1 1 := rfl;
+       have e2 : p.1 2 = p.1 2 := rfl;
+       have e3 : p.1 3 = p.1 3 := rfl;
+       have e4 : p.1 4 = p.1 4 := rfl;
+       have ec : p.2 = p.2 := rfl;
+       generalize p.1 0 = a0 at e0 ⊢;
+       generalize p.1 1 = a1 at e1 ⊢;
+       generalize p.1 2 = a2 at e2 ⊢;
+       generalize p.1 3 = a3 at e3 ⊢;
+       generalize p.1 4 = a4 at e4 ⊢;
+       generalize p.2 = c at ec ⊢;
+       revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
+theorem readout2_expanded_4b1 (p : Row × ZMod 2) (x : Row)
+    (h0 : x 0 = 1) (h1 : x 1 = 1) :
+    h x 4 * A p x = A (aff2 4 p) x
+      + (p.2 + p.1 1) * mon {0, 1} x
+      + p.1 0 * mon {4, 0} x
+      + (p.1 4 + p.1 1) * mon {4, 1} x
+      + p.1 2 * mon {4, 2} x
+      + p.1 3 * mon {4, 3} x
+      + p.1 2 * mon {1, 2} x
+      + p.1 3 * mon {1, 3} x
+      + p.1 4 * mon {4, 0, 1} x
+      + p.1 2 * mon {0, 1, 2} x
+      + p.1 3 * mon {0, 1, 3} x := by
+  rcases zmod2_cases (x 2) with h2 | h2 <;>
+    rcases zmod2_cases (x 3) with h3 | h3 <;>
+    rcases zmod2_cases (x 4) with h4 | h4
+  · exact readout2_expanded_4b1_0 p x h0 h1 h2 h3 h4
+  · exact readout2_expanded_4b1_1 p x h0 h1 h2 h3 h4
+  · exact readout2_expanded_4b1_2 p x h0 h1 h2 h3 h4
+  · exact readout2_expanded_4b1_3 p x h0 h1 h2 h3 h4
+  · exact readout2_expanded_4b1_4 p x h0 h1 h2 h3 h4
+  · exact readout2_expanded_4b1_5 p x h0 h1 h2 h3 h4
+  · exact readout2_expanded_4b1_6 p x h0 h1 h2 h3 h4
+  · exact readout2_expanded_4b1_7 p x h0 h1 h2 h3 h4
+
+theorem readout2_expanded_4b (p : Row × ZMod 2) (x : Row)
+    (h0 : x 0 = 1) :
+    h x 4 * A p x = A (aff2 4 p) x
+      + (p.2 + p.1 1) * mon {0, 1} x
+      + p.1 0 * mon {4, 0} x
+      + (p.1 4 + p.1 1) * mon {4, 1} x
+      + p.1 2 * mon {4, 2} x
+      + p.1 3 * mon {4, 3} x
+      + p.1 2 * mon {1, 2} x
+      + p.1 3 * mon {1, 3} x
+      + p.1 4 * mon {4, 0, 1} x
+      + p.1 2 * mon {0, 1, 2} x
+      + p.1 3 * mon {0, 1, 3} x := by
+  rcases zmod2_cases (x 1) with h1 | h1
+  · exact readout2_expanded_4b0 p x h0 h1
+  · exact readout2_expanded_4b1 p x h0 h1
+
+theorem readout2_expanded_4 (p : Row × ZMod 2) (x : Row) :
+    h x 4 * A p x = A (aff2 4 p) x
+      + (p.2 + p.1 1) * mon {0, 1} x
+      + p.1 0 * mon {4, 0} x
+      + (p.1 4 + p.1 1) * mon {4, 1} x
+      + p.1 2 * mon {4, 2} x
+      + p.1 3 * mon {4, 3} x
+      + p.1 2 * mon {1, 2} x
+      + p.1 3 * mon {1, 3} x
+      + p.1 4 * mon {4, 0, 1} x
+      + p.1 2 * mon {0, 1, 2} x
+      + p.1 3 * mon {0, 1, 3} x := by
+  rcases zmod2_cases (x 0) with h0 | h0
+  · exact readout2_expanded_4a p x h0
+  · exact readout2_expanded_4b p x h0
+
+theorem readout2_expanded (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
+    h x i * A p x = A (aff2 i p) x
+      + (p.2 + p.1 (i + 2)) * mon {i + 1, i + 2} x
+      + p.1 (i + 1) * mon {i, i + 1} x
+      + (p.1 i + p.1 (i + 2)) * mon {i, i + 2} x
+      + p.1 (i + 3) * mon {i, i + 3} x
+      + p.1 (i + 4) * mon {i, i + 4} x
+      + p.1 (i + 3) * mon {i + 2, i + 3} x
+      + p.1 (i + 4) * mon {i + 2, i + 4} x
+      + p.1 i * mon {i, i + 1, i + 2} x
+      + p.1 (i + 3) * mon {i + 1, i + 2, i + 3} x
+      + p.1 (i + 4) * mon {i + 1, i + 2, i + 4} x := by
+  fin_cases i
+  · exact readout2_expanded_0 p x
+  · exact readout2_expanded_1 p x
+  · exact readout2_expanded_2 p x
+  · exact readout2_expanded_3 p x
+  · exact readout2_expanded_4 p x
+
+theorem readout2_sum (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
+    (∑ t : Fin 4 × Fin 5, R2 i p t.1 t.2 * mon (Sset t.1 t.2) x)
+      = (p.2 + p.1 (i + 2)) * mon {i + 1, i + 2} x
+      + p.1 (i + 1) * mon {i, i + 1} x
+      + (p.1 i + p.1 (i + 2)) * mon {i, i + 2} x
+      + p.1 (i + 3) * mon {i, i + 3} x
+      + p.1 (i + 4) * mon {i, i + 4} x
+      + p.1 (i + 3) * mon {i + 2, i + 3} x
+      + p.1 (i + 4) * mon {i + 2, i + 4} x
+      + p.1 i * mon {i, i + 1, i + 2} x
+      + p.1 (i + 3) * mon {i + 1, i + 2, i + 3} x
+      + p.1 (i + 4) * mon {i + 1, i + 2, i + 4} x := by
+  fin_cases i <;>
+    simp [Fintype.sum_prod_type, Fin.sum_univ_four,
+      Fin.sum_univ_five, R2, Sset, mon, Finset.prod_insert,
+      Finset.prod_singleton] <;>
+    ring
+
+theorem readout2_id (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
+    h x i * A p x = A (aff2 i p) x
+      + ∑ t : Fin 4 × Fin 5, R2 i p t.1 t.2 * mon (Sset t.1 t.2) x := by
+  rw [readout2_sum]
+  linear_combination readout2_expanded i p x
+
+/-- Rank-2 upper bound: the 10 quadratic monomial helpers then
+the 10 cubic monomial helpers jointly read out all 320 gated
+outputs `chi_i * L_p` over all positions and affine forms. -/
+theorem upper2 :
+    Joint lexlt
+      (fun q : Fin 5 × (Row × ZMod 2) => fun x => h x q.1 * A q.2 x) := by
+  refine ⟨fun t => mon (Sset t.1 t.2), ?_, ?_⟩
+  · intro ⟨b, j⟩
+    fin_cases b
+    · refine ⟨((Pi.single (j + 1) 1, 0), 0),
+        ((Pi.single (j + 2) 1, 0), 0), by simp, by simp,
+        fun x => ?_⟩
+      have hne : j + 1 ≠ j + 2 := by
+        fin_cases j <;> decide
+      simp [Sset, mon, A_single, Finset.prod_pair hne]
+    · refine ⟨((Pi.single j 1, 0), 0),
+        ((Pi.single (j + 2) 1, 0), 0), by simp, by simp,
+        fun x => ?_⟩
+      have hne : j ≠ j + 2 := by
+        fin_cases j <;> decide
+      simp [Sset, mon, A_single, Finset.prod_pair hne]
+    · refine ⟨((0, 0), Pi.single (0, j + 4) 1),
+        ((Pi.single (j + 2) 1, 0), 0),
+        single_eq_zero_of_not_lt
+          (show lexlt (0, j + 4) (2, j) from
+            Or.inl (show (0 : Fin 4) < 2 by decide)),
+        by simp, fun x => ?_⟩
+      simp [sum_single_mul, A_single, A_const]
+      fin_cases j <;>
+        simp [Sset, mon, Finset.prod_insert, Finset.prod_singleton] <;>
+        ring
+    · refine ⟨((0, 0), Pi.single (0, j) 1),
+        ((Pi.single (j + 4) 1, 0), 0),
+        single_eq_zero_of_not_lt
+          (show lexlt (0, j) (3, j) from
+            Or.inl (show (0 : Fin 4) < 3 by decide)),
+        by simp, fun x => ?_⟩
+      simp [sum_single_mul, A_single, A_const]
+      fin_cases j <;>
+        simp [Sset, mon, Finset.prod_insert, Finset.prod_singleton] <;>
+        ring
+  · exact ⟨fun q => (aff2 q.1 q.2, fun t => R2 q.1 q.2 t.1 t.2),
+      fun q x => readout2_id q.1 q.2 x⟩
+
+theorem A_single_add (a b : Fin 5) (x : Row) :
+    A (Pi.single a 1 + Pi.single b 1, 0) x = x a + x b := by
+  have h1 := A_add_pair (Pi.single a 1, 0) (Pi.single b 1, 0) x
+  simpa [A_single] using h1
+
+theorem A_single_add3 (a b c : Fin 5) (x : Row) :
+    A (Pi.single a 1 + Pi.single b 1 + Pi.single c 1, 0) x
+      = x a + x b + x c := by
+  have h1 := A_add_pair (Pi.single a 1 + Pi.single b 1, 0)
+    (Pi.single c 1, 0) x
+  simpa [A_single, A_single_add] using h1
+
+/-- Triple-gated upper bound, by restriction of the rank-2
+readout to triple input sums. -/
+theorem upperT :
+    Joint lexlt (fun q : Fin 5 × Fin 5 => fun x =>
+      h x q.1 * (x (q.1 + q.2) + x (q.1 + q.2 + 1)
+        + x (q.1 + q.2 + 2))) := by
+  have hmono := Joint_mono lexlt
+    (fun q : Fin 5 × (Row × ZMod 2) => fun x => h x q.1 * A q.2 x)
+    (fun q : Fin 5 × Fin 5 => (q.1,
+      (Pi.single (q.1 + q.2) 1, 0)
+        + (Pi.single (q.1 + q.2 + 1) 1, 0)
+        + (Pi.single (q.1 + q.2 + 2) 1, 0))) upper2
+  have heq : (fun q : Fin 5 × Fin 5 => fun x =>
+        h x q.1 * (x (q.1 + q.2) + x (q.1 + q.2 + 1)
+          + x (q.1 + q.2 + 2)))
+      = (fun s => (fun q : Fin 5 × (Row × ZMod 2) =>
+          fun x => h x q.1 * A q.2 x)
+        (s.1, (Pi.single (s.1 + s.2) 1, 0)
+          + (Pi.single (s.1 + s.2 + 1) 1, 0)
+          + (Pi.single (s.1 + s.2 + 2) 1, 0))) := by
+    funext ⟨i, d⟩ x
+    show h x i * (x (i + d) + x (i + d + 1) + x (i + d + 2))
+      = h x i * A (Pi.single (i + d) 1 + Pi.single (i + d + 1) 1
+          + Pi.single (i + d + 2) 1, 0) x
+    rw [A_single_add3]
+  rw [heq]
+  exact hmono
+
+def basisParam1 (i : Fin 5) (s : Fin 6) : Row × ZMod 2 :=
+  if s = 0 then (0, 1)
+  else if s = 1 then (Pi.single (i + 1) 1, 0)
+  else if s = 2 then (Pi.single (i + 2) 1, 0)
+  else if s = 3 then (Pi.single i 1, 0)
+  else if s = 4 then (Pi.single (i + 3) 1, 0)
+  else (Pi.single (i + 4) 1, 0)
+
+theorem lower1 (i : Fin 5) {ι : Type} [Fintype ι]
+    (lt : ι → ι → Prop) (hcard : Fintype.card ι < 6) :
+    ¬ Joint lt (fun p x => h x i * A p x) := by
+  intro hJ
+  apply not_joint_of_basis lt (basis1 i) (S1 i) (S1_card i)
+    (by simpa using hcard) (hindep1 i)
+  have hmono := Joint_mono lt (fun p x => h x i * A p x)
+    (basisParam1 i) hJ
+  have heq : basis1 i
+      = fun s => (fun p x => h x i * A p x) (basisParam1 i s) := by
+    funext s x
+    fin_cases s <;> simp [basis1, basisParam1, A_single, A_const]
+  rw [heq]
+  exact hmono
+
+def basisParam2 (b : Fin 4) (i : Fin 5) : Row × ZMod 2 :=
+  if b = 0 then (0, 1)
+  else if b = 1 then (Pi.single (i + 2) 1, 0)
+  else if b = 2 then (Pi.single i 1, 0)
+  else (Pi.single (i + 4) 1, 0)
+
+theorem lower2 {ι : Type} [Fintype ι] (lt : ι → ι → Prop)
+    (hcard : Fintype.card ι < 20) :
+    ¬ Joint lt
+      (fun q : Fin 5 × (Row × ZMod 2) => fun x => h x q.1 * A q.2 x) := by
+  intro hJ
+  apply not_joint_of_basis lt
+    (fun s : Fin 4 × Fin 5 => basis2 s.1 s.2)
+    (fun t : Fin 4 × Fin 5 => Sset t.1 t.2)
+    (fun t => Sset_card t.1 t.2) (by simpa using hcard) hindep2
+  have hmono := Joint_mono lt
+    (fun q : Fin 5 × (Row × ZMod 2) => fun x => h x q.1 * A q.2 x)
+    (fun s : Fin 4 × Fin 5 => (s.2, basisParam2 s.1 s.2)) hJ
+  have heq : (fun s : Fin 4 × Fin 5 => basis2 s.1 s.2)
+      = fun s => (fun q : Fin 5 × (Row × ZMod 2) =>
+          fun x => h x q.1 * A q.2 x) (s.2, basisParam2 s.1 s.2) := by
+    funext ⟨b, i⟩ x
+    fin_cases b <;> simp [basis2, basisParam2, A_single, A_const]
+  rw [heq]
+  exact hmono
+
+theorem lowerT {ι : Type} [Fintype ι] (lt : ι → ι → Prop)
+    (hcard : Fintype.card ι < 20) :
+    ¬ Joint lt (fun q : Fin 5 × Fin 5 => fun x =>
+      h x q.1 * (x (q.1 + q.2) + x (q.1 + q.2 + 1)
+        + x (q.1 + q.2 + 2))) := by
+  intro hJ
+  apply not_joint_of_basis lt
+    (fun s : Fin 4 × Fin 5 => tripBasis s.1 s.2)
+    (fun t : Fin 4 × Fin 5 => Sset t.1 t.2)
+    (fun t => Sset_card t.1 t.2) (by simpa using hcard) hindepT
+  have hmono := Joint_mono lt
+    (fun q : Fin 5 × Fin 5 => fun x =>
+      h x q.1 * (x (q.1 + q.2) + x (q.1 + q.2 + 1)
+        + x (q.1 + q.2 + 2)))
+    (fun s : Fin 4 × Fin 5 => (s.2,
+      if s.1 = 0 then 0 else if s.1 = 1 then 1
+      else if s.1 = 2 then 2 else 4)) hJ
+  have heq : (fun s : Fin 4 × Fin 5 => tripBasis s.1 s.2)
+      = fun s => (fun q : Fin 5 × Fin 5 => fun x =>
+          h x q.1 * (x (q.1 + q.2) + x (q.1 + q.2 + 1)
+            + x (q.1 + q.2 + 2)))
+        (s.2, if s.1 = 0 then 0 else if s.1 = 1 then 1
+          else if s.1 = 2 then 2 else 4) := by
+    funext ⟨b, i⟩ x
+    fin_cases b <;> fin_cases i <;> simp [tripBasis] <;> ring
+  rw [heq]
+  exact hmono
+
+/-- Exact joint AND readout frontier for gated Keccak chi outputs,
+closing the joint-readout clause of the limitation recorded in
+merged keccak-proving PR #2643 verbatim: "Gating by wider affine
+input forms, joint readout of several gated outputs, and
+cross-row products are not priced here." (The wider-affine clause
+was closed by credited #3023, the cross-row clause by #3202.)
+`Joint lt Fam` says the family `Fam` of output bits on one chi
+row is read out jointly: helpers indexed by `ι`, each helper a
+product of two affine forms in the inputs and the earlier
+helpers (one AND gate each, affine/XOR free), each output an
+affine form in the inputs and all helpers. Rank 1: at every
+fixed position `i`, all 64 affine-gated outputs `chi_i * L_p`
+are jointly read out with exactly 6 helpers (indexed by
+`Fin 6`), and no joint readout with fewer than 6 helpers exists
+for any helper index type and order; the helpers are
+`x_{i+1}x_{i+2}, x_i x_{i+1}, x_i x_{i+2}, chi_i x_i,
+chi_i x_{i+3}, chi_i x_{i+4}`, against a summed individual cost
+of 119 gates. Rank 2: all 320 affine-gated outputs over all
+positions and affine forms, and separately all 25 triple-gated
+outputs `chi_i * (x_{i+d} + x_{i+d+1} + x_{i+d+2})`, are jointly
+read out with exactly 20 helpers (indexed by `Fin 4 × Fin 5`:
+the 10 quadratic then 10 cubic monomials, since both families
+span exactly the degree-2..3 monomials modulo affine forms),
+and no joint readout with fewer than 20 helpers exists, against
+summed individual costs of 595 resp. 50 gates. Lower bounds are
+for arbitrary helpers, by ANF coefficient extraction and
+counting annihilators of the helper coefficient vectors.
+Anchored to the pinned EthLib Keccak chi by its first-row lane
+equation. -/
+theorem result :
+    let Z2 := ZMod 2
+    let F5 := Fin 5
+    let V := F5 → Z2
+    let Aff := fun (p : V × Z2) (x : V) => (∑ j, p.1 j * x j) + p.2
+    let hh := fun (x : V) (i : F5) => x i + (1 + x (i + 1)) * x (i + 2)
+    let Joint := fun {ι κ : Type} [Fintype ι] (lt : ι → ι → Prop)
+        (Fam : κ → V → Z2) =>
+      ∃ g : ι → V → Z2,
+        (∀ t, ∃ a b : (V × Z2) × (ι → Z2),
+          (∀ t', ¬ lt t' t → a.2 t' = 0)
+            ∧ (∀ t', ¬ lt t' t → b.2 t' = 0)
+            ∧ ∀ x, g t x = (Aff a.1 x + ∑ t', a.2 t' * g t' x)
+                * (Aff b.1 x + ∑ t', b.2 t' * g t' x)) ∧
+        ∃ R : κ → (V × Z2) × (ι → Z2),
+          ∀ s x, Fam s x = Aff (R s).1 x + ∑ t, (R s).2 t * g t x
+    (∀ i, Joint (fun s t : Fin 6 => s < t)
+        (fun p x => hh x i * Aff p x)
+      ∧ ∀ (ι : Type) [Fintype ι] (lt : ι → ι → Prop),
+          Fintype.card ι < 6
+            → ¬ Joint lt (fun p x => hh x i * Aff p x))
+    ∧ (Joint (fun s t : Fin 4 × Fin 5 =>
+          s.1 < t.1 ∨ (s.1 = t.1 ∧ s.2 < t.2))
+        (fun q : F5 × (V × Z2) => fun x => hh x q.1 * Aff q.2 x)
+      ∧ ∀ (ι : Type) [Fintype ι] (lt : ι → ι → Prop),
+          Fintype.card ι < 20
+            → ¬ Joint lt
+              (fun q : F5 × (V × Z2) => fun x => hh x q.1 * Aff q.2 x))
+    ∧ (Joint (fun s t : Fin 4 × Fin 5 =>
+          s.1 < t.1 ∨ (s.1 = t.1 ∧ s.2 < t.2))
+        (fun q : F5 × F5 => fun x =>
+          hh x q.1 * (x (q.1 + q.2) + x (q.1 + q.2 + 1)
+            + x (q.1 + q.2 + 2)))
+      ∧ ∀ (ι : Type) [Fintype ι] (lt : ι → ι → Prop),
+          Fintype.card ι < 20
+            → ¬ Joint lt (fun q : F5 × F5 => fun x =>
+              hh x q.1 * (x (q.1 + q.2) + x (q.1 + q.2 + 1)
+                + x (q.1 + q.2 + 2))))
+    ∧ (∀ A : EthLib.Cryptography.Hash.Keccak.State,
+        (EthLib.Cryptography.Hash.Keccak.chi A).a0
+          = A.a0 ^^^ (~~~A.a1 &&& A.a2)) := by
+  show (∀ i, Joint (fun s t : Fin 6 => s < t)
+        (fun p x => h x i * A p x)
+      ∧ ∀ (ι : Type) [Fintype ι] (lt : ι → ι → Prop),
+          Fintype.card ι < 6
+            → ¬ Joint lt (fun p x => h x i * A p x))
+    ∧ (Joint lexlt
+        (fun q : Fin 5 × (Row × ZMod 2) => fun x => h x q.1 * A q.2 x)
+      ∧ ∀ (ι : Type) [Fintype ι] (lt : ι → ι → Prop),
+          Fintype.card ι < 20
+            → ¬ Joint lt
+              (fun q : Fin 5 × (Row × ZMod 2) =>
+                fun x => h x q.1 * A q.2 x))
+    ∧ (Joint lexlt (fun q : Fin 5 × Fin 5 => fun x =>
+          h x q.1 * (x (q.1 + q.2) + x (q.1 + q.2 + 1)
+            + x (q.1 + q.2 + 2)))
+      ∧ ∀ (ι : Type) [Fintype ι] (lt : ι → ι → Prop),
+          Fintype.card ι < 20
+            → ¬ Joint lt (fun q : Fin 5 × Fin 5 => fun x =>
+              h x q.1 * (x (q.1 + q.2) + x (q.1 + q.2 + 1)
+                + x (q.1 + q.2 + 2))))
+    ∧ (∀ A : EthLib.Cryptography.Hash.Keccak.State,
+        (EthLib.Cryptography.Hash.Keccak.chi A).a0
+          = A.a0 ^^^ (~~~A.a1 &&& A.a2))
+  refine ⟨fun i => ⟨upper1 i, ?_⟩, ⟨upper2, ?_⟩, ⟨upperT, ?_⟩,
+    fun A => by cases A; rfl⟩
+  · intro ι _ lt hcard
+    exact lower1 i lt hcard
+  · intro ι _ lt hcard
+    exact lower2 lt hcard
+  · intro ι _ lt hcard
+    exact lowerT lt hcard
+
 end Contribution
 
 #print axioms Contribution.result
