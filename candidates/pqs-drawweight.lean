@@ -137,7 +137,7 @@ theorem result {S : Type} (accept : S → Bool) (w : S → ℝ≥0) (r : ℕ)
             calc (r : ℝ≥0) / K * A < 1 * A :=
                   mul_lt_mul_of_pos_right hcoeffA hApos
               _ = A := one_mul A
-          rw [hD0, mul_zero, add_zero] at heq
+          rw [hD0, mul_zero, add_zero, add_zero] at heq
           exact absurd heq (ne_of_lt hltA)
   · rintro (hKr | ⟨hrKeq, hD0⟩ | htotal0)
     · exact hexh hKr
