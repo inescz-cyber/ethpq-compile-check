@@ -35,7 +35,7 @@ private theorem cost_mem (hfork : .shapella ≤ fork) (hglam : fork < .glamsterd
   simp only [gasSchedule, hberlin, hnglam, ↓reduceIte, COLD_STORAGE_ACCESS,
     STORAGE_SET, COLD_STORAGE_WRITE, WARM_ACCESS]
   cases cold <;> simp only [↓reduceIte, Bool.false_eq_true] <;>
-    split <;> try split <;> omega
+    split <;> try split <;> decide
 /-- Recording the timestamp slot does not change whether the root slot is cold. -/
 private theorem rootCold_insert (t : U256) :
     decide (U256.toBeBytes (rootSlot t) ∉
@@ -58,6 +58,75 @@ private theorem rootCold_insert (t : U256) :
     simp only [Std.ExtTreeMap.getD_insert_self, Std.ExtTreeSet.mem_insert, hcmp, false_or]
   rw [decide_eq_decide]
   exact not_congr hmem
+
+/-- From byte 87, the code writes the input word 8191 slots above `idx`, then stops.
+It spends exactly 14 gas plus the price of the write. -/
+private theorem setTailExact (hfork : .shapella ≤ fork) (hglam : fork < .glamsterdam)
+    (hstatic : message.isStatic = false)
+    (hacc : (state.getAccountOptional message.currentTarget).isSome = true)
+    {idx : U256} {c2 : Nat}
+    (hc2 : c2 = sstoreTotalCost fork
+      (state.getStorageOriginal message.currentTarget
+        (U256.toBeBytes (add 8191#256 idx)))
+      (state.getStorage message.currentTarget
+        (U256.toBeBytes (add 8191#256 idx)))
+      (inputWord message.calldata)
+      (decide (U256.toBeBytes (add 8191#256 idx) ∉
+        substate.accessedStorageKeys.getD message.currentTarget ∅)))
+    (hgas : max (14 + c2) 2315 ≤ gas) :
+    SpecG fork (At CODE message 87 [idx] .empty gas state substate returnData) fun evm =>
+      ∃ st ss, Halted false .empty (gas - (14 + c2)) st ss evm ∧
+        st.getStorage message.currentTarget (U256.toBeBytes (add 8191#256 idx)) =
+          inputWord message.calldata ∧
+        (∀ other slot, other ≠ message.currentTarget ∨
+            slot ≠ U256.toBeBytes (add 8191#256 idx) →
+          st.getStorage other slot = state.getStorage other slot) ∧
+        (∀ other, st.getAccountOptional other = state.getAccountOptional other) ∧
+        ∀ codeHash, st.getCode codeHash = state.getCode codeHash := by
+  have hberlin : Fork.berlin ≤ fork := Nat.le_trans (by decide) hfork
+  have hc2ge : 100 ≤ c2 := by
+    have hmem : c2 = 100 ∨ c2 = 2200 ∨ c2 = 2900 ∨ c2 = 5000 ∨
+        c2 = 20000 ∨ c2 = 22100 := by
+      rw [hc2]
+      exact cost_mem hfork hglam _ _ _ _
+    rcases hmem with h | h | h | h | h | h <;> omega
+  obtain ⟨s2, hs2, ho2, -, ha2, hcode2, -, h2⟩ := sstore_of_accountG (code := CODE)
+    (pc := 95) (gas := gas - 14) (rest := []) (key := add 8191#256 idx)
+    (new := loadWord message.calldata 0 32)
+    hberlin (by evm_code [CODE, CODE_NUMBER]) (by evm_code [CODE, CODE_NUMBER]) hstatic
+    (Or.inl hglam) rfl
+    (by simp only [CALL_STIPEND]; omega)
+    (by
+      have hword : loadWord message.calldata 0 32 = inputWord message.calldata := rfl
+      rw [hword, ← hc2]
+      omega) hacc
+  refine SpecG.seq (push0G hfork (by evm_code [CODE, CODE_NUMBER])
+    (by evm_code [CODE, CODE_NUMBER]) (by omega) (by simp [STACK_LIMIT])) ?_
+  evm_stepG [CODE, CODE_NUMBER]
+  evm_stepG [CODE, CODE_NUMBER]
+  evm_stepG [CODE, CODE_NUMBER]
+  evm_stepG [CODE, CODE_NUMBER]
+  refine SpecG.consequence (SpecG.seq h2 (stopG (code := CODE) (pc := 96)
+    (by evm_code [CODE, CODE_NUMBER]) (by evm_code [CODE, CODE_NUMBER])))
+    (fun _ h => h) ?_
+  intro evm hh
+  exact ⟨s2, _, halted_gas (by
+    have hword : loadWord message.calldata 0 32 = inputWord message.calldata := rfl
+    rw [hword, ← hc2]
+    omega) hh, hs2, ho2, ha2, hcode2⟩
+/-- From byte 87 with at most 2314 gas, the second write is stuck at the stipend gate. -/
+private theorem stuckTail (hfork : .shapella ≤ fork)
+    (hge : 114 ≤ gas) (hlt : gas < 2315) {idx : U256} :
+    HoareG fork (At CODE message 87 [idx] .empty gas state substate returnData) Stuck := by
+  have hist : Fork.istanbul ≤ fork := Nat.le_trans (by decide) hfork
+  refine Triple.seq (push0G hfork (by evm_code [CODE, CODE_NUMBER])
+    (by evm_code [CODE, CODE_NUMBER]) (by omega) (by simp [STACK_LIMIT])) ?_
+  evm_stepG [CODE, CODE_NUMBER]
+  evm_stepG [CODE, CODE_NUMBER]
+  evm_stepG [CODE, CODE_NUMBER]
+  evm_stepG [CODE, CODE_NUMBER]
+  exact sstore_low_stuck hist (by evm_code [CODE, CODE_NUMBER])
+    (by evm_code [CODE, CODE_NUMBER]) (by simp only [CALL_STIPEND]; omega)
 private theorem specExact (hfork : .shapella ≤ fork) (hglam : fork < .glamsterdam)
     (hcaller : message.caller = SYSTEM_ADDRESS) (hstatic : message.isStatic = false)
     (hpure : message.txEnv.pure = false)
@@ -114,33 +183,6 @@ private theorem specExact (hfork : .shapella ≤ fork) (hglam : fork < .glamster
         (U256.toBeBytes (rootSlot message.blockEnv.timestamp)) :=
     ho1 _ _ (Or.inr fun e =>
       timestampSlot_ne_rootSlot _ (U256.toBeBytes_inj e).symm)
-  obtain ⟨s2, hs2, ho2, -, ha2, hcode2, -, h2⟩ := sstore_of_accountG (code := CODE)
-    (pc := 95) (gas := gas - 37 - c1 - 14) (rest := [])
-    (key := add 8191#256 (mod message.blockEnv.timestamp 8191#256))
-    (new := loadWord message.calldata 0 32)
-    (cold := decide (U256.toBeBytes (rootSlot message.blockEnv.timestamp) ∉
-      substate.accessedStorageKeys.getD message.currentTarget ∅))
-    (state := s1)
-    (substate := { substate with
-      accessedStorageKeys := substate.accessedStorageKeys.insert message.currentTarget
-        ((substate.accessedStorageKeys.getD message.currentTarget ∅).insert
-          (U256.toBeBytes (mod message.blockEnv.timestamp 8191#256)))
-      refundCounter := substate.refundCounter + sstoreRefund fork
-        (state.getStorageOriginal message.currentTarget
-          (U256.toBeBytes (mod message.blockEnv.timestamp 8191#256)))
-        (state.getStorage message.currentTarget
-          (U256.toBeBytes (mod message.blockEnv.timestamp 8191#256)))
-        message.blockEnv.timestamp })
-    hberlin (by evm_code [CODE, CODE_NUMBER]) (by evm_code [CODE, CODE_NUMBER]) hstatic
-    (Or.inl hglam)
-    (by rw [mod_eq_timestampSlot, add_timestampSlot]; exact rootCold_insert _)
-    (by simp only [CALL_STIPEND]; omega)
-    (by
-      rw [mod_eq_timestampSlot, add_timestampSlot, horig1, hrootcur]
-      have hword : loadWord message.calldata 0 32 = inputWord message.calldata := rfl
-      rw [hword, ← hc2]
-      omega)
-    (by rw [ha1]; exact hacc)
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
@@ -165,38 +207,31 @@ private theorem specExact (hfork : .shapella ≤ fork) (hglam : fork < .glamster
     rw [mod_eq_timestampSlot, ← hc1]
   change SpecG fork (At CODE message 87 _ _ _ _ _ _) _
   rw [hcost1]
-  refine SpecG.seq (push0G hfork (by evm_code [CODE, CODE_NUMBER])
-    (by evm_code [CODE, CODE_NUMBER]) (by omega) (by simp [STACK_LIMIT])) ?_
-  evm_stepG [CODE, CODE_NUMBER]
-  evm_stepG [CODE, CODE_NUMBER]
-  evm_stepG [CODE, CODE_NUMBER]
-  evm_stepG [CODE, CODE_NUMBER]
-  refine SpecG.consequence (SpecG.seq h2 (stopG (code := CODE) (pc := 96)
-    (by evm_code [CODE, CODE_NUMBER]) (by evm_code [CODE, CODE_NUMBER])))
-    (fun _ h => h) ?_
-  intro evm hh
+  refine SpecG.consequence (setTailExact hfork hglam hstatic
+    (by rw [ha1]; exact hacc) (c2 := c2)
+    (by
+      rw [mod_eq_timestampSlot, add_timestampSlot, horig1, hrootcur, rootCold_insert]
+      exact hc2)
+    (by omega)) (fun _ h => h) ?_
+  rintro evm ⟨st, ss, hh, hs2, ho2, ha2, hcode2⟩
   rw [mod_eq_timestampSlot] at hs1 ho1
   rw [mod_eq_timestampSlot, add_timestampSlot] at hs2 ho2
-  refine ⟨s2, _, halted_gas (by
-    rw [mod_eq_timestampSlot, add_timestampSlot, horig1, hrootcur]
-    have hword : loadWord message.calldata 0 32 = inputWord message.calldata := rfl
-    rw [hword, ← hc2]
-    omega) hh, ?_⟩
+  refine ⟨st, ss, halted_gas (by omega) hh, ?_⟩
   refine ⟨fun slot => ?_, fun o k h => by rw [ho2 o k (.inl h), ho1 o k (.inl h)],
     fun o => by rw [ha2, ha1], fun c => by rw [hcode2, hcode1]⟩
-  · unfold storageOf setRoot
-    by_cases hts : slot = timestampSlot message.blockEnv.timestamp
-    · subst hts
+  unfold storageOf setRoot
+  by_cases hts : slot = timestampSlot message.blockEnv.timestamp
+  · subst hts
+    simp only [eq_self, ite_true]
+    rw [ho2 _ _ (.inr fun e => timestampSlot_ne_rootSlot _ (U256.toBeBytes_inj e)), hs1]
+  · simp only [hts, ite_false]
+    by_cases hrt : slot = rootSlot message.blockEnv.timestamp
+    · subst hrt
       simp only [eq_self, ite_true]
-      rw [ho2 _ _ (.inr fun e => timestampSlot_ne_rootSlot _ (U256.toBeBytes_inj e)), hs1]
-    · simp only [hts, ite_false]
-      by_cases hrt : slot = rootSlot message.blockEnv.timestamp
-      · subst hrt
-        simp only [eq_self, ite_true]
-        exact hs2
-      · simp only [hrt, ite_false]
-        rw [ho2 _ _ (.inr fun e => hrt (U256.toBeBytes_inj e)),
-          ho1 _ _ (.inr fun e => hts (U256.toBeBytes_inj e))]
+      exact hs2
+    · simp only [hrt, ite_false]
+      rw [ho2 _ _ (.inr fun e => hrt (U256.toBeBytes_inj e)),
+        ho1 _ _ (.inr fun e => hts (U256.toBeBytes_inj e))]
 private theorem stuckExact (hfork : .shapella ≤ fork) (hglam : fork < .glamsterdam)
     (hcaller : message.caller = SYSTEM_ADDRESS) (hstatic : message.isStatic = false)
     (hpure : message.txEnv.pure = false)
@@ -281,14 +316,7 @@ private theorem stuckExact (hfork : .shapella ≤ fork) (hglam : fork < .glamste
       rw [mod_eq_timestampSlot, ← hc1]
     change HoareG fork (At CODE message 87 _ _ _ _ _ _) Stuck
     rw [hcost1]
-    refine Triple.seq (push0G hfork (by evm_code [CODE, CODE_NUMBER])
-      (by evm_code [CODE, CODE_NUMBER]) (by omega) (by simp [STACK_LIMIT])) ?_
-    evm_stepG [CODE, CODE_NUMBER]
-    evm_stepG [CODE, CODE_NUMBER]
-    evm_stepG [CODE, CODE_NUMBER]
-    evm_stepG [CODE, CODE_NUMBER]
-    exact sstore_low_stuck hist (by evm_code [CODE, CODE_NUMBER])
-      (by evm_code [CODE, CODE_NUMBER]) (by simp only [CALL_STIPEND]; omega)
+    exact stuckTail hfork (by omega) (by omega)
 theorem result {fork : Fork} {message : Message fork} {gas : Nat}
     {state : EthLib.Execution.State.TransactionState} {substate : Substate}
     {returnData : ByteArray} {bound : Nat} {runChild : MessageRunner fork Nat bound}
