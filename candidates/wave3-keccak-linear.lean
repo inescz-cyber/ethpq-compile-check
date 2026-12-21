@@ -51,6 +51,8 @@ def Rop (a : Nat) (C : Par) : Par := fun x z =>
     + C (x + ((2 ^ a : Nat) : ZMod 5)) (z - ((2 ^ a : Nat) : ZMod 64))
     + C (x + 2 * ((2 ^ a : Nat) : ZMod 5)) (z - ((2 ^ a : Nat) : ZMod 64))
 
+theorem two_ne_zero_zmod5 : (2 : ZMod 5) ≠ 0 := by decide
+
 theorem add_self (u : ZMod 2) : u + u = 0 := by
   revert u
   decide
@@ -428,8 +430,7 @@ theorem E_fixed (a : Nat) (C : Par) (h : Eop^[2 ^ a] C = 0) :
   have hs : (2 * ((2 ^ a : Nat) : ZMod 5)) ≠ 0 := by
     have h1 : ((2 ^ a : Nat) : ZMod 5) = (2 : ZMod 5) ^ a := by push_cast; ring
     rw [h1]
-    have h2ne : (2 : ZMod 5) ≠ 0 := by
-      decide +revert
+    have h2ne : (2 : ZMod 5) ≠ 0 := two_ne_zero_zmod5
     exact mul_ne_zero h2ne (pow_ne_zero a h2ne)
   set y := (x' - x) / (2 * ((2 ^ a : Nat) : ZMod 5)) with hy
   obtain ⟨n, hn⟩ : ∃ n : Nat, y = (n : ZMod 5) := ⟨y.val, by simp⟩
