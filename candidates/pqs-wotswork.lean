@@ -123,14 +123,6 @@ private theorem div_mod_succ {w : ℕ} (hw : 1 < w) (c : ℕ) :
         omega
       exact (Nat.mul_left_cancel (by omega : 0 < w) hmul).symm
     omega
-      have hle : c / w + 1 ≤ q := by
-        by_contra h
-        push_neg at h
-        have : q ≤ c / w := by omega
-        have := Nat.mul_le_mul_left w this
-        omega
-      omega
-    omega
 
 /-- One-step digit-sum behaviour: incrementing the number raises the digit
 sum by exactly one unless the increment crosses a multiple of `w`, where the
