@@ -15,40 +15,27 @@ abbrev RowFun := Row → ZMod 2
 def L (a x : Row) := ∑ i, a i * x i
 def A (p : Row × ZMod 2) (x : Row) := L p.1 x + p.2
 def h (x : Row) (i : Fin 5) := x i + (1 + x (i + 1)) * x (i + 2)
-def coeff (S : Finset (Fin 5)) (f : RowFun) : ZMod 2 :=
-  ∑ x ∈ univ.filter (fun x => ∀ i, i ∉ S → x i = 0), f x
-def Sset (b : Fin 4) (j : Fin 5) : Finset (Fin 5) :=
-  match b with
-  | 0 => {j + 1, j + 2}
-  | 1 => {j, j + 2}
-  | 2 => {j, j + 1, j + 2}
-  | _ => {j + 1, j + 2, j + 4}
-def mon (S : Finset (Fin 5)) (x : Row) : ZMod 2 := ∏ j ∈ S, x j
-def basis2 (b : Fin 4) (i : Fin 5) : RowFun :=
-  match b with
-  | 0 => fun x => h x i
-  | 1 => fun x => h x i * x (i + 2)
-  | 2 => fun x => h x i * x i
-  | _ => fun x => h x i * x (i + 4)
 theorem zmod2_cases (a : ZMod 2) : a = 0 ∨ a = 1 := by
   revert a
   decide
--- coeff formula lemma, one block (100 decide goals)
-example (i : Fin 5) (u : Fin 4 × Fin 5) :
-    coeff (Sset u.1 u.2) (basis2 3 i)
-      = if u = (0, i + 3) ∨ u = (1, i + 2) ∨ u = (3, i) then 1 else 0 := by
-  obtain ⟨b', j⟩ := u
-  fin_cases b' <;> fin_cases i <;> fin_cases j <;> decide
--- sum identity using coeff formula
-example (w : Fin 4 × Fin 5 → ZMod 2) (i : Fin 5)
-    (hc : ∀ u, coeff (Sset u.1 u.2) (basis2 3 i)
-      = if u = (0, i + 3) ∨ u = (1, i + 2) ∨ u = (3, i) then 1 else 0) :
-    ∑ t, w t * coeff (Sset t.1 t.2) (basis2 3 i)
-      = w (0, i + 3) + w (1, i + 2) + w (3, i) := by
-  fin_cases i <;>
-    simp [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, hc] <;>
-    ring
--- readout1 identity via x cases
+example (a : ZMod 2) : a + a = 0 := by ring
+example (a : ZMod 2) : a * 3 = a := by ring
+example (a b : ZMod 2) : a + b + b = a := by module
+example (a b : ZMod 2) (e : a + b = 0) : a = b := by
+  linear_combination (norm := module) e
+-- A expand shifted
+example (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
+    A p x = p.2 + p.1 i * x i + p.1 (i + 1) * x (i + 1)
+      + p.1 (i + 2) * x (i + 2) + p.1 (i + 3) * x (i + 3)
+      + p.1 (i + 4) * x (i + 4) := by
+  fin_cases i <;> simp [A, L, Fin.sum_univ_five] <;> ring
+-- basis identity chi*x_{i+1}
+example (i : Fin 5) (x : Row) : h x i * x (i + 1) = x i * x (i + 1) := by
+  rcases zmod2_cases (x i) with h0 | h0 <;>
+    rcases zmod2_cases (x (i + 1)) with h1 | h1 <;>
+    rcases zmod2_cases (x (i + 2)) with h2 | h2 <;>
+    simp [h, h0, h1, h2]
+-- readout1 via x cases + module
 example (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
     h x i * A p x
       = A ((fun j => if j = i then p.2 else if j = i + 2 then p.2 + p.1 (i + 2) else 0), 0) x
@@ -65,7 +52,7 @@ example (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
     rcases zmod2_cases (x 3) with h3 | h3 <;>
     rcases zmod2_cases (x 4) with h4 | h4 <;>
     simp [A, L, h, Fin.sum_univ_five, h0, h1, h2, h3, h4] <;>
-    ring
+    module
 theorem result : True := trivial
 end Contribution
 
