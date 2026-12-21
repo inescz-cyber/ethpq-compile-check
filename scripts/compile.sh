@@ -123,7 +123,7 @@ elif [ "$CANDIDATE" = "pqtheory-projectorpair" ]; then
   if [ $CODE -eq 0 ]; then
     run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
-elif [ "$CANDIDATE" = "wave2-keccak-monomial" ] || [ "$CANDIDATE" = "wave3-keccak-linear" ]; then
+elif [ "$CANDIDATE" = "wave2-keccak-monomial" ] || [ "$CANDIDATE" = "wave3-keccak-linear" ] || [ "$CANDIDATE" = "wave3-keccak-rounditer" ]; then
   echo "=== build EthLib.Cryptography.Hash.Keccak" | tee -a "$LOG"
   timeout 2400 lake build EthLib.Cryptography.Hash.Keccak EthLib.Cryptography.Hash.Keccak.State EthLib.Cryptography.Proofs.Models.KeccakBits >>"$LOG" 2>&1
   CODE=$?
