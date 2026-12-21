@@ -1814,6 +1814,18 @@ theorem result :
   · intro ι _ lt hcard
     exact lowerT lt hcard
 
+#print axioms readout1_id
+#print axioms upper1
+#print axioms readout2_expanded
+#print axioms readout2_sum
+#print axioms upper2
+#print axioms upperT
+#print axioms hindep1
+#print axioms hindep2
+#print axioms hindepT
+#print axioms lower1
+#print axioms lower2
+#print axioms lowerT
 end Contribution
 
 #print axioms Contribution.result
