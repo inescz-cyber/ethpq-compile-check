@@ -1,4 +1,5 @@
 import Bridge.Elf.Binary.Elf64
+import Mathlib.Tactic
 
 namespace Aux
 partial def sortedDiff : List (String × Lean.Name) → List (String × Lean.Name) → List Lean.Name
@@ -26,6 +27,8 @@ elab "#env_diff_audit" : command => do
   if bad.isEmpty then logInfo m!"ENV_DIFF_OK new={newDecls}"
   else logError m!"ENV_DIFF_BAD {bad}"
 #snapshot_env
+
+set_option maxHeartbeats 2000000
 
 -- SPDX-License-Identifier: CC0-1.0 OR MIT OR Apache-2.0
 
@@ -56,7 +59,6 @@ end Aux
 namespace Contribution
 
 set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 theorem result :
     ∃ (bytes : ByteArray) (f : NativeRustc.Binary.Elf64.File),
       NativeRustc.Binary.Elf64.parse bytes = .ok f
