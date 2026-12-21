@@ -1,4 +1,5 @@
 import QuantumFoundations.MatrixMap.ProjectorPair
+import QuantumFoundations.ForMathlib.Analysis.Matrix.PosSemidef
 import Mathlib.Tactic
 
 open scoped Matrix ComplexOrder Matrix.Norms.L2Operator
