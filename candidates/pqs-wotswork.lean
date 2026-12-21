@@ -1,9 +1,10 @@
-import HashSig.SLHDSA.WotsChecksum
+import VCVio.Algorithms.ComplementaryChecksum.Basic
+import VCVio.Algorithms.RadixEncoding
 import Mathlib.Tactic
 
 namespace Contribution
 
-open SLHDSA.WotsChecksum VCVio.Algorithms.RadixEncoding
+open VCVio.Algorithms VCVio.Algorithms.RadixEncoding
 
 /-- Digit-sum recursion: the fixed-width base-`w` digit sum splits off the
 least significant digit. -/
@@ -213,7 +214,7 @@ private theorem defect_mono {w : ℕ} (hw : 1 < w) (len : ℕ) :
           omega
 
 /-- Exact signer-work frontier of the FIPS 205 WOTS+ full digit word.
-The digit sum of `wotsFullDigits dig w l1 l2` is the total number of hash
+The digit sum of the checksum-appended word `ComplementaryChecksum.append (fun c => digitsOfBaseW c w l2) w dig` (definitionally the pinned SLH-DSA `wotsFullDigits dig w l1 l2`) is the total number of hash
 chain steps a signer performs: message digits plus checksum digits. For
 every bounded payload it lies between the digit sum of the maximal checksum
 `l1 * (w - 1)` and `l1 * (w - 1)` itself. The upper end is attained exactly
@@ -225,27 +226,27 @@ theorem result {dig : List ℕ} {w l1 l2 : ℕ} (hw : 1 < w)
     (hlen : dig.length = l1) (hbound : ∀ d ∈ dig, d < w)
     (hL2 : l1 * (w - 1) < w ^ l2) :
     (digitsOfBaseW (l1 * (w - 1)) w l2).sum ≤
-        (wotsFullDigits dig w l1 l2).sum ∧
-      (wotsFullDigits dig w l1 l2).sum ≤ l1 * (w - 1) ∧
-      ((wotsFullDigits dig w l1 l2).sum = l1 * (w - 1) ↔
-        wotsChecksumValue w dig < w) ∧
-      ((wotsFullDigits dig w l1 l2).sum =
+        (ComplementaryChecksum.append (fun c => digitsOfBaseW c w l2) w dig).sum ∧
+      (ComplementaryChecksum.append (fun c => digitsOfBaseW c w l2) w dig).sum ≤ l1 * (w - 1) ∧
+      ((ComplementaryChecksum.append (fun c => digitsOfBaseW c w l2) w dig).sum = l1 * (w - 1) ↔
+        ComplementaryChecksum.value w dig < w) ∧
+      ((ComplementaryChecksum.append (fun c => digitsOfBaseW c w l2) w dig).sum =
           (digitsOfBaseW (l1 * (w - 1)) w l2).sum ↔
-        (l1 * (w - 1)) / w = wotsChecksumValue w dig / w) ∧
-      (wotsFullDigits (List.replicate l1 0) w l1 l2).sum =
+        (l1 * (w - 1)) / w = ComplementaryChecksum.value w dig / w) ∧
+      (ComplementaryChecksum.append (fun c => digitsOfBaseW c w l2) w (List.replicate l1 0)).sum =
         (digitsOfBaseW (l1 * (w - 1)) w l2).sum ∧
-      (wotsFullDigits (List.replicate l1 (w - 1)) w l1 l2).sum =
+      (ComplementaryChecksum.append (fun c => digitsOfBaseW c w l2) w (List.replicate l1 (w - 1))).sum =
         l1 * (w - 1) := by
   set M := l1 * (w - 1) with hM
-  set c := wotsChecksumValue w dig with hc
+  set c := ComplementaryChecksum.value w dig with hc
   have hsum : c + dig.sum = M := by
-    have h := VCVio.Algorithms.ComplementaryChecksum.value_add_sum_eq w dig hbound
+    have h := ComplementaryChecksum.value_add_sum_eq w dig hbound
     rw [hlen] at h
     exact h
   have hcM : c ≤ M := by omega
-  have hfull : (wotsFullDigits dig w l1 l2).sum =
+  have hfull : (ComplementaryChecksum.append (fun c => digitsOfBaseW c w l2) w dig).sum =
       dig.sum + (digitsOfBaseW c w l2).sum := by
-    simp [wotsFullDigits, List.sum_append]
+    simp [ComplementaryChecksum.append, List.sum_append]
   have hds_c := ds_le hw l2 c
   have hds_M := ds_le hw l2 M
   obtain ⟨hmono, heqfloor, hltfloor⟩ :=
@@ -273,13 +274,13 @@ theorem result {dig : List ℕ} {w l1 l2 : ℕ} (hw : 1 < w)
       rw [hfull]
       have := heqfloor hfloor.symm
       omega
-  · have hval : wotsChecksumValue w (List.replicate l1 0) = M := by
-      simp [wotsChecksumValue, VCVio.Algorithms.ComplementaryChecksum.value,
+  · have hval : ComplementaryChecksum.value w (List.replicate l1 0) = M := by
+      simp [ComplementaryChecksum.value,
         List.sum_replicate, smul_eq_mul, hM, mul_comm]
-    simp [wotsFullDigits, List.sum_append, hval]
-  · have hval : wotsChecksumValue w (List.replicate l1 (w - 1)) = 0 := by
-      simp [wotsChecksumValue, VCVio.Algorithms.ComplementaryChecksum.value]
-    simp [wotsFullDigits, List.sum_append, hval, ds_zero, hM,
+    simp [ComplementaryChecksum.append, List.sum_append, hval]
+  · have hval : ComplementaryChecksum.value w (List.replicate l1 (w - 1)) = 0 := by
+      simp [ComplementaryChecksum.value]
+    simp [ComplementaryChecksum.append, List.sum_append, hval, ds_zero, hM,
       List.sum_replicate, smul_eq_mul, mul_comm]
 
 end Contribution
