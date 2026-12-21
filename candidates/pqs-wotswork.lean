@@ -182,6 +182,7 @@ private theorem defect_mono {w : ℕ} (hw : 1 < w) {len : ℕ} (hlen : 0 < len) 
         c - (digitsOfBaseW c w len).sum <
           (c + d) - (digitsOfBaseW (c + d) w len).sum) := by
   obtain ⟨len, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : len ≠ 0)
+  simp only [Nat.succ_eq_add_one]
   intro d
   induction d with
   | zero =>
