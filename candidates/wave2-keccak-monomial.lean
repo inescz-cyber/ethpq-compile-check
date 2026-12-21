@@ -192,21 +192,30 @@ theorem coeff_const_pair (S T : Finset (Fin 5)) (hS : S.Nonempty)
   have heq : (fun _ : Pair => d)
       = (fun z => (fun _ => d) z.1 * (fun _ => (1 : ZMod 2)) z.2) :=
     funext fun z => by simp
-  rw [heq, coeff_mul_sep, c1_const S hS d, zero_mul]
+  rw [heq]
+  have hsep := coeff_mul_sep S T (fun _ => d) (fun _ => (1 : ZMod 2))
+  rw [c1_const S hS d, zero_mul] at hsep
+  exact hsep
 
 theorem coeff_xvar (S T : Finset (Fin 5)) (hS : 2 ≤ S.card)
     (i : Fin 5) : coeff S T (fun z => z.1 i) = 0 := by
   have heq : (fun z : Pair => z.1 i)
       = (fun z => (fun x => x i) z.1 * (fun _ => (1 : ZMod 2)) z.2) :=
     funext fun z => by simp
-  rw [heq, coeff_mul_sep, c1_var S hS i, zero_mul]
+  rw [heq]
+  have hsep := coeff_mul_sep S T (fun x => x i) (fun _ => (1 : ZMod 2))
+  rw [c1_var S hS i, zero_mul] at hsep
+  exact hsep
 
 theorem coeff_yvar (S T : Finset (Fin 5)) (hS : S.Nonempty)
     (i : Fin 5) : coeff S T (fun z => z.2 i) = 0 := by
   have heq : (fun z : Pair => z.2 i)
       = (fun z => (fun _ => (1 : ZMod 2)) z.1 * (fun y => y i) z.2) :=
     funext fun z => by simp
-  rw [heq, coeff_mul_sep, c1_const S hS 1, zero_mul]
+  rw [heq]
+  have hsep := coeff_mul_sep S T (fun _ => (1 : ZMod 2)) (fun y => y i)
+  rw [c1_const S hS 1, zero_mul] at hsep
+  exact hsep
 
 theorem coeff_xx (S T : Finset (Fin 5)) (hT : T.Nonempty)
     (i j : Fin 5) : coeff S T (fun z => z.1 i * z.1 j) = 0 := by
@@ -214,13 +223,19 @@ theorem coeff_xx (S T : Finset (Fin 5)) (hT : T.Nonempty)
       = (fun z => (fun x => x i * x j) z.1
           * (fun _ => (1 : ZMod 2)) z.2) :=
     funext fun z => by simp
-  rw [heq, coeff_mul_sep, c1_const T hT 1, mul_zero]
+  rw [heq]
+  have hsep := coeff_mul_sep S T (fun x => x i * x j) (fun _ => (1 : ZMod 2))
+  rw [c1_const T hT 1, mul_zero] at hsep
+  exact hsep
 
 theorem coeff_xy (S T : Finset (Fin 5)) (hS : 2 ≤ S.card)
     (i j : Fin 5) : coeff S T (fun z => z.1 i * z.2 j) = 0 := by
   have heq : (fun z : Pair => z.1 i * z.2 j)
       = (fun z => (fun x => x i) z.1 * (fun y => y j) z.2) := rfl
-  rw [heq, coeff_mul_sep, c1_var S hS i, zero_mul]
+  rw [heq]
+  have hsep := coeff_mul_sep S T (fun x => x i) (fun y => y j)
+  rw [c1_var S hS i, zero_mul] at hsep
+  exact hsep
 
 theorem coeff_yy (S T : Finset (Fin 5)) (hS : S.Nonempty)
     (i j : Fin 5) : coeff S T (fun z => z.2 i * z.2 j) = 0 := by
@@ -228,7 +243,10 @@ theorem coeff_yy (S T : Finset (Fin 5)) (hS : S.Nonempty)
       = (fun z => (fun _ => (1 : ZMod 2)) z.1
           * (fun y => y i * y j) z.2) :=
     funext fun z => by simp
-  rw [heq, coeff_mul_sep, c1_const S hS 1, zero_mul]
+  rw [heq]
+  have hsep := coeff_mul_sep S T (fun _ => (1 : ZMod 2)) (fun y => y i * y j)
+  rw [c1_const S hS 1, zero_mul] at hsep
+  exact hsep
 
 theorem coeff_xxx (S T : Finset (Fin 5)) (hT : T.Nonempty)
     (i j k : Fin 5) :
@@ -237,7 +255,10 @@ theorem coeff_xxx (S T : Finset (Fin 5)) (hT : T.Nonempty)
       = (fun z => (fun x => x i * x j * x k) z.1
           * (fun _ => (1 : ZMod 2)) z.2) :=
     funext fun z => by simp
-  rw [heq, coeff_mul_sep, c1_const T hT 1, mul_zero]
+  rw [heq]
+  have hsep := coeff_mul_sep S T (fun x => x i * x j * x k) (fun _ => (1 : ZMod 2))
+  rw [c1_const T hT 1, mul_zero] at hsep
+  exact hsep
 
 theorem coeff_yyy (S T : Finset (Fin 5)) (hS : S.Nonempty)
     (i j k : Fin 5) :
@@ -246,21 +267,30 @@ theorem coeff_yyy (S T : Finset (Fin 5)) (hS : S.Nonempty)
       = (fun z => (fun _ => (1 : ZMod 2)) z.1
           * (fun y => y i * y j * y k) z.2) :=
     funext fun z => by simp
-  rw [heq, coeff_mul_sep, c1_const S hS 1, zero_mul]
+  rw [heq]
+  have hsep := coeff_mul_sep S T (fun _ => (1 : ZMod 2)) (fun y => y i * y j * y k)
+  rw [c1_const S hS 1, zero_mul] at hsep
+  exact hsep
 
 theorem coeff_xxy (S T : Finset (Fin 5)) (hT : 2 ≤ T.card)
     (i j k : Fin 5) :
     coeff S T (fun z => z.1 i * z.1 j * z.2 k) = 0 := by
   have heq : (fun z : Pair => z.1 i * z.1 j * z.2 k)
       = (fun z => (fun x => x i * x j) z.1 * (fun y => y k) z.2) := rfl
-  rw [heq, coeff_mul_sep, c1_var T hT k, mul_zero]
+  rw [heq]
+  have hsep := coeff_mul_sep S T (fun x => x i * x j) (fun y => y k)
+  rw [c1_var T hT k, mul_zero] at hsep
+  exact hsep
 
 theorem coeff_xyy (S T : Finset (Fin 5)) (hS : 2 ≤ S.card)
     (i j k : Fin 5) :
     coeff S T (fun z => z.1 i * (z.2 j * z.2 k)) = 0 := by
   have heq : (fun z : Pair => z.1 i * (z.2 j * z.2 k))
       = (fun z => (fun x => x i) z.1 * (fun y => y j * y k) z.2) := rfl
-  rw [heq, coeff_mul_sep, c1_var S hS i, zero_mul]
+  rw [heq]
+  have hsep := coeff_mul_sep S T (fun x => x i) (fun y => y j * y k)
+  rw [c1_var S hS i, zero_mul] at hsep
+  exact hsep
 
 /-- If the coefficient of `f` and of every variable times `f`
 vanishes at `(S, T)`, so does the coefficient of any affine form
@@ -691,92 +721,33 @@ end Contribution
 
 namespace Probe
 
-theorem S1 : (let V := Fin 5 → ZMod 2
-    let Aff := fun (p : V × V × ZMod 2) (z : V × V) =>
+theorem S1a : (let Z2 := ZMod 2
+    let F5 := Fin 5
+    let V := F5 → Z2
+    let Aff := fun (p : V × V × Z2) (z : V × V) =>
       (∑ j, p.1 j * z.1 j + p.2.1 j * z.2 j) + p.2.2
-    ∀ (p : V × V × ZMod 2) (z : V × V), Aff p z = Contribution.Af p z) :=
+    ∀ (p : V × V × Z2) (z : V × V), Aff p z = Contribution.Af p z) :=
   fun p z => rfl
 
-theorem S2 : (let V := Fin 5 → ZMod 2
+theorem S1b : (let Aff := fun (p : (Fin 5 → ZMod 2) × (Fin 5 → ZMod 2) × ZMod 2)
+        (z : (Fin 5 → ZMod 2) × (Fin 5 → ZMod 2)) =>
+      (∑ j, p.1 j * z.1 j + p.2.1 j * z.2 j) + p.2.2
+    ∀ p z, Aff p z = Contribution.Af p z) :=
+  fun p z => rfl
+
+theorem S1c : ∀ (p : Contribution.Par) (z : Contribution.Pair),
+    Contribution.Af p z
+      = (∑ j, p.1 j * z.1 j + p.2.1 j * z.2 j) + p.2.2 :=
+  fun p z => rfl
+
+theorem S1d : (let V := Fin 5 → ZMod 2
     let Aff := fun (p : V × V × ZMod 2) (z : V × V) =>
       (∑ j, p.1 j * z.1 j + p.2.1 j * z.2 j) + p.2.2
-    let One := fun (f : V × V → ZMod 2) =>
-      ∃ a b u, ∀ z, f z = Aff u z + Aff a z * Aff b z
-    ∀ f, One f ↔ Contribution.G1 f) :=
-  fun f => Iff.rfl
+    ∀ (p : V × V × ZMod 2) (z : V × V),
+      Aff p z = (∑ j, p.1 j * z.1 j + p.2.1 j * z.2 j) + p.2.2) :=
+  fun p z => rfl
 
-theorem S3 : (let V := Fin 5 → ZMod 2
-    let Aff := fun (p : V × V × ZMod 2) (z : V × V) =>
-      (∑ j, p.1 j * z.1 j + p.2.1 j * z.2 j) + p.2.2
-    let One := fun (f : V × V → ZMod 2) =>
-      ∃ a b u, ∀ z, f z = Aff u z + Aff a z * Aff b z
-    let Two := fun (f : V × V → ZMod 2) =>
-      ∃ g, One g ∧ ∃ a b u s t r, ∀ z,
-        f z = Aff u z + r * g z
-          + (Aff a z + s * g z) * (Aff b z + t * g z)
-    ∀ f, Two f ↔ Contribution.G2 f) :=
-  fun f => Iff.rfl
-
-theorem S4 : (let V := Fin 5 → ZMod 2
-    let Aff := fun (p : V × V × ZMod 2) (z : V × V) =>
-      (∑ j, p.1 j * z.1 j + p.2.1 j * z.2 j) + p.2.2
-    let One := fun (f : V × V → ZMod 2) =>
-      ∃ a b u, ∀ z, f z = Aff u z + Aff a z * Aff b z
-    let Three := fun (f : V × V → ZMod 2) =>
-      ∃ g1 g2, One g1 ∧ One g2 ∧ ∃ a b u, ∀ z,
-        f z = Aff u z + (Aff a z + g1 z) * (Aff b z + g2 z)
-    ∀ f, Three f ↔ Contribution.G3 f) :=
-  fun f => Iff.rfl
-
-theorem S5 : (let V := Fin 5 → ZMod 2
-    let hh := fun (x : V) (i : Fin 5) =>
-      x i + (1 + x (i + 1)) * x (i + 2)
-    ∀ x i, hh x i = Contribution.h x i) :=
-  fun x i => rfl
-
-theorem S6 : (let V := Fin 5 → ZMod 2
-    let Aff := fun (p : V × V × ZMod 2) (z : V × V) =>
-      (∑ j, p.1 j * z.1 j + p.2.1 j * z.2 j) + p.2.2
-    let AffY := fun (p : V × ZMod 2) (y : V) => Aff (0, p.1, p.2) (0, y)
-    ∀ p y, AffY p y = Contribution.Ay p y) :=
-  fun p y => rfl
-
-theorem S7 : (let V := Fin 5 → ZMod 2
-    let Aff := fun (p : V × V × ZMod 2) (z : V × V) =>
-      (∑ j, p.1 j * z.1 j + p.2.1 j * z.2 j) + p.2.2
-    let hh := fun (x : V) (i : Fin 5) =>
-      x i + (1 + x (i + 1)) * x (i + 2)
-    let AffY := fun (p : V × ZMod 2) (y : V) => Aff (0, p.1, p.2) (0, y)
-    ∀ i p, (fun z => hh z.1 i * AffY p z.2) = Contribution.F1 i p) :=
-  fun i p => rfl
-
--- Canon probes: full statement variants (proof by sorry, probe only)
-theorem C0 :
-    let V := Fin 5 → ZMod 2
-    let Aff := fun (p : V × V × ZMod 2) (z : V × V) =>
-      (∑ j, p.1 j * z.1 j + p.2.1 j * z.2 j) + p.2.2
-    let One := fun (f : V × V → ZMod 2) =>
-      ∃ a b u, ∀ z, f z = Aff u z + Aff a z * Aff b z
-    let Two := fun (f : V × V → ZMod 2) =>
-      ∃ g, One g ∧ ∃ a b u s t r, ∀ z,
-        f z = Aff u z + r * g z
-          + (Aff a z + s * g z) * (Aff b z + t * g z)
-    let Three := fun (f : V × V → ZMod 2) =>
-      ∃ g1 g2, One g1 ∧ One g2 ∧ ∃ a b u, ∀ z,
-        f z = Aff u z + (Aff a z + g1 z) * (Aff b z + g2 z)
-    let hh := fun (x : V) (i : Fin 5) =>
-      x i + (1 + x (i + 1)) * x (i + 2)
-    let AffY := fun (p : V × ZMod 2) (y : V) => Aff (0, p.1, p.2) (0, y)
-    (∀ i p, ((∀ x y, hh x i * AffY p y = 0) ↔ p = 0)
-      ∧ (One (fun z => hh z.1 i * AffY p z.2) ↔ p.1 = 0)
-      ∧ Two (fun z => hh z.1 i * AffY p z.2))
-    ∧ (∀ i j, Three (fun z => hh z.1 i * hh z.2 j)
-      ∧ ¬ Two (fun z => hh z.1 i * hh z.2 j))
-    ∧ (∀ A : EthLib.Cryptography.Hash.Keccak.State,
-        (EthLib.Cryptography.Hash.Keccak.chi A).a0
-          = A.a0 ^^^ (~~~A.a1 &&& A.a2)) := by sorry
-
-theorem C1 :
+theorem S8 :
     let Z2 := ZMod 2
     let F5 := Fin 5
     let V := F5 → Z2
@@ -801,67 +772,16 @@ theorem C1 :
       ∧ ¬ Two (fun z => hh z.1 i * hh z.2 j))
     ∧ (∀ A : EthLib.Cryptography.Hash.Keccak.State,
         (EthLib.Cryptography.Hash.Keccak.chi A).a0
-          = A.a0 ^^^ (~~~A.a1 &&& A.a2)) := by sorry
-
-theorem C2 :
-    let Z2 := ZMod 2
-    let F5 := Fin 5
-    let V := F5 → Z2
-    let add := fun (a b : Z2) => a + b
-    let mul := fun (a b : Z2) => a * b
-    let Aff := fun (p : V × V × Z2) (z : V × V) =>
-      add (∑ j, add (mul (p.1 j) (z.1 j)) (mul (p.2.1 j) (z.2 j))) p.2.2
-    let One := fun (f : V × V → Z2) =>
-      ∃ a b u, ∀ z, f z = add (Aff u z) (mul (Aff a z) (Aff b z))
-    let Two := fun (f : V × V → Z2) =>
-      ∃ g, One g ∧ ∃ a b u s t r, ∀ z,
-        f z = add (add (Aff u z) (mul r (g z)))
-          (mul (add (Aff a z) (mul s (g z)))
-            (add (Aff b z) (mul t (g z))))
-    let Three := fun (f : V × V → Z2) =>
-      ∃ g1 g2, One g1 ∧ One g2 ∧ ∃ a b u, ∀ z,
-        f z = add (Aff u z)
-          (mul (add (Aff a z) (g1 z)) (add (Aff b z) (g2 z)))
-    let hh := fun (x : V) (i : F5) =>
-      add (x i) (mul (add 1 (x (i + 1))) (x (i + 2)))
-    let AffY := fun (p : V × Z2) (y : V) => Aff (0, p.1, p.2) (0, y)
-    (∀ i p, ((∀ x y, mul (hh x i) (AffY p y) = 0) ↔ p = 0)
-      ∧ (One (fun z => mul (hh z.1 i) (AffY p z.2)) ↔ p.1 = 0)
-      ∧ Two (fun z => mul (hh z.1 i) (AffY p z.2)))
-    ∧ (∀ i j, Three (fun z => mul (hh z.1 i) (hh z.2 j))
-      ∧ ¬ Two (fun z => mul (hh z.1 i) (hh z.2 j)))
+          = A.a0 ^^^ (~~~A.a1 &&& A.a2)) := by
+  show (∀ i p, ((∀ x y, Contribution.h x i * Contribution.Ay p y = 0) ↔ p = 0)
+      ∧ (Contribution.G1 (Contribution.F1 i p) ↔ p.1 = 0)
+      ∧ Contribution.G2 (Contribution.F1 i p))
+    ∧ (∀ i j, Contribution.G3 (Contribution.F2 i j)
+      ∧ ¬ Contribution.G2 (Contribution.F2 i j))
     ∧ (∀ A : EthLib.Cryptography.Hash.Keccak.State,
         (EthLib.Cryptography.Hash.Keccak.chi A).a0
-          = A.a0 ^^^ (~~~A.a1 &&& A.a2)) := by sorry
-
-theorem C3 :
-    let Z2 := ZMod 2
-    let F5 := Fin 5
-    let V := F5 → Z2
-    let add := fun (a b : Z2) => a + b
-    let mul := fun (a b : Z2) => a * b
-    let Aff := fun (p : V × V × Z2) (z : V × V) =>
-      add (∑ j, add (mul (p.1 j) (z.1 j)) (mul (p.2.1 j) (z.2 j))) p.2.2
-    let One := fun (f : V × V → Z2) =>
-      ∃ a b u, ∀ z, f z = add (Aff u z) (mul (Aff a z) (Aff b z))
-    let Two := fun (f : V × V → Z2) =>
-      ∃ g, One g ∧ ∃ a b u s t r, ∀ z,
-        f z = add (add (Aff u z) (mul r (g z)))
-          (mul (add (Aff a z) (mul s (g z)))
-            (add (Aff b z) (mul t (g z))))
-    let Three := fun (f : V × V → Z2) =>
-      ∃ g1 g2, One g1 ∧ One g2 ∧ ∃ a b u, ∀ z,
-        f z = add (Aff u z)
-          (mul (add (Aff a z) (g1 z)) (add (Aff b z) (g2 z)))
-    let hh := fun (x : V) (i : F5) =>
-      add (x i) (mul (add 1 (x (i + 1))) (x (i + 2)))
-    (∀ i p, let f := fun z => mul (hh z.1 i) (Aff (0, p.1, p.2) z)
-      (f = 0 ↔ p = 0) ∧ (One f ↔ p.1 = 0) ∧ Two f)
-    ∧ (∀ i j, let f := fun z => mul (hh z.1 i) (hh z.2 j)
-      Three f ∧ ¬ Two f)
-    ∧ (∀ A : EthLib.Cryptography.Hash.Keccak.State,
-        (EthLib.Cryptography.Hash.Keccak.chi A).a0
-          = A.a0 ^^^ (~~~A.a1 &&& A.a2)) := by sorry
+          = A.a0 ^^^ (~~~A.a1 &&& A.a2))
+  sorry
 
 end Probe
 
@@ -885,7 +805,4 @@ elab "#canon_size" n:ident : command => do
   match env.find? n.getId with
   | some info => logInfo m!"CANON {n.getId} {10 + canonSize info.type}"
   | none => logError m!"not found {n.getId}"
-#canon_size Probe.C0
-#canon_size Probe.C1
-#canon_size Probe.C2
-#canon_size Probe.C3
+#canon_size Probe.S8
