@@ -812,7 +812,10 @@ theorem readout2_expanded_4b1_0 (p : Row × ZMod 2) (x : Row)
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
     (first | ring |
-      (abel_nf; simp only [show (3 : ZMod 2) = 1 from rfl,
+      ((try simp only [show (1 : ZMod 2) + (1 + 1) = 1 from rfl,
+          show (1 : ZMod 2) + 1 = 0 from rfl, one_mul, zero_mul,
+          add_zero, zero_add]);
+       abel_nf; simp only [show (3 : ZMod 2) = 1 from rfl,
         show (2 : ZMod 2) = 0 from rfl, one_mul, mul_one, zero_mul,
         mul_zero, add_zero, zero_add]))
 theorem readout2_expanded_4b1_1 (p : Row × ZMod 2) (x : Row)
@@ -834,7 +837,10 @@ theorem readout2_expanded_4b1_1 (p : Row × ZMod 2) (x : Row)
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
     (first | ring |
-      (abel_nf; simp only [show (3 : ZMod 2) = 1 from rfl,
+      ((try simp only [show (1 : ZMod 2) + (1 + 1) = 1 from rfl,
+          show (1 : ZMod 2) + 1 = 0 from rfl, one_mul, zero_mul,
+          add_zero, zero_add]);
+       abel_nf; simp only [show (3 : ZMod 2) = 1 from rfl,
         show (2 : ZMod 2) = 0 from rfl, one_mul, mul_one, zero_mul,
         mul_zero, add_zero, zero_add]))
 theorem readout2_expanded_4b1_2 (p : Row × ZMod 2) (x : Row)
@@ -856,7 +862,10 @@ theorem readout2_expanded_4b1_2 (p : Row × ZMod 2) (x : Row)
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
     (first | ring |
-      (abel_nf; simp only [show (3 : ZMod 2) = 1 from rfl,
+      ((try simp only [show (1 : ZMod 2) + (1 + 1) = 1 from rfl,
+          show (1 : ZMod 2) + 1 = 0 from rfl, one_mul, zero_mul,
+          add_zero, zero_add]);
+       abel_nf; simp only [show (3 : ZMod 2) = 1 from rfl,
         show (2 : ZMod 2) = 0 from rfl, one_mul, mul_one, zero_mul,
         mul_zero, add_zero, zero_add]))
 theorem readout2_expanded_4b1_3 (p : Row × ZMod 2) (x : Row)
@@ -878,7 +887,10 @@ theorem readout2_expanded_4b1_3 (p : Row × ZMod 2) (x : Row)
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
     (first | ring |
-      (abel_nf; simp only [show (3 : ZMod 2) = 1 from rfl,
+      ((try simp only [show (1 : ZMod 2) + (1 + 1) = 1 from rfl,
+          show (1 : ZMod 2) + 1 = 0 from rfl, one_mul, zero_mul,
+          add_zero, zero_add]);
+       abel_nf; simp only [show (3 : ZMod 2) = 1 from rfl,
         show (2 : ZMod 2) = 0 from rfl, one_mul, mul_one, zero_mul,
         mul_zero, add_zero, zero_add]))
 theorem readout2_expanded_4b1_4 (p : Row × ZMod 2) (x : Row)
@@ -900,7 +912,10 @@ theorem readout2_expanded_4b1_4 (p : Row × ZMod 2) (x : Row)
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
     (first | ring |
-      (abel_nf; simp only [show (3 : ZMod 2) = 1 from rfl,
+      ((try simp only [show (1 : ZMod 2) + (1 + 1) = 1 from rfl,
+          show (1 : ZMod 2) + 1 = 0 from rfl, one_mul, zero_mul,
+          add_zero, zero_add]);
+       abel_nf; simp only [show (3 : ZMod 2) = 1 from rfl,
         show (2 : ZMod 2) = 0 from rfl, one_mul, mul_one, zero_mul,
         mul_zero, add_zero, zero_add]))
 theorem readout2_expanded_4b1_5 (p : Row × ZMod 2) (x : Row)
@@ -922,7 +937,10 @@ theorem readout2_expanded_4b1_5 (p : Row × ZMod 2) (x : Row)
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
     (first | ring |
-      (abel_nf; simp only [show (3 : ZMod 2) = 1 from rfl,
+      ((try simp only [show (1 : ZMod 2) + (1 + 1) = 1 from rfl,
+          show (1 : ZMod 2) + 1 = 0 from rfl, one_mul, zero_mul,
+          add_zero, zero_add]);
+       abel_nf; simp only [show (3 : ZMod 2) = 1 from rfl,
         show (2 : ZMod 2) = 0 from rfl, one_mul, mul_one, zero_mul,
         mul_zero, add_zero, zero_add]))
 theorem readout2_expanded_4b1_6 (p : Row × ZMod 2) (x : Row)
@@ -944,7 +962,10 @@ theorem readout2_expanded_4b1_6 (p : Row × ZMod 2) (x : Row)
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
     (first | ring |
-      (abel_nf; simp only [show (3 : ZMod 2) = 1 from rfl,
+      ((try simp only [show (1 : ZMod 2) + (1 + 1) = 1 from rfl,
+          show (1 : ZMod 2) + 1 = 0 from rfl, one_mul, zero_mul,
+          add_zero, zero_add]);
+       abel_nf; simp only [show (3 : ZMod 2) = 1 from rfl,
         show (2 : ZMod 2) = 0 from rfl, one_mul, mul_one, zero_mul,
         mul_zero, add_zero, zero_add]))
 theorem readout2_expanded_4b1_7 (p : Row × ZMod 2) (x : Row)
@@ -966,7 +987,10 @@ theorem readout2_expanded_4b1_7 (p : Row × ZMod 2) (x : Row)
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
     (first | ring |
-      (abel_nf; simp only [show (3 : ZMod 2) = 1 from rfl,
+      ((try simp only [show (1 : ZMod 2) + (1 + 1) = 1 from rfl,
+          show (1 : ZMod 2) + 1 = 0 from rfl, one_mul, zero_mul,
+          add_zero, zero_add]);
+       abel_nf; simp only [show (3 : ZMod 2) = 1 from rfl,
         show (2 : ZMod 2) = 0 from rfl, one_mul, mul_one, zero_mul,
         mul_zero, add_zero, zero_add]))
 theorem readout2_expanded_4b1 (p : Row × ZMod 2) (x : Row)
