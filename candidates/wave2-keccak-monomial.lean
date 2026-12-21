@@ -13,38 +13,38 @@ open Finset
 
 namespace Contribution
 
-abbrev V := Fin 5 → ZMod 2
-abbrev B := V → ZMod 2
+abbrev Row := Fin 5 → ZMod 2
+abbrev RowFun := Row → ZMod 2
 
 /-- Linear form on one Keccak chi row. -/
-def L (a x : V) := ∑ i, a i * x i
+def L (a x : Row) := ∑ i, a i * x i
 
 /-- Affine form on one Keccak chi row, parametrized by coefficients
 and constant term. There are exactly 64 such parameters. -/
-def A (p : V × ZMod 2) (x : V) := L p.1 x + p.2
+def A (p : Row × ZMod 2) (x : Row) := L p.1 x + p.2
 
 /-- One AND gate: an affine form plus a product of two affine forms
 (affine/XOR operations are free). -/
-def G (f : B) := ∃ a b u, ∀ x, f x = A u x + A a x * A b x
+def G (f : RowFun) := ∃ a b u, ∀ x, f x = A u x + A a x * A b x
 
 /-- Two AND gates: some one-gate `g`, then an affine form plus a
 product of an affine-plus-`g` form with an affine form. -/
-def W (f : B) := ∃ g, G g ∧ ∃ a b u, ∀ x, f x = A u x + (A a x + g x) * A b x
+def W (f : RowFun) := ∃ g, G g ∧ ∃ a b u, ∀ x, f x = A u x + (A a x + g x) * A b x
 
 /-- Chi output bit at position `i` of one row. -/
-def h (x : V) (i : Fin 5) := x i + (1 + x (i + 1)) * x (i + 2)
+def h (x : Row) (i : Fin 5) := x i + (1 + x (i + 1)) * x (i + 2)
 
 /-- Chi output bit at position `i` gated by the affine form `p`. -/
-def F (i : Fin 5) (p : V × ZMod 2) (x : V) := h x i * A p x
+def F (i : Fin 5) (p : Row × ZMod 2) (x : Row) := h x i * A p x
 
 theorem zmod2_cases (a : ZMod 2) : a = 0 ∨ a = 1 := by
   revert a
   decide
 
-theorem A_const (c : ZMod 2) (x : V) : A (0, c) x = c := by
+theorem A_const (c : ZMod 2) (x : Row) : A (0, c) x = c := by
   simp [A, L]
 
-theorem A_single (j : Fin 5) (c : ZMod 2) (x : V) :
+theorem A_single (j : Fin 5) (c : ZMod 2) (x : Row) :
     A (Pi.single j 1, c) x = x j + c := by
   have hL : L (Pi.single j 1) x = x j := by
     rw [L, Finset.sum_eq_single j]
@@ -54,7 +54,7 @@ theorem A_single (j : Fin 5) (c : ZMod 2) (x : V) :
     · simp
   simp [A, hL]
 
-theorem A_add_pair (p q : V × ZMod 2) (x : V) :
+theorem A_add_pair (p q : Row × ZMod 2) (x : Row) :
     A (p + q) x = A p x + A q x := by
   simp only [A, L, Prod.fst_add, Prod.snd_add, Pi.add_apply, add_mul,
     Finset.sum_add_distrib]
@@ -62,30 +62,30 @@ theorem A_add_pair (p q : V × ZMod 2) (x : V) :
 
 /-- An affine form whose support avoids `i`, `i + 3`, `i + 4` is
 determined by its coefficients at `i + 1`, `i + 2` and its constant. -/
-theorem A_eq_of_inside (i : Fin 5) (p : V × ZMod 2)
+theorem A_eq_of_inside (i : Fin 5) (p : Row × ZMod 2)
     (h0 : p.1 i = 0) (h3 : p.1 (i + 3) = 0) (h4 : p.1 (i + 4) = 0)
-    (x : V) :
+    (x : Row) :
     A p x = p.2 + p.1 (i + 1) * x (i + 1) + p.1 (i + 2) * x (i + 2) := by
   fin_cases i <;> revert p x h0 h3 h4 <;> decide
 
-theorem exists_ne_zero (i : Fin 5) (p : V × ZMod 2) (hp : p ≠ 0) :
+theorem exists_ne_zero (i : Fin 5) (p : Row × ZMod 2) (hp : p ≠ 0) :
     ∃ x, F i p x = 1 := by
   fin_cases i <;> revert p hp <;> decide
 
 /-- ANF coefficient extraction: sum over inputs supported inside `S`.
 For `|S| = 3` this reads off the cubic monomial coefficient. -/
-def coeff (S : Finset (Fin 5)) (f : B) : ZMod 2 :=
+def coeff (S : Finset (Fin 5)) (f : RowFun) : ZMod 2 :=
   ∑ x ∈ univ.filter (fun x => ∀ i, i ∉ S → x i = 0), f x
 
-theorem coeff_add (S : Finset (Fin 5)) (f g : B) :
+theorem coeff_add (S : Finset (Fin 5)) (f g : RowFun) :
     coeff S (fun x => f x + g x) = coeff S f + coeff S g := by
   simp [coeff, Finset.sum_add_distrib]
 
-theorem coeff_mul_const (S : Finset (Fin 5)) (d : ZMod 2) (f : B) :
+theorem coeff_mul_const (S : Finset (Fin 5)) (d : ZMod 2) (f : RowFun) :
     coeff S (fun x => d * f x) = d * coeff S f := by
   simp [coeff, Finset.mul_sum]
 
-theorem coeff_sum (S : Finset (Fin 5)) (G' : Fin 5 → B) :
+theorem coeff_sum (S : Finset (Fin 5)) (G' : Fin 5 → RowFun) :
     coeff S (fun x => ∑ i, G' i x) = ∑ i, coeff S (G' i) := by
   simp only [coeff]
   exact Finset.sum_comm
@@ -95,7 +95,7 @@ theorem coeff_const (S : Finset (Fin 5)) (hS : S.Nonempty) (d : ZMod 2) :
   have h1 : coeff S (fun _ => (1 : ZMod 2)) = 0 := by
     revert S hS
     decide
-  have he : (fun _ : V => d) = (fun _ => d * (1 : ZMod 2)) := by
+  have he : (fun _ : Row => d) = (fun _ => d * (1 : ZMod 2)) := by
     funext x
     simp
   rw [he, coeff_mul_const, h1, mul_zero]
@@ -110,7 +110,7 @@ theorem coeff_var_mul (S : Finset (Fin 5)) (hS : 3 ≤ S.card) (i j : Fin 5) :
   revert S i j hS
   decide
 
-theorem coeff_lin (S : Finset (Fin 5)) (hS : 2 ≤ S.card) (a : V) :
+theorem coeff_lin (S : Finset (Fin 5)) (hS : 2 ≤ S.card) (a : Row) :
     coeff S (fun x => L a x) = 0 := by
   have h1 : (fun x => L a x) = (fun x => ∑ i, a i * x i) := rfl
   rw [h1, coeff_sum]
@@ -118,7 +118,7 @@ theorem coeff_lin (S : Finset (Fin 5)) (hS : 2 ≤ S.card) (a : V) :
   intro i _
   rw [coeff_mul_const, coeff_var S hS i, mul_zero]
 
-theorem coeff_lin_mul (S : Finset (Fin 5)) (hS : 3 ≤ S.card) (a b : V) :
+theorem coeff_lin_mul (S : Finset (Fin 5)) (hS : 3 ≤ S.card) (a b : Row) :
     coeff S (fun x => (L a x) * (L b x)) = 0 := by
   have h1 : (fun x => (L a x) * (L b x))
       = (fun x => ∑ i, ∑ j, (a i * b j) * (x i * x j)) := by
@@ -145,13 +145,13 @@ theorem nonempty_of_card (S : Finset (Fin 5)) (hS : 2 ≤ S.card) :
   simp at hS
 
 theorem coeff_aff (S : Finset (Fin 5)) (hS : 2 ≤ S.card)
-    (p : V × ZMod 2) : coeff S (fun x => A p x) = 0 := by
+    (p : Row × ZMod 2) : coeff S (fun x => A p x) = 0 := by
   have h1 : (fun x => A p x) = (fun x => L p.1 x + p.2) := rfl
   rw [h1, coeff_add, coeff_lin S hS p.1,
     coeff_const S (nonempty_of_card S hS) p.2, add_zero]
 
 theorem coeff_aff_mul (S : Finset (Fin 5)) (hS : 3 ≤ S.card)
-    (p q : V × ZMod 2) :
+    (p q : Row × ZMod 2) :
     coeff S (fun x => A p x * A q x) = 0 := by
   have h1 : (fun x => A p x * A q x)
       = (fun x => (L p.1 x) * (L q.1 x)
@@ -167,7 +167,7 @@ theorem coeff_aff_mul (S : Finset (Fin 5)) (hS : 3 ≤ S.card)
 
 /-- A one-gate function has vanishing cubic ANF coefficients. -/
 theorem coeff_G (S : Finset (Fin 5)) (hS : 3 ≤ S.card)
-    (f : B) (hf : G f) : coeff S f = 0 := by
+    (f : RowFun) (hf : G f) : coeff S f = 0 := by
   obtain ⟨a, b, u, h1⟩ := hf
   have hf' : f = (fun x => A u x + A a x * A b x) := by
     funext x
@@ -195,7 +195,7 @@ theorem card_three (i j : Fin 5) (h1 : j ≠ i + 1) (h2 : j ≠ i + 2) :
 /-- The cubic coefficient of `x_{i+1} x_{i+2} x_j` in the gated
 output is exactly the gating coefficient at `j`, for `j` outside
 `{i + 1, i + 2}`. -/
-theorem coeff_F (i : Fin 5) (p : V × ZMod 2) (j : Fin 5)
+theorem coeff_F (i : Fin 5) (p : Row × ZMod 2) (j : Fin 5)
     (h1 : j ≠ i + 1) (h2 : j ≠ i + 2) :
     coeff {i + 1, i + 2, j} (F i p) = p.1 j := by
   have hdecomp : F i p
@@ -216,7 +216,7 @@ theorem coeff_F (i : Fin 5) (p : V × ZMod 2) (j : Fin 5)
     · simp
   rw [hsum, coeff_mul_const, coeff_h i j h1 h2, mul_zero, add_zero]
 
-theorem notG_of_coeff_one (i : Fin 5) (p : V × ZMod 2) (j : Fin 5)
+theorem notG_of_coeff_one (i : Fin 5) (p : Row × ZMod 2) (j : Fin 5)
     (h1 : j ≠ i + 1) (h2 : j ≠ i + 2) (hj : p.1 j = 1) :
     ¬ G (F i p) := by
   intro hg
@@ -226,7 +226,7 @@ theorem notG_of_coeff_one (i : Fin 5) (p : V × ZMod 2) (j : Fin 5)
 
 /-- If the gating form has any support outside `{i + 1, i + 2}`, the
 gated output needs more than one AND gate. -/
-theorem notG_of_outside (i : Fin 5) (p : V × ZMod 2)
+theorem notG_of_outside (i : Fin 5) (p : Row × ZMod 2)
     (hout : p.1 i ≠ 0 ∨ p.1 (i + 3) ≠ 0 ∨ p.1 (i + 4) ≠ 0) :
     ¬ G (F i p) := by
   rcases hout with hne | hne | hne
@@ -246,7 +246,7 @@ theorem notG_of_outside (i : Fin 5) (p : V × ZMod 2)
 /-- If the gating form is supported inside `{i + 1, i + 2}`, the
 gated output costs at most one AND gate: eight explicit forms,
 one per choice of the two coefficients and the constant. -/
-theorem G_of_inside (i : Fin 5) (p : V × ZMod 2)
+theorem G_of_inside (i : Fin 5) (p : Row × ZMod 2)
     (h0 : p.1 i = 0) (h3 : p.1 (i + 3) = 0) (h4 : p.1 (i + 4) = 0) :
     G (F i p) := by
   rcases zmod2_cases (p.1 (i + 1)) with hα | hα <;>
@@ -321,7 +321,7 @@ theorem G_of_inside (i : Fin 5) (p : V × ZMod 2)
 
 /-- Every affine-gated chi output costs at most two AND gates: the
 chi correction term is the first gate, the gating product the second. -/
-theorem W_all (i : Fin 5) (p : V × ZMod 2) : W (F i p) := by
+theorem W_all (i : Fin 5) (p : Row × ZMod 2) : W (F i p) := by
   refine ⟨fun x => (1 + x (i + 1)) * x (i + 2), ?_, ?_⟩
   · refine ⟨(Pi.single (i + 1) 1, 1), (Pi.single (i + 2) 1, 0), (0, 0),
       fun x => ?_⟩
