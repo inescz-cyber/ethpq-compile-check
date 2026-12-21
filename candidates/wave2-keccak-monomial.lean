@@ -24,22 +24,31 @@ def Sset (b : Fin 4) (j : Fin 5) : Finset (Fin 5) :=
   | 2 => {j, j + 1, j + 2}
   | _ => {j + 1, j + 2, j + 4}
 def mon (S : Finset (Fin 5)) (x : Row) : ZMod 2 := ∏ j ∈ S, x j
--- test 1: simp computes coeff in w-identity?
-example (w : Fin 4 × Fin 5 → ZMod 2) :
-    ∑ t, w t * coeff (Sset t.1 t.2) (fun x => h x 0 * x 4)
-      = w (0, 3) + w (1, 2) + w (3, 0) := by
-  simp [Finset.sum_product', Fin.sum_univ_four, Fin.sum_univ_five, coeff, h, Sset]
--- test 2: matrix entry decide scale (rank2 basis, all t s)
 def basis2 (b : Fin 4) (i : Fin 5) : RowFun :=
   match b with
   | 0 => fun x => h x i
   | 1 => fun x => h x i * x (i + 2)
   | 2 => fun x => h x i * x i
   | _ => fun x => h x i * x (i + 4)
-example (b b' : Fin 4) (i j : Fin 5) :
-    coeff (Sset b' j) (basis2 b i) = coeff (Sset b' j) (basis2 b i) := by
-  fin_cases b <;> fin_cases b' <;> fin_cases i <;> fin_cases j <;> rfl
--- test 3: readout identity rank1 decide
+theorem zmod2_cases (a : ZMod 2) : a = 0 ∨ a = 1 := by
+  revert a
+  decide
+-- coeff formula lemma, one block (100 decide goals)
+example (i : Fin 5) (u : Fin 4 × Fin 5) :
+    coeff (Sset u.1 u.2) (basis2 3 i)
+      = if u = (0, i + 3) ∨ u = (1, i + 2) ∨ u = (3, i) then 1 else 0 := by
+  obtain ⟨b', j⟩ := u
+  fin_cases b' <;> fin_cases i <;> fin_cases j <;> decide
+-- sum identity using coeff formula
+example (w : Fin 4 × Fin 5 → ZMod 2) (i : Fin 5)
+    (hc : ∀ u, coeff (Sset u.1 u.2) (basis2 3 i)
+      = if u = (0, i + 3) ∨ u = (1, i + 2) ∨ u = (3, i) then 1 else 0) :
+    ∑ t, w t * coeff (Sset t.1 t.2) (basis2 3 i)
+      = w (0, i + 3) + w (1, i + 2) + w (3, i) := by
+  fin_cases i <;>
+    simp [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five, hc] <;>
+    ring
+-- readout1 identity via x cases
 example (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
     h x i * A p x
       = A ((fun j => if j = i then p.2 else if j = i + 2 then p.2 + p.1 (i + 2) else 0), 0) x
@@ -49,16 +58,14 @@ example (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
         + p.1 i * (h x i * x i)
         + p.1 (i + 3) * (h x i * x (i + 3))
         + p.1 (i + 4) * (h x i * x (i + 4)) := by
-  fin_cases i <;> revert p x <;> decide
--- test 4: Pi.single annotated + sum
-example (g : Fin 6 → RowFun) (x : Row) :
-    (∑ t', (Pi.single (0 : Fin 6) (1 : ZMod 2) : Fin 6 → ZMod 2) t' * g t' x)
-      = g 0 x := by
-  simp
--- test 5: linear_combination norm simp
-example (w : Fin 4 × Fin 5 → ZMod 2) (e0 : w (0,0) + w (0,1) = 0)
-    (e1 : w (0,1) = 0) : w (0,0) = 0 := by
-  linear_combination (norm := simp) e0 + e1
+  fin_cases i <;>
+    rcases zmod2_cases (x 0) with h0 | h0 <;>
+    rcases zmod2_cases (x 1) with h1 | h1 <;>
+    rcases zmod2_cases (x 2) with h2 | h2 <;>
+    rcases zmod2_cases (x 3) with h3 | h3 <;>
+    rcases zmod2_cases (x 4) with h4 | h4 <;>
+    simp [A, L, h, Fin.sum_univ_five, h0, h1, h2, h3, h4] <;>
+    ring
 theorem result : True := trivial
 end Contribution
 
