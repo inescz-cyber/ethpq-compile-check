@@ -376,6 +376,14 @@ elif [ "$CANDIDATE" = "ve-nconstraints-probe" ]; then
     echo "--- candidate start $(date +%s)" | tee -a "$LOG"
     timeout 900 lake env lean --trust=0 -R "$UP" "candidates/${CANDIDATE}.lean" >>"$LOG" 2>&1; CODE=$?; echo "--- candidate exit=$CODE $(date +%s)" | tee -a "$LOG"
   fi
+elif [ "$CANDIDATE" = "wave3-keccak-sponge" ]; then
+  echo "=== build EthLib Keccak Unpad Shake" | tee -a "$LOG"
+  timeout 3600 lake build EthLib.Cryptography.Hash.Keccak.Unpad EthLib.Cryptography.Hash.Keccak.Shake >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- ethlib-unpad-shake-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
 else
   run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
 fi
