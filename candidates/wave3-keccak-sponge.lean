@@ -229,6 +229,10 @@ theorem unpad_eq_some_iff_all (rate : Nat) (padded msg : ByteArray) :
       · rw [← hpad]
         exact unpad_pad_pos hr _
 
+theorem getD_ofFn (f : Fin 25 → UInt64) (j : Nat) (hj : j < 25) :
+    (State.ofFn f).getD j = f ⟨j, hj⟩ := by
+  interval_cases j <;> rfl
+
 theorem result :
     (∀ rate padded msg,
       unpad rate padded = some msg ↔
@@ -285,10 +289,10 @@ theorem result :
     unfold Internal.squeeze256 Internal.squeezeLanes256
     rw [h0, h1, h2, h3]
   · intro i hi
-    refine ⟨State.zero, State.zero.xorLane i 1, ?_, ?_⟩
+    refine ⟨State.zero, State.ofFn (fun k => if k.val = i then 1 else 0), ?_, ?_⟩
     · intro j hj hji
-      interval_cases i <;> interval_cases j <;>
-        first | (exfalso; exact hji rfl) | decide
+      rw [getD_ofFn _ j hj]
+      simp [State.getD, State.zero, hji]
     · interval_cases i <;> decide
   · intro S T h
     have h0 := h 0 (by norm_num)
@@ -303,28 +307,28 @@ theorem result :
     unfold Internal.squeeze512
     rw [h0, h1, h2, h3, h4, h5, h6, h7]
   · intro i hi
-    refine ⟨State.zero, State.zero.xorLane i 1, ?_, ?_⟩
+    refine ⟨State.zero, State.ofFn (fun k => if k.val = i then 1 else 0), ?_, ?_⟩
     · intro j hj hji
-      interval_cases i <;> interval_cases j <;>
-        first | (exfalso; exact hji rfl) | decide
+      rw [getD_ofFn _ j hj]
+      simp [State.getD, State.zero, hji]
     · interval_cases i <;> intro heq <;>
         first
           | (have hb := congrArg (fun v : Vector UInt8 64 => v[0]'(by norm_num)) heq
-             simp [Internal.squeeze512, State.xorLane, State.zero] at hb)
+             simp [Internal.squeeze512, State.ofFn, State.zero] at hb)
           | (have hb := congrArg (fun v : Vector UInt8 64 => v[8]'(by norm_num)) heq
-             simp [Internal.squeeze512, State.xorLane, State.zero] at hb)
+             simp [Internal.squeeze512, State.ofFn, State.zero] at hb)
           | (have hb := congrArg (fun v : Vector UInt8 64 => v[16]'(by norm_num)) heq
-             simp [Internal.squeeze512, State.xorLane, State.zero] at hb)
+             simp [Internal.squeeze512, State.ofFn, State.zero] at hb)
           | (have hb := congrArg (fun v : Vector UInt8 64 => v[24]'(by norm_num)) heq
-             simp [Internal.squeeze512, State.xorLane, State.zero] at hb)
+             simp [Internal.squeeze512, State.ofFn, State.zero] at hb)
           | (have hb := congrArg (fun v : Vector UInt8 64 => v[32]'(by norm_num)) heq
-             simp [Internal.squeeze512, State.xorLane, State.zero] at hb)
+             simp [Internal.squeeze512, State.ofFn, State.zero] at hb)
           | (have hb := congrArg (fun v : Vector UInt8 64 => v[40]'(by norm_num)) heq
-             simp [Internal.squeeze512, State.xorLane, State.zero] at hb)
+             simp [Internal.squeeze512, State.ofFn, State.zero] at hb)
           | (have hb := congrArg (fun v : Vector UInt8 64 => v[48]'(by norm_num)) heq
-             simp [Internal.squeeze512, State.xorLane, State.zero] at hb)
+             simp [Internal.squeeze512, State.ofFn, State.zero] at hb)
           | (have hb := congrArg (fun v : Vector UInt8 64 => v[56]'(by norm_num)) heq
-             simp [Internal.squeeze512, State.xorLane, State.zero] at hb)
+             simp [Internal.squeeze512, State.ofFn, State.zero] at hb)
   · refine ⟨⟨#[0x2a]⟩, rfl, pad_zero _, ?_⟩
     cases hu : unpad 0 (pad 0 ⟨#[0x2a]⟩) with
     | none => rfl
