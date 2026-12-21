@@ -13,22 +13,22 @@ namespace Contribution
 
 /-- Column-parity plane of Keccak theta: `C x z`, `x` in `ZMod 5`,
 `z` in `ZMod 64`, values in `ZMod 2`. -/
-abbrev Par := ZMod 5 → ZMod 64 → ZMod 2
+abbrev ParityPlane := ZMod 5 → ZMod 64 → ZMod 2
 
 /-- Theta induced on column parities:
 `(M C) x z = C x z + C (x-1) z + C (x+1) (z-1)`. -/
-def Mop (C : Par) : Par := fun x z => C x z + C (x - 1) z + C (x + 1) (z - 1)
+def Mop (C : ParityPlane) : ParityPlane := fun x z => C x z + C (x - 1) z + C (x + 1) (z - 1)
 
 /-- Theta correction on parities, so `Mop = id + Eop` pointwise. -/
-def Eop (C : Par) : Par := fun x z => C (x - 1) z + C (x + 1) (z - 1)
+def Eop (C : ParityPlane) : ParityPlane := fun x z => C (x - 1) z + C (x + 1) (z - 1)
 
 /-- Periodicity defect at scale `2^a`: `C x z + C x (z - 2^a)`. -/
-def Pop (a : Nat) (C : Par) : Par :=
+def Pop (a : Nat) (C : ParityPlane) : ParityPlane :=
   fun x z => C x z + C x (z - ((2 ^ a : Nat) : ZMod 64))
 
 /-- The operator `Q0` with `Pop a (Q0op a C) = Eop^[2^a] C +
 Eop^[2^(a+1)] C + Eop^[3 * 2^a] C` (checked below). -/
-def Q0op (a : Nat) (C : Par) : Par := fun x z =>
+def Q0op (a : Nat) (C : ParityPlane) : ParityPlane := fun x z =>
   C (x + 4 * ((2 ^ a : Nat) : ZMod 5)) z
     + C (x + ((2 ^ a : Nat) : ZMod 5)) (z - ((2 ^ a : Nat) : ZMod 64))
     + C (x + 2 * ((2 ^ a : Nat) : ZMod 5)) z
@@ -39,12 +39,12 @@ def Q0op (a : Nat) (C : Par) : Par := fun x z =>
 
 /-- Inverse of the `x`-shift operator `S^s + S^(3s) + S^(4s)`,
 `s = 2^a` in `ZMod 5`. -/
-def Q1invop (a : Nat) (C : Par) : Par := fun x z =>
+def Q1invop (a : Nat) (C : ParityPlane) : ParityPlane := fun x z =>
   C x z + C (x + 3 * ((2 ^ a : Nat) : ZMod 5)) z
     + C (x + 4 * ((2 ^ a : Nat) : ZMod 5)) z
 
 /-- Remainder operator in `Q1invop a (Q0op a C) = C + Pop a (Rop a C)`. -/
-def Rop (a : Nat) (C : Par) : Par := fun x z =>
+def Rop (a : Nat) (C : ParityPlane) : ParityPlane := fun x z =>
   C (x + 2 * ((2 ^ a : Nat) : ZMod 5)) z
     + C (x + 3 * ((2 ^ a : Nat) : ZMod 5)) (z - ((2 ^ a : Nat) : ZMod 64))
     + C (x + 4 * ((2 ^ a : Nat) : ZMod 5)) z
@@ -53,47 +53,46 @@ def Rop (a : Nat) (C : Par) : Par := fun x z =>
 
 theorem two_ne_zero_zmod5 : (2 : ZMod 5) ≠ 0 := by decide
 
-theorem add_self (u : ZMod 2) : u + u = 0 := by
-  revert u
-  decide
+theorem add_self (u : ZMod 2) : u + u = 0 := CharTwo.add_self u
 
 theorem mul_two_zmod2 (u : ZMod 2) : u * 2 = 0 := by
-  revert u
-  decide
+  rw [mul_comm, two_mul]
+  exact add_self u
 
 theorem eq_of_add_eq_zero {u v : ZMod 2} (h : u + v = 0) : u = v := by
-  revert u v
-  decide +kernel
+  calc u = (u + v) + v := by
+        rw [add_assoc, add_self, add_zero]
+    _ = v := by rw [h, zero_add]
 
-theorem Mop_add (C D : Par) : Mop (C + D) = Mop C + Mop D := by
+theorem Mop_add (C D : ParityPlane) : Mop (C + D) = Mop C + Mop D := by
   funext x z
   simp only [Mop, Pi.add_apply]
   ring
 
-theorem Eop_add (C D : Par) : Eop (C + D) = Eop C + Eop D := by
+theorem Eop_add (C D : ParityPlane) : Eop (C + D) = Eop C + Eop D := by
   funext x z
   simp only [Eop, Pi.add_apply]
   ring
 
-theorem Pop_add (a : Nat) (C D : Par) : Pop a (C + D) = Pop a C + Pop a D := by
+theorem Pop_add (a : Nat) (C D : ParityPlane) : Pop a (C + D) = Pop a C + Pop a D := by
   funext x z
   simp only [Pop, Pi.add_apply]
   ring
 
-theorem Q1invop_add (a : Nat) (C D : Par) :
+theorem Q1invop_add (a : Nat) (C D : ParityPlane) :
     Q1invop a (C + D) = Q1invop a C + Q1invop a D := by
   funext x z
   simp only [Q1invop, Pi.add_apply]
   ring
 
-theorem eq_of_add_eq_zero_par {C D : Par} (h : C + D = 0) : C = D := by
+theorem eq_of_add_eq_zero_par {C D : ParityPlane} (h : C + D = 0) : C = D := by
   funext x z
   have h1 := congrFun (congrFun h x) z
   simp only [Pi.add_apply, Pi.zero_apply] at h1
   exact eq_of_add_eq_zero h1
 
-theorem iterate_add_of_add {F : Par → Par}
-    (hF : ∀ C D, F (C + D) = F C + F D) (n : Nat) (C D : Par) :
+theorem iterate_add_of_add {F : ParityPlaneityPlane → ParityPlane}
+    (hF : ∀ C D, F (C + D) = F C + F D) (n : Nat) (C D : ParityPlane) :
     F^[n] (C + D) = F^[n] C + F^[n] D := by
   induction n generalizing C D with
   | zero => rfl
@@ -101,14 +100,14 @@ theorem iterate_add_of_add {F : Par → Par}
     rw [Function.iterate_succ_apply, Function.iterate_succ_apply,
       Function.iterate_succ_apply, hF, ih]
 
-theorem par_add_self (C : Par) : C + C = 0 := by
+theorem par_add_self (C : ParityPlane) : C + C = 0 := by
   funext x z
   simp only [Pi.add_apply, Pi.zero_apply]
   exact add_self _
 
 /-- Frobenius for the correction: `Eop^[2^a]` is the two-tap operator
 `C (x - 2^a) z + C (x + 2^a) (z - 2^a)`. -/
-theorem Epow (a : Nat) (C : Par) (x : ZMod 5) (z : ZMod 64) :
+theorem Epow (a : Nat) (C : ParityPlane) (x : ZMod 5) (z : ZMod 64) :
     Eop^[2 ^ a] C x z
       = C (x - ((2 ^ a : Nat) : ZMod 5)) z
         + C (x + ((2 ^ a : Nat) : ZMod 5)) (z - ((2 ^ a : Nat) : ZMod 64)) := by
@@ -131,7 +130,7 @@ theorem Epow (a : Nat) (C : Par) (x : ZMod 5) (z : ZMod 64) :
     simp [show (2 : ZMod 2) = 0 by decide]
 
 /-- `Mop^[2^a] C = C + Eop^[2^a] C`. -/
-theorem Mpow_eq (a : Nat) (C : Par) :
+theorem Mpow_eq (a : Nat) (C : ParityPlane) :
     Mop^[2 ^ a] C = C + Eop^[2 ^ a] C := by
   induction a generalizing C with
   | zero =>
@@ -158,7 +157,7 @@ theorem Mpow_eq (a : Nat) (C : Par) :
           simp [show (2 : ZMod 2) = 0 by decide]
 
 /-- `Eop^[3 * 2^a]` expanded: four taps. -/
-theorem Epow_three (a : Nat) (C : Par) (x : ZMod 5) (z : ZMod 64) :
+theorem Epow_three (a : Nat) (C : ParityPlane) (x : ZMod 5) (z : ZMod 64) :
     Eop^[3 * 2 ^ a] C x z
       = C (x - 3 * ((2 ^ a : Nat) : ZMod 5)) z
         + C (x - ((2 ^ a : Nat) : ZMod 5)) (z - ((2 ^ a : Nat) : ZMod 64))
@@ -177,10 +176,10 @@ theorem Epow_three (a : Nat) (C : Par) (x : ZMod 5) (z : ZMod 64) :
 
 /-- Cube of the dyadic block `B = Mop^[2^a]`:
 `B^[3] C = C + Eop^[2^a] C + Eop^[2^(a+1)] C + Eop^[3 * 2^a] C`. -/
-theorem Bcube (a : Nat) (C : Par) :
+theorem Bcube (a : Nat) (C : ParityPlane) :
     (Mop^[2 ^ a])^[3] C
       = C + Eop^[2 ^ a] C + Eop^[2 ^ (a + 1)] C + Eop^[3 * 2 ^ a] C := by
-  have hB : ∀ D : Par, Mop^[2 ^ a] D = D + Eop^[2 ^ a] D :=
+  have hB : ∀ D : ParityPlane, Mop^[2 ^ a] D = D + Eop^[2 ^ a] D :=
     fun D => Mpow_eq a D
   have h2 : (Mop^[2 ^ a])^[2] C = C + Eop^[2 ^ (a + 1)] C := by
     have : (Mop^[2 ^ a])^[2] = Mop^[2 ^ (a + 1)] := by
@@ -201,7 +200,7 @@ theorem Bcube (a : Nat) (C : Par) :
 
 /-- If `C` is `2^a`-periodic in `z`, the dyadic block cubed fixes it:
 the three correction terms cancel in pairs. -/
-theorem Bcube_fixed_of_periodic (a : Nat) (C : Par)
+theorem Bcube_fixed_of_periodic (a : Nat) (C : ParityPlane)
     (hper : ∀ x t z, C x (z + t * ((2 ^ a : Nat) : ZMod 64)) = C x z) :
     (Mop^[2 ^ a])^[3] C = C := by
   rw [Bcube]
@@ -246,7 +245,7 @@ theorem Bcube_fixed_of_periodic (a : Nat) (C : Par)
   simp only [mul_two_zmod2, add_zero, zero_add]
 
 /-- Theta on parities has period dividing 192. -/
-theorem Mpow192 (C : Par) : Mop^[192] C = C := by
+theorem Mpow192 (C : ParityPlane) : Mop^[192] C = C := by
   have h : Mop^[192] C = (Mop^[2 ^ 6])^[3] C := by
     rw [← Function.iterate_mul, show 2 ^ 6 * 3 = 192 by norm_num]
   rw [h]
@@ -257,8 +256,8 @@ theorem Mpow192 (C : Par) : Mop^[192] C = C := by
 
 /-- Euclid: a point fixed by `F^[u]` and `F^[v]`, where `F^[N] = id`,
 is fixed by `F^[gcd u v]`. -/
-theorem iterate_fixed_gcd {F : Par → Par} {N : Nat} (hN : 0 < N)
-    (hF : ∀ D, F^[N] D = D) (C : Par) :
+theorem iterate_fixed_gcd {F : ParityPlaneityPlane → ParityPlane} {N : Nat} (hN : 0 < N)
+    (hF : ∀ D, F^[N] D = D) (C : ParityPlane) :
     ∀ u v, F^[u] C = C → F^[v] C = C → F^[Nat.gcd u v] C = C := by
   have hinj : Function.Injective F := by
     apply Function.LeftInverse.injective (g := F^[N - 1])
@@ -316,7 +315,7 @@ theorem iterate_fixed_gcd {F : Par → Par} {N : Nat} (hN : 0 < N)
       exact ih (u % v) (Nat.mod_lt u hvpos) v hv hmod
 
 /-- Periodicity from one backward step of size `2^a`. -/
-theorem periodic_of_shift (a : Nat) (C : Par)
+theorem periodic_of_shift (a : Nat) (C : ParityPlane)
     (h : ∀ x z, C x (z - ((2 ^ a : Nat) : ZMod 64)) = C x z) :
     ∀ x t z, C x (z + t * ((2 ^ a : Nat) : ZMod 64)) = C x z := by
   have hplus : ∀ x z, C x (z + ((2 ^ a : Nat) : ZMod 64)) = C x z := by
@@ -346,7 +345,7 @@ theorem periodic_of_shift (a : Nat) (C : Par)
 
 /-- If the dyadic correction vanishes, `C` is `2^a`-periodic in `z`
 and independent of `x`. -/
-theorem E_fixed (a : Nat) (C : Par) (h : Eop^[2 ^ a] C = 0) :
+theorem E_fixed (a : Nat) (C : ParityPlane) (h : Eop^[2 ^ a] C = 0) :
     (∀ x t z, C x (z + t * ((2 ^ a : Nat) : ZMod 64)) = C x z)
       ∧ ∀ x x' z, C x z = C x' z := by
   have hT : ∀ x z, C x z
@@ -443,7 +442,7 @@ theorem E_fixed (a : Nat) (C : Par) (h : Eop^[2 ^ a] C = 0) :
   exact h2
 
 /-- `Pop a` iterated `2^b` times is the defect at scale `2^(a+b)`. -/
-theorem Pop_pow_two (a b : Nat) (C : Par) (x : ZMod 5) (z : ZMod 64) :
+theorem Pop_pow_two (a b : Nat) (C : ParityPlane) (x : ZMod 5) (z : ZMod 64) :
     (Pop a)^[2 ^ b] C x z
       = C x z + C x (z - ((2 ^ (a + b) : Nat) : ZMod 64)) := by
   induction b generalizing C x z with
@@ -462,7 +461,7 @@ theorem Pop_pow_two (a b : Nat) (C : Par) (x : ZMod 5) (z : ZMod 64) :
     ring_nf
     simp [show (2 : ZMod 2) = 0 by decide]
 
-theorem Pop64 (a : Nat) (C : Par) : (Pop a)^[64] C = 0 := by
+theorem Pop64 (a : Nat) (C : ParityPlane) : (Pop a)^[64] C = 0 := by
   funext x z
   simp only [Pi.zero_apply]
   nth_rewrite 1 [show (64 : Nat) = 2 ^ 6 from rfl]
@@ -476,7 +475,7 @@ theorem Pop64 (a : Nat) (C : Par) : (Pop a)^[64] C = 0 := by
 
 /-- Factorization of the cubed dyadic block through the periodicity
 defect: `Pop a (Q0op a C)` is the sum of the three corrections. -/
-theorem Pop_Q0 (a : Nat) (C : Par) :
+theorem Pop_Q0 (a : Nat) (C : ParityPlane) :
     Pop a (Q0op a C)
       = Eop^[2 ^ a] C + Eop^[2 ^ (a + 1)] C + Eop^[3 * 2 ^ a] C := by
   funext x z
@@ -523,7 +522,7 @@ theorem Pop_Q0 (a : Nat) (C : Par) :
     mul_two_zmod2, add_zero, zero_add]
   ring_nf
 
-theorem Q1inv_Q0 (a : Nat) (C : Par) :
+theorem Q1inv_Q0 (a : Nat) (C : ParityPlane) :
     Q1invop a (Q0op a C) = C + Pop a (Rop a C) := by
   funext x z
   simp only [Q1invop, Q0op, Pop, Rop, Pi.add_apply]
@@ -562,20 +561,20 @@ theorem Q1inv_Q0 (a : Nat) (C : Par) :
   ring_nf
   simp only [mul_two_zmod2, add_zero, zero_add]
 
-theorem commute_Q1inv_Pop (a : Nat) (C : Par) :
+theorem commute_Q1inv_Pop (a : Nat) (C : ParityPlane) :
     Q1invop a (Pop a C) = Pop a (Q1invop a C) := by
   funext x z
   simp only [Q1invop, Pop]
   ring_nf
 
-theorem commute_Rop_Mop (a : Nat) (C : Par) :
+theorem commute_Rop_Mop (a : Nat) (C : ParityPlane) :
     Rop a (Mop C) = Mop (Rop a C) := by
   funext x z
   simp only [Rop, Mop]
   ring_nf
 
-theorem commute_iterate {R F : Par → Par} (h : ∀ D, R (F D) = F (R D))
-    (n : Nat) (C : Par) : R (F^[n] C) = F^[n] (R C) := by
+theorem commute_iterate {R F : ParityPlaneityPlane → ParityPlane} (h : ∀ D, R (F D) = F (R D))
+    (n : Nat) (C : ParityPlane) : R (F^[n] C) = F^[n] (R C) := by
   induction n generalizing C with
   | zero => rfl
   | succ n ih =>
@@ -584,10 +583,10 @@ theorem commute_iterate {R F : Par → Par} (h : ∀ D, R (F D) = F (R D))
 /-- If the cubed dyadic block fixes `C`, then `C` is `2^a`-periodic
 in `z`: the defect satisfies `Pop C = Pop^[2] (Rop C)`, iterating
 gives `Pop C = Pop^[64] (...) = 0`. -/
-theorem periodic_of_Bcube (a : Nat) (C : Par)
+theorem periodic_of_Bcube (a : Nat) (C : ParityPlane)
     (hC : (Mop^[2 ^ a])^[3] C = C) :
     ∀ x t z, C x (z + t * ((2 ^ a : Nat) : ZMod 64)) = C x z := by
-  have key : ∀ F : Par, (Mop^[2 ^ a])^[3] F = F →
+  have key : ∀ F : ParityPlane, (Mop^[2 ^ a])^[3] F = F →
       Pop a F = (Pop a)^[2] (Rop a F) := by
     intro F hF
     have hsum : Eop^[2 ^ a] F + Eop^[2 ^ (a + 1)] F + Eop^[3 * 2 ^ a] F = 0 := by
@@ -650,7 +649,7 @@ theorem periodic_of_Bcube (a : Nat) (C : Par)
   simp only [Pop] at h1
   exact (eq_of_add_eq_zero h1).symm
 
-theorem iterate_fixed_of_fixed {F : Par → Par} {C : Par} (h : F C = C) :
+theorem iterate_fixed_of_fixed {F : ParityPlaneityPlane → ParityPlane} {C : ParityPlane} (h : F C = C) :
     ∀ n, F^[n] C = C := by
   intro n
   induction n with
@@ -666,7 +665,7 @@ independent of `x` when `3 ∤ k`. Hence the fixed space has dimension
 EthLib Keccak theta by its first-lane equation. -/
 theorem result :
     let Par := ZMod 5 → ZMod 64 → ZMod 2
-    let M := fun (C : Par) (x : ZMod 5) (z : ZMod 64) =>
+    let M := fun (C : ParityPlane) (x : ZMod 5) (z : ZMod 64) =>
       C x z + C (x - 1) z + C (x + 1) (z - 1)
     (∀ k : Nat, 0 < k → ∀ C : Par,
       (M^[k] C = C
@@ -714,7 +713,7 @@ theorem result :
   have hBk : Mop^[k] C = (Mop^[2 ^ a])^[m] C := by
     conv_lhs => rw [hkm]
     rw [Function.iterate_mul]
-  have hBN : ∀ D : Par, (Mop^[2 ^ a])^[3 * 2 ^ (6 - a)] D = D := by
+  have hBN : ∀ D : ParityPlane, (Mop^[2 ^ a])^[3 * 2 ^ (6 - a)] D = D := by
     intro D
     have h1 : (Mop^[2 ^ a])^[3 * 2 ^ (6 - a)] D = Mop^[192] D := by
       have h2 : 2 ^ a * 2 ^ (6 - a) = 64 := by
