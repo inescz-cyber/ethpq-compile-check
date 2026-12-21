@@ -617,7 +617,8 @@ theorem upper1 (i : Fin 5) :
     rw [Fin.sum_univ_six]
     norm_num [Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.head_cons, Matrix.tail_cons, Matrix.cons_val_fin_one]
-    exact readout1_id i p x
+    convert readout1_id i p x using 1
+    ring
 
 /-- Rank-2 readout coefficients for the 20 monomial helpers. -/
 def R2 (i : Fin 5) (p : Row × ZMod 2) (b : Fin 4) (j : Fin 5) :
