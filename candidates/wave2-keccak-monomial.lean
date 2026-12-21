@@ -658,11 +658,10 @@ theorem readout2_expanded_0 (p : Row × ZMod 2) (x : Row) :
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add] <;>
-    (first | ring |
-      (rcases zmod2_cases (p.1 0) with hp | hp <;>
-       simp only [hp, show (2 : ZMod 2) = 0 from rfl,
-         show (3 : ZMod 2) = 1 from rfl, mul_zero, mul_one, zero_mul,
-         one_mul, add_zero, zero_add]))
+    (generalize p.1 0 = a0; generalize p.1 1 = a1;
+     generalize p.1 2 = a2; generalize p.1 3 = a3;
+     generalize p.1 4 = a4; generalize p.2 = c;
+     revert a0 a1 a2 a3 a4 c; decide)
 
 theorem readout2_expanded_1 (p : Row × ZMod 2) (x : Row) :
     h x 1 * A p x = A (aff2 1 p) x
@@ -685,11 +684,10 @@ theorem readout2_expanded_1 (p : Row × ZMod 2) (x : Row) :
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add] <;>
-    (first | ring |
-      (rcases zmod2_cases (p.1 0) with hp | hp <;>
-       simp only [hp, show (2 : ZMod 2) = 0 from rfl,
-         show (3 : ZMod 2) = 1 from rfl, mul_zero, mul_one, zero_mul,
-         one_mul, add_zero, zero_add]))
+    (generalize p.1 0 = a0; generalize p.1 1 = a1;
+     generalize p.1 2 = a2; generalize p.1 3 = a3;
+     generalize p.1 4 = a4; generalize p.2 = c;
+     revert a0 a1 a2 a3 a4 c; decide)
 
 theorem readout2_expanded_2 (p : Row × ZMod 2) (x : Row) :
     h x 2 * A p x = A (aff2 2 p) x
@@ -712,11 +710,10 @@ theorem readout2_expanded_2 (p : Row × ZMod 2) (x : Row) :
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add] <;>
-    (first | ring |
-      (rcases zmod2_cases (p.1 0) with hp | hp <;>
-       simp only [hp, show (2 : ZMod 2) = 0 from rfl,
-         show (3 : ZMod 2) = 1 from rfl, mul_zero, mul_one, zero_mul,
-         one_mul, add_zero, zero_add]))
+    (generalize p.1 0 = a0; generalize p.1 1 = a1;
+     generalize p.1 2 = a2; generalize p.1 3 = a3;
+     generalize p.1 4 = a4; generalize p.2 = c;
+     revert a0 a1 a2 a3 a4 c; decide)
 
 theorem readout2_expanded_3 (p : Row × ZMod 2) (x : Row) :
     h x 3 * A p x = A (aff2 3 p) x
@@ -739,11 +736,10 @@ theorem readout2_expanded_3 (p : Row × ZMod 2) (x : Row) :
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add] <;>
-    (first | ring |
-      (rcases zmod2_cases (p.1 0) with hp | hp <;>
-       simp only [hp, show (2 : ZMod 2) = 0 from rfl,
-         show (3 : ZMod 2) = 1 from rfl, mul_zero, mul_one, zero_mul,
-         one_mul, add_zero, zero_add]))
+    (generalize p.1 0 = a0; generalize p.1 1 = a1;
+     generalize p.1 2 = a2; generalize p.1 3 = a3;
+     generalize p.1 4 = a4; generalize p.2 = c;
+     revert a0 a1 a2 a3 a4 c; decide)
 
 theorem readout2_expanded_4a (p : Row × ZMod 2) (x : Row)
     (h0 : x 0 = 0) :
