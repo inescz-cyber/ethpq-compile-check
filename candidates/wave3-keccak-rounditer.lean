@@ -292,7 +292,7 @@ theorem rep_of_degS {q : St → Bool} {m n : Nat} {f : St → Bool}
     (hf : DegS m f) : Rep q m n f :=
   ⟨f, fun _ => false, hf, degS_const n false, fun A => by
     dsimp only
-    cases f A <;> rfl⟩
+    cases f A <;> cases q A <;> rfl⟩
 
 theorem rep_self {q : St → Bool} {m n : Nat} : Rep q m n q :=
   ⟨fun _ => false, fun _ => true, degS_const m false,
@@ -341,8 +341,10 @@ theorem rep_and {q : St → Bool} {m n : Nat} (hnm : n ≤ m)
     fun A => Bool.xor (Bool.xor (a A && d A) (b A && c A))
       (b A && d A),
     degS_and ha hc, ?_, fun A => ?_⟩
-  · exact degS_xor_le (by omega) (by omega)
-      (degS_xor_le (by omega) (by omega)
+  · exact degS_xor_le (a := m + n) (b := n + n) (c := m + n)
+      (by omega) (by omega)
+      (degS_xor_le (a := m + n) (b := n + m) (c := m + n)
+        (by omega) (by omega)
         (degS_and ha hd) (degS_and hb hc))
       (degS_mono (by omega) (degS_and hb hd))
   · dsimp only
