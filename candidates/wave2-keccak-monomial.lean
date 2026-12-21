@@ -67,26 +67,26 @@ theorem Af_const (c : ZMod 2) (z : Pair) : Af (0, 0, c) z = c := by
 
 theorem Af_single_x (j : Fin 5) (z : Pair) :
     Af (Pi.single j 1, 0, 0) z = z.1 j := by
-  have hsum : (∑ k, (Pi.single j 1 k * z.1 k + (0 : Row) k * z.2 k))
+  have hsum : (∑ k, ((Pi.single j 1 : Row) k * z.1 k + (0 : Row) k * z.2 k))
       = z.1 j := by
     rw [Finset.sum_eq_single j]
     · simp
     · intro k _ hk
       simp [Pi.single_apply, hk]
     · simp
-  show (∑ k, (Pi.single j 1 k * z.1 k + (0 : Row) k * z.2 k)) + 0 = z.1 j
+  show (∑ k, ((Pi.single j 1 : Row) k * z.1 k + (0 : Row) k * z.2 k)) + 0 = z.1 j
   rw [hsum, add_zero]
 
 theorem Af_single_y (j : Fin 5) (z : Pair) :
     Af (0, Pi.single j 1, 0) z = z.2 j := by
-  have hsum : (∑ k, ((0 : Row) k * z.1 k + Pi.single j 1 k * z.2 k))
+  have hsum : (∑ k, ((0 : Row) k * z.1 k + (Pi.single j 1 : Row) k * z.2 k))
       = z.2 j := by
     rw [Finset.sum_eq_single j]
     · simp
     · intro k _ hk
       simp [Pi.single_apply, hk]
     · simp
-  show (∑ k, ((0 : Row) k * z.1 k + Pi.single j 1 k * z.2 k)) + 0 = z.2 j
+  show (∑ k, ((0 : Row) k * z.1 k + (Pi.single j 1 : Row) k * z.2 k)) + 0 = z.2 j
   rw [hsum, add_zero]
 
 theorem Af_add (p q : Par) (z : Pair) :
@@ -307,10 +307,9 @@ theorem coeff_mul_Af_of_van (S T : Finset (Fin 5)) (p : Par) (f : Fun)
     show ((∑ j, (p.1 j * z.1 j + p.2.1 j * z.2 j)) + p.2.2) * f z = _
     rw [add_mul, Finset.sum_mul]
     congr 1
-    · apply Finset.sum_congr rfl
-      intro j _
-      ring
-    · ring
+    apply Finset.sum_congr rfl
+    intro j _
+    ring
   rw [heq, coeff_add, coeff_sum, coeff_mul_const, h0, mul_zero, add_zero]
   apply Finset.sum_eq_zero
   intro j _
