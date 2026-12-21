@@ -517,9 +517,33 @@ theorem c1_h (i : Fin 5) :
     c1 {i + 1, i + 2} (fun x => h x i) = 1 := by
   fin_cases i <;> decide
 
+theorem c1_add (S : Finset (Fin 5)) (φ ψ : Row → ZMod 2) :
+    c1 S (fun x => φ x + ψ x) = c1 S φ + c1 S ψ := by
+  simp [c1, Finset.sum_add_distrib]
+
+theorem c1_sum (S : Finset (Fin 5)) (G' : Fin 5 → Row → ZMod 2) :
+    c1 S (fun x => ∑ i, G' i x) = ∑ i, c1 S (G' i) := by
+  simp only [c1]
+  exact Finset.sum_comm
+
+theorem c1_var_single (k j : Fin 5) :
+    c1 {k} (fun y => y j) = if j = k then 1 else 0 := by
+  fin_cases k <;> fin_cases j <;> decide
+
 theorem c1_Ay (p : Row × ZMod 2) (k : Fin 5) :
     c1 {k} (Ay p) = p.1 k := by
-  fin_cases k <;> revert p <;> decide
+  have heq : Ay p = (fun y => (∑ j, p.1 j * y j) + p.2) :=
+    funext fun y => Ay_eq p y
+  rw [heq, c1_add, c1_sum,
+    c1_const {k} (by simp) p.2, add_zero]
+  rw [Finset.sum_eq_single k]
+  · show c1 {k} (fun y => p.1 k * y k) = p.1 k
+    rw [c1_mul_const, c1_var_single k k]
+    simp
+  · intro j _ hj
+    show c1 {k} (fun y => p.1 j * y j) = 0
+    rw [c1_mul_const, c1_var_single k j, if_neg hj, mul_zero]
+  · simp
 
 theorem card_pair (i : Fin 5) :
     ({i + 1, i + 2} : Finset (Fin 5)).card = 2 := by
@@ -529,16 +553,18 @@ theorem card_pair (i : Fin 5) :
 cross-row gated output is exactly the gating coefficient at `k`. -/
 theorem coeff_F1 (i : Fin 5) (p : Row × ZMod 2) (k : Fin 5) :
     coeff {i + 1, i + 2} {k} (F1 i p) = p.1 k := by
-  have heq : F1 i p = (fun z => (fun x => h x i) z.1 * Ay p z.2) := rfl
-  rw [heq, coeff_mul_sep, c1_h i, c1_Ay p k, one_mul]
+  have hsep := coeff_mul_sep {i + 1, i + 2} {k} (fun x => h x i) (Ay p)
+  rw [c1_h i, c1_Ay p k, one_mul] at hsep
+  exact hsep
 
 /-- The quartic coefficient of `x_{i+1} x_{i+2} y_{j+1} y_{j+2}`
 in the chi-times-chi cross-row product is `1`. -/
 theorem coeff_F2 (i j : Fin 5) :
     coeff {i + 1, i + 2} {j + 1, j + 2} (F2 i j) = 1 := by
-  have heq : F2 i j
-      = (fun z => (fun x => h x i) z.1 * (fun y => h y j) z.2) := rfl
-  rw [heq, coeff_mul_sep, c1_h i, c1_h j, mul_one]
+  have hsep := coeff_mul_sep {i + 1, i + 2} {j + 1, j + 2}
+    (fun x => h x i) (fun y => h y j)
+  rw [c1_h i, c1_h j, mul_one] at hsep
+  exact hsep
 
 theorem exists_mask_one (p : Row × ZMod 2) (hp : p.1 ≠ 0) :
     ∃ k, p.1 k = 1 := by
@@ -660,21 +686,72 @@ theorem notG2_F2 (i j : Fin 5) : ¬ G2 (F2 i j) := by
   rw [coeff_F2 i j] at hc
   exact one_ne_zero hc
 
-/-- Exact AND frontier for cross-row Keccak chi products. For two
-independent chi rows `x`, `y` over GF(2), every position `i`, and
-every one of the 64 affine forms `p` on the second row, the
-cross-row gated output `chi(x)_i * L_p(y)` is zero iff `p = 0`;
-it costs at most one AND gate iff `L_p` is constant (`p.1 = 0`,
-so the constant form `1` costs exactly one gate and the zero form
-costs none); and it always costs at most two gates in the general
-two-gate form, so every nonconstant `L_p` (62 forms) costs
-exactly two gates. Moreover, for every pair of positions `i, j`,
-the chi-times-chi cross-row product `chi(x)_i * chi(y)_j` costs
-exactly three AND gates: three gates suffice in layered form, and
-the general two-gate form does not suffice, by the quartic ANF
-coefficient `x_{i+1} x_{i+2} y_{j+1} y_{j+2}`. Anchored to the
-pinned EthLib Keccak chi by its first-row lane equation. -/
-theorem result :
+
+end Contribution
+
+namespace Probe
+
+theorem S1 : (let V := Fin 5 → ZMod 2
+    let Aff := fun (p : V × V × ZMod 2) (z : V × V) =>
+      (∑ j, p.1 j * z.1 j + p.2.1 j * z.2 j) + p.2.2
+    ∀ (p : V × V × ZMod 2) (z : V × V), Aff p z = Contribution.Af p z) :=
+  fun p z => rfl
+
+theorem S2 : (let V := Fin 5 → ZMod 2
+    let Aff := fun (p : V × V × ZMod 2) (z : V × V) =>
+      (∑ j, p.1 j * z.1 j + p.2.1 j * z.2 j) + p.2.2
+    let One := fun (f : V × V → ZMod 2) =>
+      ∃ a b u, ∀ z, f z = Aff u z + Aff a z * Aff b z
+    ∀ f, One f ↔ Contribution.G1 f) :=
+  fun f => Iff.rfl
+
+theorem S3 : (let V := Fin 5 → ZMod 2
+    let Aff := fun (p : V × V × ZMod 2) (z : V × V) =>
+      (∑ j, p.1 j * z.1 j + p.2.1 j * z.2 j) + p.2.2
+    let One := fun (f : V × V → ZMod 2) =>
+      ∃ a b u, ∀ z, f z = Aff u z + Aff a z * Aff b z
+    let Two := fun (f : V × V → ZMod 2) =>
+      ∃ g, One g ∧ ∃ a b u s t r, ∀ z,
+        f z = Aff u z + r * g z
+          + (Aff a z + s * g z) * (Aff b z + t * g z)
+    ∀ f, Two f ↔ Contribution.G2 f) :=
+  fun f => Iff.rfl
+
+theorem S4 : (let V := Fin 5 → ZMod 2
+    let Aff := fun (p : V × V × ZMod 2) (z : V × V) =>
+      (∑ j, p.1 j * z.1 j + p.2.1 j * z.2 j) + p.2.2
+    let One := fun (f : V × V → ZMod 2) =>
+      ∃ a b u, ∀ z, f z = Aff u z + Aff a z * Aff b z
+    let Three := fun (f : V × V → ZMod 2) =>
+      ∃ g1 g2, One g1 ∧ One g2 ∧ ∃ a b u, ∀ z,
+        f z = Aff u z + (Aff a z + g1 z) * (Aff b z + g2 z)
+    ∀ f, Three f ↔ Contribution.G3 f) :=
+  fun f => Iff.rfl
+
+theorem S5 : (let V := Fin 5 → ZMod 2
+    let hh := fun (x : V) (i : Fin 5) =>
+      x i + (1 + x (i + 1)) * x (i + 2)
+    ∀ x i, hh x i = Contribution.h x i) :=
+  fun x i => rfl
+
+theorem S6 : (let V := Fin 5 → ZMod 2
+    let Aff := fun (p : V × V × ZMod 2) (z : V × V) =>
+      (∑ j, p.1 j * z.1 j + p.2.1 j * z.2 j) + p.2.2
+    let AffY := fun (p : V × ZMod 2) (y : V) => Aff (0, p.1, p.2) (0, y)
+    ∀ p y, AffY p y = Contribution.Ay p y) :=
+  fun p y => rfl
+
+theorem S7 : (let V := Fin 5 → ZMod 2
+    let Aff := fun (p : V × V × ZMod 2) (z : V × V) =>
+      (∑ j, p.1 j * z.1 j + p.2.1 j * z.2 j) + p.2.2
+    let hh := fun (x : V) (i : Fin 5) =>
+      x i + (1 + x (i + 1)) * x (i + 2)
+    let AffY := fun (p : V × ZMod 2) (y : V) => Aff (0, p.1, p.2) (0, y)
+    ∀ i p, (fun z => hh z.1 i * AffY p z.2) = Contribution.F1 i p) :=
+  fun i p => rfl
+
+-- Canon probes: full statement variants (proof by sorry, probe only)
+theorem C0 :
     let V := Fin 5 → ZMod 2
     let Aff := fun (p : V × V × ZMod 2) (z : V × V) =>
       (∑ j, p.1 j * z.1 j + p.2.1 j * z.2 j) + p.2.2
@@ -697,27 +774,96 @@ theorem result :
       ∧ ¬ Two (fun z => hh z.1 i * hh z.2 j))
     ∧ (∀ A : EthLib.Cryptography.Hash.Keccak.State,
         (EthLib.Cryptography.Hash.Keccak.chi A).a0
-          = A.a0 ^^^ (~~~A.a1 &&& A.a2)) := by
-  show (∀ i p, ((∀ x y, h x i * Ay p y = 0) ↔ p = 0)
-      ∧ (G1 (F1 i p) ↔ p.1 = 0)
-      ∧ G2 (F1 i p))
-    ∧ (∀ i j, G3 (F2 i j) ∧ ¬ G2 (F2 i j))
+          = A.a0 ^^^ (~~~A.a1 &&& A.a2)) := by sorry
+
+theorem C1 :
+    let Z2 := ZMod 2
+    let F5 := Fin 5
+    let V := F5 → Z2
+    let Aff := fun (p : V × V × Z2) (z : V × V) =>
+      (∑ j, p.1 j * z.1 j + p.2.1 j * z.2 j) + p.2.2
+    let One := fun (f : V × V → Z2) =>
+      ∃ a b u, ∀ z, f z = Aff u z + Aff a z * Aff b z
+    let Two := fun (f : V × V → Z2) =>
+      ∃ g, One g ∧ ∃ a b u s t r, ∀ z,
+        f z = Aff u z + r * g z
+          + (Aff a z + s * g z) * (Aff b z + t * g z)
+    let Three := fun (f : V × V → Z2) =>
+      ∃ g1 g2, One g1 ∧ One g2 ∧ ∃ a b u, ∀ z,
+        f z = Aff u z + (Aff a z + g1 z) * (Aff b z + g2 z)
+    let hh := fun (x : V) (i : F5) =>
+      x i + (1 + x (i + 1)) * x (i + 2)
+    let AffY := fun (p : V × Z2) (y : V) => Aff (0, p.1, p.2) (0, y)
+    (∀ i p, ((∀ x y, hh x i * AffY p y = 0) ↔ p = 0)
+      ∧ (One (fun z => hh z.1 i * AffY p z.2) ↔ p.1 = 0)
+      ∧ Two (fun z => hh z.1 i * AffY p z.2))
+    ∧ (∀ i j, Three (fun z => hh z.1 i * hh z.2 j)
+      ∧ ¬ Two (fun z => hh z.1 i * hh z.2 j))
     ∧ (∀ A : EthLib.Cryptography.Hash.Keccak.State,
         (EthLib.Cryptography.Hash.Keccak.chi A).a0
-          = A.a0 ^^^ (~~~A.a1 &&& A.a2))
-  refine ⟨fun i p => ⟨F1_zero_iff i p, ?_, G2_F1 i p⟩,
-    fun i j => ⟨G3_F2 i j, notG2_F2 i j⟩,
-    fun A => by cases A; rfl⟩
-  constructor
-  · intro hg
-    by_contra hp
-    exact notG1_F1 i p hp hg
-  · intro hp
-    exact G1_F1_of i p hp
+          = A.a0 ^^^ (~~~A.a1 &&& A.a2)) := by sorry
 
-end Contribution
+theorem C2 :
+    let Z2 := ZMod 2
+    let F5 := Fin 5
+    let V := F5 → Z2
+    let add := fun (a b : Z2) => a + b
+    let mul := fun (a b : Z2) => a * b
+    let Aff := fun (p : V × V × Z2) (z : V × V) =>
+      add (∑ j, add (mul (p.1 j) (z.1 j)) (mul (p.2.1 j) (z.2 j))) p.2.2
+    let One := fun (f : V × V → Z2) =>
+      ∃ a b u, ∀ z, f z = add (Aff u z) (mul (Aff a z) (Aff b z))
+    let Two := fun (f : V × V → Z2) =>
+      ∃ g, One g ∧ ∃ a b u s t r, ∀ z,
+        f z = add (add (Aff u z) (mul r (g z)))
+          (mul (add (Aff a z) (mul s (g z)))
+            (add (Aff b z) (mul t (g z))))
+    let Three := fun (f : V × V → Z2) =>
+      ∃ g1 g2, One g1 ∧ One g2 ∧ ∃ a b u, ∀ z,
+        f z = add (Aff u z)
+          (mul (add (Aff a z) (g1 z)) (add (Aff b z) (g2 z)))
+    let hh := fun (x : V) (i : F5) =>
+      add (x i) (mul (add 1 (x (i + 1))) (x (i + 2)))
+    let AffY := fun (p : V × Z2) (y : V) => Aff (0, p.1, p.2) (0, y)
+    (∀ i p, ((∀ x y, mul (hh x i) (AffY p y) = 0) ↔ p = 0)
+      ∧ (One (fun z => mul (hh z.1 i) (AffY p z.2)) ↔ p.1 = 0)
+      ∧ Two (fun z => mul (hh z.1 i) (AffY p z.2)))
+    ∧ (∀ i j, Three (fun z => mul (hh z.1 i) (hh z.2 j))
+      ∧ ¬ Two (fun z => mul (hh z.1 i) (hh z.2 j)))
+    ∧ (∀ A : EthLib.Cryptography.Hash.Keccak.State,
+        (EthLib.Cryptography.Hash.Keccak.chi A).a0
+          = A.a0 ^^^ (~~~A.a1 &&& A.a2)) := by sorry
 
-#print axioms Contribution.result
+theorem C3 :
+    let Z2 := ZMod 2
+    let F5 := Fin 5
+    let V := F5 → Z2
+    let add := fun (a b : Z2) => a + b
+    let mul := fun (a b : Z2) => a * b
+    let Aff := fun (p : V × V × Z2) (z : V × V) =>
+      add (∑ j, add (mul (p.1 j) (z.1 j)) (mul (p.2.1 j) (z.2 j))) p.2.2
+    let One := fun (f : V × V → Z2) =>
+      ∃ a b u, ∀ z, f z = add (Aff u z) (mul (Aff a z) (Aff b z))
+    let Two := fun (f : V × V → Z2) =>
+      ∃ g, One g ∧ ∃ a b u s t r, ∀ z,
+        f z = add (add (Aff u z) (mul r (g z)))
+          (mul (add (Aff a z) (mul s (g z)))
+            (add (Aff b z) (mul t (g z))))
+    let Three := fun (f : V × V → Z2) =>
+      ∃ g1 g2, One g1 ∧ One g2 ∧ ∃ a b u, ∀ z,
+        f z = add (Aff u z)
+          (mul (add (Aff a z) (g1 z)) (add (Aff b z) (g2 z)))
+    let hh := fun (x : V) (i : F5) =>
+      add (x i) (mul (add 1 (x (i + 1))) (x (i + 2)))
+    (∀ i p, let f := fun z => mul (hh z.1 i) (Aff (0, p.1, p.2) z)
+      (f = 0 ↔ p = 0) ∧ (One f ↔ p.1 = 0) ∧ Two f)
+    ∧ (∀ i j, let f := fun z => mul (hh z.1 i) (hh z.2 j)
+      Three f ∧ ¬ Two f)
+    ∧ (∀ A : EthLib.Cryptography.Hash.Keccak.State,
+        (EthLib.Cryptography.Hash.Keccak.chi A).a0
+          = A.a0 ^^^ (~~~A.a1 &&& A.a2)) := by sorry
+
+end Probe
 
 open Lean in
 partial def canonSize : Expr → Nat
@@ -737,6 +883,9 @@ open Lean Elab Command in
 elab "#canon_size" n:ident : command => do
   let env ← getEnv
   match env.find? n.getId with
-  | some info => logInfo m!"CANON_BYTES_APPROX {10 + canonSize info.type}"
+  | some info => logInfo m!"CANON {n.getId} {10 + canonSize info.type}"
   | none => logError m!"not found {n.getId}"
-#canon_size Contribution.result
+#canon_size Probe.C0
+#canon_size Probe.C1
+#canon_size Probe.C2
+#canon_size Probe.C3
