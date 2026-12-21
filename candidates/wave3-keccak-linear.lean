@@ -53,7 +53,9 @@ def Rop (a : Nat) (C : ParityPlane) : ParityPlane := fun x z =>
 
 theorem two_ne_zero_zmod5 : (2 : ZMod 5) ≠ 0 := by decide
 
-theorem add_self (u : ZMod 2) : u + u = 0 := CharTwo.add_self u
+theorem add_self (u : ZMod 2) : u + u = 0 := by
+  calc u + u = 2 * u := by ring
+    _ = 0 := by rw [show (2 : ZMod 2) = 0 by decide, zero_mul]
 
 theorem mul_two_zmod2 (u : ZMod 2) : u * 2 = 0 := by
   rw [mul_comm, two_mul]
@@ -91,7 +93,7 @@ theorem eq_of_add_eq_zero_par {C D : ParityPlane} (h : C + D = 0) : C = D := by
   simp only [Pi.add_apply, Pi.zero_apply] at h1
   exact eq_of_add_eq_zero h1
 
-theorem iterate_add_of_add {F : ParityPlaneityPlane → ParityPlane}
+theorem iterate_add_of_add {F : ParityPlane → ParityPlane}
     (hF : ∀ C D, F (C + D) = F C + F D) (n : Nat) (C D : ParityPlane) :
     F^[n] (C + D) = F^[n] C + F^[n] D := by
   induction n generalizing C D with
@@ -256,7 +258,7 @@ theorem Mpow192 (C : ParityPlane) : Mop^[192] C = C := by
 
 /-- Euclid: a point fixed by `F^[u]` and `F^[v]`, where `F^[N] = id`,
 is fixed by `F^[gcd u v]`. -/
-theorem iterate_fixed_gcd {F : ParityPlaneityPlane → ParityPlane} {N : Nat} (hN : 0 < N)
+theorem iterate_fixed_gcd {F : ParityPlane → ParityPlane} {N : Nat} (hN : 0 < N)
     (hF : ∀ D, F^[N] D = D) (C : ParityPlane) :
     ∀ u v, F^[u] C = C → F^[v] C = C → F^[Nat.gcd u v] C = C := by
   have hinj : Function.Injective F := by
@@ -573,7 +575,7 @@ theorem commute_Rop_Mop (a : Nat) (C : ParityPlane) :
   simp only [Rop, Mop]
   ring_nf
 
-theorem commute_iterate {R F : ParityPlaneityPlane → ParityPlane} (h : ∀ D, R (F D) = F (R D))
+theorem commute_iterate {R F : ParityPlane → ParityPlane} (h : ∀ D, R (F D) = F (R D))
     (n : Nat) (C : ParityPlane) : R (F^[n] C) = F^[n] (R C) := by
   induction n generalizing C with
   | zero => rfl
@@ -649,7 +651,7 @@ theorem periodic_of_Bcube (a : Nat) (C : ParityPlane)
   simp only [Pop] at h1
   exact (eq_of_add_eq_zero h1).symm
 
-theorem iterate_fixed_of_fixed {F : ParityPlaneityPlane → ParityPlane} {C : ParityPlane} (h : F C = C) :
+theorem iterate_fixed_of_fixed {F : ParityPlane → ParityPlane} {C : ParityPlane} (h : F C = C) :
     ∀ n, F^[n] C = C := by
   intro n
   induction n with
