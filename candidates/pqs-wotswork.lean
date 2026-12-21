@@ -18,7 +18,7 @@ private theorem ds_succ_len (w c len : ℕ) :
           (c / w ^ (len + 1)) % w + (digitsOfBaseW c w (len + 1)).sum := by
         simp [digitsOfBaseW]
       have h2 : (digitsOfBaseW (c / w) w (len + 1)).sum =
-          ((c / w) / w ^ len) % w + (digitsOfBaseW (c / w / w) w len).sum := by
+          ((c / w) / w ^ len) % w + (digitsOfBaseW (c / w) w len).sum := by
         simp [digitsOfBaseW]
       have hdiv : c / w / w ^ len = c / w ^ (len + 1) := by
         rw [Nat.div_div_eq_div_mul, ← pow_succ']
@@ -43,7 +43,7 @@ private theorem ds_le {w : ℕ} (hw : 1 < w) (len c : ℕ) :
       | succ len =>
           by_cases hc : c = 0
           · subst hc
-            simp [ds_zero, hw]
+            exact ⟨by simp [ds_zero], fun _ => by omega⟩
           · have hlt : c / w < c := Nat.div_lt_self (by omega) hw
             obtain ⟨hle, -⟩ := ih (c / w) hlt len
             rw [ds_succ_len]
@@ -89,8 +89,9 @@ private theorem div_mod_succ {w : ℕ} (hw : 1 < w) (c : ℕ) :
     have hlt : c % w + 1 < w := by omega
     constructor
     · apply Nat.div_eq_of_lt_le
-      · omega
-      · have : (c / w + 1) * w = w * (c / w) + w := by ring
+      · have h1 := Nat.div_mul_le_self c w
+        omega
+      · have h1 : (c / w + 1) * w = w * (c / w) + w := by ring
         omega
     · have : (c + 1) % w = (c % w + 1) % w := by
         rw [Nat.add_mod, Nat.mod_eq_of_lt (show 1 < w by omega)]
@@ -117,16 +118,11 @@ private theorem div_mod_succ {w : ℕ} (hw : 1 < w) (c : ℕ) :
     rw [hdiv]
     have : w * (c / w) + (w - 1) = c := by omega
     have hqeq : c / w + 1 = q := by
-      by_contra hne
-      have hle1 : w * (c / w) ≤ c := by omega
-      have hlt2 : c < w * (c / w + 1) := by
-        rw [mul_add, mul_one]; omega
-      have hge : q ≤ c / w := by
-        by_contra h
-        push_neg at h
-        have : c / w + 1 ≤ q := h
-        have := Nat.mul_le_mul_left w this
+      have hmul : w * q = w * (c / w + 1) := by
+        rw [mul_add, mul_one]
         omega
+      exact (Nat.mul_left_cancel (by omega : 0 < w) hmul).symm
+    omega
       have hle : c / w + 1 ≤ q := by
         by_contra h
         push_neg at h
@@ -150,7 +146,8 @@ private theorem ds_succ {w : ℕ} (hw : 1 < w) :
   induction len with
   | zero =>
       intro c
-      simp [digitsOfBaseW]
+      refine ⟨by simp [digitsOfBaseW], fun _ => by simp [digitsOfBaseW],
+        fun _ => by simp [digitsOfBaseW]⟩
   | succ len ih =>
       intro c
       obtain ⟨hnd, hd⟩ := div_mod_succ hw c
@@ -162,7 +159,7 @@ private theorem ds_succ {w : ℕ} (hw : 1 < w) :
         refine ⟨by omega, fun _ => by omega, fun h => absurd hcase h⟩
       · obtain ⟨hdiv, hmod⟩ := hnd hcase
         rw [hdiv, hmod]
-        refine ⟨by omega, fun h => absurd h hcase, fun _ => rfl⟩
+        refine ⟨by omega, fun h => absurd h hcase, fun _ => by omega⟩
 
 /-- The defect `c - digitSum c` is nondecreasing, constant exactly on each
 block of `w` consecutive integers, and strictly increases across blocks. -/
@@ -246,7 +243,7 @@ theorem result {dig : List ℕ} {w l1 l2 : ℕ} (hw : 1 < w)
   have hcM : c ≤ M := by omega
   have hfull : (ComplementaryChecksum.append (fun c => digitsOfBaseW c w l2) w dig).sum =
       dig.sum + (digitsOfBaseW c w l2).sum := by
-    simp [ComplementaryChecksum.append, List.sum_append]
+    simp [ComplementaryChecksum.append, List.sum_append, ← hc]
   have hds_c := ds_le hw l2 c
   have hds_M := ds_le hw l2 M
   obtain ⟨hmono, heqfloor, hltfloor⟩ :=
