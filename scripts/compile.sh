@@ -13,7 +13,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "ssz-depth" ] && CANDIDATE="pqtheory-rs-affine"
 [ "$CANDIDATE" = "go-keccak-rmfe" ] && CANDIDATE="keccak-selector-multiblock"
 [ "$CANDIDATE" = "neg-2090-ssz-empty-layers" ] && CANDIDATE="pqs-drawuntil-support" # pqs drawuntil reserve alias
-[ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="ve-nconstraints-probe" # ve-nconstraints-probe temp alias
+[ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="pqs-drawweight" # pqs drawweight L3 reserve alias
 [ "$CANDIDATE" = "pqs-collision-flipset" ] && CANDIDATE="pqtheory-projectorpair" # pqtheory projectorpair L3 reserve alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
