@@ -21,7 +21,7 @@ abbrev Par := Row × Row × ZMod 2
 /-- Affine form on a pair of Keccak chi rows, parametrized by the
 two coefficient rows and the constant term. -/
 def Af (p : Par) (z : Pair) :=
-  (∑ j, p.1 j * z.1 j + p.2.1 j * z.2 j) + p.2.2
+  (∑ j, (p.1 j * z.1 j + p.2.1 j * z.2 j)) + p.2.2
 
 /-- Affine form on the second row alone, seen as an affine form on
 the pair. There are exactly 64 such parameters. -/
@@ -67,26 +67,26 @@ theorem Af_const (c : ZMod 2) (z : Pair) : Af (0, 0, c) z = c := by
 
 theorem Af_single_x (j : Fin 5) (z : Pair) :
     Af (Pi.single j 1, 0, 0) z = z.1 j := by
-  have hsum : (∑ k, Pi.single j 1 k * z.1 k + (0 : Row) k * z.2 k)
+  have hsum : (∑ k, (Pi.single j 1 k * z.1 k + (0 : Row) k * z.2 k))
       = z.1 j := by
     rw [Finset.sum_eq_single j]
     · simp
     · intro k _ hk
       simp [Pi.single_apply, hk]
     · simp
-  show (∑ k, Pi.single j 1 k * z.1 k + (0 : Row) k * z.2 k) + 0 = z.1 j
+  show (∑ k, (Pi.single j 1 k * z.1 k + (0 : Row) k * z.2 k)) + 0 = z.1 j
   rw [hsum, add_zero]
 
 theorem Af_single_y (j : Fin 5) (z : Pair) :
     Af (0, Pi.single j 1, 0) z = z.2 j := by
-  have hsum : (∑ k, (0 : Row) k * z.1 k + Pi.single j 1 k * z.2 k)
+  have hsum : (∑ k, ((0 : Row) k * z.1 k + Pi.single j 1 k * z.2 k))
       = z.2 j := by
     rw [Finset.sum_eq_single j]
     · simp
     · intro k _ hk
       simp [Pi.single_apply, hk]
     · simp
-  show (∑ k, (0 : Row) k * z.1 k + Pi.single j 1 k * z.2 k) + 0 = z.2 j
+  show (∑ k, ((0 : Row) k * z.1 k + Pi.single j 1 k * z.2 k)) + 0 = z.2 j
   rw [hsum, add_zero]
 
 theorem Af_add (p q : Par) (z : Pair) :
@@ -301,10 +301,10 @@ theorem coeff_mul_Af_of_van (S T : Finset (Fin 5)) (p : Par) (f : Fun)
     (hy : ∀ i, coeff S T (fun z => z.2 i * f z) = 0) :
     coeff S T (fun z => Af p z * f z) = 0 := by
   have heq : (fun z => Af p z * f z)
-      = (fun z => (∑ j, p.1 j * (z.1 j * f z)
-          + p.2.1 j * (z.2 j * f z)) + p.2.2 * f z) := by
+      = (fun z => (∑ j, (p.1 j * (z.1 j * f z)
+          + p.2.1 j * (z.2 j * f z))) + p.2.2 * f z) := by
     funext z
-    show ((∑ j, p.1 j * z.1 j + p.2.1 j * z.2 j) + p.2.2) * f z = _
+    show ((∑ j, (p.1 j * z.1 j + p.2.1 j * z.2 j)) + p.2.2) * f z = _
     rw [add_mul, Finset.sum_mul]
     congr 1
     · apply Finset.sum_congr rfl
@@ -716,43 +716,26 @@ theorem notG2_F2 (i j : Fin 5) : ¬ G2 (F2 i j) := by
   rw [coeff_F2 i j] at hc
   exact one_ne_zero hc
 
-
-end Contribution
-
-namespace Probe
-
-theorem S1a : (let Z2 := ZMod 2
-    let F5 := Fin 5
-    let V := F5 → Z2
-    let Aff := fun (p : V × V × Z2) (z : V × V) =>
-      (∑ j, p.1 j * z.1 j + p.2.1 j * z.2 j) + p.2.2
-    ∀ (p : V × V × Z2) (z : V × V), Aff p z = Contribution.Af p z) :=
-  fun p z => rfl
-
-theorem S1b : (let Aff := fun (p : (Fin 5 → ZMod 2) × (Fin 5 → ZMod 2) × ZMod 2)
-        (z : (Fin 5 → ZMod 2) × (Fin 5 → ZMod 2)) =>
-      (∑ j, p.1 j * z.1 j + p.2.1 j * z.2 j) + p.2.2
-    ∀ p z, Aff p z = Contribution.Af p z) :=
-  fun p z => rfl
-
-theorem S1c : ∀ (p : Contribution.Par) (z : Contribution.Pair),
-    Contribution.Af p z
-      = (∑ j, p.1 j * z.1 j + p.2.1 j * z.2 j) + p.2.2 :=
-  fun p z => rfl
-
-theorem S1d : (let V := Fin 5 → ZMod 2
-    let Aff := fun (p : V × V × ZMod 2) (z : V × V) =>
-      (∑ j, p.1 j * z.1 j + p.2.1 j * z.2 j) + p.2.2
-    ∀ (p : V × V × ZMod 2) (z : V × V),
-      Aff p z = (∑ j, p.1 j * z.1 j + p.2.1 j * z.2 j) + p.2.2) :=
-  fun p z => rfl
-
-theorem S8 :
+/-- Exact AND frontier for cross-row Keccak chi products. For two
+independent chi rows `x`, `y` over GF(2), every position `i`, and
+every one of the 64 affine forms `p` on the second row, the
+cross-row gated output `chi(x)_i * L_p(y)` is zero iff `p = 0`;
+it costs at most one AND gate iff `L_p` is constant (`p.1 = 0`,
+so the constant form `1` costs exactly one gate and the zero form
+costs none); and it always costs at most two gates in the general
+two-gate form, so every nonconstant `L_p` (62 forms) costs
+exactly two gates. Moreover, for every pair of positions `i, j`,
+the chi-times-chi cross-row product `chi(x)_i * chi(y)_j` costs
+exactly three AND gates: three gates suffice in layered form, and
+the general two-gate form does not suffice, by the quartic ANF
+coefficient `x_{i+1} x_{i+2} y_{j+1} y_{j+2}`. Anchored to the
+pinned EthLib Keccak chi by its first-row lane equation. -/
+theorem result :
     let Z2 := ZMod 2
     let F5 := Fin 5
     let V := F5 → Z2
     let Aff := fun (p : V × V × Z2) (z : V × V) =>
-      (∑ j, p.1 j * z.1 j + p.2.1 j * z.2 j) + p.2.2
+      (∑ j, (p.1 j * z.1 j + p.2.1 j * z.2 j)) + p.2.2
     let One := fun (f : V × V → Z2) =>
       ∃ a b u, ∀ z, f z = Aff u z + Aff a z * Aff b z
     let Two := fun (f : V × V → Z2) =>
@@ -773,17 +756,26 @@ theorem S8 :
     ∧ (∀ A : EthLib.Cryptography.Hash.Keccak.State,
         (EthLib.Cryptography.Hash.Keccak.chi A).a0
           = A.a0 ^^^ (~~~A.a1 &&& A.a2)) := by
-  show (∀ i p, ((∀ x y, Contribution.h x i * Contribution.Ay p y = 0) ↔ p = 0)
-      ∧ (Contribution.G1 (Contribution.F1 i p) ↔ p.1 = 0)
-      ∧ Contribution.G2 (Contribution.F1 i p))
-    ∧ (∀ i j, Contribution.G3 (Contribution.F2 i j)
-      ∧ ¬ Contribution.G2 (Contribution.F2 i j))
+  show (∀ i p, ((∀ x y, h x i * Ay p y = 0) ↔ p = 0)
+      ∧ (G1 (F1 i p) ↔ p.1 = 0)
+      ∧ G2 (F1 i p))
+    ∧ (∀ i j, G3 (F2 i j) ∧ ¬ G2 (F2 i j))
     ∧ (∀ A : EthLib.Cryptography.Hash.Keccak.State,
         (EthLib.Cryptography.Hash.Keccak.chi A).a0
           = A.a0 ^^^ (~~~A.a1 &&& A.a2))
-  sorry
+  refine ⟨fun i p => ⟨F1_zero_iff i p, ?_, G2_F1 i p⟩,
+    fun i j => ⟨G3_F2 i j, notG2_F2 i j⟩,
+    fun A => by cases A; rfl⟩
+  constructor
+  · intro hg
+    by_contra hp
+    exact notG1_F1 i p hp hg
+  · intro hp
+    exact G1_F1_of i p hp
 
-end Probe
+end Contribution
+
+#print axioms Contribution.result
 
 open Lean in
 partial def canonSize : Expr → Nat
@@ -803,6 +795,6 @@ open Lean Elab Command in
 elab "#canon_size" n:ident : command => do
   let env ← getEnv
   match env.find? n.getId with
-  | some info => logInfo m!"CANON {n.getId} {10 + canonSize info.type}"
+  | some info => logInfo m!"CANON_BYTES_APPROX {10 + canonSize info.type}"
   | none => logError m!"not found {n.getId}"
-#canon_size Probe.S8
+#canon_size Contribution.result
