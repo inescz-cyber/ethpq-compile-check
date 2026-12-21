@@ -793,11 +793,10 @@ theorem readout2_expanded_4b (p : Row × ZMod 2) (x : Row)
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, if_true, if_false] <;>
-    (first | ring |
-      (generalize p.1 0 = a0; generalize p.1 1 = a1;
-       generalize p.1 2 = a2; generalize p.1 3 = a3;
-       generalize p.1 4 = a4; generalize p.2 = c;
-       revert a0 a1 a2 a3 a4 c; decide))
+    (generalize p.1 0 = a0; generalize p.1 1 = a1;
+     generalize p.1 2 = a2; generalize p.1 3 = a3;
+     generalize p.1 4 = a4; generalize p.2 = c;
+     revert a0 a1 a2 a3 a4 c; decide)
 
 theorem readout2_expanded_4 (p : Row × ZMod 2) (x : Row) :
     h x 4 * A p x = A (aff2 4 p) x
