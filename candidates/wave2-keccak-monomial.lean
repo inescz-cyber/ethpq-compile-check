@@ -614,13 +614,9 @@ theorem upper1 (i : Fin 5) :
   · refine ⟨fun p => (aff1 i p,
       ![p.2 + p.1 (i + 2), p.1 (i + 1), p.1 (i + 2), p.1 i,
         p.1 (i + 3), p.1 (i + 4)]), fun p x => ?_⟩
-    show h x i * A p x = A (aff1 i p) x
-      + (p.2 + p.1 (i + 2)) * (x (i + 1) * x (i + 2))
-      + p.1 (i + 1) * (x i * x (i + 1))
-      + p.1 (i + 2) * (x i * x (i + 2))
-      + p.1 i * (h x i * x i)
-      + p.1 (i + 3) * (h x i * x (i + 3))
-      + p.1 (i + 4) * (h x i * x (i + 4))
+    rw [Fin.sum_univ_six]
+    norm_num [Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.head_cons, Matrix.tail_cons, Matrix.cons_val_fin_one]
     exact readout1_id i p x
 
 /-- Rank-2 readout coefficients for the 20 monomial helpers. -/
