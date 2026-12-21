@@ -87,7 +87,7 @@ theorem result
   have htrace_smul_re : ∀ (M : Matrix n n ℂ) (b : ℝ),
       ((b : ℂ) • M).trace.re = b * M.trace.re := by
     intro M b
-    simp [Matrix.trace_smul, smul_eq_mul]
+    simp [Matrix.trace_smul]
   -- Gram identities: `P * Q * P = (Q * P)ᴴ * (Q * P)` is PSD, and
   -- `P - P * Q * P = ((1 - Q) * P)ᴴ * ((1 - Q) * P)` is PSD.
   have hgramP : (Q * P)ᴴ * (Q * P) = P * Q * P := by
@@ -213,7 +213,7 @@ theorem result
     have h : a * P.trace.re = 1 * P.trace.re := by
       rw [one_mul]
       exact htr.symm
-    exact eq_of_mul_eq_mul_right ht h
+    exact mul_right_cancel₀ (ne_of_gt ht) h
   have ha0 : a = 0 → P * Q = 0 ∧ Q * P = 0 := by
     intro ha
     have hPQP0 : P * Q * P = 0 := by
@@ -239,9 +239,9 @@ theorem result
         rw [htrace_smul_re] at htr
         simp at htr
         have ht := htQpos hQ0
-        rcases mul_eq_zero.mp htr with h | h
+        rcases htr with h | h
         · exact h
-        · linarith
+        · exact absurd h (ne_of_gt ht)
     · left
       have h0 : P * Q * P = 0 := by
         have h : P * Q * P = (P * Q) * P := rfl
@@ -251,9 +251,9 @@ theorem result
       rw [htrace_smul_re] at htr
       simp at htr
       have ht := htPpos hP0
-      rcases mul_eq_zero.mp htr with h | h
+      rcases htr with h | h
       · exact h
-      · linarith
+      · exact absurd h (ne_of_gt ht)
   have hdeg : (P = 0 ∧ Q ≠ 0 → a = 0) ∧ (Q = 0 ∧ P ≠ 0 → a = 0) := by
     constructor
     · rintro ⟨hP0, hQ0⟩
@@ -263,9 +263,9 @@ theorem result
       rw [htrace_smul_re] at htr
       simp at htr
       have ht := htQpos hQ0
-      rcases mul_eq_zero.mp htr with h | h
+      rcases htr with h | h
       · exact h
-      · linarith
+      · exact absurd h (ne_of_gt ht)
     · rintro ⟨hQ0, hP0⟩
       have h0 : P * Q * P = 0 := by rw [hQ0]; simp
       rw [hPQP] at h0
@@ -273,19 +273,19 @@ theorem result
       rw [htrace_smul_re] at htr
       simp at htr
       have ht := htPpos hP0
-      rcases mul_eq_zero.mp htr with h | h
+      rcases htr with h | h
       · exact h
-      · linarith
+      · exact absurd h (ne_of_gt ht)
   have huniq : (P ≠ 0 ∨ Q ≠ 0) → ∀ b : ℝ,
       P * Q * P = (b : ℂ) • P → Q * P * Q = (b : ℂ) • Q → b = a := by
     intro hne b hbP hbQ
     rcases hne with hP0 | hQ0
     · have htr := congrArg (fun M : Matrix n n ℂ => M.trace.re) hbP
       rw [htrace_smul_re, ← htrP] at htr
-      exact (eq_of_mul_eq_mul_right (htPpos hP0) htr).symm
+      exact (mul_right_cancel₀ (ne_of_gt (htPpos hP0)) htr).symm
     · have htr := congrArg (fun M : Matrix n n ℂ => M.trace.re) hbQ
       rw [htrace_smul_re, ← htrQ] at htr
-      exact (eq_of_mul_eq_mul_right (htQpos hQ0) htr).symm
+      exact (mul_right_cancel₀ (ne_of_gt (htQpos hQ0)) htr).symm
   refine ⟨fun hne => ⟨(hrange hne).1, (hrange hne).2, hnorm hne⟩,
     ?_, ha1, hPQeq, ha0, hPQ0, hdeg, huniq, ?_⟩
   · intro hne
