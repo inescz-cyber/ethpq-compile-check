@@ -61,8 +61,9 @@ private theorem drawWeight_eq_listWeight_of_countP_lt {S : Type}
               simp_rw [hterm]
               rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin,
                 nsmul_eq_mul]
+              push_cast
               exact mul_div_cancel_left₀ _
-                (by positivity : ((xs.length + 1 : ℕ) : ℝ≥0) ≠ 0)
+                (by positivity : ((xs.length : ℝ≥0) + 1) ≠ 0)
 
 theorem result {S : Type} (accept : S → Bool) (w : S → ℝ≥0) (r : ℕ)
     (l : List S) :
@@ -118,11 +119,11 @@ theorem result {S : Type} (accept : S → Bool) (w : S → ℝ≥0) (r : ℕ)
               rw [div_le_one (by exact_mod_cast (show 0 < K by omega))]
               exact_mod_cast hrK
             calc (r : ℝ≥0) / K * A ≤ 1 * A :=
-                  mul_le_mul_of_nonneg_right hcoeffA (zero_le A)
+                  mul_le_mul_of_nonneg_right hcoeffA bot_le
               _ = A := one_mul A
           have : (r : ℝ≥0) / K * A + (r : ℝ≥0) / (K + 1) * D < A + D :=
             add_lt_add_of_le_of_lt hleA hltD
-          omega
+          exact absurd heq (ne_of_lt this)
         by_cases hrKeq : r = K
         · right; left; exact ⟨hrKeq, hD0⟩
         · right; right
@@ -137,7 +138,7 @@ theorem result {S : Type} (accept : S → Bool) (w : S → ℝ≥0) (r : ℕ)
                   mul_lt_mul_of_pos_right hcoeffA hApos
               _ = A := one_mul A
           rw [hD0, mul_zero, add_zero] at heq
-          omega
+          exact absurd heq (ne_of_lt hltA)
   · rintro (hKr | ⟨hrKeq, hD0⟩ | htotal0)
     · exact hexh hKr
     · by_cases hK0 : K = 0
@@ -150,7 +151,7 @@ theorem result {S : Type} (accept : S → Bool) (w : S → ℝ≥0) (r : ℕ)
         rw [div_self (by exact_mod_cast hK0 : (K : ℝ≥0) ≠ 0), one_mul]
     · have hle := drawWeight_le accept w l.length r l rfl
       rw [htotal0] at hle ⊢
-      exact le_antisymm hle (zero_le _)
+      exact le_antisymm hle bot_le
 
 end Contribution
 
