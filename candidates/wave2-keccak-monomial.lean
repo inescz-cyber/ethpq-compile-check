@@ -659,14 +659,15 @@ theorem readout2_sum (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
       + p.1 (i + 4) * mon {i + 1, i + 2, i + 4} x := by
   fin_cases i <;>
     simp [Fintype.sum_prod_type, Fin.sum_univ_four,
-      Fin.sum_univ_five, R2, Sset] <;>
+      Fin.sum_univ_five, R2, Sset, mon, Finset.prod_insert,
+      Finset.prod_singleton] <;>
     ring
 
 theorem readout2_id (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
     h x i * A p x = A (aff2 i p) x
       + ∑ t : Fin 4 × Fin 5, R2 i p t.1 t.2 * mon (Sset t.1 t.2) x := by
   rw [readout2_sum]
-  exact readout2_expanded i p x
+  linear_combination readout2_expanded i p x
 
 /-- Rank-2 upper bound: the 10 quadratic monomial helpers then
 the 10 cubic monomial helpers jointly read out all 320 gated
@@ -682,17 +683,18 @@ theorem upper2 :
         fun x => ?_⟩
       have hne : j + 1 ≠ j + 2 := by
         fin_cases j <;> decide
-      simp [Sset, mon, A_single, A_const, Finset.prod_pair hne]
+      simp [Sset, mon, A_single, Finset.prod_pair hne]
     · refine ⟨((Pi.single j 1, 0), 0),
         ((Pi.single (j + 2) 1, 0), 0), by simp, by simp,
         fun x => ?_⟩
       have hne : j ≠ j + 2 := by
         fin_cases j <;> decide
-      simp [Sset, mon, A_single, A_const, Finset.prod_pair hne]
-    · refine ⟨((0, 0), Pi.single (0, j - 1) 1),
+      simp [Sset, mon, A_single, Finset.prod_pair hne]
+    · refine ⟨((0, 0), Pi.single (0, j + 4) 1),
         ((Pi.single (j + 2) 1, 0), 0),
         single_eq_zero_of_not_lt
-          (show lexlt (0, j - 1) (2, j) from Or.inl (by decide)),
+          (show lexlt (0, j + 4) (2, j) from
+            Or.inl (show (0 : Fin 4) < 2 by decide)),
         by simp, fun x => ?_⟩
       simp [sum_single_mul, A_single, A_const]
       fin_cases j <;>
@@ -701,7 +703,8 @@ theorem upper2 :
     · refine ⟨((0, 0), Pi.single (0, j) 1),
         ((Pi.single (j + 4) 1, 0), 0),
         single_eq_zero_of_not_lt
-          (show lexlt (0, j) (3, j) from Or.inl (by decide)),
+          (show lexlt (0, j) (3, j) from
+            Or.inl (show (0 : Fin 4) < 3 by decide)),
         by simp, fun x => ?_⟩
       simp [sum_single_mul, A_single, A_const]
       fin_cases j <;>
@@ -709,6 +712,18 @@ theorem upper2 :
         ring
   · exact ⟨fun q => (aff2 q.1 q.2, fun t => R2 q.1 q.2 t.1 t.2),
       fun q x => readout2_id q.1 q.2 x⟩
+
+theorem A_single_add (a b : Fin 5) (x : Row) :
+    A (Pi.single a 1 + Pi.single b 1, 0) x = x a + x b := by
+  have h1 := A_add_pair (Pi.single a 1, 0) (Pi.single b 1, 0) x
+  simpa [A_single] using h1
+
+theorem A_single_add3 (a b c : Fin 5) (x : Row) :
+    A (Pi.single a 1 + Pi.single b 1 + Pi.single c 1, 0) x
+      = x a + x b + x c := by
+  have h1 := A_add_pair (Pi.single a 1 + Pi.single b 1, 0)
+    (Pi.single c 1, 0) x
+  simpa [A_single, A_single_add] using h1
 
 /-- Triple-gated upper bound, by restriction of the rank-2
 readout to triple input sums. -/
@@ -731,8 +746,10 @@ theorem upperT :
           + (Pi.single (s.1 + s.2 + 1) 1, 0)
           + (Pi.single (s.1 + s.2 + 2) 1, 0))) := by
     funext ⟨i, d⟩ x
-    simp [A_add_pair, A_single]
-    ring
+    show h x i * (x (i + d) + x (i + d + 1) + x (i + d + 2))
+      = h x i * A (Pi.single (i + d) 1 + Pi.single (i + d + 1) 1
+          + Pi.single (i + d + 2) 1, 0) x
+    rw [A_single_add3]
   rw [heq]
   exact hmono
 
