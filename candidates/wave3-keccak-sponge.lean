@@ -31,10 +31,33 @@ theorem size_padding' (rate len : Nat) :
     (padding rate len).size = rate - len % rate := by
   simp [ByteArray.size, padding_data']
 
+theorem toList_eq_data (bytes : ByteArray) : bytes.toList = bytes.data.toList := by
+  have loop : ∀ i out, i ≤ bytes.size →
+      ByteArray.toList.loop bytes i out = out.reverse ++ bytes.data.toList.drop i := by
+    intro i out bound
+    fun_induction ByteArray.toList.loop bytes i out with
+    | case1 i out more ih =>
+      rw [ih (by omega)]
+      have get : bytes.get! i = bytes.data.toList[i]'(by
+          rw [Array.length_toList]; exact more) := by
+        obtain ⟨data⟩ := bytes
+        exact (getElem!_pos data i more).trans (Array.getElem_toList _).symm
+      rw [get, List.reverse_cons, List.append_assoc, List.singleton_append,
+        ← List.drop_eq_getElem_cons]
+    | case2 i out done =>
+      rw [List.drop_eq_nil_of_le (by rw [Array.length_toList]; omega), List.append_nil]
+  unfold ByteArray.toList
+  simpa using loop 0 [] (Nat.zero_le _)
+
+theorem length_toList (bytes : ByteArray) : bytes.toList.length = bytes.size := by
+  rw [toList_eq_data]
+  exact Array.length_toList
+
 theorem toList_pad' (rate : Nat) (msg : ByteArray) :
     (pad rate msg).toList = msg.toList ++
       List.ofFn fun i : Fin (rate - msg.size % rate) => paddingByte rate msg.size i := by
-  simp [ByteArray.toList, pad, padding_data']
+  rw [toList_eq_data, toList_eq_data]
+  simp [pad, padding_data']
 
 theorem ofFn_paddingByte_one {rate len : Nat} (hk : rate - len % rate = 1) :
     (List.ofFn fun i : Fin (rate - len % rate) => paddingByte rate len i) = [0x81] := by
@@ -65,8 +88,13 @@ theorem trailing_pad {rate : Nat} (hr : 0 < rate) (msg : ByteArray) :
   unfold trailingPaddingSize
   rw [toList_pad', List.reverse_append]
   have hmod := Nat.mod_lt msg.size hr
-  rcases hk : rate - msg.size % rate with _ | _ | m
-  · omega
+  have hcases : rate - msg.size % rate = 1 ∨
+      ∃ m, rate - msg.size % rate = m + 2 := by
+    rcases hk : rate - msg.size % rate with _ | _ | m
+    · omega
+    · exact .inl hk
+    · exact .inr ⟨m, hk⟩
+  rcases hcases with hk | ⟨m, hk⟩
   · rw [ofFn_paddingByte_one hk, hk]
     rfl
   · rw [ofFn_paddingByte_succ hk, hk]
@@ -88,7 +116,7 @@ theorem unpad_pad_pos {rate : Nat} (hr : 0 < rate) (msg : ByteArray) :
     have hsize : (pad rate msg).size = msg.size + (rate - msg.size % rate) := by
       simp [pad, size_padding']
     rw [hsize, Nat.add_sub_cancel]
-    simp [pad]
+    exact ByteArray.extract_append_eq_left (by simp [size_padding'])
   simp [unpad, stripped]
 
 theorem padding_zero (len : Nat) : padding 0 len = ByteArray.empty := by
@@ -100,62 +128,63 @@ theorem pad_zero (msg : ByteArray) : pad 0 msg = msg := by
 
 theorem trailing_eq_zero_iff (padded : ByteArray) :
     trailingPaddingSize padded = 0 ↔ padded.size = 0 := by
-  unfold trailingPaddingSize
-  rcases hr : padded.toList.reverse with _ | ⟨b, rest⟩
-  · have : padded.toList = [] := by
-      have := congrArg List.reverse hr
-      simpa using this
-    simp [ByteArray.size, ByteArray.toList] at this ⊢
-    exact ⟨fun _ => by simp [this], fun _ => rfl⟩
-  · rcases b with ⟨⟨b, hb⟩⟩
-    by_cases h81 : (⟨⟨b, hb⟩⟩ : UInt8) = 0x81
-    · simp [h81]
-      have hne : padded.toList ≠ [] := by
-        intro hnil
-        rw [hnil] at hr
-        simp at hr
-      simp [ByteArray.size, ByteArray.toList]
-      exact fun h => absurd (Array.eq_empty_of_size_eq_zero h) (by
-        intro he
-        apply hne
-        simp [ByteArray.toList, he])
-    · simp [h81]
-      have hne : padded.toList ≠ [] := by
-        intro hnil
-        rw [hnil] at hr
-        simp at hr
-      simp [ByteArray.size, ByteArray.toList]
-      exact fun h => absurd (Array.eq_empty_of_size_eq_zero h) (by
-        intro he
-        apply hne
-        simp [ByteArray.toList, he])
+  constructor
+  · intro h
+    by_contra hne
+    have hlen : padded.toList.length ≠ 0 := by
+      rw [length_toList]; exact hne
+    rcases hr : padded.toList.reverse with _ | ⟨b, rest⟩
+    · have : padded.toList = [] := by
+        have := congrArg List.reverse hr
+        simpa using this
+      rw [this] at hlen
+      simp at hlen
+    · unfold trailingPaddingSize at h
+      rw [hr] at h
+      split at h <;> omega
+  · intro h
+    have hnil : padded.toList = [] := by
+      have := length_toList padded
+      rw [h] at this
+      exact List.length_eq_zero_iff.mp this
+    unfold trailingPaddingSize
+    rw [hnil]
+    rfl
 
 theorem trailing_eq_one_iff (padded : ByteArray) :
     trailingPaddingSize padded = 1 ↔ ∃ bs : List UInt8, padded.toList = bs ++ [0x81] := by
-  unfold trailingPaddingSize
   rcases hr : padded.toList.reverse with _ | ⟨b, rest⟩
-  · simp
-    intro bs hbs
-    rw [hbs] at hr
-    simp at hr
+  · constructor
+    · intro h
+      unfold trailingPaddingSize at h
+      rw [show padded.toList = [] from by
+        have := congrArg List.reverse hr
+        simpa using this] at h
+      simp [trailingPaddingSize] at h
+    · rintro ⟨bs, hbs⟩
+      rw [hbs] at hr
+      simp at hr
   · by_cases h81 : b = 0x81
     · subst h81
-      simp only [ite_true]
       constructor
       · intro _
         refine ⟨rest.reverse, ?_⟩
         have := congrArg List.reverse hr
         simpa using this
       · intro _
+        unfold trailingPaddingSize
+        rw [hr]
         rfl
-    · simp only [h81, ite_false]
-      constructor
+    · constructor
       · intro h
+        unfold trailingPaddingSize at h
+        rw [hr] at h
+        simp only [h81, ↓reduceDIte] at h
         omega
       · rintro ⟨bs, hbs⟩
         rw [hbs] at hr
         simp at hr
-        exact absurd hr.1 h81
+        exact absurd hr.1.symm h81
 
 theorem unpad_zero_empty : unpad 0 ByteArray.empty = some ByteArray.empty := by
   simp [unpad, pad_zero, trailingPaddingSize]
@@ -178,10 +207,12 @@ theorem unpad_eq_some_iff_all (rate : Nat) (padded msg : ByteArray) :
         have hsize : (padded.extract 0 (padded.size - trailingPaddingSize padded)).size
             = padded.size := by rw [heq]
         rw [ByteArray.size_extract] at hsize
-        simp at hsize
-        have ht : trailingPaddingSize padded = 0 := by omega
-        rw [trailing_eq_zero_iff] at ht
-        rw [← hpad, ht]
+        simp only [Nat.zero_sub, Nat.sub_zero] at hsize
+        have ht : trailingPaddingSize padded = 0 ∨ padded.size = 0 := by omega
+        rcases ht with ht | ht
+        · rw [trailing_eq_zero_iff] at ht
+          rw [hpad, ht]
+        · rw [hpad, ht]
       · cases h
     · left
       exact hr
@@ -225,6 +256,26 @@ theorem result :
       unpad 0 (pad 0 msg) = none) := by
   refine ⟨fun rate padded msg => unpad_eq_some_iff_all rate padded msg, ?_, ?_,
     trailing_eq_zero_iff, trailing_eq_one_iff, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro rate msg
+    constructor
+    · intro h
+      exact ((unpad_eq_some_iff_all rate (pad rate msg) msg).mp h).2
+    · intro h
+      exact (unpad_eq_some_iff_all rate (pad rate msg) msg).mpr ⟨rfl, h⟩
+  · intro rate a b hab
+    rcases Nat.eq_zero_or_pos rate with rfl | hr
+    · rwa [pad_zero, pad_zero] at hab
+    · have h1 := unpad_pad_pos hr a
+      rw [hab] at h1
+      rw [unpad_pad_pos hr b] at h1
+      exact Option.some.inj h1
+  · intro rate msg hr
+    refine ⟨trailing_pad hr msg, ?_, rfl⟩
+    have hmod := Nat.mod_lt msg.size hr
+    have hd := Nat.div_add_mod msg.size rate
+    simp only [pad, ByteArray.size_append, size_padding', blockCount]
+    rw [Nat.mul_add, Nat.mul_one]
+    omega
   · intro S T h
     have h0 := h 0 (by norm_num)
     have h1 := h 1 (by norm_num)
@@ -253,33 +304,17 @@ theorem result :
       refine ⟨State.zero, State.zero.xorLane _ 1, ?_, by decide⟩ <;>
       intro j hj hji <;> interval_cases j <;>
       simp [State.getD, State.xorLane, State.zero] at hji ⊢
-  · intro rate msg
-    constructor
-    · intro h
-      exact (unpad_eq_some_iff_all rate (pad rate msg) msg).mp h |>.2
-    · intro h
-      exact (unpad_eq_some_iff_all rate (pad rate msg) msg).mpr ⟨rfl, h⟩
-  · intro rate a b hab
-    rcases Nat.eq_zero_or_pos rate with rfl | hr
-    · rwa [pad_zero, pad_zero] at hab
-    · have h1 := unpad_pad_pos hr a
-      rw [hab] at h1
-      rw [unpad_pad_pos hr b] at h1
-      exact Option.some.inj h1
-  · intro rate msg hr
-    refine ⟨trailing_pad hr msg, ?_, rfl⟩
-    have hmod := Nat.mod_lt msg.size hr
-    have hd := Nat.div_add_mod msg.size rate
-    simp only [pad, ByteArray.size_append, size_padding', blockCount]
-    rw [Nat.mul_add, Nat.mul_one]
-    omega
   · refine ⟨⟨#[0x2a]⟩, rfl, pad_zero _, ?_⟩
-    have h := (unpad_eq_some_iff_all 0 (pad 0 ⟨#[0x2a]⟩) ⟨#[0x2a]⟩)
     cases hu : unpad 0 (pad 0 ⟨#[0x2a]⟩) with
     | none => rfl
     | some m =>
-      have := (h.mp hu).2
-      simp at this
+      have h2 := (unpad_eq_some_iff_all 0 (pad 0 ⟨#[0x2a]⟩) m).mp hu
+      rw [pad_zero, pad_zero] at h2
+      have hm : m = ⟨#[0x2a]⟩ := h2.1
+      rcases h2.2 with h | h
+      · omega
+      · rw [hm] at h
+        simp at h
 
 end Contribution
 
