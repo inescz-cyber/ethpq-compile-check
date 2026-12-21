@@ -8,6 +8,125 @@ open VCVio.Algorithms VCVio.Algorithms.RadixEncoding
 
 /-- Digit-sum recursion: the fixed-width base-`w` digit sum splits off the
 least significant digit. -/
+private theorem ds_succ_len (w c len : ℕ) :
+    (digitsOfBaseW c w (len + 1)).sum =
+      c % w + (digitsOfBaseW (c / w) w len).sum := by
+  induction len generalizing c with
+  | zero => simp [digitsOfBaseW]
+  | succ len ih =>
+      have h1 : (digitsOfBaseW c w (len + 2)).sum =
+          (c / w ^ (len + 1)) % w + (digitsOfBaseW c w (len + 1)).sum := by
+        simp [digitsOfBaseW]
+      have h2 : (digitsOfBaseW (c / w) w (len + 1)).sum =
+          ((c / w) / w ^ len) % w + (digitsOfBaseW (c / w) w len).sum := by
+        simp [digitsOfBaseW]
+      have hdiv : c / w / w ^ len = c / w ^ (len + 1) := by
+        rw [Nat.div_div_eq_div_mul, ← pow_succ']
+      rw [h1, ih c, h2, hdiv]
+      omega
+
+private theorem ds_zero (w len : ℕ) : (digitsOfBaseW 0 w len).sum = 0 := by
+  induction len with
+  | zero => simp [digitsOfBaseW]
+  | succ len ih => simp [digitsOfBaseW, ih]
+
+/-- The digit sum never exceeds the number, with equality only below `w`. -/
+private theorem ds_le {w : ℕ} (hw : 1 < w) (len c : ℕ) :
+    (digitsOfBaseW c w len).sum ≤ c ∧
+      ((digitsOfBaseW c w len).sum = c → c < w) := by
+  induction c using Nat.strong_induction_on generalizing len with
+  | _ c ih =>
+      cases len with
+      | zero =>
+          simp only [digitsOfBaseW, List.sum_nil]
+          exact ⟨Nat.zero_le _, fun h => by omega⟩
+      | succ len =>
+          by_cases hc : c = 0
+          · subst hc
+            exact ⟨by simp [ds_zero], fun _ => by omega⟩
+          · have hlt : c / w < c := Nat.div_lt_self (by omega) hw
+            obtain ⟨hle, -⟩ := ih (c / w) hlt len
+            rw [ds_succ_len]
+            have hdm := Nat.div_add_mod c w
+            have hq : c / w ≤ w * (c / w) :=
+              Nat.le_mul_of_pos_left _ (by omega)
+            constructor
+            · omega
+            · intro heq
+              by_contra hge
+              push_neg at hge
+              have hq1 : 1 ≤ c / w := Nat.one_le_div_iff (by omega) |>.mpr hge
+              nlinarith [hdm, hle, heq, hq1, hw]
+
+private theorem ds_eq_of_lt {w : ℕ} (hw : 1 < w) :
+    ∀ (len c : ℕ), c < w → c < w ^ len → (digitsOfBaseW c w len).sum = c := by
+  intro len
+  induction len with
+  | zero =>
+      intro c _ hc
+      simp only [pow_zero] at hc
+      simp [digitsOfBaseW, Nat.lt_one_iff.mp hc]
+  | succ len _ =>
+      intro c hc _
+      rw [ds_succ_len, Nat.mod_eq_of_lt hc, Nat.div_eq_of_lt hc, ds_zero,
+        add_zero]
+
+/-- Successor behaviour of division and remainder by `w`. -/
+private theorem div_mod_succ {w : ℕ} (hw : 1 < w) (c : ℕ) :
+    (¬ w ∣ c + 1 → (c + 1) / w = c / w ∧ (c + 1) % w = c % w + 1) ∧
+    (w ∣ c + 1 → (c + 1) / w = c / w + 1 ∧ (c + 1) % w = 0 ∧
+      c % w = w - 1) := by
+  have hdm := Nat.div_add_mod c w
+  have hmod := Nat.mod_lt c (by omega : 0 < w)
+  constructor
+  · intro hnd
+    have hne : c % w ≠ w - 1 := by
+      intro h
+      apply hnd
+      use c / w + 1
+      rw [mul_add, mul_one]
+      omega
+    have hlt : c % w + 1 < w := by omega
+    constructor
+    · apply Nat.div_eq_of_lt_le
+      · have h1 := Nat.div_mul_le_self c w
+        omega
+      · have h1 : (c / w + 1) * w = w * (c / w) + w := by ring
+        omega
+    · have : (c + 1) % w = (c % w + 1) % w := by
+        rw [Nat.add_mod, Nat.mod_eq_of_lt (show 1 < w by omega)]
+      rw [this, Nat.mod_eq_of_lt hlt]
+  · intro hd
+    obtain ⟨q, hq⟩ := hd
+    have hqpos : 1 ≤ q := by
+      by_contra h
+      push_neg at h
+      interval_cases q <;> simp_all
+    have hmod0 : (c + 1) % w = 0 := by
+      rw [hq, Nat.mul_mod_right]
+    have hdiv : (c + 1) / w = q := by
+      rw [hq, Nat.mul_div_cancel_left _ (by omega)]
+    have hcmod : c % w = w - 1 := by
+      have h1 : (c + 1) % w = (c % w + 1) % w := by
+        rw [Nat.add_mod, Nat.mod_eq_of_lt (show 1 < w by omega)]
+      rw [hmod0] at h1
+      by_contra hne
+      have hlt : c % w + 1 < w := by omega
+      rw [Nat.mod_eq_of_lt hlt] at h1
+      omega
+    refine ⟨?_, hmod0, hcmod⟩
+    rw [hdiv]
+    have : w * (c / w) + (w - 1) = c := by omega
+    have hqeq : c / w + 1 = q := by
+      have hmul : w * q = w * (c / w + 1) := by
+        rw [mul_add, mul_one]
+        omega
+      exact (Nat.mul_left_cancel (by omega : 0 < w) hmul).symm
+    omega
+
+/-- One-step digit-sum behaviour: incrementing the number raises the digit
+sum by exactly one unless the increment crosses a multiple of `w`, where the
+digit sum does not rise at all. -/
 private theorem ds_succ {w : ℕ} (hw : 1 < w) :
     ∀ (len c : ℕ),
       (digitsOfBaseW (c + 1) w (len + 1)).sum ≤
