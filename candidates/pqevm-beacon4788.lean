@@ -35,7 +35,7 @@ private theorem cost_mem (hfork : .shapella ≤ fork) (hglam : fork < .glamsterd
   simp only [gasSchedule, hberlin, hnglam, ↓reduceIte, COLD_STORAGE_ACCESS,
     STORAGE_SET, COLD_STORAGE_WRITE, WARM_ACCESS]
   cases cold <;> simp only [↓reduceIte, Bool.false_eq_true] <;>
-    split <;> try split <;> decide
+    split <;> (try split) <;> decide
 /-- Recording the timestamp slot does not change whether the root slot is cold. -/
 private theorem rootCold_insert (t : U256) :
     decide (U256.toBeBytes (rootSlot t) ∉
