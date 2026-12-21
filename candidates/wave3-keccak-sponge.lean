@@ -1,7 +1,7 @@
 import Mathlib.Tactic
 import EthLib.Cryptography.Hash.Keccak
 import EthLib.Cryptography.Hash.Keccak.Unpad
-import EthLib.Cryptography.Hash.Keccak.Shake
+import EthLib.Cryptography.Hash.Keccak.State
 
 -- SPDX-License-Identifier: CC0-1.0 OR MIT OR Apache-2.0
 
@@ -198,82 +198,6 @@ theorem unpad_eq_some_iff_all (rate : Nat) (padded msg : ByteArray) :
       · rw [← hpad]
         exact unpad_pad_pos hr _
 
-theorem squeezeBytes_size' (f : State → State) (rate n : Nat) (S : State) (p : Nat)
-    (out : ByteArray) : (Internal.squeezeBytes f rate n S p out).size = out.size + n := by
-  induction n generalizing S p out with
-  | zero => rfl
-  | succ n ih =>
-    rw [Internal.squeezeBytes]
-    split
-    · rw [ih]
-      simp [ByteArray.size_push]
-      omega
-    · split
-      · simp [ByteArray.size_push]
-      · rw [ih]
-        simp [ByteArray.size_push]
-        omega
-
-theorem squeezeBytes_succ_push (f : State → State) (rate n : Nat) (S : State) (p : Nat)
-    (out : ByteArray) :
-    ∃ b, Internal.squeezeBytes f rate (n + 1) S p out =
-      (Internal.squeezeBytes f rate n S p out).push b := by
-  induction n generalizing S p out with
-  | zero =>
-    refine ⟨S.byte p, ?_⟩
-    rw [Internal.squeezeBytes, Internal.squeezeBytes]
-    split
-    · rfl
-    · split
-      · rfl
-      · simp
-  | succ n ih =>
-    rw [Internal.squeezeBytes, Internal.squeezeBytes]
-    split
-    · exact ih S (p + 1) (out.push (S.byte p))
-    · split
-      · exact ih (f S) 0 (out.push (S.byte p))
-      · exact ih (f S) 0 (out.push (S.byte p))
-
-theorem squeezeBytes_prefix' (f : State → State) (rate : Nat) (S : State) (p : Nat)
-    (out : ByteArray) {m n : Nat} (h : m ≤ n) :
-    Internal.squeezeBytes f rate m S p out =
-      (Internal.squeezeBytes f rate n S p out).extract 0 (out.size + m) := by
-  induction n with
-  | zero =>
-    have : m = 0 := by omega
-    subst this
-    rw [← squeezeBytes_size' f rate 0 S p out, ByteArray.extract_zero_size]
-    simp
-  | succ n ih =>
-    rcases eq_or_lt_of_le h with rfl | hlt
-    · rw [← squeezeBytes_size' f rate m S p out, ByteArray.extract_zero_size]
-    · obtain ⟨b, hb⟩ := squeezeBytes_succ_push f rate n S p out
-      rw [hb, ih (by omega)]
-      have hle : out.size + m ≤ (Internal.squeezeBytes f rate n S p out).size := by
-        rw [squeezeBytes_size']
-        omega
-      rw [ByteArray.extract_push]
-      simp [hle]
-
-theorem shake256_size' (msg : ByteArray) (length : Nat) :
-    (shake256 msg length).size = length := by
-  rw [shake256, squeezeBytes_size']
-  simp
-
-theorem shake256_prefix' (msg : ByteArray) {m n : Nat} (h : m ≤ n) :
-    shake256 msg m = (shake256 msg n).extract 0 m := by
-  unfold shake256
-  have := squeezeBytes_prefix' keccakF RATE_256
-    (Id.run (Internal.spongeAbsorb (fun S => pure (keccakF S)) RATE_256 0x1F msg.size
-      (Internal.laneAt msg))) 0 (ByteArray.emptyWithCapacity n) h
-  -- the two emptyWithCapacity buffers differ only in capacity
-  have hcap : ∀ k, (ByteArray.emptyWithCapacity k : ByteArray) = ByteArray.empty := by
-    intro k
-    rfl
-  rw [hcap m, hcap n] at this ⊢
-  simpa using this
-
 theorem result :
     (∀ rate padded msg,
       unpad rate padded = some msg ↔
@@ -287,17 +211,48 @@ theorem result :
       trailingPaddingSize (pad rate msg) = rate - msg.size % rate ∧
       (pad rate msg).size = rate * blockCount rate msg.size ∧
       blockCount rate msg.size = msg.size / rate + 1) ∧
-    (∀ msg length, (shake256 msg length).size = length) ∧
-    (∀ msg m n, m ≤ n → shake256 msg m = (shake256 msg n).extract 0 m) ∧
+    (∀ S T : State, (∀ i, i < 4 → S.getD i = T.getD i) →
+      Internal.squeeze256 S = Internal.squeeze256 T) ∧
+    (∀ i, i < 4 → ∃ S T : State,
+      (∀ j, j < 25 → j ≠ i → S.getD j = T.getD j) ∧
+      Internal.squeeze256 S ≠ Internal.squeeze256 T) ∧
+    (∀ S T : State, (∀ i, i < 8 → S.getD i = T.getD i) →
+      Internal.squeeze512 S = Internal.squeeze512 T) ∧
+    (∀ i, i < 8 → ∃ S T : State,
+      (∀ j, j < 25 → j ≠ i → S.getD j = T.getD j) ∧
+      Internal.squeeze512 S ≠ Internal.squeeze512 T) ∧
     (∃ msg : ByteArray, msg.size = 1 ∧ pad 0 msg = msg ∧
-      unpad 0 (pad 0 msg) = none) ∧
-    (shake256 ByteArray.empty 137).size = 137 ∧
-    (shake256 ByteArray.empty 136) =
-      (shake256 ByteArray.empty 137).extract 0 136 := by
+      unpad 0 (pad 0 msg) = none) := by
   refine ⟨fun rate padded msg => unpad_eq_some_iff_all rate padded msg, ?_, ?_,
-    trailing_eq_zero_iff, trailing_eq_one_iff, ?_, shake256_size',
-    fun msg m n h => shake256_prefix' msg h, ?_, shake256_size' _ _,
-    shake256_prefix' _ (by norm_num)⟩
+    trailing_eq_zero_iff, trailing_eq_one_iff, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro S T h
+    have h0 := h 0 (by norm_num)
+    have h1 := h 1 (by norm_num)
+    have h2 := h 2 (by norm_num)
+    have h3 := h 3 (by norm_num)
+    simp only [State.getD] at h0 h1 h2 h3
+    simp [Internal.squeeze256, Internal.squeezeLanes256, h0, h1, h2, h3]
+  · intro i hi
+    interval_cases i <;>
+      refine ⟨State.zero, State.zero.xorLane _ 1, ?_, by decide⟩ <;>
+      intro j hj hji <;> interval_cases j <;>
+      simp [State.getD, State.xorLane, State.zero] at hji ⊢
+  · intro S T h
+    have h0 := h 0 (by norm_num)
+    have h1 := h 1 (by norm_num)
+    have h2 := h 2 (by norm_num)
+    have h3 := h 3 (by norm_num)
+    have h4 := h 4 (by norm_num)
+    have h5 := h 5 (by norm_num)
+    have h6 := h 6 (by norm_num)
+    have h7 := h 7 (by norm_num)
+    simp only [State.getD] at h0 h1 h2 h3 h4 h5 h6 h7
+    simp [Internal.squeeze512, h0, h1, h2, h3, h4, h5, h6, h7]
+  · intro i hi
+    interval_cases i <;>
+      refine ⟨State.zero, State.zero.xorLane _ 1, ?_, by decide⟩ <;>
+      intro j hj hji <;> interval_cases j <;>
+      simp [State.getD, State.xorLane, State.zero] at hji ⊢
   · intro rate msg
     constructor
     · intro h
