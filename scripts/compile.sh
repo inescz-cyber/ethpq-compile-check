@@ -380,7 +380,7 @@ elif [ "$CANDIDATE" = "wave3-keccak-sponge" ]; then
   echo "=== build EthLib Keccak Unpad Shake" | tee -a "$LOG"
   UP=.lake/packages/EthLib
   CODE=0
-  for mod in EthLib/Cryptography/Hash/Keccak/Unpad; do
+  for mod in EthLib/Cryptography/Hash/Keccak/State EthLib/Cryptography/Hash/Keccak/Unpad; do
     mkdir -p "$UP/.lake/build/lib/lean/$(dirname $mod)"
     timeout 900 lake env lean --trust=0 -R "$UP" "$UP/$mod.lean" -o "$UP/.lake/build/lib/lean/$mod.olean" >>"$LOG" 2>&1; CODE=$?; echo "--- upstream-$mod exit=$CODE" | tee -a "$LOG"
     [ $CODE -ne 0 ] && break
