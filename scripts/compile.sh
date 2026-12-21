@@ -13,7 +13,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "ssz-depth" ] && CANDIDATE="pqtheory-rs-affine"
 [ "$CANDIDATE" = "go-keccak-rmfe" ] && CANDIDATE="keccak-selector-multiblock"
 [ "$CANDIDATE" = "neg-2090-ssz-empty-layers" ] && CANDIDATE="pqs-drawuntil-support" # pqs drawuntil reserve alias
-[ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="pqs-wotswork" # pqs drawweight L3 reserve alias # pqs drawweight L3 reserve alias
+[ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="ve-pltgotwrap" # ve-pltgotwrap temp alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
@@ -394,6 +394,14 @@ elif [ "$CANDIDATE" = "wave3-keccak-sponge" ]; then
     [ $CODE -ne 0 ] && break
   done
   echo "--- ethlib-unpad-shake-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
+elif [ "$CANDIDATE" = "ve-pltgotwrap" ]; then
+  echo "=== build Bridge.Elf.Binary.Elf64" | tee -a "$LOG"
+  timeout 2400 lake build Bridge.Elf.Binary.Elf64 >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- bridge-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
     run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
