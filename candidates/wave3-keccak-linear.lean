@@ -343,7 +343,17 @@ theorem E_fixed (a : Nat) (C : Par) (h : Eop^[2 ^ a] C = 0) :
     | succ n ih =>
       intro x z
       rw [ih, hT]
-      congr 2 <;> push_cast <;> ring
+      have e1 : x + (n : ZMod 5) * (2 * ((2 ^ a : Nat) : ZMod 5))
+            + 2 * ((2 ^ a : Nat) : ZMod 5)
+          = x + ((n + 1 : Nat) : ZMod 5) * (2 * ((2 ^ a : Nat) : ZMod 5)) := by
+        push_cast
+        ring
+      have e2 : z - (n : ZMod 64) * ((2 ^ a : Nat) : ZMod 64)
+            - ((2 ^ a : Nat) : ZMod 64)
+          = z - ((n + 1 : Nat) : ZMod 64) * ((2 ^ a : Nat) : ZMod 64) := by
+        push_cast
+        ring
+      rw [e1, e2]
   have hshift : ∀ x z, C x (z - ((2 ^ a : Nat) : ZMod 64)) = C x z := by
     intro x z
     have h65 := hTiter 65 x z
@@ -368,7 +378,7 @@ theorem E_fixed (a : Nat) (C : Par) (h : Eop^[2 ^ a] C = 0) :
   have hxstep : ∀ x z, C x z = C (x + 2 * ((2 ^ a : Nat) : ZMod 5)) z := by
     intro x z
     rw [hT x z]
-    exact (hshift _ z).symm
+    exact hshift _ z
   have hxiter : ∀ (n : Nat) x z, C x z
       = C (x + (n : ZMod 5) * (2 * ((2 ^ a : Nat) : ZMod 5))) z := by
     intro n
@@ -379,14 +389,18 @@ theorem E_fixed (a : Nat) (C : Par) (h : Eop^[2 ^ a] C = 0) :
     | succ n ih =>
       intro x z
       rw [ih, hxstep]
-      congr 2
-      push_cast
-      ring
+      have e1 : x + (n : ZMod 5) * (2 * ((2 ^ a : Nat) : ZMod 5))
+            + 2 * ((2 ^ a : Nat) : ZMod 5)
+          = x + ((n + 1 : Nat) : ZMod 5) * (2 * ((2 ^ a : Nat) : ZMod 5)) := by
+        push_cast
+        ring
+      rw [e1]
   intro x x' z
   have hs : (2 * ((2 ^ a : Nat) : ZMod 5)) ≠ 0 := by
     have h1 : ((2 ^ a : Nat) : ZMod 5) = (2 : ZMod 5) ^ a := by push_cast; ring
     rw [h1]
     exact mul_ne_zero (by decide) (pow_ne_zero a (by decide))
+  haveI : Fact (Nat.Prime 5) := ⟨by norm_num⟩
   set y := (x' - x) / (2 * ((2 ^ a : Nat) : ZMod 5)) with hy
   obtain ⟨n, hn⟩ : ∃ n : Nat, y = (n : ZMod 5) := ⟨y.val, by simp⟩
   have h2 := hxiter n x z
@@ -399,7 +413,7 @@ theorem E_fixed (a : Nat) (C : Par) (h : Eop^[2 ^ a] C = 0) :
 
 /-- `Pop a` iterated `2^b` times is the defect at scale `2^(a+b)`. -/
 theorem Pop_pow_two (a b : Nat) (C : Par) (x : ZMod 5) (z : ZMod 64) :
-    Pop a^[2 ^ b] C x z
+    (Pop a)^[2 ^ b] C x z
       = C x z + C x (z - ((2 ^ (a + b) : Nat) : ZMod 64)) := by
   induction b with
   | zero =>
@@ -417,7 +431,7 @@ theorem Pop_pow_two (a b : Nat) (C : Par) (x : ZMod 5) (z : ZMod 64) :
     ring_nf
     exact add_self _
 
-theorem Pop64 (a : Nat) (C : Par) : Pop a^[64] C = 0 := by
+theorem Pop64 (a : Nat) (C : Par) : (Pop a)^[64] C = 0 := by
   funext x z
   have h : (64 : Nat) = 2 ^ 6 := by norm_num
   rw [h, Pop_pow_two]
@@ -445,12 +459,14 @@ theorem Pop_Q0 (a : Nat) (C : Par) :
     ring
   rw [h5, h64]
   ring_nf
+  simp [show (2 : ZMod 2) = 0 by decide]
 
 theorem Q1inv_Q0 (a : Nat) (C : Par) :
     Q1invop a (Q0op a C) = C + Pop a (Rop a C) := by
   funext x z
   simp only [Q1invop, Q0op, Pop, Rop, Pi.add_apply]
   ring_nf
+  simp [show (2 : ZMod 2) = 0 by decide]
 
 theorem commute_Q1inv_Pop (a : Nat) (C : Par) :
     Q1invop a (Pop a C) = Pop a (Q1invop a C) := by
@@ -466,10 +482,10 @@ theorem commute_Rop_Mop (a : Nat) (C : Par) :
 
 theorem commute_iterate {R F : Par → Par} (h : ∀ D, R (F D) = F (R D))
     (n : Nat) (C : Par) : R (F^[n] C) = F^[n] (R C) := by
-  induction n with
+  induction n generalizing C with
   | zero => rfl
   | succ n ih =>
-    rw [Function.iterate_succ_apply, Function.iterate_succ_apply, ← h, ih]
+    rw [Function.iterate_succ_apply, Function.iterate_succ_apply, ih, h]
 
 /-- If the cubed dyadic block fixes `C`, then `C` is `2^a`-periodic
 in `z`: the defect satisfies `Pop C = Pop^[2] (Rop C)`, iterating
@@ -478,7 +494,7 @@ theorem periodic_of_Bcube (a : Nat) (C : Par)
     (hC : (Mop^[2 ^ a])^[3] C = C) :
     ∀ x t z, C x (z + t * ((2 ^ a : Nat) : ZMod 64)) = C x z := by
   have key : ∀ F : Par, (Mop^[2 ^ a])^[3] F = F →
-      Pop a F = Pop a^[2] (Rop a F) := by
+      Pop a F = (Pop a)^[2] (Rop a F) := by
     intro F hF
     have hsum : Eop^[2 ^ a] F + Eop^[2 ^ (a + 1)] F + Eop^[3 * 2 ^ a] F = 0 := by
       funext x z
@@ -494,34 +510,34 @@ theorem periodic_of_Bcube (a : Nat) (C : Par)
       simp [Q1invop]
     rw [commute_Q1inv_Pop, Q1inv_Q0, Pop_add] at h1
     have h2 : Pop a F + Pop a (Pop a (Rop a F)) = 0 := h1
-    have h3 : Pop a (Pop a (Rop a F)) = Pop a^[2] (Rop a F) := by
+    have h3 : Pop a (Pop a (Rop a F)) = (Pop a)^[2] (Rop a F) := by
       rw [Function.iterate_succ_apply, Function.iterate_one]
     rw [h3] at h2
     exact eq_of_add_eq_zero h2
-  have hRfixed : ∀ n : Nat, (Mop^[2 ^ a])^[3] (Rop a^[n] C) = Rop a^[n] C := by
+  have hRfixed : ∀ n : Nat, (Mop^[2 ^ a])^[3] ((Rop a)^[n] C) = (Rop a)^[n] C := by
     intro n
-    have hcomm : ∀ D, Rop a^[n] ((Mop^[2 ^ a])^[3] D)
-        = (Mop^[2 ^ a])^[3] (Rop a^[n] D) := by
+    have hcomm : ∀ D, (Rop a)^[n] ((Mop^[2 ^ a])^[3] D)
+        = (Mop^[2 ^ a])^[3] ((Rop a)^[n] D) := by
       intro D
       have h1 : ∀ E, Rop a (Mop^[2 ^ a] E) = Mop^[2 ^ a] (Rop a E) :=
         fun E => commute_iterate (commute_Rop_Mop a) (2 ^ a) E
-      have h2 : ∀ E, Rop a^[n] (Mop^[2 ^ a] E) = Mop^[2 ^ a] (Rop a^[n] E) :=
+      have h2 : ∀ E, (Rop a)^[n] (Mop^[2 ^ a] E) = Mop^[2 ^ a] ((Rop a)^[n] E) :=
         fun E => commute_iterate h1 n E
       exact commute_iterate h2 3 D
     rw [← hcomm, hC]
-  have hiter : ∀ n : Nat, Pop a C = Pop a^[n + 1] (Rop a^[n] C) := by
+  have hiter : ∀ n : Nat, Pop a C = (Pop a)^[n + 1] ((Rop a)^[n] C) := by
     intro n
     induction n with
     | zero =>
       simp only [Function.iterate_zero, id, zero_add, Function.iterate_one]
     | succ n ih =>
-      have h1 := key (Rop a^[n] C) (hRfixed n)
-      have h2 : Pop a^[n + 1] (Rop a^[n] C)
-          = Pop a^[n] (Pop a (Rop a^[n] C)) := by
+      have h1 := key ((Rop a)^[n] C) (hRfixed n)
+      have h2 : (Pop a)^[n + 1] ((Rop a)^[n] C)
+          = (Pop a)^[n] (Pop a ((Rop a)^[n] C)) := by
         rw [Function.iterate_add_apply]
         rfl
-      have h3 : Pop a^[n] (Pop a^[2] (Rop a (Rop a^[n] C)))
-          = Pop a^[n + 1 + 1] (Rop a^[n + 1] C) := by
+      have h3 : (Pop a)^[n] ((Pop a)^[2] (Rop a ((Rop a)^[n] C)))
+          = (Pop a)^[n + 1 + 1] ((Rop a)^[n + 1] C) := by
         rw [← Function.iterate_add_apply, Function.iterate_succ_apply']
         congr 2
         omega
@@ -545,7 +561,7 @@ theorem iterate_fixed_of_fixed {F : Par → Par} {C : Par} (h : F C = C) :
   induction n with
   | zero => rfl
   | succ n ih =>
-    rw [Function.iterate_succ_apply, ih, h]
+    rw [Function.iterate_succ_apply', ih, h]
 
 /-- Exact fixed-parity frontier for every power of Keccak theta:
 for `k ≥ 1`, with `a = min (v₂ k) 6`, the parity plane `C` is fixed
@@ -569,12 +585,16 @@ theorem result :
                 (A.a1 ^^^ A.a6 ^^^ A.a11 ^^^ A.a16 ^^^ A.a21) 1)) := by
   refine ⟨?_, fun A => rfl⟩
   intro k hk C
+  show (Mop^[k] C = C
+    ↔ (∀ x t z, C x (z + t * ((2 ^ (min (k.factorization 2) 6) : Nat) :
+          ZMod 64)) = C x z)
+      ∧ (¬ 3 ∣ k → ∀ x x' z, C x z = C x' z))
   set a := min (k.factorization 2) 6 with ha
   set m := k / 2 ^ a with hm
   have ha6 : a ≤ 6 := Nat.min_le_right _ _
-  have h2a_dvd : 2 ^ a ∣ k := by
-    apply dvd_trans (pow_dvd_pow 2 (Nat.min_le_left _ _))
-    exact Nat.ord_proj_dvd k 2
+  have h2a_dvd : 2 ^ a ∣ k :=
+    (Nat.prime_two.pow_dvd_iff_le_factorization (by omega)).mpr
+      (Nat.min_le_left _ _)
   have hkm : k = 2 ^ a * m := (Nat.mul_div_cancel' h2a_dvd).symm
   have hmpos : 0 < m := by
     rcases Nat.eq_zero_or_pos m with h0 | h0
@@ -605,10 +625,7 @@ theorem result :
       rw [← Function.iterate_mul]
       congr 2
       have h2 : 2 ^ a * 2 ^ (6 - a) = 64 := by
-        rw [← pow_add]
-        have : a + (6 - a) = 6 := by omega
-        rw [this]
-        norm_num
+        rw [← pow_add, show a + (6 - a) = 6 by omega]
       calc 2 ^ a * (3 * 2 ^ (6 - a)) = 3 * (2 ^ a * 2 ^ (6 - a)) := by ring
         _ = 192 := by rw [h2]; norm_num
     rw [h1, Mpow192]
@@ -624,18 +641,13 @@ theorem result :
       rcases Nat.lt_or_ge a 6 with ha6' | ha6'
       · have hcop : Nat.Coprime (Nat.gcd m (3 * 2 ^ (6 - a))) (2 ^ (6 - a)) := by
           apply Nat.Coprime.pow_right
-          apply Nat.coprime_two_right_iff_odd.mpr
-          exact Nat.odd_iff_not_even.mpr
-            (fun hev => hmodd ha6'
-              (dvd_trans (Nat.gcd_dvd_left _ _) (Nat.even_iff.mp hev)))
-        have h1 : Nat.gcd m (3 * 2 ^ (6 - a)) ∣ 2 ^ (6 - a) * 3 := by
-          have := Nat.gcd_dvd_right m (3 * 2 ^ (6 - a))
-          rwa [mul_comm] at this
-        exact hcop.dvd_of_dvd_mul_right h1
+          rw [Nat.coprime_comm]
+          exact (Nat.prime_two.coprime_iff_not_dvd).mpr
+            (fun h2g => hmodd ha6' (dvd_trans h2g (Nat.gcd_dvd_left _ _)))
+        exact hcop.dvd_of_dvd_mul_right (Nat.gcd_dvd_right m (3 * 2 ^ (6 - a)))
       · have haeq : a = 6 := by omega
         rw [haeq]
-        norm_num
-        exact Nat.gcd_dvd_right m 3
+        simpa using Nat.gcd_dvd_right m 3
     by_cases h3k : 3 ∣ k
     · have hgcd3 : Nat.gcd m (3 * 2 ^ (6 - a)) = 3 := by
         apply Nat.dvd_antisymm hgcd_dvd_three
