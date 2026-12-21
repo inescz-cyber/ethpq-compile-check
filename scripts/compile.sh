@@ -118,7 +118,7 @@ elif [ "$CANDIDATE" = "pqs-drawweight" ]; then
   fi
 elif [ "$CANDIDATE" = "pqtheory-projectorpair" ]; then
   echo "=== build QuantumFoundations.MatrixMap.ProjectorPair" | tee -a "$LOG"
-  timeout 3600 lake build QuantumFoundations.MatrixMap.ProjectorPair >>"$LOG" 2>&1
+  timeout 3600 lake build QuantumFoundations.MatrixMap.ProjectorPair QuantumFoundations.ForMathlib.Analysis.Matrix.PosSemidef >>"$LOG" 2>&1
   CODE=$?
   echo "--- qf-projectorpair-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
