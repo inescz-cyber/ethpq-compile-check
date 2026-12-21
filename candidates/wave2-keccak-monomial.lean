@@ -766,11 +766,10 @@ theorem readout2_expanded_4 (p : Row × ZMod 2) (x : Row) :
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, if_true, if_false] <;>
-    (first | ring |
-      (rcases zmod2_cases (p.1 0) with hp | hp <;>
+    (rcases zmod2_cases (p.1 0) with hp | hp <;>
        simp only [hp, show (2 : ZMod 2) = 0 from rfl,
          show (3 : ZMod 2) = 1 from rfl, mul_zero, mul_one, zero_mul,
-         one_mul, add_zero, zero_add]))
+         one_mul, add_zero, zero_add])
 
 theorem readout2_expanded (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
     h x i * A p x = A (aff2 i p) x
