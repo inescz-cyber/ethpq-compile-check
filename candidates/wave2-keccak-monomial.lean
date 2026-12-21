@@ -776,7 +776,7 @@ theorem readout2_sum (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
     simp [Fintype.sum_prod_type, Fin.sum_univ_four,
       Fin.sum_univ_five, R2, Sset, mon, Finset.prod_insert,
       Finset.prod_singleton] <;>
-    simp only [mul_two_zmod2, add_zero, zero_add] <;>
+    simp [mul_two_zmod2] <;>
     ring
 
 theorem readout2_id (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
@@ -1048,14 +1048,6 @@ theorem result :
   · intro ι _ lt hcard
     exact lowerT lt hcard
 
-#print axioms A_gate_aff
-#print axioms sum_single_mul
-#print axioms single_eq_zero_of_not_lt
-#print axioms hindep2
-#print axioms hindepT
-#print axioms Sset_card
-#print axioms upper2
-#print axioms upperT
 end Contribution
 
 #print axioms Contribution.result
