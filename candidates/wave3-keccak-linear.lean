@@ -431,7 +431,8 @@ theorem E_fixed (a : Nat) (C : Par) (h : Eop^[2 ^ a] C = 0) :
     have h2ne : (2 : ZMod 5) ≠ 0 := by
       intro h
       have h1 := congrArg ZMod.val h
-      simp at h1
+      simp only [ZMod.val_two, ZMod.val_zero] at h1
+      omega
     exact mul_ne_zero h2ne (pow_ne_zero a h2ne)
   set y := (x' - x) / (2 * ((2 ^ a : Nat) : ZMod 5)) with hy
   obtain ⟨n, hn⟩ : ∃ n : Nat, y = (n : ZMod 5) := ⟨y.val, by simp⟩
