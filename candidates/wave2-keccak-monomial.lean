@@ -646,6 +646,9 @@ theorem readout2_expanded_0 (p : Row × ZMod 2) (x : Row) :
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, if_true, if_false] <;>
+    try simp only [show (2 : ZMod 2) = 0 from rfl,
+      show (3 : ZMod 2) = 1 from rfl, mul_zero, mul_one, add_zero,
+      zero_add] <;>
     ring
 
 theorem readout2_expanded_1 (p : Row × ZMod 2) (x : Row) :
@@ -669,6 +672,9 @@ theorem readout2_expanded_1 (p : Row × ZMod 2) (x : Row) :
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, if_true, if_false] <;>
+    try simp only [show (2 : ZMod 2) = 0 from rfl,
+      show (3 : ZMod 2) = 1 from rfl, mul_zero, mul_one, add_zero,
+      zero_add] <;>
     ring
 
 theorem readout2_expanded_2 (p : Row × ZMod 2) (x : Row) :
@@ -692,6 +698,9 @@ theorem readout2_expanded_2 (p : Row × ZMod 2) (x : Row) :
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, if_true, if_false] <;>
+    try simp only [show (2 : ZMod 2) = 0 from rfl,
+      show (3 : ZMod 2) = 1 from rfl, mul_zero, mul_one, add_zero,
+      zero_add] <;>
     ring
 
 theorem readout2_expanded_3 (p : Row × ZMod 2) (x : Row) :
@@ -715,6 +724,9 @@ theorem readout2_expanded_3 (p : Row × ZMod 2) (x : Row) :
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, if_true, if_false] <;>
+    try simp only [show (2 : ZMod 2) = 0 from rfl,
+      show (3 : ZMod 2) = 1 from rfl, mul_zero, mul_one, add_zero,
+      zero_add] <;>
     ring
 
 theorem readout2_expanded_4 (p : Row × ZMod 2) (x : Row) :
@@ -738,6 +750,9 @@ theorem readout2_expanded_4 (p : Row × ZMod 2) (x : Row) :
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, if_true, if_false] <;>
+    try simp only [show (2 : ZMod 2) = 0 from rfl,
+      show (3 : ZMod 2) = 1 from rfl, mul_zero, mul_one, add_zero,
+      zero_add] <;>
     ring
 
 theorem readout2_expanded (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
