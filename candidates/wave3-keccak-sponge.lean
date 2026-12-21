@@ -141,7 +141,7 @@ theorem trailing_eq_zero_iff (padded : ByteArray) :
       simp at hlen
     · unfold trailingPaddingSize at h
       rw [hr] at h
-      split at h <;> simp at h
+      split at h <;> simp_all
   · intro h
     have hnil : padded.toList = [] := by
       have := length_toList padded
@@ -282,12 +282,13 @@ theorem result :
     have h2 := h 2 (by norm_num)
     have h3 := h 3 (by norm_num)
     simp only [State.getD] at h0 h1 h2 h3
-    simp only [Internal.squeeze256, Internal.squeezeLanes256, h0, h1, h2, h3]
+    unfold Internal.squeeze256 Internal.squeezeLanes256
+    rw [h0, h1, h2, h3]
   · intro i hi
     refine ⟨State.zero, State.zero.xorLane i 1, ?_, ?_⟩
     · intro j hj hji
       interval_cases i <;> interval_cases j <;>
-        simp [State.getD, State.xorLane, State.zero] at hji ⊢
+        first | (exfalso; exact hji rfl) | decide
     · interval_cases i <;> decide
   · intro S T h
     have h0 := h 0 (by norm_num)
@@ -299,12 +300,13 @@ theorem result :
     have h6 := h 6 (by norm_num)
     have h7 := h 7 (by norm_num)
     simp only [State.getD] at h0 h1 h2 h3 h4 h5 h6 h7
-    simp only [Internal.squeeze512, h0, h1, h2, h3, h4, h5, h6, h7]
+    unfold Internal.squeeze512
+    rw [h0, h1, h2, h3, h4, h5, h6, h7]
   · intro i hi
     refine ⟨State.zero, State.zero.xorLane i 1, ?_, ?_⟩
     · intro j hj hji
       interval_cases i <;> interval_cases j <;>
-        simp [State.getD, State.xorLane, State.zero] at hji ⊢
+        first | (exfalso; exact hji rfl) | decide
     · interval_cases i <;> decide
   · refine ⟨⟨#[0x2a]⟩, rfl, pad_zero _, ?_⟩
     cases hu : unpad 0 (pad 0 ⟨#[0x2a]⟩) with
