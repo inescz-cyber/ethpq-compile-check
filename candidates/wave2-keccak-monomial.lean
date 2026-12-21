@@ -756,6 +756,8 @@ theorem readout2_expanded (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
   · exact readout2_expanded_3 p x
   · exact readout2_expanded_4 p x
 
+example (a b c : ZMod 2) : (a + b + a) * c = b * c := by ring
+example (a b : ZMod 2) : a * b * 2 = 0 := by ring
 theorem readout2_sum (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
     (∑ t : Fin 4 × Fin 5, R2 i p t.1 t.2 * mon (Sset t.1 t.2) x)
       = (p.2 + p.1 (i + 2)) * mon {i + 1, i + 2} x
@@ -769,10 +771,12 @@ theorem readout2_sum (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
       + p.1 (i + 3) * mon {i + 1, i + 2, i + 3} x
       + p.1 (i + 4) * mon {i + 1, i + 2, i + 4} x := by
   fin_cases i <;>
-    simp [Fintype.sum_prod_type, Fin.sum_univ_four,
+    simp only [Fintype.sum_prod_type, Fin.sum_univ_four,
       Fin.sum_univ_five, R2, Sset, mon, Finset.prod_insert,
-      Finset.prod_singleton] <;>
-    module
+      Finset.prod_singleton, Finset.mem_insert, Finset.mem_singleton,
+      add_zero, mul_zero, zero_mul, mul_one, one_mul, zero_add,
+      if_true, if_false] <;>
+    ring
 
 theorem readout2_id (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
     h x i * A p x = A (aff2 i p) x
@@ -1043,10 +1047,13 @@ theorem result :
   · intro ι _ lt hcard
     exact lowerT lt hcard
 
-#print axioms lower2
-#print axioms hindep2
-#print axioms not_joint_of_basis
-#print axioms lower1
+#print axioms zmod2_cases
+#print axioms coeff_aff
+#print axioms Joint_mono
+#print axioms coeff_basis2_0
+#print axioms hindep1
+#print axioms upper1
+#print axioms readout1_id
 end Contribution
 
 #print axioms Contribution.result
