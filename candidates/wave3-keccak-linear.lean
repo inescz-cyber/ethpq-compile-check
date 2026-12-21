@@ -93,7 +93,7 @@ theorem eq_of_add_eq_zero_par {C D : Par} (h : C + D = 0) : C = D := by
 theorem iterate_add_of_add {F : Par → Par}
     (hF : ∀ C D, F (C + D) = F C + F D) (n : Nat) (C D : Par) :
     F^[n] (C + D) = F^[n] C + F^[n] D := by
-  induction n with
+  induction n generalizing C D with
   | zero => rfl
   | succ n ih =>
     rw [Function.iterate_succ_apply, Function.iterate_succ_apply,
@@ -196,7 +196,6 @@ theorem Bcube (a : Nat) (C : Par) :
   rw [hE]
   funext x z
   simp only [Pi.add_apply]
-  ring
 
 /-- If `C` is `2^a`-periodic in `z`, the dyadic block cubed fixes it:
 the three correction terms cancel in pairs. -/
@@ -241,7 +240,8 @@ theorem Bcube_fixed_of_periodic (a : Nat) (C : Par)
     intro y
     linear_combination hs5
   simp only [e1, e2, mul_two_zmod2, add_zero, zero_add]
-  ring
+  ring_nf
+  simp only [mul_two_zmod2, add_zero, zero_add]
 
 /-- Theta on parities has period dividing 192. -/
 theorem Mpow192 (C : Par) : Mop^[192] C = C := by
@@ -428,8 +428,8 @@ theorem E_fixed (a : Nat) (C : Par) (h : Eop^[2 ^ a] C = 0) :
   have hs : (2 * ((2 ^ a : Nat) : ZMod 5)) ≠ 0 := by
     have h1 : ((2 ^ a : Nat) : ZMod 5) = (2 : ZMod 5) ^ a := by push_cast; ring
     rw [h1]
-    exact mul_ne_zero (by decide : (2 : ZMod 5) ≠ 0)
-      (pow_ne_zero a (by decide : (2 : ZMod 5) ≠ 0))
+    exact mul_ne_zero (show (2 : ZMod 5) ≠ 0 by decide)
+      (pow_ne_zero a (show (2 : ZMod 5) ≠ 0 by decide))
   set y := (x' - x) / (2 * ((2 ^ a : Nat) : ZMod 5)) with hy
   obtain ⟨n, hn⟩ : ∃ n : Nat, y = (n : ZMod 5) := ⟨y.val, by simp⟩
   have h2 := hxiter n x z
@@ -466,7 +466,7 @@ theorem Pop64 (a : Nat) (C : Par) : (Pop a)^[64] C = 0 := by
   rw [Pop_pow_two]
   have h0 : ((2 ^ (a + 6) : Nat) : ZMod 64) = 0 := by
     have h1 : (2 : Nat) ^ (a + 6) = 64 * 2 ^ a := by ring
-    rw [h1, Nat.cast_mul, show ((64 : Nat) : ZMod 64) = 0 by decide,
+    rw [h1, Nat.cast_mul, ZMod.natCast_self 64,
       zero_mul]
   rw [h0, sub_zero]
   exact add_self _
@@ -518,7 +518,8 @@ theorem Pop_Q0 (a : Nat) (C : Par) :
     linear_combination -hs5
   simp only [e5, e6, e7, e8, em1, em2, em3,
     mul_two_zmod2, add_zero, zero_add]
-  ring
+  ring_nf
+  simp only [mul_two_zmod2, add_zero, zero_add]
 
 theorem Q1inv_Q0 (a : Nat) (C : Par) :
     Q1invop a (Q0op a C) = C + Pop a (Rop a C) := by
@@ -556,7 +557,8 @@ theorem Q1inv_Q0 (a : Nat) (C : Par) :
     linear_combination -hs5
   simp only [e5, e6, e7, e8, em1, em2, em3,
     mul_two_zmod2, add_zero, zero_add]
-  ring
+  ring_nf
+  simp only [mul_two_zmod2, add_zero, zero_add]
 
 theorem commute_Q1inv_Pop (a : Nat) (C : Par) :
     Q1invop a (Pop a C) = Pop a (Q1invop a C) := by
@@ -629,7 +631,8 @@ theorem periodic_of_Bcube (a : Nat) (C : Par)
         rfl
       have h3 : (Pop a)^[n] ((Pop a)^[2] (Rop a ((Rop a)^[n] C)))
           = (Pop a)^[n + 1 + 1] ((Rop a)^[n + 1] C) := by
-        conv_rhs => rw [Function.iterate_succ_apply']
+        conv_rhs => rw [show (Rop a)^[n + 1] C = Rop a ((Rop a)^[n] C) from
+          Function.iterate_succ_apply' _ _ _]
         rw [← Function.iterate_add_apply]
       rw [ih, h2, h1, h3]
   have hPop : Pop a C = 0 := by
