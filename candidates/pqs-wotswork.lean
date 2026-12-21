@@ -142,9 +142,10 @@ private theorem ds_succ {w : ℕ} (hw : 1 < w) :
   | zero =>
       intro c
       obtain ⟨hnd, hd⟩ := div_mod_succ hw c
-      have e1 := ds_succ_len w (c + 1) 0
-      have e2 := ds_succ_len w c 0
-      simp only [digitsOfBaseW, List.sum_nil, add_zero] at e1 e2
+      have e1 : (digitsOfBaseW (c + 1) w (0 + 1)).sum = (c + 1) % w := by
+        rw [ds_succ_len]; simp [digitsOfBaseW]
+      have e2 : (digitsOfBaseW c w (0 + 1)).sum = c % w := by
+        rw [ds_succ_len]; simp [digitsOfBaseW]
       rw [e1, e2]
       by_cases hcase : w ∣ c + 1
       · obtain ⟨-, hmod, hcmod⟩ := hd hcase
@@ -190,9 +191,9 @@ private theorem defect_mono {w : ℕ} (hw : 1 < w) {len : ℕ} (hlen : 0 < len) 
       intro c
       obtain ⟨ih1, ih2, ih3⟩ := ih (c + 1)
       have hsucc := ds_succ hw len c
-      have hle_c := (ds_le hw len c).1
-      have hle_c1 := (ds_le hw len (c + 1)).1
-      have hle_cd := (ds_le hw len (c + 1 + d)).1
+      have hle_c := (ds_le hw (len + 1) c).1
+      have hle_c1 := (ds_le hw (len + 1) (c + 1)).1
+      have hle_cd := (ds_le hw (len + 1) (c + 1 + d)).1
       have hdivmono : (c + 1) / w ≤ (c + 1 + d) / w :=
         Nat.div_le_div_right (by omega)
       have hdivmono_c : c / w ≤ (c + 1) / w :=
