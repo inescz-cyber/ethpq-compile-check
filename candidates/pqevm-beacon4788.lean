@@ -35,8 +35,8 @@ private theorem cost_mem (hfork : .shapella ≤ fork) (hglam : fork < .glamsterd
   simp only [gasSchedule, hberlin, hnglam, ↓reduceIte, COLD_STORAGE_ACCESS,
     STORAGE_SET, COLD_STORAGE_WRITE, WARM_ACCESS]
   by_cases hclean : original = current ∧ current ≠ new <;>
-    by_cases hzero : original = 0 <;> by_cases hcur : current = 0 <;> cases cold <;>
-    simp [hclean, hzero, hcur]
+    by_cases hzero : original = 0 <;> cases cold <;>
+    simp only [hclean, hzero, ↓reduceIte, Bool.false_eq_true] <;> omega
 /-- Recording the timestamp slot does not change whether the root slot is cold. -/
 private theorem rootCold_insert (t : U256) :
     decide (U256.toBeBytes (rootSlot t) ∉
@@ -88,11 +88,17 @@ private theorem specExact (hfork : .shapella ≤ fork) (hglam : fork < .glamster
             (storageOf state message.currentTarget)) state st := by
   have hberlin : Fork.berlin ≤ fork := Nat.le_trans (by decide) hfork
   have hc1ge : 100 ≤ c1 := by
-    rw [hc1]
-    rcases cost_mem hfork hglam _ _ _ _ with h | h | h | h | h | h <;> simp [h]
+    have hmem : c1 = 100 ∨ c1 = 2200 ∨ c1 = 2900 ∨ c1 = 5000 ∨
+        c1 = 20000 ∨ c1 = 22100 := by
+      rw [hc1]
+      exact cost_mem hfork hglam _ _ _ _
+    rcases hmem with h | h | h | h | h | h <;> omega
   have hc2ge : 100 ≤ c2 := by
-    rw [hc2]
-    rcases cost_mem hfork hglam _ _ _ _ with h | h | h | h | h | h <;> simp [h]
+    have hmem : c2 = 100 ∨ c2 = 2200 ∨ c2 = 2900 ∨ c2 = 5000 ∨
+        c2 = 20000 ∨ c2 = 22100 := by
+      rw [hc2]
+      exact cost_mem hfork hglam _ _ _ _
+    rcases hmem with h | h | h | h | h | h <;> omega
   have hspent : 51 + c1 + c2 ≤ gas := Nat.le_trans (Nat.le_max_left _ _) hgas
   have hgate : 2352 + c1 ≤ gas := Nat.le_trans (Nat.le_max_right _ _) hgas
   obtain ⟨s1, hs1, ho1, horig1, ha1, hcode1, -, h1⟩ := sstore_of_accountG (code := CODE)
@@ -149,6 +155,17 @@ private theorem specExact (hfork : .shapella ≤ fork) (hglam : fork < .glamster
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
   refine SpecG.seq h1 ?_
+  have hcost1 : sstoreTotalCost fork
+        (state.getStorageOriginal message.currentTarget
+          (U256.toBeBytes (mod message.blockEnv.timestamp 8191#256)))
+        (state.getStorage message.currentTarget
+          (U256.toBeBytes (mod message.blockEnv.timestamp 8191#256)))
+        message.blockEnv.timestamp
+        (decide (U256.toBeBytes (timestampSlot message.blockEnv.timestamp) ∉
+          substate.accessedStorageKeys.getD message.currentTarget ∅)) = c1 := by
+    rw [mod_eq_timestampSlot, ← hc1]
+  change SpecG fork (At CODE message 87 _ _ _ _ _ _) _
+  rw [hcost1]
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
@@ -206,11 +223,17 @@ private theorem stuckExact (hfork : .shapella ≤ fork) (hglam : fork < .glamste
   have hberlin : Fork.berlin ≤ fork := Nat.le_trans (by decide) hfork
   have hist : Fork.istanbul ≤ fork := Nat.le_trans (by decide) hfork
   have hc1ge : 100 ≤ c1 := by
-    rw [hc1]
-    rcases cost_mem hfork hglam _ _ _ _ with h | h | h | h | h | h <;> simp [h]
+    have hmem : c1 = 100 ∨ c1 = 2200 ∨ c1 = 2900 ∨ c1 = 5000 ∨
+        c1 = 20000 ∨ c1 = 22100 := by
+      rw [hc1]
+      exact cost_mem hfork hglam _ _ _ _
+    rcases hmem with h | h | h | h | h | h <;> omega
   have hc2ge : 100 ≤ c2 := by
-    rw [hc2]
-    rcases cost_mem hfork hglam _ _ _ _ with h | h | h | h | h | h <;> simp [h]
+    have hmem : c2 = 100 ∨ c2 = 2200 ∨ c2 = 2900 ∨ c2 = 5000 ∨
+        c2 = 20000 ∨ c2 = 22100 := by
+      rw [hc2]
+      exact cost_mem hfork hglam _ _ _ _
+    rcases hmem with h | h | h | h | h | h <;> omega
   by_cases hfirst : gas < 2338
   · evm_stepG [CODE, CODE_NUMBER]
     evm_stepG [CODE, CODE_NUMBER]
@@ -247,6 +270,17 @@ private theorem stuckExact (hfork : .shapella ≤ fork) (hglam : fork < .glamste
     evm_stepG [CODE, CODE_NUMBER]
     evm_stepG [CODE, CODE_NUMBER]
     refine Triple.seq h1 ?_
+    have hcost1 : sstoreTotalCost fork
+          (state.getStorageOriginal message.currentTarget
+            (U256.toBeBytes (mod message.blockEnv.timestamp 8191#256)))
+          (state.getStorage message.currentTarget
+            (U256.toBeBytes (mod message.blockEnv.timestamp 8191#256)))
+          message.blockEnv.timestamp
+          (decide (U256.toBeBytes (timestampSlot message.blockEnv.timestamp) ∉
+            substate.accessedStorageKeys.getD message.currentTarget ∅)) = c1 := by
+      rw [mod_eq_timestampSlot, ← hc1]
+    change HoareG fork (At CODE message 87 _ _ _ _ _ _) Stuck
+    rw [hcost1]
     evm_stepG [CODE, CODE_NUMBER]
     evm_stepG [CODE, CODE_NUMBER]
     evm_stepG [CODE, CODE_NUMBER]
