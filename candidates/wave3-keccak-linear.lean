@@ -429,7 +429,10 @@ theorem E_fixed (a : Nat) (C : Par) (h : Eop^[2 ^ a] C = 0) :
     have h1 : ((2 ^ a : Nat) : ZMod 5) = (2 : ZMod 5) ^ a := by push_cast; ring
     rw [h1]
     have h2ne : (2 : ZMod 5) ≠ 0 := by
-      decide +kernel
+      have h1 : ((2 : Nat) : ZMod 5) ≠ 0 := by
+        rw [Ne, ZMod.natCast_zmod_eq_zero_iff_dvd]
+        norm_num
+      exact_mod_cast h1
     exact mul_ne_zero h2ne (pow_ne_zero a h2ne)
   set y := (x' - x) / (2 * ((2 ^ a : Nat) : ZMod 5)) with hy
   obtain ⟨n, hn⟩ : ∃ n : Nat, y = (n : ZMod 5) := ⟨y.val, by simp⟩
