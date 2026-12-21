@@ -115,6 +115,14 @@ elif [ "$CANDIDATE" = "pqs-drawweight" ]; then
   if [ $CODE -eq 0 ]; then
     run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
+elif [ "$CANDIDATE" = "pqs-wotswork" ]; then
+  echo "=== build VCVio.Algorithms.ComplementaryChecksum.Basic VCVio.Algorithms.RadixEncoding" | tee -a "$LOG"
+  timeout 3600 lake build VCVio.Algorithms.ComplementaryChecksum.Basic VCVio.Algorithms.RadixEncoding >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- vcvio-checksum-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
 elif [ "$CANDIDATE" = "pqtheory-projectorpair" ]; then
   echo "=== build QuantumFoundations.MatrixMap.ProjectorPair" | tee -a "$LOG"
   timeout 3600 lake build QuantumFoundations.MatrixMap.ProjectorPair QuantumFoundations.ForMathlib.Analysis.Matrix.PosSemidef >>"$LOG" 2>&1
