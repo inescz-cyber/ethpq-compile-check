@@ -76,6 +76,7 @@ theorem exists_under_probe :
   · rfl
   · simp
   · intro powers cursor
+    unfold Table.nConstraints Table.width
     simp [dot]
 
 /-- Sharpness, over-probe direction: a table exists whose probe count
