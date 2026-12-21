@@ -14,6 +14,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "go-keccak-rmfe" ] && CANDIDATE="keccak-selector-multiblock"
 [ "$CANDIDATE" = "neg-2090-ssz-empty-layers" ] && CANDIDATE="pqs-drawuntil-support" # pqs drawuntil reserve alias
 [ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="ve-nconstraints-probe" # ve-nconstraints-probe temp alias
+[ "$CANDIDATE" = "pqs-collision-flipset" ] && CANDIDATE="pqtheory-projectorpair" # pqtheory projectorpair L3 reserve alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
@@ -112,6 +113,14 @@ elif [ "$CANDIDATE" = "pqs-drawweight" ]; then
   timeout 3600 lake build VCVio.OracleComp.Constructions.WithoutReplacement.Weighted >>"$LOG" 2>&1
   CODE=$?
   echo "--- vcvio-withoutreplacement-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
+elif [ "$CANDIDATE" = "pqtheory-projectorpair" ]; then
+  echo "=== build QuantumFoundations.MatrixMap.ProjectorPair" | tee -a "$LOG"
+  timeout 3600 lake build QuantumFoundations.MatrixMap.ProjectorPair >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- qf-projectorpair-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
     run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
