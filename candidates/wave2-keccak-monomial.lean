@@ -486,45 +486,45 @@ theorem hindepT (w : Fin 4 × Fin 5 → ZMod 2) (hw : w ≠ 0) :
   -- coefficient matrix; each weight is an explicit sum of
   -- equations (generated, checked by `module` normalization).
   have hw0 : w (0, 0) = 0 := by
-    linear_combination (norm := module) e0 3 + e1 2 + e1 3 + e1 4 + e2 0 + e2 1 + e2 2 + e2 3 + e3 0 + e3 1 + e3 2 + e3 3
+    linear_combination e0 3 + e1 2 + e1 3 + e1 4 + e2 0 + e2 1 + e2 2 + e2 3 + e3 0 + e3 1 + e3 2 + e3 3 - 2 * add_self (w (0, 0)) - 3 * add_self (w (0, 1)) - 3 * add_self (w (0, 2)) - 4 * add_self (w (0, 3)) - 3 * add_self (w (0, 4)) - 3 * add_self (w (1, 0)) - 2 * add_self (w (1, 1)) - 3 * add_self (w (1, 2)) - 3 * add_self (w (1, 3)) - 2 * add_self (w (1, 4)) - add_self (w (2, 0)) - add_self (w (2, 1)) - add_self (w (2, 2)) - 2 * add_self (w (2, 3)) - add_self (w (2, 4)) - add_self (w (3, 0)) - add_self (w (3, 1)) - add_self (w (3, 2)) - add_self (w (3, 3))
   have hw1 : w (0, 1) = 0 := by
-    linear_combination (norm := module) e0 4 + e1 0 + e1 3 + e1 4 + e2 1 + e2 2 + e2 3 + e2 4 + e3 1 + e3 2 + e3 3 + e3 4
+    linear_combination e0 4 + e1 0 + e1 3 + e1 4 + e2 1 + e2 2 + e2 3 + e2 4 + e3 1 + e3 2 + e3 3 + e3 4 - 3 * add_self (w (0, 0)) - 2 * add_self (w (0, 1)) - 3 * add_self (w (0, 2)) - 3 * add_self (w (0, 3)) - 4 * add_self (w (0, 4)) - 2 * add_self (w (1, 0)) - 3 * add_self (w (1, 1)) - 2 * add_self (w (1, 2)) - 3 * add_self (w (1, 3)) - 3 * add_self (w (1, 4)) - add_self (w (2, 0)) - add_self (w (2, 1)) - add_self (w (2, 2)) - add_self (w (2, 3)) - 2 * add_self (w (2, 4)) - add_self (w (3, 1)) - add_self (w (3, 2)) - add_self (w (3, 3)) - add_self (w (3, 4))
   have hw2 : w (0, 2) = 0 := by
-    linear_combination (norm := module) e0 0 + e1 0 + e1 1 + e1 4 + e2 0 + e2 2 + e2 3 + e2 4 + e3 0 + e3 2 + e3 3 + e3 4
+    linear_combination e0 0 + e1 0 + e1 1 + e1 4 + e2 0 + e2 2 + e2 3 + e2 4 + e3 0 + e3 2 + e3 3 + e3 4 - 4 * add_self (w (0, 0)) - 3 * add_self (w (0, 1)) - 2 * add_self (w (0, 2)) - 3 * add_self (w (0, 3)) - 3 * add_self (w (0, 4)) - 3 * add_self (w (1, 0)) - 2 * add_self (w (1, 1)) - 3 * add_self (w (1, 2)) - 2 * add_self (w (1, 3)) - 3 * add_self (w (1, 4)) - 2 * add_self (w (2, 0)) - add_self (w (2, 1)) - add_self (w (2, 2)) - add_self (w (2, 3)) - add_self (w (2, 4)) - add_self (w (3, 0)) - add_self (w (3, 2)) - add_self (w (3, 3)) - add_self (w (3, 4))
   have hw3 : w (0, 3) = 0 := by
-    linear_combination (norm := module) e0 1 + e1 0 + e1 1 + e1 2 + e2 0 + e2 1 + e2 3 + e2 4 + e3 0 + e3 1 + e3 3 + e3 4
+    linear_combination e0 1 + e1 0 + e1 1 + e1 2 + e2 0 + e2 1 + e2 3 + e2 4 + e3 0 + e3 1 + e3 3 + e3 4 - 3 * add_self (w (0, 0)) - 4 * add_self (w (0, 1)) - 3 * add_self (w (0, 2)) - 2 * add_self (w (0, 3)) - 3 * add_self (w (0, 4)) - 3 * add_self (w (1, 0)) - 3 * add_self (w (1, 1)) - 2 * add_self (w (1, 2)) - 3 * add_self (w (1, 3)) - 2 * add_self (w (1, 4)) - add_self (w (2, 0)) - 2 * add_self (w (2, 1)) - add_self (w (2, 2)) - add_self (w (2, 3)) - add_self (w (2, 4)) - add_self (w (3, 0)) - add_self (w (3, 1)) - add_self (w (3, 3)) - add_self (w (3, 4))
   have hw4 : w (0, 4) = 0 := by
-    linear_combination (norm := module) e0 2 + e1 1 + e1 2 + e1 3 + e2 0 + e2 1 + e2 2 + e2 4 + e3 0 + e3 1 + e3 2 + e3 4
+    linear_combination e0 2 + e1 1 + e1 2 + e1 3 + e2 0 + e2 1 + e2 2 + e2 4 + e3 0 + e3 1 + e3 2 + e3 4 - 3 * add_self (w (0, 0)) - 3 * add_self (w (0, 1)) - 4 * add_self (w (0, 2)) - 3 * add_self (w (0, 3)) - 2 * add_self (w (0, 4)) - 2 * add_self (w (1, 0)) - 3 * add_self (w (1, 1)) - 3 * add_self (w (1, 2)) - 2 * add_self (w (1, 3)) - 3 * add_self (w (1, 4)) - add_self (w (2, 0)) - add_self (w (2, 1)) - 2 * add_self (w (2, 2)) - add_self (w (2, 3)) - add_self (w (2, 4)) - add_self (w (3, 0)) - add_self (w (3, 1)) - add_self (w (3, 2)) - add_self (w (3, 4))
   have hw5 : w (1, 0) = 0 := by
-    linear_combination (norm := module) e0 0 + e0 2 + e0 3 + e1 0 + e1 1 + e1 4 + e2 0 + e2 3 + e2 4 + e3 0 + e3 3 + e3 4
+    linear_combination e0 0 + e0 2 + e0 3 + e1 0 + e1 1 + e1 4 + e2 0 + e2 3 + e2 4 + e3 0 + e3 3 + e3 4 - 3 * add_self (w (0, 0)) - 3 * add_self (w (0, 1)) - 3 * add_self (w (0, 2)) - 3 * add_self (w (0, 3)) - 3 * add_self (w (0, 4)) - 2 * add_self (w (1, 0)) - 2 * add_self (w (1, 1)) - 2 * add_self (w (1, 2)) - 2 * add_self (w (1, 3)) - 2 * add_self (w (1, 4)) - 2 * add_self (w (2, 0)) - add_self (w (2, 1)) - add_self (w (2, 2)) - add_self (w (2, 3)) - add_self (w (2, 4)) - add_self (w (3, 0)) - add_self (w (3, 3)) - add_self (w (3, 4))
   have hw6 : w (1, 1) = 0 := by
-    linear_combination (norm := module) e0 1 + e0 3 + e0 4 + e1 0 + e1 1 + e1 2 + e2 0 + e2 1 + e2 4 + e3 0 + e3 1 + e3 4
+    linear_combination e0 1 + e0 3 + e0 4 + e1 0 + e1 1 + e1 2 + e2 0 + e2 1 + e2 4 + e3 0 + e3 1 + e3 4 - 3 * add_self (w (0, 0)) - 3 * add_self (w (0, 1)) - 3 * add_self (w (0, 2)) - 3 * add_self (w (0, 3)) - 3 * add_self (w (0, 4)) - 2 * add_self (w (1, 0)) - 2 * add_self (w (1, 1)) - 2 * add_self (w (1, 2)) - 2 * add_self (w (1, 3)) - 2 * add_self (w (1, 4)) - add_self (w (2, 0)) - 2 * add_self (w (2, 1)) - add_self (w (2, 2)) - add_self (w (2, 3)) - add_self (w (2, 4)) - add_self (w (3, 0)) - add_self (w (3, 1)) - add_self (w (3, 4))
   have hw7 : w (1, 2) = 0 := by
-    linear_combination (norm := module) e0 0 + e0 2 + e0 4 + e1 1 + e1 2 + e1 3 + e2 0 + e2 1 + e2 2 + e3 0 + e3 1 + e3 2
+    linear_combination e0 0 + e0 2 + e0 4 + e1 1 + e1 2 + e1 3 + e2 0 + e2 1 + e2 2 + e3 0 + e3 1 + e3 2 - 3 * add_self (w (0, 0)) - 3 * add_self (w (0, 1)) - 3 * add_self (w (0, 2)) - 3 * add_self (w (0, 3)) - 3 * add_self (w (0, 4)) - 2 * add_self (w (1, 0)) - 2 * add_self (w (1, 1)) - 2 * add_self (w (1, 2)) - 2 * add_self (w (1, 3)) - 2 * add_self (w (1, 4)) - add_self (w (2, 0)) - add_self (w (2, 1)) - 2 * add_self (w (2, 2)) - add_self (w (2, 3)) - add_self (w (2, 4)) - add_self (w (3, 0)) - add_self (w (3, 1)) - add_self (w (3, 2))
   have hw8 : w (1, 3) = 0 := by
-    linear_combination (norm := module) e0 0 + e0 1 + e0 3 + e1 2 + e1 3 + e1 4 + e2 1 + e2 2 + e2 3 + e3 1 + e3 2 + e3 3
+    linear_combination e0 0 + e0 1 + e0 3 + e1 2 + e1 3 + e1 4 + e2 1 + e2 2 + e2 3 + e3 1 + e3 2 + e3 3 - 3 * add_self (w (0, 0)) - 3 * add_self (w (0, 1)) - 3 * add_self (w (0, 2)) - 3 * add_self (w (0, 3)) - 3 * add_self (w (0, 4)) - 2 * add_self (w (1, 0)) - 2 * add_self (w (1, 1)) - 2 * add_self (w (1, 2)) - 2 * add_self (w (1, 3)) - 2 * add_self (w (1, 4)) - add_self (w (2, 0)) - add_self (w (2, 1)) - add_self (w (2, 2)) - 2 * add_self (w (2, 3)) - add_self (w (2, 4)) - add_self (w (3, 1)) - add_self (w (3, 2)) - add_self (w (3, 3))
   have hw9 : w (1, 4) = 0 := by
-    linear_combination (norm := module) e0 1 + e0 2 + e0 4 + e1 0 + e1 3 + e1 4 + e2 2 + e2 3 + e2 4 + e3 2 + e3 3 + e3 4
+    linear_combination e0 1 + e0 2 + e0 4 + e1 0 + e1 3 + e1 4 + e2 2 + e2 3 + e2 4 + e3 2 + e3 3 + e3 4 - 3 * add_self (w (0, 0)) - 3 * add_self (w (0, 1)) - 3 * add_self (w (0, 2)) - 3 * add_self (w (0, 3)) - 3 * add_self (w (0, 4)) - 2 * add_self (w (1, 0)) - 2 * add_self (w (1, 1)) - 2 * add_self (w (1, 2)) - 2 * add_self (w (1, 3)) - 2 * add_self (w (1, 4)) - add_self (w (2, 0)) - add_self (w (2, 1)) - add_self (w (2, 2)) - add_self (w (2, 3)) - 2 * add_self (w (2, 4)) - add_self (w (3, 2)) - add_self (w (3, 3)) - add_self (w (3, 4))
   have hw10 : w (2, 0) = 0 := by
-    linear_combination (norm := module) e0 0 + e0 2 + e0 3 + e1 1 + e1 4 + e2 3 + e2 4 + e3 3 + e3 4
+    linear_combination e0 0 + e0 2 + e0 3 + e1 1 + e1 4 + e2 3 + e2 4 + e3 3 + e3 4 - 2 * add_self (w (0, 0)) - 2 * add_self (w (0, 1)) - 3 * add_self (w (0, 2)) - 2 * add_self (w (0, 3)) - 2 * add_self (w (0, 4)) - add_self (w (1, 0)) - 2 * add_self (w (1, 1)) - add_self (w (1, 2)) - add_self (w (1, 3)) - 2 * add_self (w (1, 4)) - add_self (w (2, 0)) - add_self (w (2, 2)) - add_self (w (2, 3)) - add_self (w (2, 4)) - add_self (w (3, 3)) - add_self (w (3, 4))
   have hw11 : w (2, 1) = 0 := by
-    linear_combination (norm := module) e0 1 + e0 3 + e0 4 + e1 0 + e1 2 + e2 0 + e2 4 + e3 0 + e3 4
+    linear_combination e0 1 + e0 3 + e0 4 + e1 0 + e1 2 + e2 0 + e2 4 + e3 0 + e3 4 - 2 * add_self (w (0, 0)) - 2 * add_self (w (0, 1)) - 2 * add_self (w (0, 2)) - 3 * add_self (w (0, 3)) - 2 * add_self (w (0, 4)) - 2 * add_self (w (1, 0)) - add_self (w (1, 1)) - 2 * add_self (w (1, 2)) - add_self (w (1, 3)) - add_self (w (1, 4)) - add_self (w (2, 0)) - add_self (w (2, 1)) - add_self (w (2, 3)) - add_self (w (2, 4)) - add_self (w (3, 0)) - add_self (w (3, 4))
   have hw12 : w (2, 2) = 0 := by
-    linear_combination (norm := module) e0 0 + e0 2 + e0 4 + e1 1 + e1 3 + e2 0 + e2 1 + e3 0 + e3 1
+    linear_combination e0 0 + e0 2 + e0 4 + e1 1 + e1 3 + e2 0 + e2 1 + e3 0 + e3 1 - 2 * add_self (w (0, 0)) - 2 * add_self (w (0, 1)) - 2 * add_self (w (0, 2)) - 2 * add_self (w (0, 3)) - 3 * add_self (w (0, 4)) - add_self (w (1, 0)) - 2 * add_self (w (1, 1)) - add_self (w (1, 2)) - 2 * add_self (w (1, 3)) - add_self (w (1, 4)) - add_self (w (2, 0)) - add_self (w (2, 1)) - add_self (w (2, 2)) - add_self (w (2, 4)) - add_self (w (3, 0)) - add_self (w (3, 1))
   have hw13 : w (2, 3) = 0 := by
-    linear_combination (norm := module) e0 0 + e0 1 + e0 3 + e1 2 + e1 4 + e2 1 + e2 2 + e3 1 + e3 2
+    linear_combination e0 0 + e0 1 + e0 3 + e1 2 + e1 4 + e2 1 + e2 2 + e3 1 + e3 2 - 3 * add_self (w (0, 0)) - 2 * add_self (w (0, 1)) - 2 * add_self (w (0, 2)) - 2 * add_self (w (0, 3)) - 2 * add_self (w (0, 4)) - add_self (w (1, 0)) - add_self (w (1, 1)) - 2 * add_self (w (1, 2)) - add_self (w (1, 3)) - 2 * add_self (w (1, 4)) - add_self (w (2, 0)) - add_self (w (2, 1)) - add_self (w (2, 2)) - add_self (w (2, 3)) - add_self (w (3, 1)) - add_self (w (3, 2))
   have hw14 : w (2, 4) = 0 := by
-    linear_combination (norm := module) e0 1 + e0 2 + e0 4 + e1 0 + e1 3 + e2 2 + e2 3 + e3 2 + e3 3
+    linear_combination e0 1 + e0 2 + e0 4 + e1 0 + e1 3 + e2 2 + e2 3 + e3 2 + e3 3 - 2 * add_self (w (0, 0)) - 3 * add_self (w (0, 1)) - 2 * add_self (w (0, 2)) - 2 * add_self (w (0, 3)) - 2 * add_self (w (0, 4)) - 2 * add_self (w (1, 0)) - add_self (w (1, 1)) - add_self (w (1, 2)) - 2 * add_self (w (1, 3)) - add_self (w (1, 4)) - add_self (w (2, 1)) - add_self (w (2, 2)) - add_self (w (2, 3)) - add_self (w (2, 4)) - add_self (w (3, 2)) - add_self (w (3, 3))
   have hw15 : w (3, 0) = 0 := by
-    linear_combination (norm := module) e0 0 + e0 1 + e0 4 + e1 1 + e1 2 + e2 1 + e2 3 + e3 0 + e3 1 + e3 3
+    linear_combination e0 0 + e0 1 + e0 4 + e1 1 + e1 2 + e2 1 + e2 3 + e3 0 + e3 1 + e3 3 - 2 * add_self (w (0, 0)) - 3 * add_self (w (0, 1)) - 2 * add_self (w (0, 2)) - 2 * add_self (w (0, 3)) - 3 * add_self (w (0, 4)) - 2 * add_self (w (1, 0)) - 2 * add_self (w (1, 1)) - add_self (w (1, 2)) - 2 * add_self (w (1, 3)) - add_self (w (1, 4)) - add_self (w (2, 0)) - add_self (w (2, 1)) - add_self (w (2, 2)) - add_self (w (2, 3)) - add_self (w (2, 4)) - add_self (w (3, 1)) - add_self (w (3, 3))
   have hw16 : w (3, 1) = 0 := by
-    linear_combination (norm := module) e0 0 + e0 1 + e0 2 + e1 2 + e1 3 + e2 2 + e2 4 + e3 1 + e3 2 + e3 4
+    linear_combination e0 0 + e0 1 + e0 2 + e1 2 + e1 3 + e2 2 + e2 4 + e3 1 + e3 2 + e3 4 - 3 * add_self (w (0, 0)) - 2 * add_self (w (0, 1)) - 3 * add_self (w (0, 2)) - 2 * add_self (w (0, 3)) - 2 * add_self (w (0, 4)) - add_self (w (1, 0)) - 2 * add_self (w (1, 1)) - 2 * add_self (w (1, 2)) - add_self (w (1, 3)) - 2 * add_self (w (1, 4)) - add_self (w (2, 0)) - add_self (w (2, 1)) - add_self (w (2, 2)) - add_self (w (2, 3)) - add_self (w (2, 4)) - add_self (w (3, 2)) - add_self (w (3, 4))
   have hw17 : w (3, 2) = 0 := by
-    linear_combination (norm := module) e0 1 + e0 2 + e0 3 + e1 3 + e1 4 + e2 0 + e2 3 + e3 0 + e3 2 + e3 3
+    linear_combination e0 1 + e0 2 + e0 3 + e1 3 + e1 4 + e2 0 + e2 3 + e3 0 + e3 2 + e3 3 - 2 * add_self (w (0, 0)) - 3 * add_self (w (0, 1)) - 2 * add_self (w (0, 2)) - 3 * add_self (w (0, 3)) - 2 * add_self (w (0, 4)) - 2 * add_self (w (1, 0)) - add_self (w (1, 1)) - 2 * add_self (w (1, 2)) - 2 * add_self (w (1, 3)) - add_self (w (1, 4)) - add_self (w (2, 0)) - add_self (w (2, 1)) - add_self (w (2, 2)) - add_self (w (2, 3)) - add_self (w (2, 4)) - add_self (w (3, 0)) - add_self (w (3, 3))
   have hw18 : w (3, 3) = 0 := by
-    linear_combination (norm := module) e0 2 + e0 3 + e0 4 + e1 0 + e1 4 + e2 1 + e2 4 + e3 1 + e3 3 + e3 4
+    linear_combination e0 2 + e0 3 + e0 4 + e1 0 + e1 4 + e2 1 + e2 4 + e3 1 + e3 3 + e3 4 - 2 * add_self (w (0, 0)) - 2 * add_self (w (0, 1)) - 3 * add_self (w (0, 2)) - 2 * add_self (w (0, 3)) - 3 * add_self (w (0, 4)) - add_self (w (1, 0)) - 2 * add_self (w (1, 1)) - add_self (w (1, 2)) - 2 * add_self (w (1, 3)) - 2 * add_self (w (1, 4)) - add_self (w (2, 0)) - add_self (w (2, 1)) - add_self (w (2, 2)) - add_self (w (2, 3)) - add_self (w (2, 4)) - add_self (w (3, 1)) - add_self (w (3, 4))
   have hw19 : w (3, 4) = 0 := by
-    linear_combination (norm := module) e0 0 + e0 3 + e0 4 + e1 0 + e1 1 + e2 0 + e2 2 + e3 0 + e3 2 + e3 4
+    linear_combination e0 0 + e0 3 + e0 4 + e1 0 + e1 1 + e2 0 + e2 2 + e3 0 + e3 2 + e3 4 - 3 * add_self (w (0, 0)) - 2 * add_self (w (0, 1)) - 2 * add_self (w (0, 2)) - 3 * add_self (w (0, 3)) - 2 * add_self (w (0, 4)) - 2 * add_self (w (1, 0)) - add_self (w (1, 1)) - 2 * add_self (w (1, 2)) - add_self (w (1, 3)) - 2 * add_self (w (1, 4)) - add_self (w (2, 0)) - add_self (w (2, 1)) - add_self (w (2, 2)) - add_self (w (2, 3)) - add_self (w (2, 4)) - add_self (w (3, 0)) - add_self (w (3, 2))
   apply hw
   funext ⟨b, j⟩
   fin_cases b <;> fin_cases j <;>
@@ -1814,18 +1814,6 @@ theorem result :
   · intro ι _ lt hcard
     exact lowerT lt hcard
 
-#print axioms readout1_id
-#print axioms upper1
-#print axioms readout2_expanded
-#print axioms readout2_sum
-#print axioms upper2
-#print axioms upperT
-#print axioms hindep1
-#print axioms hindep2
-#print axioms hindepT
-#print axioms lower1
-#print axioms lower2
-#print axioms lowerT
 end Contribution
 
 #print axioms Contribution.result
