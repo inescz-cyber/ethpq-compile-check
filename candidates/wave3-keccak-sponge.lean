@@ -306,6 +306,7 @@ theorem result :
     have h7 := h 7 (by norm_num)
     simp only [State.getD] at h0 h1 h2 h3 h4 h5 h6 h7
     simp only [Internal.squeeze512, h0, h1, h2, h3, h4, h5, h6, h7]
+    rfl
   · refine ⟨⟨#[0x2a]⟩, rfl, pad_zero _, ?_⟩
     cases hu : unpad 0 (pad 0 ⟨#[0x2a]⟩) with
     | none => rfl
