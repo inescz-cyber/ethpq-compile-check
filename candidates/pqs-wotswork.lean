@@ -191,6 +191,7 @@ private theorem defect_mono {w : ℕ} (hw : 1 < w) {len : ℕ} (hlen : 0 < len) 
       intro c
       obtain ⟨ih1, ih2, ih3⟩ := ih (c + 1)
       have hsucc := ds_succ hw len c
+      have hstep1 := hsucc.1
       have hle_c := (ds_le hw (len + 1) c).1
       have hle_c1 := (ds_le hw (len + 1) (c + 1)).1
       have hle_cd := (ds_le hw (len + 1) (c + 1 + d)).1
@@ -208,7 +209,7 @@ private theorem defect_mono {w : ℕ} (hw : 1 < w) {len : ℕ} (hlen : 0 < len) 
           omega
         have hstep := hsucc.2.2 hnd
         obtain ⟨hdiv, -⟩ := (div_mod_succ hw c).1 hnd
-        have := ih2 (by omega)
+        have hih2 := ih2 (by rw [hdiv]; exact hfloor)
         omega
       · intro hfloor
         by_cases hd : w ∣ c + 1
@@ -216,7 +217,7 @@ private theorem defect_mono {w : ℕ} (hw : 1 < w) {len : ℕ} (hlen : 0 < len) 
           omega
         · have hstep := hsucc.2.2 hd
           obtain ⟨hdiv, -⟩ := (div_mod_succ hw c).1 hd
-          have := ih3 (by omega)
+          have hih3 := ih3 (by rw [hdiv]; exact hfloor)
           omega
 
 /-- Exact signer-work frontier of the FIPS 205 WOTS+ full digit word.
