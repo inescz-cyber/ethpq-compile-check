@@ -43,61 +43,46 @@ def aff2 (i : Fin 5) (p : Row × ZMod 2) : Row × ZMod 2 :=
 theorem zmod2_cases (a : ZMod 2) : a = 0 ∨ a = 1 := by
   revert a
   decide
-example (a b c : ZMod 2) : a * 3 + b = a + b := by module
-example (ι κ : Type) [Fintype ι] [Fintype κ]
-    (hcard : Fintype.card ι < Fintype.card κ) :
-    Fintype.card (ι → ZMod 2) < Fintype.card (κ → ZMod 2) := by
-  classical
-  have e1 : Fintype.card (ι → ZMod 2) = 2 ^ Fintype.card ι := by
-    simp [Fintype.card_pi]
-  have e2 : Fintype.card (κ → ZMod 2) = 2 ^ Fintype.card κ := by
-    simp [Fintype.card_pi]
-  rw [e1, e2]
-  exact Nat.pow_lt_pow_of_lt_right (by norm_num) hcard
-example (g : Fin 6 → RowFun) (x : Row) :
-    (∑ t', (Pi.single (0 : Fin 6) (1 : ZMod 2) : Fin 6 → ZMod 2) t' * g t' x)
-      = g 0 x := by
-  rw [Finset.sum_eq_single 0]
-  · simp [Pi.single_apply]
-  · intro t' _ ht'
-    rw [Pi.single_apply, if_neg ht']
-    simp
-  · simp
--- readout1 x-cases simp only + ring
-example (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
-    h x i * A p x
-      = A ((fun j => if j = i then p.2 else if j = i + 2 then p.2 + p.1 (i + 2) else 0), 0) x
-        + (p.2 + p.1 (i + 2)) * (x (i + 1) * x (i + 2))
-        + p.1 (i + 1) * (x i * x (i + 1))
-        + p.1 (i + 2) * (x i * x (i + 2))
-        + p.1 i * (h x i * x i)
-        + p.1 (i + 3) * (h x i * x (i + 3))
-        + p.1 (i + 4) * (h x i * x (i + 4)) := by
-  fin_cases i <;>
-    rcases zmod2_cases (x 0) with h0 | h0 <;>
+
+-- expanded readout2, i=0 only, x cases
+example (p : Row × ZMod 2) (x : Row) :
+    h x 0 * A p x = A (aff2 0 p) x
+      + (p.2 + p.1 2) * mon {1, 2} x
+      + p.1 1 * mon {0, 1} x
+      + (p.1 0 + p.1 2) * mon {0, 2} x
+      + p.1 3 * mon {0, 3} x
+      + p.1 4 * mon {0, 4} x
+      + p.1 3 * mon {2, 3} x
+      + p.1 4 * mon {2, 4} x
+      + p.1 0 * mon {0, 1, 2} x
+      + p.1 3 * mon {1, 2, 3} x
+      + p.1 4 * mon {1, 2, 4} x := by
+  rcases zmod2_cases (x 0) with h0 | h0 <;>
     rcases zmod2_cases (x 1) with h1 | h1 <;>
     rcases zmod2_cases (x 2) with h2 | h2 <;>
     rcases zmod2_cases (x 3) with h3 | h3 <;>
     rcases zmod2_cases (x 4) with h4 | h4 <;>
-    simp only [A, L, h, Fin.sum_univ_five, h0, h1, h2, h3, h4,
-      add_zero, mul_zero, zero_mul, mul_one, one_mul, zero_add] <;>
+    simp only [A, L, h, aff2, mon, Fin.sum_univ_five,
+      Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
+      Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
+      zero_mul, mul_one, one_mul, zero_add, if_true, if_false] <;>
     ring
--- readout2 x-cases simp only + ring
-example (i : Fin 5) (p : Row × ZMod 2) (x : Row) :
-    h x i * A p x = A (aff2 i p) x
-      + ∑ t, R2 i p t.1 t.2 * mon (Sset t.1 t.2) x := by
-  fin_cases i <;>
-    rcases zmod2_cases (x 0) with h0 | h0 <;>
-    rcases zmod2_cases (x 1) with h1 | h1 <;>
-    rcases zmod2_cases (x 2) with h2 | h2 <;>
-    rcases zmod2_cases (x 3) with h3 | h3 <;>
-    rcases zmod2_cases (x 4) with h4 | h4 <;>
-    simp only [A, L, h, aff2, R2, Sset, mon, Fintype.sum_prod_type,
-      Fin.sum_univ_four, Fin.sum_univ_five, Finset.prod_insert,
-      Finset.prod_singleton, Finset.mem_insert, Finset.mem_singleton,
-      h0, h1, h2, h3, h4, add_zero, mul_zero, zero_mul, mul_one,
-      one_mul, zero_add, if_true, if_false] <;>
-    ring
+-- sum conversion i=0
+example (p : Row × ZMod 2) (x : Row) :
+    (∑ t, R2 0 p t.1 t.2 * mon (Sset t.1 t.2) x)
+      = (p.2 + p.1 2) * mon {1, 2} x
+      + p.1 1 * mon {0, 1} x
+      + (p.1 0 + p.1 2) * mon {0, 2} x
+      + p.1 3 * mon {0, 3} x
+      + p.1 4 * mon {0, 4} x
+      + p.1 3 * mon {2, 3} x
+      + p.1 4 * mon {2, 4} x
+      + p.1 0 * mon {0, 1, 2} x
+      + p.1 3 * mon {1, 2, 3} x
+      + p.1 4 * mon {1, 2, 4} x := by
+  simp [Fintype.sum_prod_type, Fin.sum_univ_four, Fin.sum_univ_five,
+    R2, Sset]
+  ring
 theorem result : True := trivial
 end Contribution
 
