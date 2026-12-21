@@ -589,29 +589,29 @@ theorem upper1 (i : Fin 5) :
         ((Pi.single i 1, 0), 0),
         single_eq_zero_of_not_lt (show (0 : Fin 6) < 3 by decide),
         by simp, fun x => ?_⟩
-      simp [sum_single_mul, A_single, A_const, A_gate_aff, h]
+      simp only [sum_single_mul, A_single, A_const, A_gate_aff, h]
       ring
     · refine ⟨(((fun j => if j = i ∨ j = i + 2
           then (1 : ZMod 2) else 0), 0), Pi.single 0 1),
         ((Pi.single (i + 3) 1, 0), 0),
         single_eq_zero_of_not_lt (show (0 : Fin 6) < 4 by decide),
         by simp, fun x => ?_⟩
-      simp [sum_single_mul, A_single, A_const, A_gate_aff, h]
+      simp only [sum_single_mul, A_single, A_const, A_gate_aff, h]
       ring
     · refine ⟨(((fun j => if j = i ∨ j = i + 2
           then (1 : ZMod 2) else 0), 0), Pi.single 0 1),
         ((Pi.single (i + 4) 1, 0), 0),
         single_eq_zero_of_not_lt (show (0 : Fin 6) < 5 by decide),
         by simp, fun x => ?_⟩
-      simp [sum_single_mul, A_single, A_const, A_gate_aff, h]
+      simp only [sum_single_mul, A_single, A_const, A_gate_aff, h]
       ring
   · refine ⟨fun p => (aff1 i p,
       ![p.2 + p.1 (i + 2), p.1 (i + 1), p.1 (i + 2), p.1 i,
         p.1 (i + 3), p.1 (i + 4)]), fun p x => ?_⟩
     rw [Fin.sum_univ_six]
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.head_cons]
-    linear_combination readout1_id i p x
+      Matrix.head_cons, Matrix.cons_val_fin_one]
+    exact (readout1_id i p x).symm
 
 /-- Rank-2 readout coefficients for the 20 monomial helpers. -/
 def R2 (i : Fin 5) (p : Row × ZMod 2) (b : Fin 4) (j : Fin 5) :
