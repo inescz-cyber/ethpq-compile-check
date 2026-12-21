@@ -811,8 +811,7 @@ theorem readout2_expanded_4b1_0 (p : Row × ZMod 2) (x : Row)
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
-    (first | ring |
-      (have e0 : p.1 0 = p.1 0 := rfl;
+    (have e0 : p.1 0 = p.1 0 := rfl;
        have e1 : p.1 1 = p.1 1 := rfl;
        have e2 : p.1 2 = p.1 2 := rfl;
        have e3 : p.1 3 = p.1 3 := rfl;
@@ -824,7 +823,7 @@ theorem readout2_expanded_4b1_0 (p : Row × ZMod 2) (x : Row)
        generalize p.1 3 = a3 at e3 ⊢;
        generalize p.1 4 = a4 at e4 ⊢;
        generalize p.2 = c at ec ⊢;
-       revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide))
+       revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
 theorem readout2_expanded_4b1_1 (p : Row × ZMod 2) (x : Row)
     (h0 : x 0 = 1) (h1 : x 1 = 1) (h2 : x 2 = 0) (h3 : x 3 = 0)
     (h4 : x 4 = 1) :
@@ -843,8 +842,7 @@ theorem readout2_expanded_4b1_1 (p : Row × ZMod 2) (x : Row)
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
-    (first | ring |
-      (have e0 : p.1 0 = p.1 0 := rfl;
+    (have e0 : p.1 0 = p.1 0 := rfl;
        have e1 : p.1 1 = p.1 1 := rfl;
        have e2 : p.1 2 = p.1 2 := rfl;
        have e3 : p.1 3 = p.1 3 := rfl;
@@ -856,7 +854,7 @@ theorem readout2_expanded_4b1_1 (p : Row × ZMod 2) (x : Row)
        generalize p.1 3 = a3 at e3 ⊢;
        generalize p.1 4 = a4 at e4 ⊢;
        generalize p.2 = c at ec ⊢;
-       revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide))
+       revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
 theorem readout2_expanded_4b1_2 (p : Row × ZMod 2) (x : Row)
     (h0 : x 0 = 1) (h1 : x 1 = 1) (h2 : x 2 = 0) (h3 : x 3 = 1)
     (h4 : x 4 = 0) :
@@ -875,8 +873,7 @@ theorem readout2_expanded_4b1_2 (p : Row × ZMod 2) (x : Row)
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
-    (first | ring |
-      (have e0 : p.1 0 = p.1 0 := rfl;
+    (have e0 : p.1 0 = p.1 0 := rfl;
        have e1 : p.1 1 = p.1 1 := rfl;
        have e2 : p.1 2 = p.1 2 := rfl;
        have e3 : p.1 3 = p.1 3 := rfl;
@@ -888,7 +885,7 @@ theorem readout2_expanded_4b1_2 (p : Row × ZMod 2) (x : Row)
        generalize p.1 3 = a3 at e3 ⊢;
        generalize p.1 4 = a4 at e4 ⊢;
        generalize p.2 = c at ec ⊢;
-       revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide))
+       revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
 theorem readout2_expanded_4b1_3 (p : Row × ZMod 2) (x : Row)
     (h0 : x 0 = 1) (h1 : x 1 = 1) (h2 : x 2 = 0) (h3 : x 3 = 1)
     (h4 : x 4 = 1) :
@@ -938,8 +935,7 @@ theorem readout2_expanded_4b1_4 (p : Row × ZMod 2) (x : Row)
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
-    (first | ring |
-      (have e0 : p.1 0 = p.1 0 := rfl;
+    (have e0 : p.1 0 = p.1 0 := rfl;
        have e1 : p.1 1 = p.1 1 := rfl;
        have e2 : p.1 2 = p.1 2 := rfl;
        have e3 : p.1 3 = p.1 3 := rfl;
@@ -951,7 +947,7 @@ theorem readout2_expanded_4b1_4 (p : Row × ZMod 2) (x : Row)
        generalize p.1 3 = a3 at e3 ⊢;
        generalize p.1 4 = a4 at e4 ⊢;
        generalize p.2 = c at ec ⊢;
-       revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide))
+       revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
 theorem readout2_expanded_4b1_5 (p : Row × ZMod 2) (x : Row)
     (h0 : x 0 = 1) (h1 : x 1 = 1) (h2 : x 2 = 1) (h3 : x 3 = 0)
     (h4 : x 4 = 1) :
@@ -970,8 +966,7 @@ theorem readout2_expanded_4b1_5 (p : Row × ZMod 2) (x : Row)
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
-    (first | ring |
-      (have e0 : p.1 0 = p.1 0 := rfl;
+    (have e0 : p.1 0 = p.1 0 := rfl;
        have e1 : p.1 1 = p.1 1 := rfl;
        have e2 : p.1 2 = p.1 2 := rfl;
        have e3 : p.1 3 = p.1 3 := rfl;
@@ -983,7 +978,7 @@ theorem readout2_expanded_4b1_5 (p : Row × ZMod 2) (x : Row)
        generalize p.1 3 = a3 at e3 ⊢;
        generalize p.1 4 = a4 at e4 ⊢;
        generalize p.2 = c at ec ⊢;
-       revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide))
+       revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
 theorem readout2_expanded_4b1_6 (p : Row × ZMod 2) (x : Row)
     (h0 : x 0 = 1) (h1 : x 1 = 1) (h2 : x 2 = 1) (h3 : x 3 = 1)
     (h4 : x 4 = 0) :
@@ -1002,8 +997,7 @@ theorem readout2_expanded_4b1_6 (p : Row × ZMod 2) (x : Row)
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
-    (first | ring |
-      (have e0 : p.1 0 = p.1 0 := rfl;
+    (have e0 : p.1 0 = p.1 0 := rfl;
        have e1 : p.1 1 = p.1 1 := rfl;
        have e2 : p.1 2 = p.1 2 := rfl;
        have e3 : p.1 3 = p.1 3 := rfl;
@@ -1015,7 +1009,7 @@ theorem readout2_expanded_4b1_6 (p : Row × ZMod 2) (x : Row)
        generalize p.1 3 = a3 at e3 ⊢;
        generalize p.1 4 = a4 at e4 ⊢;
        generalize p.2 = c at ec ⊢;
-       revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide))
+       revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
 theorem readout2_expanded_4b1_7 (p : Row × ZMod 2) (x : Row)
     (h0 : x 0 = 1) (h1 : x 1 = 1) (h2 : x 2 = 1) (h3 : x 3 = 1)
     (h4 : x 4 = 1) :
@@ -1034,8 +1028,7 @@ theorem readout2_expanded_4b1_7 (p : Row × ZMod 2) (x : Row)
       Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
       Finset.mem_singleton, h0, h1, h2, h3, h4, add_zero, mul_zero,
       zero_mul, mul_one, one_mul, zero_add, ite_true, ite_false] <;>
-    (first | ring |
-      (have e0 : p.1 0 = p.1 0 := rfl;
+    (have e0 : p.1 0 = p.1 0 := rfl;
        have e1 : p.1 1 = p.1 1 := rfl;
        have e2 : p.1 2 = p.1 2 := rfl;
        have e3 : p.1 3 = p.1 3 := rfl;
@@ -1047,7 +1040,7 @@ theorem readout2_expanded_4b1_7 (p : Row × ZMod 2) (x : Row)
        generalize p.1 3 = a3 at e3 ⊢;
        generalize p.1 4 = a4 at e4 ⊢;
        generalize p.2 = c at ec ⊢;
-       revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide))
+       revert a0 a1 a2 a3 a4 c e0 e1 e2 e3 e4 ec; decide)
 theorem readout2_expanded_4b1 (p : Row × ZMod 2) (x : Row)
     (h0 : x 0 = 1) (h1 : x 1 = 1) :
     h x 4 * A p x = A (aff2 4 p) x
