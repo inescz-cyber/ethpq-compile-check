@@ -235,7 +235,7 @@ private lemma sandwich_eq {P E : Matrix d d ℂ} {ψ : d → ℂ}
     ring
   rw [hP, Matrix.vecMulVec_mul, Matrix.vecMulVec_mul_vecMulVec, ← hscalar, hP]
   ext i j
-  simp only [Matrix.vecMulVec_apply, Pi.smul_apply, smul_eq_mul]
+  simp only [Matrix.smul_apply, Matrix.vecMulVec_apply, Pi.smul_apply, smul_eq_mul]
   ring
 
 /-- One Cauchy–Schwarz block estimate: for a projector `Q`, a pure
