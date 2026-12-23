@@ -13,7 +13,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "ssz-depth" ] && CANDIDATE="pqtheory-rs-affine"
 [ "$CANDIDATE" = "go-keccak-rmfe" ] && CANDIDATE="keccak-selector-multiblock"
 [ "$CANDIDATE" = "neg-2090-ssz-empty-layers" ] && CANDIDATE="pqs-drawuntil-support" # pqs drawuntil reserve alias
-[ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="ve-armfunc-internal" # ve-armfunc-internal temp alias
+[ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="pqs-fuchs-vdg" # pqs fuchs vdg alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
@@ -110,6 +110,14 @@ elif [ "$CANDIDATE" = "pqs-leftover-sharp" ]; then
 elif [ "$CANDIDATE" = "pqs-leftover-eqparity" ]; then
   echo "=== build QuantumFoundations.LeftoverHash" | tee -a "$LOG"
   timeout 3600 lake build QuantumFoundations.LeftoverHash >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- qf-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
+elif [ "$CANDIDATE" = "pqs-fuchs-vdg" ]; then
+  echo "=== build QuantumFoundations.GentleMeasurement QuantumFoundations.FuchsVanDeGraaf" | tee -a "$LOG"
+  timeout 3600 lake build QuantumFoundations.GentleMeasurement QuantumFoundations.FuchsVanDeGraaf >>"$LOG" 2>&1
   CODE=$?
   echo "--- qf-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
