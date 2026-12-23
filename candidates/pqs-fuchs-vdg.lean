@@ -457,9 +457,9 @@ private lemma psd_fin_two {M : Matrix (Fin 2) (Fin 2) ℂ} {c : ℝ} {u v : ℂ}
   · have hquad : star x ⬝ᵥ M *ᵥ x =
         ((c * Complex.normSq (u * x 0 + v * x 1) : ℝ) : ℂ) := by
       rw [hM]
-      simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_two,
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
-        Pi.star_apply, RCLike.star_def]
+      simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_two, Fin.isValue,
+        Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+        Matrix.head_cons, Pi.star_apply, RCLike.star_def]
       rw [Complex.ext_iff]
       simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im,
         Complex.mul_re, Complex.mul_im, Complex.conj_re, Complex.conj_im,
