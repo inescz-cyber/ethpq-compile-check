@@ -250,10 +250,12 @@ private lemma term_bound {P ρ Q : Matrix d d ℂ} {ψ : d → ℂ}
           congr 1
           simp only [← Matrix.mul_assoc, hQQ]
   have hR2 : (Q * ρ * Q).trace = (Q * ρ).trace := by
-    calc (Q * ρ * Q).trace = (ρ * Q * Q).trace := Matrix.trace_mul_comm _ _
+    calc (Q * ρ * Q).trace = (ρ * Q * Q).trace := by
+          rw [show Q * ρ * Q = Q * (ρ * Q) by rw [Matrix.mul_assoc]]
+          exact Matrix.trace_mul_comm _ _
       _ = (ρ * Q).trace := by
           congr 1
-          simp only [← Matrix.mul_assoc, hQQ]
+          rw [Matrix.mul_assoc, hQQ]
       _ = (Q * ρ).trace := Matrix.trace_mul_comm _ _
   have hR1 : (Q * P * ρ * (P * Q)).trace = (Q * P).trace * (P * ρ).trace := by
     calc (Q * P * ρ * (P * Q)).trace
@@ -271,9 +273,12 @@ private lemma term_bound {P ρ Q : Matrix d d ℂ} {ψ : d → ℂ}
           rw [Matrix.trace_mul_comm]
           congr 1
           simp only [Matrix.mul_assoc]
-      _ = ((P * Q * P) * ρ).trace := Matrix.trace_mul_comm _ _
+      _ = ((P * Q * P) * ρ).trace := by
+          rw [show ρ * P * Q * P = ρ * (P * Q * P) by
+            simp only [Matrix.mul_assoc]]
+          exact Matrix.trace_mul_comm _ _
       _ = (Q * P).trace * (P * ρ).trace := by
-          rw [sandwich_eq hP, Matrix.smul_mul_assoc, Matrix.trace_smul,
+          rw [sandwich_eq hP, smul_mul_assoc, Matrix.trace_smul,
             smul_eq_mul]
   rw [hL, hR1, hR2] at hcs
   have hre : ((Q * P).trace * (P * ρ).trace).re =
@@ -405,9 +410,11 @@ private lemma hard_direction (P ρ : Matrix d d ℂ)
       a * (1 - a) + r * (1 - r) := by
     rw [hprod]
     have h := sq_nonneg (Real.sqrt (a * (1 - a)) - Real.sqrt (r * (1 - r)))
-    rw [Real.sq_sqrt (mul_nonneg ha0 (by linarith : (0:ℝ) ≤ 1 - a)),
-      Real.sq_sqrt (mul_nonneg hr0 (by linarith : (0:ℝ) ≤ 1 - r))] at h
-    nlinarith [h]
+    have hsq1 : (Real.sqrt (a * (1 - a))) ^ 2 = a * (1 - a) :=
+      Real.sq_sqrt (mul_nonneg ha0 (by linarith : (0:ℝ) ≤ 1 - a))
+    have hsq2 : (Real.sqrt (r * (1 - r))) ^ 2 = r * (1 - r) :=
+      Real.sq_sqrt (mul_nonneg hr0 (by linarith : (0:ℝ) ≤ 1 - r))
+    nlinarith [h, hsq1, hsq2]
   have hsq : (a - r) ^ 2 ≤ 1 - F := by
     have hS2 : S ^ 2 = a * r + (1 - a) * (1 - r) +
         2 * ((Real.sqrt a * Real.sqrt r) *
@@ -434,7 +441,7 @@ private lemma psd_fin_two {M : Matrix (Fin 2) (Fin 2) ℂ} {c : ℝ} {u v : ℂ}
   constructor
   · ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [hM, Matrix.conjTranspose_apply] <;> tauto
+      simp [hM, Matrix.conjTranspose_apply] <;> exact Or.inl (mul_comm _ _)
   · intro x
     have hquad : star x ⬝ᵥ M *ᵥ x =
         ((c * Complex.normSq (u * x 0 + v * x 1) : ℝ) : ℂ) := by
@@ -447,8 +454,7 @@ private lemma psd_fin_two {M : Matrix (Fin 2) (Fin 2) ℂ} {c : ℝ} {u v : ℂ}
         Complex.mul_re, Complex.mul_im, Complex.conj_re, Complex.conj_im]
       constructor <;> ring
     rw [hquad]
-    exact Complex.ofReal_nonneg.mpr
-      (mul_nonneg hc (Complex.normSq_nonneg _))
+    exact_mod_cast mul_nonneg hc (Complex.normSq_nonneg _)
 
 theorem result :
     (∀ {d : Type*} [Fintype d] [DecidableEq d]
