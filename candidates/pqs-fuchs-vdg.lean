@@ -86,7 +86,9 @@ private lemma exists_spectral_projector (X : Matrix d d ℂ) (hX : X.IsHermitian
       _ = E := by rw [hUU, Matrix.mul_one, hσ, hEdef]
   · have hXspec : X = U * Matrix.diagonal (RCLike.ofReal ∘ hX.eigenvalues) *
         star U := by
-      rw [hX.spectral_theorem, Unitary.conjStarAlgAut_apply]
+      have h := hX.spectral_theorem
+      rw [Unitary.conjStarAlgAut_apply] at h
+      exact h
     have hEX : E * X = U * (Matrix.diagonal σ *
         Matrix.diagonal (RCLike.ofReal ∘ hX.eigenvalues)) * star U := by
       calc E * X
@@ -167,8 +169,8 @@ private lemma exists_outer (P : Matrix d d ℂ) (hP : P.PosSemidef)
     by_cases h : μ i = 0
     · exact Or.inl h
     · right
-      have h2 := hμidem i
-      rw [show μ i = μ i * 1 by ring] at h2
+      have h2 : μ i * μ i = μ i * 1 := by
+        rw [mul_one]; exact hμidem i
       exact mul_left_cancel₀ h h2
   obtain ⟨i0, hi0⟩ : ∃ i, μ i ≠ 0 := by
     by_contra hcon
@@ -208,8 +210,13 @@ private lemma exists_outer (P : Matrix d d ℂ) (hP : P.PosSemidef)
   refine ⟨U *ᵥ e, ?_⟩
   have hstar : (star e) ᵥ* star U = star (U *ᵥ e) := by
     ext l
-    simp [hedef, Matrix.vecMul, Matrix.mulVec, dotProduct,
-      Finset.sum_ite_eq', Finset.sum_ite_eq]
+    simp only [hedef, Matrix.vecMul, Matrix.mulVec, dotProduct,
+      Pi.star_apply, Matrix.star_apply, RCLike.star_def]
+    rw [Finset.sum_eq_single i0]
+    · simp
+    · intro b _ hb
+      simp [Pi.single_apply, hb]
+    · simp
   calc P = U * Matrix.vecMulVec e (star e) * star U := by rw [hPspec, hD]
     _ = Matrix.vecMulVec (U *ᵥ e) (star (U *ᵥ e)) := by
         rw [Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, hstar]
@@ -231,6 +238,8 @@ private lemma sandwich_eq {P E : Matrix d d ℂ} {ψ : d → ℂ}
     intro i _
     ring
   rw [hP, Matrix.vecMulVec_mul, Matrix.vecMulVec_mul_vecMulVec, ← hscalar, hP]
+  ext i j
+  simp [Matrix.vecMulVec_apply, Pi.smul_apply, smul_eq_mul, mul_assoc]
 
 /-- One Cauchy–Schwarz block estimate: for a projector `Q`, a pure
 projector `P` and a density matrix `ρ`,
