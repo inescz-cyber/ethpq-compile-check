@@ -142,7 +142,10 @@ end Contribution
 
 
 
-#eval NativeRustc.Binary.Elf64.parse Aux.wBytes
+
+#eval Aux.wElf.loadSegmentsDisjoint NativeRustc.Binary.Elf64.AARCH64_PAGE_SIZE
+#eval NativeRustcArm.BinaryBridge.verifyArmElfBytes Aux.wSpec Aux.wBytes Aux.wLay
+#eval Aux.wBytes.size
 
 #env_diff_audit
 #print axioms Contribution.result
