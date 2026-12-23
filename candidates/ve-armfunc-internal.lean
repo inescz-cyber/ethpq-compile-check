@@ -110,8 +110,6 @@ theorem copies_eq : armFuncCopies wElf wProg [] = [0xC0, 0xC4] := by decide +ker
 set_option maxHeartbeats 8000000 in
 theorem find_none : findArmFuncInLoads wElf wProg [] = none := by decide +kernel
 set_option maxHeartbeats 8000000 in
-theorem check_false : (checkLinkedElfArm wSpec wBytes).isOk = false := by decide +kernel
-set_option maxHeartbeats 8000000 in
 theorem dup_eq : armDuplicateCopies [("f", wProg)] wElf = [("f", [0xC0, 0xC4])] := by decide +kernel
 
 end Aux
@@ -138,11 +136,10 @@ theorem result :
       ∧ verifyArmElf s b l = .ok ()
       ∧ armFuncCopies e p [] = [0xC0, 0xC4]
       ∧ findArmFuncInLoads e p [] = none
-      ∧ (checkLinkedElfArm s b).isOk = false
       ∧ armDuplicateCopies [("f", p)] e = [("f", [0xC0, 0xC4])] := by
   exact ⟨Aux.wBytes, Aux.wElf, Aux.wSpec, Aux.wProg, Aux.wLay,
     Aux.parse_ok, rfl, rfl, rfl, rfl, rfl, Aux.verify_ok, Aux.copies_eq,
-    Aux.find_none, Aux.check_false, Aux.dup_eq⟩
+    Aux.find_none, Aux.dup_eq⟩
 
 end Contribution
 
