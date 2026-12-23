@@ -5,7 +5,7 @@ import Mathlib.Tactic
 namespace Contribution
 
 open Quantum Quantum.FuchsVanDeGraaf Quantum.GentleMeasurement
-open scoped ComplexOrder
+open scoped Matrix ComplexOrder
 
 variable {d : Type*} [Fintype d] [DecidableEq d]
 
@@ -137,7 +137,9 @@ private lemma exists_outer (P : Matrix d d ℂ) (hP : P.PosSemidef)
     have h2 : ((∑ i, μ i : ℝ) : ℂ) = 1 := by push_cast; exact h.symm
     exact_mod_cast h2
   have hPspec : P = U * Matrix.diagonal (RCLike.ofReal ∘ μ) * star U := by
-    rw [hPh.spectral_theorem, Unitary.conjStarAlgAut_apply]
+    have h := hPh.spectral_theorem
+    rw [Unitary.conjStarAlgAut_apply] at h
+    exact h
   have hdiag : Matrix.diagonal (RCLike.ofReal ∘ μ) *
       Matrix.diagonal (RCLike.ofReal ∘ μ) =
       Matrix.diagonal (RCLike.ofReal ∘ μ) := by
@@ -431,7 +433,9 @@ private lemma psd_fin_two {M : Matrix (Fin 2) (Fin 2) ℂ} {c : ℝ} {u v : ℂ}
   constructor
   · ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [hM, Matrix.conjTranspose_apply] <;> ring
+      simp only [hM, Matrix.conjTranspose_apply, Matrix.of_apply,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
+        map_mul, Complex.conj_conj, Complex.conj_ofReal] <;> ring
   · intro x
     have hquad : star x ⬝ᵥ M *ᵥ x =
         ((c * Complex.normSq (u * x 0 + v * x 1) : ℝ) : ℂ) := by
@@ -467,11 +471,11 @@ theorem result :
   have hPpsd : P.PosSemidef := by
     apply psd_fin_two (c := 1) (u := 1) (v := 0) (hc := by norm_num)
     ext i j
-    fin_cases i <;> fin_cases j <;> simp [hPdef] <;> norm_num
+    fin_cases i <;> fin_cases j <;> simp [hPdef, Complex.ext_iff] <;> norm_num
   have hρpsd : ρ.PosSemidef := by
     apply psd_fin_two (c := 1/25) (u := 3) (v := 4) (hc := by norm_num)
     ext i j
-    fin_cases i <;> fin_cases j <;> simp [hρdef] <;> norm_num
+    fin_cases i <;> fin_cases j <;> simp [hρdef, Complex.ext_iff] <;> norm_num
   have hidem : P * P = P := by
     ext i j
     fin_cases i <;> fin_cases j <;>
@@ -489,7 +493,6 @@ theorem result :
   have hF : fidelityPure P ρ = 9 / 25 := by
     simp [fidelityPure, hPdef, hρdef, Matrix.trace, Fin.sum_univ_two,
       Matrix.mul_apply]
-    norm_num
   refine ⟨P, ρ, hPpsd, hidem, hPtr, hρpsd, hρtr, hherm, hF, ?_⟩
   apply le_antisymm
   · have h := hard_direction P ρ hPpsd hidem hPtr hρpsd hρtr hherm
@@ -502,14 +505,14 @@ theorem result :
     -- `E = (1/10) [[9, -3], [-3, 1]]`, the spectral projection of `P - ρ`.
     set E : Matrix (Fin 2) (Fin 2) ℂ := !![9/10, -3/10; -3/10, 1/10] with hEdef
     have hEpsd : E.PosSemidef := by
-      apply psd_fin_two (c := 1/10) (u := 3) (v := -1) (by norm_num)
+      apply psd_fin_two (c := 1/10) (u := 3) (v := -1) (hc := by norm_num)
       ext i j
-      fin_cases i <;> fin_cases j <;> simp [hEdef] <;> norm_num
+      fin_cases i <;> fin_cases j <;> simp [hEdef, Complex.ext_iff] <;> norm_num
     have hQEpsd : (1 - E).PosSemidef := by
-      apply psd_fin_two (c := 1/10) (u := 1) (v := 3) (by norm_num)
+      apply psd_fin_two (c := 1/10) (u := 1) (v := 3) (hc := by norm_num)
       ext i j
       fin_cases i <;> fin_cases j <;>
-        simp [hEdef, Matrix.sub_apply, Matrix.one_apply] <;> norm_num
+        simp [hEdef, Matrix.sub_apply, Matrix.one_apply, Complex.ext_iff] <;> norm_num
     have htr0 : (P - ρ).trace = 0 := by
       rw [Matrix.trace_sub, hPtr, hρtr, sub_self]
     have hbound := effect_trace_le (P - ρ) hherm htr0 E ⟨hEpsd, hQEpsd⟩
