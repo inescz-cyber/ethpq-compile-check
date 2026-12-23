@@ -80,28 +80,8 @@ theorem ex_ok {α : Type} [DecidableEq α] {e : Except String α} {a : α}
   | error _ => cases h
   | ok v => exact congrArg Except.ok (of_decide_eq_true h)
 
-theorem parse_ok : parse wBytes = .ok wElf := by
-  unfold parse wBytes wElf wEhdr
-  simp only [bind, Except.bind, pure, Except.pure, throw, throwThe,
-    MonadExceptOf.throw]
-  rw [ex_ok (e := parseEhdr wBytes) (a := wEhdr) (by decide +kernel)]
-  dsimp only
-  have ha : ¬((wEhdr.eType != ET_EXEC && wEhdr.eType != ET_DYN) = true) := by decide
-  have hb : ¬((decide (wEhdr.ePhnum > 0) &&
-      decide (wEhdr.ePhentsize < 56)) = true) := by decide
-  have hc : ¬(wEhdr.ePhoff + wEhdr.ePhnum * wEhdr.ePhentsize > wBytes.size) := by
-    decide +kernel
-  rw [ite_eq_right_of_eq_false _ _ (eq_false ha),
-    ite_eq_right_of_eq_false _ _ (eq_false hb),
-    ite_eq_right_of_eq_false _ _ (eq_false hc)]
-  rw [ex_ok (e := parsePhdrsAux wBytes wEhdr.ePhoff wEhdr.ePhentsize wEhdr.ePhnum 0 []) (a := wElf.phdrs) (by decide +kernel)]
-  dsimp only
-  have hd : (wEhdr.eShnum == 0) = true := rfl
-  rw [ite_eq_left_of_eq_true _ _ (eq_true hd)]
-  have hs : collectSymtab wBytes [] = .ok [] := rfl
-  rw [hs]; dsimp only
-  rw [ex_ok (e := parseDynamic wBytes wEhdr wElf.phdrs []) (a := ([], [])) (by decide +kernel)]
-  dsimp only; rfl
+set_option maxHeartbeats 8000000 in
+theorem parse_ok : parse wBytes = .ok wElf := ex_ok (by decide +kernel)
 
 set_option maxHeartbeats 8000000 in
 theorem verify_ok : verifyArmElf wSpec wBytes wLay = .ok () := ex_ok (by decide +kernel)
@@ -150,11 +130,6 @@ end Contribution
 
 
 
-#print axioms Aux.parse_ok
-#print axioms Aux.verify_ok
-#print axioms Aux.copies_eq
-#print axioms Aux.find_none
-#print axioms Aux.dup_eq
 
 #env_diff_audit
 #print axioms Contribution.result
