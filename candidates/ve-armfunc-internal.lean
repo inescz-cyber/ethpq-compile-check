@@ -139,9 +139,9 @@ theorem result :
 end Contribution
 
 #eval Aux.lay.structuralOk Aux.spec
-#eval verifyArmElf Aux.spec Aux.bytes Aux.lay
-#eval matchArmProgram Aux.slice 0x1000 Aux.prog (fun l => ((Aux.lay.labelTable Aux.spec).find? (fun x => x.1 == l)).map (·.2)) Aux.spec.allowExt false
-#eval armFuncCopies Aux.elf Aux.prog []
+#eval NativeRustcArm.BinaryBridge.verifyArmElf Aux.spec Aux.bytes Aux.lay
+#eval NativeRustc.Binary.Arm.matchArmProgram Aux.slice 0x1000 Aux.prog (fun l => ((Aux.lay.labelTable Aux.spec).find? (fun x => x.1 == l)).map (·.2)) Aux.spec.allowExt false
+#eval NativeRustcArm.BinaryBridge.armFuncCopies Aux.elf Aux.prog []
 
 #env_diff_audit
 #print axioms Contribution.result
