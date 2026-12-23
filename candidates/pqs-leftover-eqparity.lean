@@ -360,9 +360,9 @@ theorem result :
       = (Fintype.card F.I : ℝ) * (Fintype.card Y : ℝ) := by
     rw [Fintype.card_prod]; push_cast; ring
   have hsumeq : (∑ z : F.I × Y, |jointDev F p z.1 z.2|) = A := by
-    rw [← Finset.sum_product']; rfl
+    rw [hAdef, ← Finset.sum_product']; rfl
   have hsumeq2 : (∑ z : F.I × Y, (jointDev F p z.1 z.2) ^ 2) = B := by
-    rw [← Finset.sum_product']; rfl
+    rw [hBdef, ← Finset.sum_product']; rfl
   have hCSle : A ^ 2 ≤ ((Fintype.card F.I : ℝ) * (Fintype.card Y : ℝ)) * B := by
     have hsq := sq_sum_le_card_mul_sum_sq (s := (Finset.univ : Finset (F.I × Y)))
       (f := fun z => |jointDev F p z.1 z.2|)
@@ -439,12 +439,12 @@ theorem result :
     refine ⟨fun i y i' y' => hconstZ (i, y) (i', y'), ?_⟩
     rw [hGdef] at hG0
     exact pair_tight_of_gap_eq_zero F p hp hG0
-  have hbackward : (∀ i y i' y', |jointDev F p i y| = |jointDev F p i' y'|)
+  have hbackward : ((∀ i y i' y', |jointDev F p i y| = |jointDev F p i' y'|)
         ∧ ∀ x x', x ≠ x' → p x * p x' ≠ 0 →
             ((Finset.univ.filter
                 (fun i => F.family i x = F.family i x')).card : ℝ)
               / (Fintype.card F.I : ℝ)
-              = 1 / (Fintype.card Y : ℝ)
+              = 1 / (Fintype.card Y : ℝ))
       → hashStatDist F p
         = (1 / 2) * Real.sqrt (((Fintype.card Y : ℝ) - 1) * collisionProb p) := by
     intro h
@@ -466,7 +466,7 @@ theorem result :
     rw [hTdef]
     exact mul_pos (by linarith) hcollpos
   have hApos : 0 < A := by
-    rw [hhash, ← hTdef] at hEq
+    rw [hhash] at hEq
     have hsqrt : 0 < Real.sqrt T := Real.sqrt_pos.mpr hTpos
     linarith [hEq, hsqrt]
   obtain ⟨i1, y1, hpos1⟩ : ∃ i y, 0 < |jointDev F p i y| := by
@@ -521,7 +521,7 @@ theorem result :
     rwa [Finset.card_univ] at h
   have hsdiffcard : ((Finset.univ \ P).card : ℝ)
       = (Fintype.card Y : ℝ) - (P.card : ℝ) := by
-    rw [Finset.card_sdiff (Finset.subset_univ P), Finset.card_univ,
+    rw [Finset.card_sdiff, Finset.card_univ, Finset.inter_univ,
       Nat.cast_sub hPcardle]
   rw [hsdiffcard] at hsplit
   have hfactor : (2 * (P.card : ℝ) - (Fintype.card Y : ℝ)) * c = 0 := by
@@ -531,9 +531,7 @@ theorem result :
     · linarith [h]
     · exact absurd h (ne_of_gt hcpos)
   have hYeq : Fintype.card Y = 2 * P.card := by
-    have h := hYeqR
-    norm_cast at h
-    exact h
+    exact_mod_cast hYeqR
   obtain ⟨k, hk⟩ := hodd
   omega
 
