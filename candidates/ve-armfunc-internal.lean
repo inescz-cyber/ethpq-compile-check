@@ -42,25 +42,25 @@ open NativeRustcArm
 open NativeRustcArm.BinaryBridge
 
 def wEh (sz : UInt8) : Array UInt8 := #[
-  127,69,76,70,2,1,1,0,0,0,0,0,0,0,0,0,2,0,183,0,1,0,0,0,0,16,0,0,0,0,0,0,
+  127,69,76,70,2,1,1,0,0,0,0,0,0,0,0,0,2,0,183,0,1,0,0,0,192,0,0,0,0,0,0,0,
   64,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,64,0,56,0,2,0,64,0,0,0,0,0,
-  1,0,0,0,5,0,0,0,0,16,0,0,0,0,0,0,0,16,0,0,0,0,0,0,0,16,0,0,0,0,0,0,
+  1,0,0,0,5,0,0,0,192,0,0,0,0,0,0,0,192,0,0,0,0,0,0,0,192,0,0,0,0,0,0,
   sz,0,0,0,0,0,0,0,sz,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,81,229,116,100,6,0,0,0,
   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
   0,0,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 ]
 
 def wEhdr : Ehdr := {
-  eType := ET_EXEC, eMachine := EM_AARCH64, eEntry := 0x1000, ePhoff := 64,
+  eType := ET_EXEC, eMachine := EM_AARCH64, eEntry := 0xC0, ePhoff := 64,
   eShoff := 0, ePhentsize := 56, ePhnum := 2, eShentsize := 64, eShnum := 0,
   eShstrndx := 0 }
 
 def wSlice : ByteArray := ⟨#[0,0,0,20, 2,0,0,20]⟩
-def wBytes : ByteArray := ByteArray.mk (wEh 8 ++ Array.replicate 3904 0 ++ wSlice.data)
+def wBytes : ByteArray := ByteArray.mk (wEh 8 ++ wSlice.data)
 def wElf : File := {
-  wBytes := wBytes, ehdr := wEhdr,
+  bytes := wBytes, ehdr := wEhdr,
   phdrs := [
-    { pType := PT_LOAD, pFlags := 5, pOffset := 0x1000, pVaddr := 0x1000,
+    { pType := PT_LOAD, pFlags := 5, pOffset := 0xC0, pVaddr := 0xC0,
       pFilesz := 8, pMemsz := 8 },
     { pType := PT_GNU_STACK, pFlags := 6, pOffset := 0, pVaddr := 0,
       pFilesz := 0, pMemsz := 0 } ],
@@ -68,7 +68,7 @@ def wElf : File := {
 
 def wProg : Program := [.label "entry", .instr ⟨.W64, .B (.label "entry")⟩]
 def wSpec : ArmElfSpec := { codeFns := [("f", wProg)], rodataSecs := [], hiddenSyms := [] }
-def wLay : ArmElfLayout := { codeAddrs := [0x1000], rodataAddrs := [] }
+def wLay : ArmElfLayout := { codeAddrs := [0xC0], rodataAddrs := [] }
 
 def exEq {α : Type} [DecidableEq α] (e : Except String α) (a : α) : Bool :=
   match e with | .ok v => decide (v = a) | .error _ => false
@@ -121,13 +121,13 @@ theorem result :
       ∧ p = [.label "entry", .instr ⟨.W64, .B (.label "entry")⟩]
       ∧ s.codeFns = [("f", p)]
       ∧ s.rodataSecs = []
-      ∧ l.codeAddrs = [0x1000]
+      ∧ l.codeAddrs = [0xC0]
       ∧ l.rodataAddrs = []
       ∧ verifyArmElf s b l = .ok ()
-      ∧ armFuncCopies e p [] = [0x1000, 0x1004]
+      ∧ armFuncCopies e p [] = [0xC0, 0xC4]
       ∧ findArmFuncInLoads e p [] = none
       ∧ (checkLinkedElfArm s b).isOk = false
-      ∧ armDuplicateCopies [("f", p)] e = [("f", [0x1000, 0x1004])] := by
+      ∧ armDuplicateCopies [("f", p)] e = [("f", [0xC0, 0xC4])] := by
   refine ⟨Aux.wBytes, Aux.wElf, Aux.wSpec, Aux.wProg, Aux.wLay,
     Aux.parse_ok, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_⟩
   · exact Aux.ex_ok (by decide +kernel)
