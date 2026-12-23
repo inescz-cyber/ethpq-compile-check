@@ -150,6 +150,12 @@ end Contribution
 
 
 
+#print axioms Aux.parse_ok
+#print axioms Aux.verify_ok
+#print axioms Aux.copies_eq
+#print axioms Aux.find_none
+#print axioms Aux.dup_eq
+
 #env_diff_audit
 #print axioms Contribution.result
 
