@@ -103,6 +103,17 @@ theorem parse_ok : parse wBytes = .ok wElf := by
   rw [ex_ok (e := parseDynamic wBytes wEhdr wElf.phdrs []) (a := ([], [])) (by decide +kernel)]
   dsimp only; rfl
 
+set_option maxHeartbeats 8000000 in
+theorem verify_ok : verifyArmElf wSpec wBytes wLay = .ok () := ex_ok (by decide +kernel)
+set_option maxHeartbeats 8000000 in
+theorem copies_eq : armFuncCopies wElf wProg [] = [0xC0, 0xC4] := by decide +kernel
+set_option maxHeartbeats 8000000 in
+theorem find_none : findArmFuncInLoads wElf wProg [] = none := by decide +kernel
+set_option maxHeartbeats 8000000 in
+theorem check_false : (checkLinkedElfArm wSpec wBytes).isOk = false := by decide +kernel
+set_option maxHeartbeats 8000000 in
+theorem dup_eq : armDuplicateCopies [("f", wProg)] wElf = [("f", [0xC0, 0xC4])] := by decide +kernel
+
 end Aux
 
 namespace Contribution
@@ -129,13 +140,9 @@ theorem result :
       ∧ findArmFuncInLoads e p [] = none
       ∧ (checkLinkedElfArm s b).isOk = false
       ∧ armDuplicateCopies [("f", p)] e = [("f", [0xC0, 0xC4])] := by
-  refine ⟨Aux.wBytes, Aux.wElf, Aux.wSpec, Aux.wProg, Aux.wLay,
-    Aux.parse_ok, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_⟩
-  · exact Aux.ex_ok (by decide +kernel)
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  exact ⟨Aux.wBytes, Aux.wElf, Aux.wSpec, Aux.wProg, Aux.wLay,
+    Aux.parse_ok, rfl, rfl, rfl, rfl, rfl, Aux.verify_ok, Aux.copies_eq,
+    Aux.find_none, Aux.check_false, Aux.dup_eq⟩
 
 end Contribution
 
