@@ -139,6 +139,12 @@ theorem result :
 end Contribution
 
 
+#eval Aux.wLay.structuralOk Aux.wSpec
+#eval NativeRustcArm.BinaryBridge.verifyArmElf Aux.wSpec Aux.wBytes Aux.wLay
+#eval Aux.wElf.loadSegmentsDisjoint NativeRustcArm.BinaryBridge.AARCH64_PAGE_SIZE
+#eval Aux.wElf.isExecNonWritable 0xC0 4
+#eval Aux.wElf.vaddrToSlice 0xC0 4
+
 #env_diff_audit
 #print axioms Contribution.result
 
