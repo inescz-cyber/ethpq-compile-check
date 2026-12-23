@@ -4,7 +4,7 @@ import Mathlib.Tactic
 
 namespace Contribution
 
-open Quantum Quantum.FuchsVanDeGraaf Quantum.GentleMeasurement
+open Quantum Quantum.FuchsVanDeGraaf Quantum.GentleMeasurement Matrix
 open scoped Matrix ComplexOrder
 
 variable {d : Type*} [Fintype d] [DecidableEq d]
@@ -430,17 +430,16 @@ private lemma psd_fin_two {M : Matrix (Fin 2) (Fin 2) ℂ} {c : ℝ} {u v : ℂ}
     (hM : M = !![c * (starRingEnd ℂ u * u), c * (starRingEnd ℂ u * v);
       c * (starRingEnd ℂ v * u), c * (starRingEnd ℂ v * v)])
     (hc : 0 ≤ c) : M.PosSemidef := by
+  rw [Matrix.posSemidef_iff_dotProduct_mulVec]
   constructor
   · ext i j
     fin_cases i <;> fin_cases j <;>
-      simp only [hM, Matrix.conjTranspose_apply, Matrix.of_apply,
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
-        map_mul, Complex.conj_conj, Complex.conj_ofReal] <;> ring
+      simp [hM, Matrix.conjTranspose_apply] <;> tauto
   · intro x
     have hquad : star x ⬝ᵥ M *ᵥ x =
         ((c * Complex.normSq (u * x 0 + v * x 1) : ℝ) : ℂ) := by
       rw [hM]
-      simp only [Matrix.dotProduct, Matrix.mulVec, Fin.sum_univ_two,
+      simp only [dotProduct, mulVec, Fin.sum_univ_two,
         Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
         Pi.star_apply, RCLike.star_def]
       rw [Complex.ext_iff]
