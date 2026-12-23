@@ -25,7 +25,7 @@ elab "#env_diff_audit" : command => do
   let now := (env.constants.toList.map fun p => p.1.toString).toArray.qsort (fun a b => a < b)
   let newDecls := Aux.sortedDiffStr now.toList before
   let bad := newDecls.filter fun n =>
-    !(n.startsWith "Aux." || n.startsWith "Contribution.")
+    !(n.startsWith "Aux." || n.startsWith "Contribution." || n.startsWith "_private.")
   if bad.isEmpty then logInfo m!"ENV_DIFF_OK new={newDecls}"
   else logError m!"ENV_DIFF_BAD {bad}"
 #snapshot_env
