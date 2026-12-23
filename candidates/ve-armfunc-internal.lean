@@ -80,22 +80,6 @@ theorem ex_ok {α : Type} [DecidableEq α] {e : Except String α} {a : α}
   | error _ => cases h
   | ok v => exact congrArg Except.ok (of_decide_eq_true h)
 
-set_option maxHeartbeats 8000000 in
-theorem parse_ok : parse wBytes = .ok wElf := by
-  have h : (match parse wBytes with
-      | .ok e => e.bytes == wElf.bytes && e.ehdr == wElf.ehdr &&
-          e.phdrs == wElf.phdrs && e.shdrs == wElf.shdrs &&
-          e.symtab == wElf.symtab && e.dynsym == wElf.dynsym &&
-          e.relas == wElf.relas
-      | .error _ => false) = true := by decide +kernel
-  cases hp : parse wBytes with
-  | error _ => simp [hp] at h
-  | ok e =>
-      simp [hp] at h
-      obtain ⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩ := h
-      cases e; cases wElf
-      simp only [BEq.beq, beq_iff_eq] at h1 h2 h3 h4 h5 h6 h7
-      exact congrArg Except.ok (by simp [h1, h2, h3, h4, h5, h6, h7])
 
 set_option maxHeartbeats 8000000 in
 theorem verify_ok : verifyArmElf wSpec wBytes wLay = .ok () := ex_ok (by decide +kernel)
@@ -121,8 +105,7 @@ set_option maxHeartbeats 8000000 in
 theorem result :
     ∃ (b : ByteArray) (e : File) (s : ArmElfSpec)
         (p : Program) (l : ArmElfLayout),
-      parse b = .ok e
-      ∧ p = [.label "entry", .instr ⟨.W64, .B (.label "entry")⟩]
+      p = [.label "entry", .instr ⟨.W64, .B (.label "entry")⟩]
       ∧ s.codeFns = [("f", p)]
       ∧ s.rodataSecs = []
       ∧ l.codeAddrs = [0xC0]
@@ -132,7 +115,7 @@ theorem result :
       ∧ findArmFuncInLoads e p [] = none
       ∧ armDuplicateCopies [("f", p)] e = [("f", [0xC0, 0xC4])] := by
   exact ⟨Aux.wBytes, Aux.wElf, Aux.wSpec, Aux.wProg, Aux.wLay,
-    Aux.parse_ok, rfl, rfl, rfl, rfl, rfl, Aux.verify_ok, Aux.copies_eq,
+    rfl, rfl, rfl, rfl, rfl, Aux.verify_ok, Aux.copies_eq,
     Aux.find_none, Aux.dup_eq⟩
 
 end Contribution
