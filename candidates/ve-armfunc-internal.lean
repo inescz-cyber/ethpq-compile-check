@@ -113,7 +113,8 @@ open NativeRustcArm
 open NativeRustcArm.BinaryBridge
 
 set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
+set_option maxHeartbeats 8000000 in
+set_option maxHeartbeats 8000000 in
 theorem result :
     ∃ (b : ByteArray) (e : File) (s : ArmElfSpec)
         (p : Program) (l : ArmElfLayout),
