@@ -13,7 +13,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "ssz-depth" ] && CANDIDATE="pqtheory-rs-affine"
 [ "$CANDIDATE" = "go-keccak-rmfe" ] && CANDIDATE="keccak-selector-multiblock"
 [ "$CANDIDATE" = "neg-2090-ssz-empty-layers" ] && CANDIDATE="pqs-drawuntil-support" # pqs drawuntil reserve alias
-[ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="pqs-leftover-eqparity" # pqs leftover eqparity alias
+[ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="ve-armfunc-internal" # ve-armfunc-internal temp alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
@@ -408,6 +408,14 @@ elif [ "$CANDIDATE" = "wave3-keccak-sponge" ]; then
 elif [ "$CANDIDATE" = "ve-pltgotwrap" ]; then
   echo "=== build Bridge.Elf.Binary.Elf64" | tee -a "$LOG"
   timeout 2400 lake build Bridge.Elf.Binary.Elf64 >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- bridge-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
+elif [ "$CANDIDATE" = "ve-armfunc-internal" ]; then
+  echo "=== build Bridge.Elf.Arm.BinaryBridge" | tee -a "$LOG"
+  timeout 2400 lake build Bridge.Elf.Arm.BinaryBridge >>"$LOG" 2>&1
   CODE=$?
   echo "--- bridge-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
