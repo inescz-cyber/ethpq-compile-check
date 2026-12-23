@@ -141,9 +141,8 @@ end Contribution
 
 
 
-#eval NativeRustcArm.BinaryBridge.verifyArmElf Aux.wSpec Aux.wBytes Aux.wLay
-#eval Aux.wElf.vaddrToSlice 0xC0 4
-#eval Aux.wElf.loadSegmentsDisjoint 65536
+
+#eval NativeRustc.Binary.Elf64.parse Aux.wBytes
 
 #env_diff_audit
 #print axioms Contribution.result
