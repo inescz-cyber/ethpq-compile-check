@@ -4,7 +4,7 @@ import Mathlib.Tactic
 
 namespace Contribution
 
-open Quantum Quantum.FuchsVanDeGraaf Quantum.GentleMeasurement Matrix
+open Quantum Quantum.FuchsVanDeGraaf Quantum.GentleMeasurement
 open scoped Matrix ComplexOrder
 
 variable {d : Type*} [Fintype d] [DecidableEq d]
@@ -78,7 +78,8 @@ private lemma exists_spectral_projector (X : Matrix d d ℂ) (hX : X.IsHermitian
   refine ⟨E, ?_, ?_, ?_⟩
   · rw [hEdef, Matrix.conjTranspose_mul, Matrix.conjTranspose_mul,
       ← Matrix.star_eq_conjTranspose (star U), star_star,
-      Matrix.diagonal_conjTranspose, hσs, Matrix.mul_assoc]
+      Matrix.diagonal_conjTranspose, hσs, Matrix.mul_assoc,
+      Matrix.star_eq_conjTranspose]
   · calc E * E
         = U * (Matrix.diagonal σ * (star U * U) * Matrix.diagonal σ) * star U := by
           rw [hEdef]; simp only [Matrix.mul_assoc]
@@ -91,7 +92,8 @@ private lemma exists_spectral_projector (X : Matrix d d ℂ) (hX : X.IsHermitian
       calc E * X
           = U * (Matrix.diagonal σ * (star U * U) *
               Matrix.diagonal (RCLike.ofReal ∘ hX.eigenvalues)) * star U := by
-            rw [hEdef, hXspec]; simp only [Matrix.mul_assoc]
+            conv_lhs => rw [hEdef, hXspec]
+            simp only [Matrix.mul_assoc]
         _ = U * (Matrix.diagonal σ *
               Matrix.diagonal (RCLike.ofReal ∘ hX.eigenvalues)) * star U := by
             rw [hUU, Matrix.mul_one]
@@ -136,29 +138,28 @@ private lemma exists_outer (P : Matrix d d ℂ) (hP : P.PosSemidef)
     rw [hPtr] at h
     have h2 : ((∑ i, μ i : ℝ) : ℂ) = 1 := by push_cast; exact h.symm
     exact_mod_cast h2
-  have hPspec : P = U * Matrix.diagonal (RCLike.ofReal ∘ μ) * star U := by
+  have hPspec : P = U * Matrix.diagonal (fun i => (μ i : ℂ)) * star U := by
     have h := hPh.spectral_theorem
     rw [Unitary.conjStarAlgAut_apply] at h
     exact h
-  have hdiag : Matrix.diagonal (RCLike.ofReal ∘ μ) *
-      Matrix.diagonal (RCLike.ofReal ∘ μ) =
-      Matrix.diagonal (RCLike.ofReal ∘ μ) := by
+  have hdiag : Matrix.diagonal (fun i => (μ i : ℂ)) *
+      Matrix.diagonal (fun i => (μ i : ℂ)) =
+      Matrix.diagonal (fun i => (μ i : ℂ)) := by
     apply conj_inj hUU hUU'
-    calc U * (Matrix.diagonal (RCLike.ofReal ∘ μ) *
-          Matrix.diagonal (RCLike.ofReal ∘ μ)) * star U
-        = (U * Matrix.diagonal (RCLike.ofReal ∘ μ) * star U) *
-            (U * Matrix.diagonal (RCLike.ofReal ∘ μ) * star U) := by
+    calc U * (Matrix.diagonal (fun i => (μ i : ℂ)) *
+          Matrix.diagonal (fun i => (μ i : ℂ))) * star U
+        = (U * Matrix.diagonal (fun i => (μ i : ℂ)) * star U) *
+            (U * Matrix.diagonal (fun i => (μ i : ℂ)) * star U) := by
           simp only [Matrix.mul_assoc]
           rw [← Matrix.mul_assoc (star U) U
-            (Matrix.diagonal (RCLike.ofReal ∘ μ) * star U), hUU, Matrix.one_mul]
+            (Matrix.diagonal (fun i => (μ i : ℂ)) * star U), hUU, Matrix.one_mul]
       _ = P * P := by rw [← hPspec]
-      _ = U * Matrix.diagonal (RCLike.ofReal ∘ μ) * star U := by
+      _ = U * Matrix.diagonal (fun i => (μ i : ℂ)) * star U := by
           rw [hidem, hPspec]
   have hμidem : ∀ i, μ i * μ i = μ i := by
     intro i
     have h := congr_fun (congr_fun hdiag i) i
-    simp only [Matrix.diagonal_mul_diagonal, Matrix.diagonal_apply_eq,
-      Function.comp_apply] at h
+    simp only [Matrix.diagonal_mul_diagonal, Matrix.diagonal_apply_eq] at h
     have h2 : ((μ i * μ i : ℝ) : ℂ) = (μ i : ℂ) := by push_cast; exact h
     exact_mod_cast h2
   have hμ01 : ∀ i, μ i = 0 ∨ μ i = 1 := by
@@ -186,7 +187,7 @@ private lemma exists_outer (P : Matrix d d ℂ) (hP : P.PosSemidef)
       rw [Finset.sum_pair (Ne.symm hi), hμi0, h, hμsum] at hle
       norm_num at hle
   set e : d → ℂ := Pi.single i0 1 with hedef
-  have hD : Matrix.diagonal (RCLike.ofReal ∘ μ) =
+  have hD : Matrix.diagonal (fun i => (μ i : ℂ)) =
       Matrix.vecMulVec e (star e) := by
     ext i j
     by_cases hi : i = i0 <;> by_cases hj : j = i0
@@ -207,7 +208,7 @@ private lemma exists_outer (P : Matrix d d ℂ) (hP : P.PosSemidef)
   refine ⟨U *ᵥ e, ?_⟩
   have hstar : (star e) ᵥ* star U = star (U *ᵥ e) := by
     ext l
-    simp [hedef, Matrix.vecMul, Matrix.mulVec, Matrix.dotProduct,
+    simp [hedef, Matrix.vecMul, Matrix.mulVec, dotProduct,
       Finset.sum_ite_eq', Finset.sum_ite_eq]
   calc P = U * Matrix.vecMulVec e (star e) * star U := by rw [hPspec, hD]
     _ = Matrix.vecMulVec (U *ᵥ e) (star (U *ᵥ e)) := by
@@ -221,7 +222,7 @@ private lemma sandwich_eq {P E : Matrix d d ℂ} {ψ : d → ℂ}
   have hscalar : (E * P).trace = ((star ψ) ᵥ* E) ⬝ᵥ ψ := by
     rw [hP, Matrix.trace]
     simp only [Matrix.diag, Matrix.mul_apply, Matrix.vecMulVec_apply,
-      Pi.star_apply, Matrix.dotProduct, Matrix.vecMul, Finset.sum_mul,
+      Pi.star_apply, dotProduct, Matrix.vecMul, Finset.sum_mul,
       Finset.mul_sum]
     rw [Finset.sum_comm]
     apply Finset.sum_congr rfl
@@ -446,7 +447,7 @@ private lemma psd_fin_two {M : Matrix (Fin 2) (Fin 2) ℂ} {c : ℝ} {u v : ℂ}
     have hquad : star x ⬝ᵥ M *ᵥ x =
         ((c * Complex.normSq (u * x 0 + v * x 1) : ℝ) : ℂ) := by
       rw [hM]
-      simp only [dotProduct, mulVec, Fin.sum_univ_two,
+      simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_two,
         Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
         Pi.star_apply, RCLike.star_def]
       rw [Complex.ext_iff]
