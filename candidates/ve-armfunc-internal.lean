@@ -44,7 +44,7 @@ open NativeRustcArm.BinaryBridge
 def eh (sz : UInt8) : Array UInt8 := #[
   127,69,76,70,2,1,1,0,0,0,0,0,0,0,0,0,2,0,183,0,1,0,0,0,0,16,0,0,0,0,0,0,
   64,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,64,0,56,0,2,0,64,0,0,0,0,0,
-  1,0,0,0,5,0,0,0,192,0,0,0,0,0,0,0,0,16,0,0,0,0,0,0,0,16,0,0,0,0,0,0,
+  1,0,0,0,5,0,0,0,0,16,0,0,0,0,0,0,0,16,0,0,0,0,0,0,0,16,0,0,0,0,0,0,
   sz,0,0,0,0,0,0,0,sz,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,81,229,116,100,6,0,0,0,
   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
   0,0,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
@@ -56,11 +56,11 @@ def ehdr0 : Ehdr := {
   eShstrndx := 0 }
 
 def slice : ByteArray := ⟨#[0,0,0,20, 2,0,0,20]⟩
-def bytes : ByteArray := ByteArray.mk (eh 8 ++ slice.data)
+def bytes : ByteArray := ByteArray.mk (eh 8 ++ Array.replicate 3904 0 ++ slice.data)
 def elf : File := {
   bytes := bytes, ehdr := ehdr0,
   phdrs := [
-    { pType := PT_LOAD, pFlags := 5, pOffset := 0xC0, pVaddr := 0x1000,
+    { pType := PT_LOAD, pFlags := 5, pOffset := 0x1000, pVaddr := 0x1000,
       pFilesz := 8, pMemsz := 8 },
     { pType := PT_GNU_STACK, pFlags := 6, pOffset := 0, pVaddr := 0,
       pFilesz := 0, pMemsz := 0 } ],
@@ -138,10 +138,6 @@ theorem result :
 
 end Contribution
 
-#eval Aux.lay.structuralOk Aux.spec
-#eval NativeRustcArm.BinaryBridge.verifyArmElf Aux.spec Aux.bytes Aux.lay
-#eval NativeRustc.Binary.Arm.matchArmProgram Aux.slice 0x1000 Aux.prog (fun l => ((Aux.lay.labelTable Aux.spec).find? (fun x => x.1 == l)).map (·.2)) Aux.spec.allowExt false
-#eval NativeRustcArm.BinaryBridge.armFuncCopies Aux.elf Aux.prog []
 
 #env_diff_audit
 #print axioms Contribution.result
