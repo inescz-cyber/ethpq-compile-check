@@ -5,7 +5,7 @@ namespace Contribution
 
 open Finset Quantum
 
-variable {X Y : Type*} [Fintype X] [Fintype Y] [DecidableEq Y]
+variable {X Y : Type*} [Fintype X] [Fintype Y] [DecidableEq X] [DecidableEq Y]
 
 private theorem sum_pushCollision_eq_count (F : TwoUniversalHashFamily X Y)
     (p : X → ℝ) :
