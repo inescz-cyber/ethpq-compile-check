@@ -212,11 +212,7 @@ private lemma exists_outer (P : Matrix d d ℂ) (hP : P.PosSemidef)
     ext l
     simp only [hedef, Matrix.vecMul, Matrix.mulVec, dotProduct,
       Pi.star_apply, Matrix.star_apply, RCLike.star_def]
-    rw [Finset.sum_eq_single i0]
-    · simp
-    · intro b _ hb
-      simp [Pi.single_apply, hb]
-    · simp
+    simp [Pi.single_apply]
   calc P = U * Matrix.vecMulVec e (star e) * star U := by rw [hPspec, hD]
     _ = Matrix.vecMulVec (U *ᵥ e) (star (U *ᵥ e)) := by
         rw [Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, hstar]
@@ -239,7 +235,8 @@ private lemma sandwich_eq {P E : Matrix d d ℂ} {ψ : d → ℂ}
     ring
   rw [hP, Matrix.vecMulVec_mul, Matrix.vecMulVec_mul_vecMulVec, ← hscalar, hP]
   ext i j
-  simp [Matrix.vecMulVec_apply, Pi.smul_apply, smul_eq_mul, mul_assoc]
+  simp only [Matrix.vecMulVec_apply, Pi.smul_apply, smul_eq_mul]
+  ring
 
 /-- One Cauchy–Schwarz block estimate: for a projector `Q`, a pure
 projector `P` and a density matrix `ρ`,
@@ -301,6 +298,59 @@ private lemma term_bound {P ρ Q : Matrix d d ℂ} {ψ : d → ℂ}
       ≤ (Q * P).trace.re * (P * ρ).trace.re * (Q * ρ).trace.re := hcs
     _ = (Q * P).trace.re * (Q * ρ).trace.re * (P * ρ).trace.re := by ring
 
+
+/-- Pure real algebra closing the hard direction: from
+`F ≤ √F · (√a√r + √(1-a)√(1-r))` with `a, r ∈ [0,1]` and `F ≥ 0`,
+`(a - r)² ≤ 1 - F` by AM–GM. -/
+private lemma algebra_bound {a r F : ℝ} (ha0 : 0 ≤ a) (ha1 : a ≤ 1)
+    (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (hF0 : 0 ≤ F)
+    (hFS : F ≤ Real.sqrt F * (Real.sqrt a * Real.sqrt r +
+      Real.sqrt (1 - a) * Real.sqrt (1 - r))) :
+    (a - r) ^ 2 ≤ 1 - F := by
+  set S : ℝ := Real.sqrt a * Real.sqrt r +
+    Real.sqrt (1 - a) * Real.sqrt (1 - r) with hSdef
+  have hFle : F ≤ S ^ 2 := by
+    by_cases hF : F = 0
+    · rw [hF]; positivity
+    · have hpos : 0 < Real.sqrt F :=
+        Real.sqrt_pos.mpr (lt_of_le_of_ne hF0 (Ne.symm hF))
+      have hle : Real.sqrt F ≤ S := by
+        apply le_of_mul_le_mul_left _ hpos
+        calc Real.sqrt F * Real.sqrt F = F := Real.mul_self_sqrt hF0
+          _ ≤ Real.sqrt F * S := hFS
+      calc F = (Real.sqrt F) ^ 2 := (Real.sq_sqrt hF0).symm
+        _ ≤ S ^ 2 := pow_le_pow_left₀ (Real.sqrt_nonneg F) hle 2
+  have hprod : (Real.sqrt a * Real.sqrt r) *
+      (Real.sqrt (1 - a) * Real.sqrt (1 - r)) =
+      Real.sqrt (a * (1 - a)) * Real.sqrt (r * (1 - r)) := by
+    rw [← Real.sqrt_mul ha0, ← Real.sqrt_mul (by linarith : (0:ℝ) ≤ 1 - a),
+      ← Real.sqrt_mul (mul_nonneg ha0 hr0),
+      ← Real.sqrt_mul (mul_nonneg ha0 (by linarith : (0:ℝ) ≤ 1 - a))]
+    congr 1
+    ring
+  have hAM : 2 * ((Real.sqrt a * Real.sqrt r) *
+      (Real.sqrt (1 - a) * Real.sqrt (1 - r))) ≤
+      a * (1 - a) + r * (1 - r) := by
+    rw [hprod]
+    have h := sq_nonneg (Real.sqrt (a * (1 - a)) - Real.sqrt (r * (1 - r)))
+    have hsq1 : (Real.sqrt (a * (1 - a))) ^ 2 = a * (1 - a) :=
+      Real.sq_sqrt (mul_nonneg ha0 (by linarith : (0:ℝ) ≤ 1 - a))
+    have hsq2 : (Real.sqrt (r * (1 - r))) ^ 2 = r * (1 - r) :=
+      Real.sq_sqrt (mul_nonneg hr0 (by linarith : (0:ℝ) ≤ 1 - r))
+    nlinarith [h, hsq1, hsq2]
+  have hS2 : S ^ 2 = a * r + (1 - a) * (1 - r) +
+      2 * ((Real.sqrt a * Real.sqrt r) *
+        (Real.sqrt (1 - a) * Real.sqrt (1 - r))) := by
+    rw [hSdef]
+    have h1 : (Real.sqrt a * Real.sqrt r) ^ 2 = a * r := by
+      rw [mul_pow, Real.sq_sqrt ha0, Real.sq_sqrt hr0]
+    have h2 : (Real.sqrt (1 - a) * Real.sqrt (1 - r)) ^ 2 =
+        (1 - a) * (1 - r) := by
+      rw [mul_pow, Real.sq_sqrt (by linarith : (0:ℝ) ≤ 1 - a),
+        Real.sq_sqrt (by linarith : (0:ℝ) ≤ 1 - r)]
+    nlinarith [h1, h2]
+  nlinarith [hFle, hAM, hS2]
+
 /-- **Hard Fuchs–van de Graaf direction for a pure target**:
 `traceDist P ρ ≤ √(1 - F(P, ρ))`. -/
 private lemma hard_direction (P ρ : Matrix d d ℂ)
@@ -318,12 +368,10 @@ private lemma hard_direction (P ρ : Matrix d d ℂ)
   have hQQ : Q * Q = Q := by
     rw [hQdef, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_sub, Matrix.mul_one,
       hEE, sub_self, sub_zero]
-  -- The three scalar quantities.
   set a : ℝ := (E * P).trace.re with hadef
   set r : ℝ := (E * ρ).trace.re with hrdef
   set F : ℝ := fidelityPure P ρ with hFdef
   have hF_eq : F = (P * ρ).trace.re := rfl
-  -- Complementary traces.
   have hQP : (Q * P).trace.re = 1 - a := by
     have h : Q * P = P - E * P := by
       rw [hQdef, Matrix.sub_mul, Matrix.one_mul]
@@ -334,7 +382,6 @@ private lemma hard_direction (P ρ : Matrix d d ℂ)
       rw [hQdef, Matrix.sub_mul, Matrix.one_mul]
     rw [h, Matrix.trace_sub, hρtr]
     simp only [Complex.sub_re, Complex.one_re, ← hrdef]
-  -- Nonnegativity of `a`, `r`, `1 - a`, `1 - r`, `F` via PSD sandwiches.
   have sandwich_nonneg : ∀ (Q' M : Matrix d d ℂ), Q'ᴴ = Q' → Q' * Q' = Q' →
       M.PosSemidef → 0 ≤ (Q' * M).trace.re := by
     intro Q' M hQ'h hQ'Q' hM
@@ -359,14 +406,11 @@ private lemma hard_direction (P ρ : Matrix d d ℂ)
     rw [hQρ] at h; linarith
   have hF0 : 0 ≤ F := by
     rw [hF_eq]
-    have h := sandwich_nonneg P ρ hP.isHermitian.eq hidem hρ
-    exact h
-  -- Trace distance equals `a - r`.
+    exact sandwich_nonneg P ρ hP.isHermitian.eq hidem hρ
   have hD : traceDist P ρ hP hρ hherm = a - r := by
     unfold traceDist
     rw [← hEtr, Matrix.mul_sub, Matrix.trace_sub]
     simp only [Complex.sub_re, ← hadef, ← hrdef]
-  -- The two Cauchy–Schwarz block estimates.
   have ht1 : Complex.normSq (E * P * ρ).trace ≤ a * r * F :=
     term_bound hρ hEh hEE hψ hP.isHermitian hρ.isHermitian
   have ht2 : Complex.normSq (Q * P * ρ).trace ≤ (1 - a) * (1 - r) * F := by
@@ -381,63 +425,21 @@ private lemma hard_direction (P ρ : Matrix d d ℂ)
     have h := Complex.re_le_sqrt_of_normSq_le ht2
     rwa [Real.sqrt_mul (mul_nonneg (by linarith) (by linarith)),
       Real.sqrt_mul (by linarith)] at h
-  -- Fidelity splits over the two blocks.
   have hFsplit : F = (E * P * ρ).trace.re + (Q * P * ρ).trace.re := by
     have h : E * P * ρ + Q * P * ρ = P * ρ := by
       rw [← Matrix.add_mul, ← Matrix.add_mul, hQdef,
         add_comm E (1 - E), sub_add_cancel, Matrix.one_mul]
     rw [hF_eq, ← h, Matrix.trace_add, Complex.add_re]
-  set S : ℝ := Real.sqrt a * Real.sqrt r +
-    Real.sqrt (1 - a) * Real.sqrt (1 - r) with hSdef
-  have hFS : F ≤ Real.sqrt F * S := by
+  have hFS : F ≤ Real.sqrt F * (Real.sqrt a * Real.sqrt r +
+      Real.sqrt (1 - a) * Real.sqrt (1 - r)) := by
     calc F = (E * P * ρ).trace.re + (Q * P * ρ).trace.re := hFsplit
       _ ≤ Real.sqrt a * Real.sqrt r * Real.sqrt F +
             Real.sqrt (1 - a) * Real.sqrt (1 - r) * Real.sqrt F :=
           add_le_add ht1re ht2re
-      _ = Real.sqrt F * S := by rw [hSdef]; ring
-  have hFle : F ≤ S ^ 2 := by
-    by_cases hF : F = 0
-    · rw [hF]; positivity
-    · have hpos : 0 < Real.sqrt F :=
-        Real.sqrt_pos.mpr (lt_of_le_of_ne hF0 (Ne.symm hF))
-      have hle : Real.sqrt F ≤ S := by
-        apply le_of_mul_le_mul_left _ hpos
-        calc Real.sqrt F * Real.sqrt F = F := Real.mul_self_sqrt hF0
-          _ ≤ Real.sqrt F * S := hFS
-      calc F = (Real.sqrt F) ^ 2 := (Real.sq_sqrt hF0).symm
-        _ ≤ S ^ 2 := pow_le_pow_left₀ (Real.sqrt_nonneg F) hle 2
-  -- Pure real algebra: `(a - r)² ≤ 1 - S²`.
-  have hprod : (Real.sqrt a * Real.sqrt r) *
-      (Real.sqrt (1 - a) * Real.sqrt (1 - r)) =
-      Real.sqrt (a * (1 - a)) * Real.sqrt (r * (1 - r)) := by
-    rw [← Real.sqrt_mul ha0, ← Real.sqrt_mul (by linarith : (0:ℝ) ≤ 1 - a),
-      ← Real.sqrt_mul (mul_nonneg ha0 hr0),
-      ← Real.sqrt_mul (mul_nonneg ha0 (by linarith : (0:ℝ) ≤ 1 - a))]
-    congr 1
-    ring
-  have hAM : 2 * ((Real.sqrt a * Real.sqrt r) *
-      (Real.sqrt (1 - a) * Real.sqrt (1 - r))) ≤
-      a * (1 - a) + r * (1 - r) := by
-    rw [hprod]
-    have h := sq_nonneg (Real.sqrt (a * (1 - a)) - Real.sqrt (r * (1 - r)))
-    have hsq1 : (Real.sqrt (a * (1 - a))) ^ 2 = a * (1 - a) :=
-      Real.sq_sqrt (mul_nonneg ha0 (by linarith : (0:ℝ) ≤ 1 - a))
-    have hsq2 : (Real.sqrt (r * (1 - r))) ^ 2 = r * (1 - r) :=
-      Real.sq_sqrt (mul_nonneg hr0 (by linarith : (0:ℝ) ≤ 1 - r))
-    nlinarith [h, hsq1, hsq2]
-  have hsq : (a - r) ^ 2 ≤ 1 - F := by
-    have hS2 : S ^ 2 = a * r + (1 - a) * (1 - r) +
-        2 * ((Real.sqrt a * Real.sqrt r) *
-          (Real.sqrt (1 - a) * Real.sqrt (1 - r))) := by
-      rw [hSdef]
-      have h1 : (Real.sqrt a * Real.sqrt r) ^ 2 = a * r := by
-        rw [mul_pow, Real.sq_sqrt ha0, Real.sq_sqrt hr0]
-      have h2 : (Real.sqrt (1 - a) * Real.sqrt (1 - r)) ^ 2 =
-          (1 - a) * (1 - r) := by
-        rw [mul_pow, Real.sq_sqrt (by linarith : (0:ℝ) ≤ 1 - a),
-          Real.sq_sqrt (by linarith : (0:ℝ) ≤ 1 - r)]
-      nlinarith [h1, h2]
-    nlinarith [hFle, hAM, hS2]
+      _ = Real.sqrt F * (Real.sqrt a * Real.sqrt r +
+            Real.sqrt (1 - a) * Real.sqrt (1 - r)) := by ring
+  have hsq : (a - r) ^ 2 ≤ 1 - F :=
+    algebra_bound ha0 ha1 hr0 hr1 hF0 hFS
   rw [hD]
   exact Real.le_sqrt_of_sq_le hsq
 
@@ -448,20 +450,20 @@ private lemma psd_fin_two {M : Matrix (Fin 2) (Fin 2) ℂ} {c : ℝ} {u v : ℂ}
       c * (starRingEnd ℂ v * u), c * (starRingEnd ℂ v * v)])
     (hc : 0 ≤ c) : M.PosSemidef := by
   rw [Matrix.posSemidef_iff_dotProduct_mulVec]
-  constructor
+  refine ⟨?_, fun x => ?_⟩
   · ext i j
     fin_cases i <;> fin_cases j <;>
       simp [hM, Matrix.conjTranspose_apply] <;> exact Or.inl (mul_comm _ _)
-  · intro x
-    have hquad : star x ⬝ᵥ M *ᵥ x =
+  · have hquad : star x ⬝ᵥ M *ᵥ x =
         ((c * Complex.normSq (u * x 0 + v * x 1) : ℝ) : ℂ) := by
       rw [hM]
       simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_two,
         Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
         Pi.star_apply, RCLike.star_def]
       rw [Complex.ext_iff]
-      simp [Complex.normSq_apply, Complex.add_re, Complex.add_im,
-        Complex.mul_re, Complex.mul_im, Complex.conj_re, Complex.conj_im]
+      simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im,
+        Complex.mul_re, Complex.mul_im, Complex.conj_re, Complex.conj_im,
+        Complex.ofReal_re, Complex.ofReal_im]
       constructor <;> ring
     rw [hquad]
     exact_mod_cast mul_nonneg hc (Complex.normSq_nonneg _)
