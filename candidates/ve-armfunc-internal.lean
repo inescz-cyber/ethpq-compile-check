@@ -84,7 +84,7 @@ theorem parse_ok : parse bytes = .ok elf := by
   unfold parse bytes elf ehdr0
   simp only [bind, Except.bind, pure, Except.pure, throw, throwThe,
     MonadExceptOf.throw]
-  rw [ex_ok (a := ehdr0) (by decide +kernel)]
+  rw [ex_ok (e := parseEhdr bytes) (a := ehdr0) (by decide +kernel)]
   dsimp only
   have ha : ¬((ehdr0.eType != ET_EXEC && ehdr0.eType != ET_DYN) = true) := by decide
   have hb : ¬((decide (ehdr0.ePhnum > 0) &&
@@ -94,13 +94,13 @@ theorem parse_ok : parse bytes = .ok elf := by
   rw [ite_eq_right_of_eq_false _ _ (eq_false ha),
     ite_eq_right_of_eq_false _ _ (eq_false hb),
     ite_eq_right_of_eq_false _ _ (eq_false hc)]
-  rw [ex_ok (a := elf.phdrs) (by decide +kernel)]
+  rw [ex_ok (e := parsePhdrsAux bytes ehdr0.ePhoff ehdr0.ePhentsize ehdr0.ePhnum 0 []) (a := elf.phdrs) (by decide +kernel)]
   dsimp only
   have hd : (ehdr0.eShnum == 0) = true := rfl
   rw [ite_eq_left_of_eq_true _ _ (eq_true hd)]
   have hs : collectSymtab bytes [] = .ok [] := rfl
   rw [hs]; dsimp only
-  rw [ex_ok (a := ([], [])) (by decide +kernel)]
+  rw [ex_ok (e := parseDynamic bytes ehdr0 elf.phdrs []) (a := ([], [])) (by decide +kernel)]
   dsimp only; rfl
 
 end Aux
@@ -137,6 +137,11 @@ theorem result :
   · decide +kernel
 
 end Contribution
+
+#eval Aux.lay.structuralOk Aux.spec
+#eval verifyArmElf Aux.spec Aux.bytes Aux.lay
+#eval matchArmProgram Aux.slice 0x1000 Aux.prog (fun l => ((Aux.lay.labelTable Aux.spec).find? (fun x => x.1 == l)).map (·.2)) Aux.spec.allowExt false
+#eval armFuncCopies Aux.elf Aux.prog []
 
 #env_diff_audit
 #print axioms Contribution.result
