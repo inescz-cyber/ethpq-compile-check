@@ -81,7 +81,20 @@ theorem ex_ok {α : Type} [DecidableEq α] {e : Except String α} {a : α}
   | ok v => exact congrArg Except.ok (of_decide_eq_true h)
 
 set_option maxHeartbeats 8000000 in
-theorem parse_ok : parse wBytes = .ok wElf := ex_ok (by decide +kernel)
+theorem parse_ok : parse wBytes = .ok wElf := by
+  have h : (match parse wBytes with
+      | .ok e => e.bytes == wElf.bytes && e.ehdr == wElf.ehdr &&
+          e.phdrs == wElf.phdrs && e.shdrs == wElf.shdrs &&
+          e.symtab == wElf.symtab && e.dynsym == wElf.dynsym &&
+          e.relas == wElf.relas
+      | .error _ => false) = true := by decide +kernel
+  cases hp : parse wBytes with
+  | error _ => simp [hp] at h
+  | ok e =>
+      simp [hp] at h
+      obtain ⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩ := h
+      cases e; cases wElf
+      simp_all
 
 set_option maxHeartbeats 8000000 in
 theorem verify_ok : verifyArmElf wSpec wBytes wLay = .ok () := ex_ok (by decide +kernel)
