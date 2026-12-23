@@ -94,7 +94,9 @@ theorem parse_ok : parse wBytes = .ok wElf := by
       simp [hp] at h
       obtain ⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩ := h
       cases e; cases wElf
-      simp_all
+      simp only [BEq.beq, beq_iff_eq] at h1 h2 h3 h4 h5 h6 h7
+      subst h1; subst h2; subst h3; subst h4; subst h5; subst h6; subst h7
+      rfl
 
 set_option maxHeartbeats 8000000 in
 theorem verify_ok : verifyArmElf wSpec wBytes wLay = .ok () := ex_ok (by decide +kernel)
