@@ -456,7 +456,9 @@ theorem result :
       exact hZ
     have hG0 : G = 0 := gap_eq_zero_of_pair_tight F p h.2
     apply heq_iff_sq.mpr
-    linarith [hCSeq, hkey, hG0, hYpos]
+    rw [hG0, mul_zero, add_zero] at hkey
+    rw [hCSeq]
+    exact hkey
   refine ⟨⟨hforward, hbackward⟩, ?_⟩
   intro hodd hYgt
   refine lt_of_le_of_ne hhashle (fun hEq => ?_)
