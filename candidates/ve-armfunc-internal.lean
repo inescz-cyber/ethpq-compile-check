@@ -41,7 +41,7 @@ open NativeRustc.Binary.Arm
 open NativeRustcArm
 open NativeRustcArm.BinaryBridge
 
-def eh (sz : UInt8) : Array UInt8 := #[
+def wEh (sz : UInt8) : Array UInt8 := #[
   127,69,76,70,2,1,1,0,0,0,0,0,0,0,0,0,2,0,183,0,1,0,0,0,0,16,0,0,0,0,0,0,
   64,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,64,0,56,0,2,0,64,0,0,0,0,0,
   1,0,0,0,5,0,0,0,0,16,0,0,0,0,0,0,0,16,0,0,0,0,0,0,0,16,0,0,0,0,0,0,
@@ -50,15 +50,15 @@ def eh (sz : UInt8) : Array UInt8 := #[
   0,0,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 ]
 
-def ehdr0 : Ehdr := {
+def wEhdr : Ehdr := {
   eType := ET_EXEC, eMachine := EM_AARCH64, eEntry := 0x1000, ePhoff := 64,
   eShoff := 0, ePhentsize := 56, ePhnum := 2, eShentsize := 64, eShnum := 0,
   eShstrndx := 0 }
 
-def slice : ByteArray := ⟨#[0,0,0,20, 2,0,0,20]⟩
-def bytes : ByteArray := ByteArray.mk (eh 8 ++ Array.replicate 3904 0 ++ slice.data)
-def elf : File := {
-  bytes := bytes, ehdr := ehdr0,
+def wSlice : ByteArray := ⟨#[0,0,0,20, 2,0,0,20]⟩
+def wBytes : ByteArray := ByteArray.mk (wEh 8 ++ Array.replicate 3904 0 ++ wSlice.data)
+def wElf : File := {
+  wBytes := wBytes, ehdr := wEhdr,
   phdrs := [
     { pType := PT_LOAD, pFlags := 5, pOffset := 0x1000, pVaddr := 0x1000,
       pFilesz := 8, pMemsz := 8 },
@@ -66,9 +66,9 @@ def elf : File := {
       pFilesz := 0, pMemsz := 0 } ],
   shdrs := [], symtab := [], dynsym := [], relas := [] }
 
-def prog : Program := [.label "entry", .instr ⟨.W64, .B (.label "entry")⟩]
-def spec : ArmElfSpec := { codeFns := [("f", prog)], rodataSecs := [], hiddenSyms := [] }
-def lay : ArmElfLayout := { codeAddrs := [0x1000], rodataAddrs := [] }
+def wProg : Program := [.label "entry", .instr ⟨.W64, .B (.label "entry")⟩]
+def wSpec : ArmElfSpec := { codeFns := [("f", wProg)], rodataSecs := [], hiddenSyms := [] }
+def wLay : ArmElfLayout := { codeAddrs := [0x1000], rodataAddrs := [] }
 
 def exEq {α : Type} [DecidableEq α] (e : Except String α) (a : α) : Bool :=
   match e with | .ok v => decide (v = a) | .error _ => false
@@ -80,27 +80,27 @@ theorem ex_ok {α : Type} [DecidableEq α] {e : Except String α} {a : α}
   | error _ => cases h
   | ok v => exact congrArg Except.ok (of_decide_eq_true h)
 
-theorem parse_ok : parse bytes = .ok elf := by
-  unfold parse bytes elf ehdr0
+theorem parse_ok : parse wBytes = .ok wElf := by
+  unfold parse wBytes wElf wEhdr
   simp only [bind, Except.bind, pure, Except.pure, throw, throwThe,
     MonadExceptOf.throw]
-  rw [ex_ok (e := parseEhdr bytes) (a := ehdr0) (by decide +kernel)]
+  rw [ex_ok (e := parseEhdr wBytes) (a := wEhdr) (by decide +kernel)]
   dsimp only
-  have ha : ¬((ehdr0.eType != ET_EXEC && ehdr0.eType != ET_DYN) = true) := by decide
-  have hb : ¬((decide (ehdr0.ePhnum > 0) &&
-      decide (ehdr0.ePhentsize < 56)) = true) := by decide
-  have hc : ¬(ehdr0.ePhoff + ehdr0.ePhnum * ehdr0.ePhentsize > bytes.size) := by
+  have ha : ¬((wEhdr.eType != ET_EXEC && wEhdr.eType != ET_DYN) = true) := by decide
+  have hb : ¬((decide (wEhdr.ePhnum > 0) &&
+      decide (wEhdr.ePhentsize < 56)) = true) := by decide
+  have hc : ¬(wEhdr.ePhoff + wEhdr.ePhnum * wEhdr.ePhentsize > wBytes.size) := by
     decide +kernel
   rw [ite_eq_right_of_eq_false _ _ (eq_false ha),
     ite_eq_right_of_eq_false _ _ (eq_false hb),
     ite_eq_right_of_eq_false _ _ (eq_false hc)]
-  rw [ex_ok (e := parsePhdrsAux bytes ehdr0.ePhoff ehdr0.ePhentsize ehdr0.ePhnum 0 []) (a := elf.phdrs) (by decide +kernel)]
+  rw [ex_ok (e := parsePhdrsAux wBytes wEhdr.ePhoff wEhdr.ePhentsize wEhdr.ePhnum 0 []) (a := wElf.phdrs) (by decide +kernel)]
   dsimp only
-  have hd : (ehdr0.eShnum == 0) = true := rfl
+  have hd : (wEhdr.eShnum == 0) = true := rfl
   rw [ite_eq_left_of_eq_true _ _ (eq_true hd)]
-  have hs : collectSymtab bytes [] = .ok [] := rfl
+  have hs : collectSymtab wBytes [] = .ok [] := rfl
   rw [hs]; dsimp only
-  rw [ex_ok (e := parseDynamic bytes ehdr0 elf.phdrs []) (a := ([], [])) (by decide +kernel)]
+  rw [ex_ok (e := parseDynamic wBytes wEhdr wElf.phdrs []) (a := ([], [])) (by decide +kernel)]
   dsimp only; rfl
 
 end Aux
@@ -115,20 +115,20 @@ open NativeRustcArm.BinaryBridge
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 2000000 in
 theorem result :
-    ∃ (bytes : ByteArray) (elf : File) (spec : ArmElfSpec)
-        (prog : Program) (lay : ArmElfLayout),
-      parse bytes = .ok elf
-      ∧ prog = [.label "entry", .instr ⟨.W64, .B (.label "entry")⟩]
-      ∧ spec.codeFns = [("f", prog)]
-      ∧ spec.rodataSecs = []
-      ∧ lay.codeAddrs = [0x1000]
-      ∧ lay.rodataAddrs = []
-      ∧ verifyArmElf spec bytes lay = .ok ()
-      ∧ armFuncCopies elf prog [] = [0x1000, 0x1004]
-      ∧ findArmFuncInLoads elf prog [] = none
-      ∧ (checkLinkedElfArm spec bytes).isOk = false
-      ∧ armDuplicateCopies [("f", prog)] elf = [("f", [0x1000, 0x1004])] := by
-  refine ⟨Aux.bytes, Aux.elf, Aux.spec, Aux.prog, Aux.lay,
+    ∃ (b : ByteArray) (e : File) (s : ArmElfSpec)
+        (p : Program) (l : ArmElfLayout),
+      parse b = .ok e
+      ∧ p = [.label "entry", .instr ⟨.W64, .B (.label "entry")⟩]
+      ∧ s.codeFns = [("f", p)]
+      ∧ s.rodataSecs = []
+      ∧ l.codeAddrs = [0x1000]
+      ∧ l.rodataAddrs = []
+      ∧ verifyArmElf s b l = .ok ()
+      ∧ armFuncCopies e p [] = [0x1000, 0x1004]
+      ∧ findArmFuncInLoads e p [] = none
+      ∧ (checkLinkedElfArm s b).isOk = false
+      ∧ armDuplicateCopies [("f", p)] e = [("f", [0x1000, 0x1004])] := by
+  refine ⟨Aux.wBytes, Aux.wElf, Aux.wSpec, Aux.wProg, Aux.wLay,
     Aux.parse_ok, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_⟩
   · exact Aux.ex_ok (by decide +kernel)
   · decide +kernel
