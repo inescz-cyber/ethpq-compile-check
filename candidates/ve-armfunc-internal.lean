@@ -140,6 +140,12 @@ end Contribution
 
 
 
+#eval Aux.wLay.structuralOk Aux.wSpec
+#eval NativeRustcArm.BinaryBridge.verifyArmElf Aux.wSpec Aux.wBytes Aux.wLay
+#eval Aux.wElf.isExecNonWritable 0xC0 4
+#eval Aux.wElf.vaddrToSlice 0xC0 4
+#eval NativeRustc.Binary.Arm.matchArmProgram ⟨#[0,0,0,20]⟩ 0xC0 Aux.wProg (fun l => ((Aux.wLay.labelTable Aux.wSpec).find? (fun x => x.1 == l)).map (·.2)) Aux.wSpec.allowExt false
+
 #env_diff_audit
 #print axioms Contribution.result
 
