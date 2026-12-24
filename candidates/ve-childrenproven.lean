@@ -774,7 +774,8 @@ theorem run_readScalars_encVal (π : KeccakState → Id KeccakState)
         rw [hproof, hsplit]
         rcases hv with rfl | rfl
         · simp [encVal, takeScalar_zero]
-        · simp [encVal, takeScalar_enc1])
+        · have h10 : (1 : E) ≠ 0 := by decide
+          simp [encVal, h10, takeScalar_enc1])
     obtain ⟨s2, hrun2, hproof2, hground2⟩ :=
       ih (fun w hw => hvalues w (List.mem_cons_of_mem v hw)) hground1 hproof1
     refine ⟨s2, ?_, hproof2, hground2⟩
@@ -1117,7 +1118,7 @@ theorem deferredClaimBatched_not :
       simp [witnessOut, NodeWitness.childClaims, childW, childStatement]
     have hlen := (hgate.2.2 _ hmem).2
     rw [guestBytecode_length] at hlen
-    simp [honestClaim] at hlen
+    exact absurd hlen (by decide +kernel)
   rw [hbatch] at h
   exact Option.noConfusion h
 
