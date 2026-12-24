@@ -214,30 +214,4 @@ theorem bytecodeVars_eq : bytecodeVars = 23 := by
   unfold bytecodeVars
   rw [guestBytecode_length]
   decide
-
-/-- The table log-heights `buildLayout` computes from row counts `0`: the floors. -/
-def heights0 : List Nat :=
-  List.zipWith (fun rows floor => max (log2Ceil rows) floor) [0, 0, 0, 0, 0, 0]
-    tableLogFloors
-
-/-- The layout `buildLayout` gives the announced sizes: log-memory `1`, every table
-row count `0`, so the table log-heights are the floors. -/
-def layout0 : Layout :=
-  ⟨1, 19, guestBytecode,
-    (busBlocks heights0 [0, 0, 0, 0, 0, 0]).1,
-    (busBlocks heights0 [0, 0, 0, 0, 0, 0]).2.1,
-    (busBlocks heights0 [0, 0, 0, 0, 0, 0]).2.2,
-    (placementsOf (columnKappas 1 19 heights0)).1,
-    (placementsOf (columnKappas 1 19 heights0)).2.1,
-    (placementsOf (columnKappas 1 19 heights0)).2.2,
-    heights0⟩
-
-theorem buildLayout_eq : buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0] = some layout0 := by
-  unfold buildLayout layout0 heights0
-  rw [guestBytecode_length]
-  rfl
-
-theorem layout0_logMemory : layout0.logMemory = 1 := rfl
-theorem layout0_logBytecode : layout0.logBytecode = 19 := rfl
-theorem layout0_tableLogHeights : layout0.tableLogHeights = [0, 0, 0, 0, 0, 9] := rfl
 end Aux
