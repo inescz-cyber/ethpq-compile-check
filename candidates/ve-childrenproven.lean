@@ -592,12 +592,15 @@ theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
     unfold Compile.run
     cases htake : takeScalar s.proof with
     | none => simp [htake]
+      dsimp only
     | some xr =>
       cases hground : s.sponge.ground with
       | some g => simp [htake, hground]
+        dsimp only
       | none =>
         obtain ⟨x, rest⟩ := xr
         simp only [htake, hground]
+        dsimp only
         exact ih x _
   | sample k ih =>
     show (match Compile.run π (VerifierProgram.sample k) s with
@@ -605,7 +608,7 @@ theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
           | none => none) =
         Compile.run π (VerifierProgram.sample fun x => (k x).bind f) s
     unfold Compile.run
-    simp only []
+    dsimp only
     exact ih _ _
   | grind bits k ih =>
     show (match Compile.run π (VerifierProgram.grind bits k) s with
@@ -615,13 +618,15 @@ theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
     unfold Compile.run
     cases htake : takeScalar s.proof with
     | none => simp [htake]
+      dsimp only
     | some xr =>
       cases hground : s.sponge.ground with
       | some g => simp [htake, hground]
+        dsimp only
       | none =>
         obtain ⟨x, rest⟩ := xr
         simp only [htake, hground]
-        by_cases hpow : powOk bits (absorbNonce π s.sponge x).1 <;> simp [hpow, ih]
+        by_cases hpow : powOk bits (absorbNonce π s.sponge x).1 <;> simp [hpow, ih] <;> dsimp only
   | commit height width row k ih =>
     show (match Compile.run π (VerifierProgram.commit height width row k) s with
           | some (a, s') => Compile.run π (f a) s'
@@ -630,12 +635,15 @@ theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
     unfold Compile.run
     cases htake : takeDigest s.proof with
     | none => simp [htake]
+      dsimp only
     | some xr =>
       cases hground : s.sponge.ground with
       | some g => simp [htake, hground]
+        dsimp only
       | none =>
         obtain ⟨x, rest⟩ := xr
         simp only [htake, hground]
+        dsimp only
         exact ih _
   | query i ps k ih =>
     show (match Compile.run π (VerifierProgram.query i ps k) s with
@@ -644,14 +652,17 @@ theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
         Compile.run π (VerifierProgram.query i ps fun r => (k r).bind f) s
     unfold Compile.run
     cases hroot : s.roots[i]? with
-    | none => simp [hroot, Id]
+    | none => simp [hroot]
+      dsimp only
     | some root =>
       obtain ⟨root, height, width, row⟩ := root
       cases hopen : openWith π root height width row ps s.proof with
-      | none => simp [hroot, hopen, Id]
+      | none => simp [hroot, hopen]
+        dsimp only
       | some xr =>
         obtain ⟨openings, rest⟩ := xr
-        simp only [hroot, hopen, Id]
+        simp only [hroot, hopen]
+        dsimp only
         exact ih _ _
 
 theorem run_bind_some {α β : Type} (π : KeccakState → Id KeccakState)
@@ -699,7 +710,10 @@ theorem takeScalar_append {bytes rest : Bytes} {x : E}
   have h16 : ((bytes.drop 8).drop 8).length = 8 := by simp [List.length_drop, hlen]
   unfold takeScalar takeWord takeBytes at h ⊢
   simp [hlen, h8, h16, List.take_append_of_le_length,
-    List.drop_append_of_le_length, List.length_append] at h ⊢
+    List.drop_append_of_le_length, List.length_append,
+    show min 8 (16 + rest.length) = 8 by omega,
+    show (List.drop 16 bytes ++ rest).length = 8 + rest.length by
+      simp [List.length_append, List.length_drop, hlen]] at h ⊢
   exact h
 
 
@@ -794,7 +808,8 @@ theorem run_sampleChallenges (π : KeccakState → Id KeccakState) (k : Nat)
 theorem takeDigest_zero (rest : Bytes) :
     takeDigest (List.replicate 32 0 ++ rest) = some (Vector.replicate 4 0, rest) := by
   unfold takeDigest takeBytes
-  simp only [List.length_append, List.length_replicate]
+  simp only [List.length_append, List.length_replicate, List.take_append_of_le_length,
+    List.drop_append_of_le_length, List.length_replicate]
   decide +kernel
 
 theorem run_commit_zero (π : KeccakState → Id KeccakState) (height width row : Nat)
