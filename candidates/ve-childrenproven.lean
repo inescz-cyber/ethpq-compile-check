@@ -366,7 +366,6 @@ theorem buildLayout_eq : buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0] = some l
   | some layout => simp [h]
 
 set_option maxRecDepth 100000 in
-#eval IO.eprintln "STAGE layout0_fields"
 theorem layout0_fields : layout0 = (⟨1, 23 - busBits, guestBytecode,
       (busBlocks (List.zipWith (fun r floor => max (log2Ceil r) floor)
         [0, 0, 0, 0, 0, 0] tableLogFloors) [0, 0, 0, 0, 0, 0]).1,
@@ -624,7 +623,6 @@ theorem layout0_push_logRows :
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 100000 in
-#eval IO.eprintln "STAGE depth0_eq"
 theorem depth0_eq : depth0 = 20 := by
   show (busLayout [0, layout0.logMemory, layout0.logBytecode] layout0.push).depth = 20
   rw [layout0_logMemory, layout0_logBytecode]
@@ -696,7 +694,7 @@ theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
       | none =>
         obtain ⟨x, rest⟩ := xr
         simp only [htake, hground]
-        cases hpow : powOk bits (absorbNonce π s.sponge x).1 <;> simp [hpow, ih]
+        cases hpow : powOk bits (absorbNonce π s.sponge x).1 <;> simp only [hpow, ih, Id, Bind.bind, Functor.map, pure]
   | commit height width row k ih =>
     show (match Compile.run π (VerifierProgram.commit height width row k) s with
           | some (a, s') => Compile.run π (f a) s'
@@ -1210,7 +1208,7 @@ theorem run_readScalars_encVal (π : KeccakState → Id KeccakState)
         rw [hproof, hsplit]
         rcases hv with rfl | rfl
         · simp [encVal, takeScalar_zero]
-        · have h10 : (1 : E) ≠ 0 := by decide
+        · have h10 : (1 : E) ≠ 0 := by intro h; have h0 := congrArg E.c0 h; simp at h0
           simp [encVal, h10, takeScalar_enc1])
     obtain ⟨s2, hrun2, hproof2, hground2⟩ :=
       ih (fun w hw => hvalues w (List.mem_cons_of_mem v hw)) hground1 hproof1
