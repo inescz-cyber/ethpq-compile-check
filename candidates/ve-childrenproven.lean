@@ -199,12 +199,21 @@ theorem multilinearEval_replicate (point : List E) (v : E) (hv : v = 0 ∨ v = 1
 
 /-! ## The concrete layout the announced sizes give -/
 
+theorem sum_replicate_nat (n k : Nat) : (List.replicate n k).sum = n * k := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [List.replicate_succ, List.sum_cons, ih]
+    omega
+
 theorem bytecodeWords_length (program : LeanIsaProgram) :
     (bytecodeWords program).length = 16 * 2 ^ program.logSize := by
   unfold bytecodeWords
   rw [List.length_flatMap]
-  simp only [List.length_map, List.length_finRange, List.map_const]
-  rfl
+  simp only [List.length_map, List.length_finRange]
+  show ((List.finRange 16).map fun _ => 2 ^ program.logSize).sum =
+    16 * 2 ^ program.logSize
+  rw [List.map_const, List.length_finRange, sum_replicate_nat]
 
 theorem guestBytecode_length : guestBytecode.length = 2 ^ 23 := by
   unfold guestBytecode
