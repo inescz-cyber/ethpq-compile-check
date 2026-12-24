@@ -318,6 +318,7 @@ theorem buildLayout_eq : buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0] = some l
     exact absurd his (by decide)
   | some layout => simp [h]
 
+set_option maxRecDepth 100000 in
 theorem layout0_fields : layout0 = (⟨1, 23 - busBits, guestBytecode,
       (busBlocks (List.zipWith (fun r floor => max (log2Ceil r) floor)
         [0, 0, 0, 0, 0, 0] tableLogFloors) [0, 0, 0, 0, 0, 0]).1,
@@ -375,9 +376,9 @@ theorem map_succ_range_append (n : Nat) :
   | succ n ih =>
     rw [List.range_succ, List.map_append]
     simp only [List.map_cons, List.map_nil, List.append_assoc, List.cons_append,
-      List.nil_append]
-    rw [ih]
-    rfl
+      List.nil_append, List.map_append]
+    rw [← ih]
+    simp [List.append_assoc]
 
 theorem range_succ_map (n : Nat) :
     List.range (n + 1) = 0 :: (List.range n).map Nat.succ := by
@@ -396,7 +397,7 @@ theorem sum_pow_getD_range (sizes : List Nat) :
     simp only [List.length_cons, range_succ_map, List.map_cons, List.sum_cons,
       List.map_map, Function.comp_def, List.getD_cons_zero, List.getD_cons_succ]
     rw [ih]
-theorem perm_sum_eq {l₁ l₂ : List Nat} (h : l₁ ~ l₂) : l₁.sum = l₂.sum := by
+theorem perm_sum_eq {l₁ l₂ : List Nat} (h : List.Perm l₁ l₂) : l₁.sum = l₂.sum := by
   induction h with
   | nil => rfl
   | cons a _ ih => simp [ih]
@@ -544,11 +545,12 @@ theorem layout0_push_logRows :
   rw [layout0_fields]
   show ((busBlocks (List.zipWith (fun r floor => max (log2Ceil r) floor) [0, 0, 0, 0, 0, 0] tableLogFloors) [0, 0, 0, 0, 0, 0]).1).map BusBlock.logRows = _
   unfold busBlocks tables
-  simp [Function.comp_def, map_const_replicate, flushesArith_push_length,
+  simp [tableLogFloors, log2Ceil, bitLength, Function.comp_def, map_const_replicate, flushesArith_push_length,
     flushesSet_push_length, flushesDeref_push_length,
     flushesJump_push_length, flushesKeccak_push_length]
 
 set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 100000 in
 theorem depth0_eq : depth0 = 20 := by
   show (busLayout [0, 1, 19] layout0.push).depth = 20
   show (stackOffsets ([0, 1, 19] ++ layout0.push.map BusBlock.logRows)).2 = 20
