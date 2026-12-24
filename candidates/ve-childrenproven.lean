@@ -343,7 +343,7 @@ theorem layout0_fields : layout0 = (⟨1, 23 - busBits, guestBytecode,
     (by rw [guestBytecode_length]; exact log2Strict_pow23)
     ⟨by decide, by decide, by decide, by decide, by decide, tables_length.symm⟩
   rw [buildLayout_eq] at h
-  have h' : layout = layout0 := Option.some.inj h
+  have h' := Option.some.inj h
   subst hfields
   exact h'.symm
 theorem layout0_logMemory : layout0.logMemory = 1 := by
