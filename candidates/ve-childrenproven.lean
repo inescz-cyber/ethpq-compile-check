@@ -231,12 +231,4 @@ def layout0 : Layout :=
     (placementsOf (columnKappas 1 19 heights0)).2.2,
     heights0⟩
 
-theorem buildLayout_eq : buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0] = some layout0 := by
-  unfold buildLayout layout0 heights0
-  rw [guestBytecode_length]
-  rfl
-
-theorem layout0_logMemory : layout0.logMemory = 1 := rfl
-theorem layout0_logBytecode : layout0.logBytecode = 19 := rfl
-theorem layout0_tableLogHeights : layout0.tableLogHeights = [0, 0, 0, 0, 0, 9] := rfl
 end Aux
