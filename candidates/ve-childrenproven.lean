@@ -233,23 +233,23 @@ def heights0 : List Nat :=
 /-- The layout `buildLayout` gives the announced sizes: log-memory `1`, every table
 row count `0`, so the table log-heights are the floors. -/
 def layout0 : Layout :=
-  (buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0]).getD default
+  (buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0]).getD ⟨0, 0, [], [], [], [], [], 0, 0, []⟩
 
-set_option maxHeartbeats 20000 in
 theorem tables_length : tables.length = 6 := rfl
 
-set_option maxHeartbeats 20000 in
-theorem log2Strict_pow23 : log2Strict (2 ^ 23) = some 23 := by
-  unfold log2Strict bitLength
-  norm_num
+theorem log2Strict_pow23 : log2Strict (2 ^ 23) = some 23 := by decide
 
-set_option maxHeartbeats 20000 in
 theorem buildLayout_isSome :
     (buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0]).isSome = true := by
   unfold buildLayout
-  rw [guestBytecode_length, log2Strict_pow23,
-    if_pos ⟨by decide, by decide, by decide, by decide, by decide,
+  rw [guestBytecode_length, log2Strict_pow23]
+  dsimp only
+  rw [if_pos ⟨by decide, by decide, by decide, by decide, by decide,
       tables_length.symm⟩]
-  rfl
+  cases busBlocks (List.zipWith (fun rows floor => max (log2Ceil rows) floor)
+      [0, 0, 0, 0, 0, 0] tableLogFloors) [0, 0, 0, 0, 0, 0] <;>
+    cases placementsOf (columnKappas 1 (23 - busBits)
+      (List.zipWith (fun rows floor => max (log2Ceil rows) floor)
+        [0, 0, 0, 0, 0, 0] tableLogFloors)) <;> rfl
 
 end Aux
