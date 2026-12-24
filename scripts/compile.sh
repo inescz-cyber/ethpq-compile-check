@@ -463,12 +463,16 @@ elif [ "$CANDIDATE" = "ve-childrenproven-probe" ]; then
 elif [ "$CANDIDATE" = "ve-childrenproven" ]; then
   echo "=== clone leanVM ce9d18fe Spec+Security closure" | tee -a "$LOG"
   rm -rf .compile-out/leanvm-spec
-  git clone --filter=blob:none --no-checkout https://github.com/leanEthereum/leanVM .compile-out/leanvm-spec >>"$LOG" 2>&1
+  git clone --no-checkout https://github.com/leanEthereum/leanVM .compile-out/leanvm-spec >>"$LOG" 2>&1
   CODE=$?
   if [ $CODE -eq 0 ]; then
-    git -C .compile-out/leanvm-spec sparse-checkout set formal/Spec formal/Security >>"$LOG" 2>&1
     git -C .compile-out/leanvm-spec checkout ce9d18fe2679781bd3e575182234dc4372b176ea >>"$LOG" 2>&1
     CODE=$?
+  fi
+  if [ $CODE -eq 0 ]; then
+    echo "--- cargo guest-export start $(date +%s)" | tee -a "$LOG"
+    timeout 2400 bash -c "cd .compile-out/leanvm-spec/formal && cargo build --release --manifest-path Proofs/lean_vm/scripts/guest-export/Cargo.toml && Proofs/lean_vm/scripts/target/release/guest-export Proofs/lean_vm" >>"$LOG" 2>&1; CODE=$?
+    echo "--- guest-export exit=$CODE $(date +%s)" | tee -a "$LOG"
   fi
   UP=.compile-out/leanvm-spec/formal
   if [ $CODE -eq 0 ]; then
