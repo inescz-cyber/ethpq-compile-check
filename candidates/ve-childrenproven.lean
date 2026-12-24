@@ -344,8 +344,8 @@ theorem layout0_fields : layout0 = (⟨1, 23 - busBits, guestBytecode,
     ⟨by decide, by decide, by decide, by decide, by decide, tables_length.symm⟩
   rw [buildLayout_eq] at h
   injection h with h'
-  rw [← h']
-  convert hfields using 1
+  subst hfields
+  exact h'.symm
 theorem layout0_logMemory : layout0.logMemory = 1 := by
   rw [layout0_fields]
 theorem layout0_logBytecode : layout0.logBytecode = 19 := by
