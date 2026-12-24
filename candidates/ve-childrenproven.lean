@@ -247,10 +247,11 @@ theorem buildLayout_isSome :
   dsimp only
   rw [if_pos ⟨by decide, by decide, by decide, by decide, by decide,
       tables_length.symm⟩]
-  cases busBlocks (List.zipWith (fun rows floor => max (log2Ceil rows) floor)
-      [0, 0, 0, 0, 0, 0] tableLogFloors) [0, 0, 0, 0, 0, 0] <;>
-    cases placementsOf (columnKappas 1 (23 - busBits)
+  generalize busBlocks (List.zipWith (fun rows floor => max (log2Ceil rows) floor)
+      [0, 0, 0, 0, 0, 0] tableLogFloors) [0, 0, 0, 0, 0, 0] = blocks
+  generalize placementsOf (columnKappas 1 (23 - busBits)
       (List.zipWith (fun rows floor => max (log2Ceil rows) floor)
-        [0, 0, 0, 0, 0, 0] tableLogFloors)) <;> rfl
+        [0, 0, 0, 0, 0, 0] tableLogFloors)) = placements
+  cases blocks <;> cases placements <;> rfl
 
 end Aux
