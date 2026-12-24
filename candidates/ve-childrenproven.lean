@@ -235,14 +235,18 @@ row count `0`, so the table log-heights are the floors. -/
 def layout0 : Layout :=
   (buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0]).getD default
 
+theorem tables_length : tables.length = 6 := rfl
+
+theorem log2Strict_pow23 : log2Strict (2 ^ 23) = some 23 := by
+  unfold log2Strict bitLength
+  norm_num
+
 theorem buildLayout_isSome :
     (buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0]).isSome = true := by
   unfold buildLayout
-  rw [guestBytecode_length,
-    show log2Strict (2 ^ 23) = some 23 from by decide,
-    if_pos (by decide : busBits ≤ 23 ∧ minLogMem ≤ 1 ∧ 1 ≤ maxLogMem ∧
-      [0, 0, 0, 0, 0, 0].all (· ≤ 2 ^ 30) ∧ 23 - busBits ≤ 30 ∧
-      [0, 0, 0, 0, 0, 0].length = tables.length)]
+  rw [guestBytecode_length, log2Strict_pow23,
+    if_pos ⟨by decide, by decide, by decide, by decide, by decide,
+      tables_length.symm⟩]
   rfl
 
 end Aux
