@@ -589,7 +589,7 @@ theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
           | some (a, s') => Compile.run π (f a) s'
           | none => none) =
         Compile.run π (VerifierProgram.read fun x => (k x).bind f) s
-    unfold Compile.run
+    simp only [Compile.run]
     cases htake : takeScalar s.proof with
     | none => simp [htake]; simp only [Id, Bind.bind, Functor.map, pure]
     | some xr =>
@@ -605,7 +605,7 @@ theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
           | some (a, s') => Compile.run π (f a) s'
           | none => none) =
         Compile.run π (VerifierProgram.sample fun x => (k x).bind f) s
-    unfold Compile.run
+    simp only [Compile.run]
     simp only [Id, Bind.bind, Functor.map, pure]
     exact ih _ _
   | grind bits k ih =>
@@ -613,7 +613,7 @@ theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
           | some (a, s') => Compile.run π (f a) s'
           | none => none) =
         Compile.run π (VerifierProgram.grind bits (k.bind f)) s
-    unfold Compile.run
+    simp only [Compile.run]
     cases htake : takeScalar s.proof with
     | none => simp [htake]; simp only [Id, Bind.bind, Functor.map, pure]
     | some xr =>
@@ -622,13 +622,13 @@ theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
       | none =>
         obtain ⟨x, rest⟩ := xr
         simp only [htake, hground]
-        by_cases hpow : powOk bits (absorbNonce π s.sponge x).1 = true <;> simp [hpow, ih]
+        by_cases hpow : powOk bits (absorbNonce π s.sponge x).1 <;> simp [hpow, ih]
   | commit height width row k ih =>
     show (match Compile.run π (VerifierProgram.commit height width row k) s with
           | some (a, s') => Compile.run π (f a) s'
           | none => none) =
         Compile.run π (VerifierProgram.commit height width row (k.bind f)) s
-    unfold Compile.run
+    simp only [Compile.run]
     cases htake : takeDigest s.proof with
     | none => simp [htake]; simp only [Id, Bind.bind, Functor.map, pure]
     | some xr =>
@@ -644,7 +644,7 @@ theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
           | some (a, s') => Compile.run π (f a) s'
           | none => none) =
         Compile.run π (VerifierProgram.query i ps fun r => (k r).bind f) s
-    unfold Compile.run
+    simp only [Compile.run]
     cases hroot : s.roots[i]? with
     | none => simp [hroot]; simp only [Id, Bind.bind, Functor.map, pure]
     | some root =>
@@ -1142,7 +1142,7 @@ theorem run_readAnnounced (π : KeccakState → Id KeccakState)
   show Compile.run π ((VerifierProgram.readScalars (2 + tables.length)).bind
     fun announced =>
       (VerifierProgram.require
-        ((announced.all fun value => decide (value.limb 1 = 0 ∧ value.limb 2 = 0)) = true)).bind
+        (announced.all fun value => value.limb 1 = 0 ∧ value.limb 2 = 0)).bind
         fun _ => (VerifierProgram.require
           (1 ≤ kToNat ((announced.getLastD 0).limb 0) ∧
             kToNat ((announced.getLastD 0).limb 0) ≤ 4)).bind
