@@ -245,12 +245,4 @@ theorem buildLayout_isSome :
       [0, 0, 0, 0, 0, 0].length = tables.length)]
   rfl
 
-theorem buildLayout_eq : buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0] = some layout0 := by
-  unfold layout0
-  cases h : buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0] with
-  | none =>
-    rw [h] at buildLayout_isSome
-    exact absurd buildLayout_isSome (by decide)
-  | some layout => simp [h]
-
 end Aux
