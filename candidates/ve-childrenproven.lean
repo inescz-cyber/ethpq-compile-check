@@ -214,6 +214,7 @@ theorem layout0_logBytecode : layout0.logBytecode = 19 := rfl
 theorem layout0_tableLogHeights : layout0.tableLogHeights = [0, 0, 0, 0, 0, 9] := rfl
 
 set_option maxHeartbeats 4000000 in
+#eval IO.println "STAGE theorem layout0_stackLog_window"
 theorem layout0_stackLog_window :
     Whir.minLogStack ≤ layout0.stackLog ∧ layout0.stackLog ≤ Whir.maxLogStack := by
   decide +kernel
@@ -234,6 +235,7 @@ theorem layout0_ladder_ne :
 def depth0 : Nat := (busLayout [0, layout0.logMemory, layout0.logBytecode] layout0.push).depth
 
 set_option maxHeartbeats 4000000 in
+#eval IO.println "STAGE theorem depth0_eq"
 theorem depth0_eq : depth0 = 20 := by
   decide +kernel
 
@@ -250,6 +252,7 @@ theorem squeeze_ground (π : KeccakState → Id KeccakState) (sp : Sponge) :
   unfold squeeze duplex
   cases sp.ground <;> simp
 
+#eval IO.println "STAGE theorem run_bind_eq"
 theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
     (p : VerifierProgram α) (f : α → VerifierProgram β) (s : VerifierProgramState) :
     (match Compile.run π p s with
@@ -672,6 +675,7 @@ theorem run_gkrStep (π : KeccakState → Id KeccakState) (step : Nat)
   rfl
 
 
+#eval IO.println "STAGE theorem run_gkrLayers"
 theorem run_gkrLayers (π : KeccakState → Id KeccakState) :
     ∀ (depth : Nat) (point : List E) (s : VerifierProgramState) (rest : Bytes),
       s.sponge.ground = none →
@@ -954,6 +958,7 @@ theorem run_verifyBus (π : KeccakState → Id KeccakState)
 
 /-! ## The prefix succeeds; the full deferring verifier then runs out of proof -/
 
+#eval IO.println "STAGE theorem prefix_steps"
 theorem prefix_steps (π : KeccakState → Id KeccakState)
     {s : VerifierProgramState} {rest : Bytes}
     (hground : s.sponge.ground = none)
@@ -1086,14 +1091,19 @@ def claimsOut : AggregateClaims := childClaims
 def statementOut : NodeStatement := ⟨claimsOut.nodeClaims, batchResult.2⟩
 def witnessOut : NodeWitness := ⟨[childW], [], [], none, batchResult.1⟩
 
+#eval IO.println "STAGE theorem assemble_eq"
 theorem assemble_eq :
     assemble [(childClaims, childProof)] [] [] none .all 1 =
       .ok (claimsOut, statementOut, witnessOut) := by
   unfold assemble
-  simp [publishedDaRoot, published, sortDedup, AggregateClaims.Sorted, StrictlySorted,
-    nodeWeight, nodeBudget, Guest.Batch.maxRecursions, child, freshPoint_eq.1,
-    announced_isSome, childClaims, childProof, claimsOut, statementOut, witnessOut,
-    batchResult, childW, childStatement, iv0, honestClaim]
+  simp only [publishedDaRoot, published, sortDedup, AggregateClaims.Sorted,
+    StrictlySorted, nodeWeight, nodeBudget, Guest.Batch.maxRecursions, child,
+    freshPoint_eq.1, announced_isSome, childClaims, childProof, claimsOut,
+    statementOut, witnessOut, batchResult, childW, childStatement, iv0, honestClaim,
+    List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil,
+    List.all_cons, List.all_nil, Bool.and_true, Bool.true_and, if_true, if_false,
+    reduceCtorEq, not_false_eq_true, and_true, true_and]
+  decide +kernel
 
 theorem childrenProven_not : ¬ ChildrenProven guestBytecode iv0 witnessOut := by
   intro h
@@ -1122,6 +1132,7 @@ theorem deferredClaimBatched_not :
   rw [hbatch] at h
   exact Option.noConfusion h
 
+#eval IO.println "STAGE end Aux"
 end Aux
 
 namespace Contribution
