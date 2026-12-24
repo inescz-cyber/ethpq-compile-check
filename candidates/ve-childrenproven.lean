@@ -318,15 +318,24 @@ theorem buildLayout_eq : buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0] = some l
     exact absurd his (by decide)
   | some layout => simp [h]
 
-set_option maxRecDepth 100000 in
-theorem layout0_fields : layout0 = (⟨1, 19, guestBytecode,
-      (busBlocks heights0 [0, 0, 0, 0, 0, 0]).1,
-      (busBlocks heights0 [0, 0, 0, 0, 0, 0]).2.1,
-      (busBlocks heights0 [0, 0, 0, 0, 0, 0]).2.2,
-      (placementsOf (columnKappas 1 19 heights0)).1,
-      (placementsOf (columnKappas 1 19 heights0)).2.1,
-      (placementsOf (columnKappas 1 19 heights0)).2.2,
-      heights0⟩ : Layout) := by
+theorem layout0_fields : layout0 = (⟨1, 23 - busBits, guestBytecode,
+      (busBlocks (List.zipWith (fun r floor => max (log2Ceil r) floor)
+        [0, 0, 0, 0, 0, 0] tableLogFloors) [0, 0, 0, 0, 0, 0]).1,
+      (busBlocks (List.zipWith (fun r floor => max (log2Ceil r) floor)
+        [0, 0, 0, 0, 0, 0] tableLogFloors) [0, 0, 0, 0, 0, 0]).2.1,
+      (busBlocks (List.zipWith (fun r floor => max (log2Ceil r) floor)
+        [0, 0, 0, 0, 0, 0] tableLogFloors) [0, 0, 0, 0, 0, 0]).2.2,
+      (placementsOf (columnKappas 1 (23 - busBits)
+        (List.zipWith (fun r floor => max (log2Ceil r) floor)
+          [0, 0, 0, 0, 0, 0] tableLogFloors))).1,
+      (placementsOf (columnKappas 1 (23 - busBits)
+        (List.zipWith (fun r floor => max (log2Ceil r) floor)
+          [0, 0, 0, 0, 0, 0] tableLogFloors))).2.1,
+      (placementsOf (columnKappas 1 (23 - busBits)
+        (List.zipWith (fun r floor => max (log2Ceil r) floor)
+          [0, 0, 0, 0, 0, 0] tableLogFloors))).2.2,
+      List.zipWith (fun r floor => max (log2Ceil r) floor)
+        [0, 0, 0, 0, 0, 0] tableLogFloors⟩ : Layout) := by
   obtain ⟨layout, h, hfields⟩ := buildLayout_some_of
     (bytecode := guestBytecode) (logMemory := 1) (logLength := 23)
     (rows := [0, 0, 0, 0, 0, 0])
@@ -335,15 +344,14 @@ theorem layout0_fields : layout0 = (⟨1, 19, guestBytecode,
   rw [buildLayout_eq] at h
   injection h with h'
   rw [← h']
-  unfold heights0 busBits
   exact hfields
 theorem layout0_logMemory : layout0.logMemory = 1 := by
   rw [layout0_fields]
 theorem layout0_logBytecode : layout0.logBytecode = 19 := by
   rw [layout0_fields]
+  decide
 theorem layout0_tableLogHeights : layout0.tableLogHeights = [0, 0, 0, 0, 0, 9] := by
   rw [layout0_fields]
-  show heights0 = [0, 0, 0, 0, 0, 9]
   rfl
 
 /-- `stackOffsets`' depth is the log-ceiling of the total placed size: the placement
@@ -359,14 +367,26 @@ theorem foldl_placed_snd (sizes order : List Nat) (init : List Nat) (total : Nat
     rw [ih]
     omega
 
+theorem map_succ_range_append (n : Nat) :
+    (List.range n).map Nat.succ ++ [n + 1] =
+      1 :: (List.range n).map (Nat.succ ∘ Nat.succ) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [List.range_succ, List.map_append]
+    simp only [List.map_cons, List.map_nil, List.append_assoc, List.cons_append,
+      List.nil_append]
+    rw [ih]
+    rfl
+
 theorem range_succ_map (n : Nat) :
     List.range (n + 1) = 0 :: (List.range n).map Nat.succ := by
   induction n with
   | zero => rfl
   | succ n ih =>
     rw [List.range_succ, ih]
-    simp [List.range_succ]
-
+    simp only [List.cons_append, List.nil_append, List.map_cons, List.map_map]
+    rw [map_succ_range_append]
 theorem sum_pow_getD_range (sizes : List Nat) :
     ((List.range sizes.length).map fun i => 2 ^ sizes.getD i 0).sum =
       (sizes.map fun s => 2 ^ s).sum := by
@@ -376,6 +396,13 @@ theorem sum_pow_getD_range (sizes : List Nat) :
     simp only [List.length_cons, range_succ_map, List.map_cons, List.sum_cons,
       List.map_map, Function.comp_def, List.getD_cons_zero, List.getD_cons_succ]
     rw [ih]
+theorem perm_sum_eq {l₁ l₂ : List Nat} (h : l₁ ~ l₂) : l₁.sum = l₂.sum := by
+  induction h with
+  | nil => rfl
+  | cons a _ ih => simp [ih]
+  | swap a b l => simp [Nat.add_comm, Nat.add_left_comm]
+  | trans _ _ ih₁ ih₂ => rw [ih₁, ih₂]
+
 theorem stackOffsets_snd (sizes : List Nat) :
     (stackOffsets sizes).2 = log2Ceil (sizes.map fun s => 2 ^ s).sum := by
   unfold stackOffsets
@@ -393,20 +420,20 @@ theorem stackOffsets_snd (sizes : List Nat) :
     (fun i j => decide (sizes.getD j 0 < sizes.getD i 0) ||
       (decide (sizes.getD i 0 = sizes.getD j 0) && decide (i ≤ j)))).map
     (fun i => 2 ^ sizes.getD i 0)
-  rw [hperm.sum_eq, sum_pow_getD_range]
+  rw [perm_sum_eq hperm, sum_pow_getD_range]
 
 set_option maxHeartbeats 20000 in
 theorem layout0_stackLog : layout0.stackLog = 20 := by
-  have hsum : (((List.range (columnKappas 1 19 heights0).length).filter fun c =>
+  have hsum : (((List.range (columnKappas 1 (23 - busBits) (List.zipWith (fun r floor => max (log2Ceil r) floor) [0, 0, 0, 0, 0, 0] tableLogFloors)).length).filter fun c =>
         (keccakSlot c).isNone ∧ c ∉ keccakVirtualColumns).map
-      fun c => 2 ^ (columnKappas 1 19 heights0).getD c 0).sum = 575051 := by
+      fun c => 2 ^ (columnKappas 1 (23 - busBits) (List.zipWith (fun r floor => max (log2Ceil r) floor) [0, 0, 0, 0, 0, 0] tableLogFloors)).getD c 0).sum = 575051 := by
     decide +kernel
   rw [layout0_fields]
-  show (placementsOf (columnKappas 1 19 heights0)).2.1 = 20
+  show (placementsOf (columnKappas 1 (23 - busBits) (List.zipWith (fun r floor => max (log2Ceil r) floor) [0, 0, 0, 0, 0, 0] tableLogFloors))).2.1 = 20
   show max Whir.minLogStack (stackOffsets
-    (((List.range (columnKappas 1 19 heights0).length).filter fun c =>
+    (((List.range (columnKappas 1 (23 - busBits) (List.zipWith (fun r floor => max (log2Ceil r) floor) [0, 0, 0, 0, 0, 0] tableLogFloors)).length).filter fun c =>
       (keccakSlot c).isNone ∧ c ∉ keccakVirtualColumns).map
-      fun c => (columnKappas 1 19 heights0).getD c 0)).2 = 20
+      fun c => (columnKappas 1 (23 - busBits) (List.zipWith (fun r floor => max (log2Ceil r) floor) [0, 0, 0, 0, 0, 0] tableLogFloors)).getD c 0)).2 = 20
   rw [stackOffsets_snd]
   simp only [List.map_map, Function.comp_def]
   rw [hsum]
@@ -515,15 +542,13 @@ theorem layout0_push_logRows :
     layout0.push.map BusBlock.logRows =
       List.replicate 23 0 ++ List.replicate 32 9 := by
   rw [layout0_fields]
-  show ((busBlocks heights0 [0, 0, 0, 0, 0, 0]).1).map BusBlock.logRows = _
+  show ((busBlocks (List.zipWith (fun r floor => max (log2Ceil r) floor) [0, 0, 0, 0, 0, 0] tableLogFloors) [0, 0, 0, 0, 0, 0]).1).map BusBlock.logRows = _
   unfold busBlocks tables
-  rw [heights0_eq]
   simp [Function.comp_def, map_const_replicate, flushesArith_push_length,
     flushesSet_push_length, flushesDeref_push_length,
     flushesJump_push_length, flushesKeccak_push_length]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000 in
+set_option maxHeartbeats 4000000 in
 theorem depth0_eq : depth0 = 20 := by
   show (busLayout [0, 1, 19] layout0.push).depth = 20
   show (stackOffsets ([0, 1, 19] ++ layout0.push.map BusBlock.logRows)).2 = 20
