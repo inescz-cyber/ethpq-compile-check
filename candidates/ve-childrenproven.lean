@@ -203,7 +203,8 @@ theorem bytecodeWords_length (program : LeanIsaProgram) :
     (bytecodeWords program).length = 16 * 2 ^ program.logSize := by
   unfold bytecodeWords
   rw [List.length_flatMap]
-  simp only [List.length_map, List.length_finRange, List.map_const, List.sum_replicate]
+  simp only [List.length_map, List.length_finRange, List.map_const]
+  rfl
 
 theorem guestBytecode_length : guestBytecode.length = 2 ^ 23 := by
   unfold guestBytecode
