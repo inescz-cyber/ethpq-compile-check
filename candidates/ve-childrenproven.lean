@@ -211,7 +211,7 @@ theorem replicate_add_nat {α : Type} (m n : Nat) (a : α) :
     List.replicate (m + n) a = List.replicate m a ++ List.replicate n a := by
   induction m with
   | zero => simp
-  | succ m ih => simp [List.replicate_succ, ih]
+  | succ m ih => simp only [Nat.succ_add, List.replicate_succ, ih, List.cons_append]
 
 theorem sum_replicate_nat (n k : Nat) : (List.replicate n k).sum = n * k := by
   induction n with
@@ -568,12 +568,12 @@ theorem depth0_eq : depth0 = 20 := by
 theorem absorb_ground (π : KeccakState → Id KeccakState) (sp : Sponge) (x : E) (tag : Nat) :
     (absorb π sp x tag).ground = sp.ground := by
   unfold absorb duplex
-  by_cases h : sp.pending.length = rateScalars <;> simp [h]
+  by_cases h : sp.pending.length = rateScalars <;> simp [h, Id] <;> dsimp only
 
 theorem squeeze_ground (π : KeccakState → Id KeccakState) (sp : Sponge) :
     (squeeze π sp).2.ground = none := by
   unfold squeeze duplex
-  cases sp.ground <;> simp
+  cases sp.ground <;> simp [Id] <;> dsimp only
 
 set_option maxHeartbeats 50000 in
 theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
@@ -591,12 +591,10 @@ theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
         Compile.run π (VerifierProgram.read fun x => (k x).bind f) s
     unfold Compile.run
     cases htake : takeScalar s.proof with
-    | none => simp [htake]
-      dsimp only
+    | none => simp [htake]; dsimp only
     | some xr =>
       cases hground : s.sponge.ground with
-      | some g => simp [htake, hground]
-        dsimp only
+      | some g => simp [htake, hground]; dsimp only
       | none =>
         obtain ⟨x, rest⟩ := xr
         simp only [htake, hground]
@@ -617,12 +615,10 @@ theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
         Compile.run π (VerifierProgram.grind bits (k.bind f)) s
     unfold Compile.run
     cases htake : takeScalar s.proof with
-    | none => simp [htake]
-      dsimp only
+    | none => simp [htake]; dsimp only
     | some xr =>
       cases hground : s.sponge.ground with
-      | some g => simp [htake, hground]
-        dsimp only
+      | some g => simp [htake, hground]; dsimp only
       | none =>
         obtain ⟨x, rest⟩ := xr
         simp only [htake, hground]
@@ -634,12 +630,10 @@ theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
         Compile.run π (VerifierProgram.commit height width row (k.bind f)) s
     unfold Compile.run
     cases htake : takeDigest s.proof with
-    | none => simp [htake]
-      dsimp only
+    | none => simp [htake]; dsimp only
     | some xr =>
       cases hground : s.sponge.ground with
-      | some g => simp [htake, hground]
-        dsimp only
+      | some g => simp [htake, hground]; dsimp only
       | none =>
         obtain ⟨x, rest⟩ := xr
         simp only [htake, hground]
@@ -652,13 +646,11 @@ theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
         Compile.run π (VerifierProgram.query i ps fun r => (k r).bind f) s
     unfold Compile.run
     cases hroot : s.roots[i]? with
-    | none => simp [hroot]
-      dsimp only
+    | none => simp [hroot]; dsimp only
     | some root =>
       obtain ⟨root, height, width, row⟩ := root
       cases hopen : openWith π root height width row ps s.proof with
-      | none => simp [hroot, hopen]
-        dsimp only
+      | none => simp [hroot, hopen]; dsimp only
       | some xr =>
         obtain ⟨openings, rest⟩ := xr
         simp only [hroot, hopen]
@@ -713,7 +705,9 @@ theorem takeScalar_append {bytes rest : Bytes} {x : E}
     List.drop_append_of_le_length, List.length_append,
     show min 8 (16 + rest.length) = 8 by omega,
     show (List.drop 16 bytes ++ rest).length = 8 + rest.length by
-      simp [List.length_append, List.length_drop, hlen]] at h ⊢
+      simp [List.length_append, List.length_drop, hlen],
+    show List.take 8 (List.drop 16 bytes) = List.drop 16 bytes from
+      List.take_of_length_le (by simp [List.length_drop, hlen])] at h ⊢
   exact h
 
 
@@ -808,8 +802,7 @@ theorem run_sampleChallenges (π : KeccakState → Id KeccakState) (k : Nat)
 theorem takeDigest_zero (rest : Bytes) :
     takeDigest (List.replicate 32 0 ++ rest) = some (Vector.replicate 4 0, rest) := by
   unfold takeDigest takeBytes
-  simp only [List.length_append, List.length_replicate, List.take_append_of_le_length,
-    List.drop_append_of_le_length, List.length_replicate]
+  simp [List.take_append_of_le_length, List.drop_append_of_le_length]
   decide +kernel
 
 theorem run_commit_zero (π : KeccakState → Id KeccakState) (height width row : Nat)
@@ -978,10 +971,7 @@ theorem run_gkrStep (π : KeccakState → Id KeccakState) (step : Nat)
   obtain ⟨y, s6, hrun6, hylen, hproof6, hground6⟩ :=
     run_sampleChallenges π step s5 hground5
   have hprod0 : prodE (List.replicate (2 ^ step) 0) = 0 := by
-    have hpos : 0 < 2 ^ step := by
-      induction step with
-      | zero => decide
-      | succ k ih => rw [Nat.pow_succ]; omega
+    have hpos : 0 < 2 ^ step := Nat.pow_pos (by decide) step
     have hsucc : (2 : Nat) ^ step = (2 ^ step - 1) + 1 := by omega
     rw [hsucc]
     exact prodE_replicate_zero_succ _
