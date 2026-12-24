@@ -218,7 +218,7 @@ theorem map_const_replicate {α : Type} (l : List α) (k : Nat) :
     l.map (fun _ => k) = List.replicate l.length k := by
   induction l with
   | nil => rfl
-  | cons a l ih => simp [ih]
+  | cons a l ih => simp only [List.map_cons, List.length_cons, ih, List.replicate_succ]
 
 theorem bytecodeWords_length (program : LeanIsaProgram) :
     (bytecodeWords program).length = 16 * 2 ^ program.logSize := by
@@ -318,7 +318,7 @@ theorem buildLayout_eq : buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0] = some l
     exact absurd his (by decide)
   | some layout => simp [h]
 
-set_option maxRecDepth 10000 in
+set_option maxRecDepth 100000 in
 theorem layout0_fields : layout0 = (⟨1, 19, guestBytecode,
       (busBlocks heights0 [0, 0, 0, 0, 0, 0]).1,
       (busBlocks heights0 [0, 0, 0, 0, 0, 0]).2.1,
@@ -359,13 +359,21 @@ theorem foldl_placed_snd (sizes order : List Nat) (init : List Nat) (total : Nat
     rw [ih]
     omega
 
+theorem range_succ_map (n : Nat) :
+    List.range (n + 1) = 0 :: (List.range n).map Nat.succ := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [List.range_succ, ih]
+    simp [List.range_succ]
+
 theorem sum_pow_getD_range (sizes : List Nat) :
     ((List.range sizes.length).map fun i => 2 ^ sizes.getD i 0).sum =
       (sizes.map fun s => 2 ^ s).sum := by
   induction sizes with
   | nil => rfl
   | cons s sizes ih =>
-    simp only [List.length_cons, List.range_succ', List.map_cons, List.sum_cons,
+    simp only [List.length_cons, range_succ_map, List.map_cons, List.sum_cons,
       List.map_map, Function.comp_def, List.getD_cons_zero, List.getD_cons_succ]
     rw [ih]
 theorem stackOffsets_snd (sizes : List Nat) :
@@ -380,7 +388,7 @@ theorem stackOffsets_snd (sizes : List Nat) :
     log2Ceil (sizes.map fun s => 2 ^ s).sum
   rw [foldl_placed_snd]
   congr 1
-  simp only [zero_add]
+  simp only [Nat.zero_add]
   have hperm := (List.mergeSort_perm (List.range sizes.length)
     (fun i j => decide (sizes.getD j 0 < sizes.getD i 0) ||
       (decide (sizes.getD i 0 = sizes.getD j 0) && decide (i ≤ j)))).map
@@ -514,6 +522,7 @@ theorem layout0_push_logRows :
     flushesSet_push_length, flushesDeref_push_length,
     flushesJump_push_length, flushesKeccak_push_length]
 
+set_option maxRecDepth 100000 in
 set_option maxHeartbeats 20000 in
 theorem depth0_eq : depth0 = 20 := by
   show (busLayout [0, 1, 19] layout0.push).depth = 20
@@ -521,4 +530,5 @@ theorem depth0_eq : depth0 = 20 := by
   rw [stackOffsets_snd, layout0_push_logRows]
   simp only [List.map_append, List.sum_append, List.map_cons, List.map_nil,
     List.sum_cons, List.sum_nil, List.map_replicate, sum_replicate_nat]
+  decide
 end Aux
