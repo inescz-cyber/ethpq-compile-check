@@ -244,10 +244,21 @@ def layout0 : Layout :=
 
 theorem buildLayout_eq : buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0] = some layout0 := by
   unfold buildLayout
-  rw [guestBytecode_length]
-  norm_num [log2Strict, bitLength, busBits, minLogMem, maxLogMem, tables]
-  unfold layout0 heights0
-  congr
+  rw [guestBytecode_length,
+    show log2Strict (2 ^ 23) = some 23 from by decide,
+    if_pos (by decide : busBits ≤ 23 ∧ minLogMem ≤ 1 ∧ 1 ≤ maxLogMem ∧
+      [0, 0, 0, 0, 0, 0].all (· ≤ 2 ^ 30) ∧ 23 - busBits ≤ 30 ∧
+      [0, 0, 0, 0, 0, 0].length = tables.length)]
+  show some (⟨1, 19, guestBytecode,
+      (busBlocks heights0 [0, 0, 0, 0, 0, 0]).1,
+      (busBlocks heights0 [0, 0, 0, 0, 0, 0]).2.1,
+      (busBlocks heights0 [0, 0, 0, 0, 0, 0]).2.2,
+      (placementsOf (columnKappas 1 19 heights0)).1,
+      (placementsOf (columnKappas 1 19 heights0)).2.1,
+      (placementsOf (columnKappas 1 19 heights0)).2.2,
+      heights0⟩ : Layout) = some layout0
+  unfold layout0
+  rfl
 
 theorem layout0_logMemory : layout0.logMemory = 1 := rfl
 theorem layout0_logBytecode : layout0.logBytecode = 19 := rfl
