@@ -697,9 +697,12 @@ theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
       | none =>
         obtain ⟨x, rest⟩ := xr
         simp only [htake, hground]
-        cases hpow : powOk bits (absorbNonce π s.sponge x).1 <;>
-          simp only [hpow, ih, Id, Bind.bind, Functor.map, pure, Bool.false_eq_true,
-            if_false, if_true]
+        cases hpow : powOk bits (absorbNonce π s.sponge x).1 with
+        | false =>
+          simp only [hpow, Bool.false_eq_true, if_false, Id, Bind.bind, Functor.map, pure]
+        | true =>
+          simp only [hpow, if_true, Id, Bind.bind, Functor.map, pure]
+          exact ih _
   | commit height width row k ih =>
     show (match Compile.run π (VerifierProgram.commit height width row k) s with
           | some (a, s') => Compile.run π (f a) s'
@@ -898,8 +901,7 @@ theorem run_sampleChallenges (π : KeccakState → Id KeccakState) (k : Nat)
 theorem takeDigest_zero (rest : Bytes) :
     takeDigest (List.replicate 32 0 ++ rest) = some (Vector.replicate 4 0, rest) := by
   unfold takeDigest takeBytes
-  simp [List.take_append_of_le_length, List.drop_append_of_le_length]
-  decide +kernel
+  simp [List.take_append_of_le_length, List.drop_append_of_le_length, littleEndianLane]
 
 #eval IO.eprintln "STAGE run_commit_zero"
 theorem run_commit_zero (π : KeccakState → Id KeccakState) (height width row : Nat)
