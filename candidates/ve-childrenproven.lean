@@ -240,18 +240,94 @@ theorem tables_length : tables.length = 6 := rfl
 theorem log2Strict_pow23 : log2Strict (2 ^ 23) = some 23 := by decide
 
 set_option maxHeartbeats 20000 in
+theorem buildLayout_some_of {bytecode : List K} {logMemory logLength : Nat}
+    {rows : List Nat}
+    (hlog : log2Strict bytecode.length = some logLength)
+    (hcond : busBits ≤ logLength ∧ minLogMem ≤ logMemory ∧
+      logMemory ≤ maxLogMem ∧ rows.all (· ≤ 2 ^ 30) = true ∧
+      logLength - busBits ≤ 30 ∧ rows.length = tables.length) :
+    ∃ layout, buildLayout bytecode logMemory rows = some layout ∧
+      layout = (⟨logMemory, logLength - busBits, bytecode,
+        (busBlocks (List.zipWith (fun r floor => max (log2Ceil r) floor) rows
+          tableLogFloors) rows).1,
+        (busBlocks (List.zipWith (fun r floor => max (log2Ceil r) floor) rows
+          tableLogFloors) rows).2.1,
+        (busBlocks (List.zipWith (fun r floor => max (log2Ceil r) floor) rows
+          tableLogFloors) rows).2.2,
+        (placementsOf (columnKappas logMemory (logLength - busBits)
+          (List.zipWith (fun r floor => max (log2Ceil r) floor) rows
+            tableLogFloors))).1,
+        (placementsOf (columnKappas logMemory (logLength - busBits)
+          (List.zipWith (fun r floor => max (log2Ceil r) floor) rows
+            tableLogFloors))).2.1,
+        (placementsOf (columnKappas logMemory (logLength - busBits)
+          (List.zipWith (fun r floor => max (log2Ceil r) floor) rows
+            tableLogFloors))).2.2,
+        List.zipWith (fun r floor => max (log2Ceil r) floor) rows
+          tableLogFloors⟩ : Layout) := by
+  unfold buildLayout
+  rw [hlog]
+  dsimp only
+  rw [if_pos hcond]
+  generalize busBlocks (List.zipWith (fun r floor => max (log2Ceil r) floor) rows
+      tableLogFloors) rows = blocks
+  generalize placementsOf (columnKappas logMemory (logLength - busBits)
+      (List.zipWith (fun r floor => max (log2Ceil r) floor) rows
+        tableLogFloors)) = placements
+  cases blocks with
+  | mk push rest =>
+    cases rest with
+    | mk pull count =>
+      cases placements with
+      | mk placed rest2 =>
+        cases rest2 with
+        | mk stackLog stackLanes =>
+          exact ⟨⟨logMemory, logLength - busBits, bytecode, push, pull, count,
+            placed, stackLog, stackLanes,
+            List.zipWith (fun r floor => max (log2Ceil r) floor) rows
+              tableLogFloors⟩, rfl, rfl⟩
+
+set_option maxHeartbeats 20000 in
 theorem buildLayout_isSome :
     (buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0]).isSome = true := by
-  unfold buildLayout
-  rw [guestBytecode_length, log2Strict_pow23]
-  dsimp only
-  rw [if_pos ⟨by decide, by decide, by decide, by decide, by decide,
-      tables_length.symm⟩]
-  generalize busBlocks (List.zipWith (fun rows floor => max (log2Ceil rows) floor)
-      [0, 0, 0, 0, 0, 0] tableLogFloors) [0, 0, 0, 0, 0, 0] = blocks
-  generalize placementsOf (columnKappas 1 (23 - busBits)
-      (List.zipWith (fun rows floor => max (log2Ceil rows) floor)
-        [0, 0, 0, 0, 0, 0] tableLogFloors)) = placements
-  cases blocks <;> cases placements <;> rfl
+  obtain ⟨layout, h, -⟩ := buildLayout_some_of
+    (bytecode := guestBytecode) (logMemory := 1) (logLength := 23)
+    (rows := [0, 0, 0, 0, 0, 0])
+    (by rw [guestBytecode_length]; exact log2Strict_pow23)
+    ⟨by decide, by decide, by decide, by decide, by decide, tables_length.symm⟩
+  rw [h]
+  rfl
 
+theorem buildLayout_eq : buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0] = some layout0 := by
+  unfold layout0
+  cases h : buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0] with
+  | none =>
+    rw [h] at buildLayout_isSome
+    exact absurd buildLayout_isSome (by decide)
+  | some layout => simp [h]
+
+set_option maxHeartbeats 20000 in
+theorem layout0_fields : layout0 = (⟨1, 19, guestBytecode,
+      (busBlocks heights0 [0, 0, 0, 0, 0, 0]).1,
+      (busBlocks heights0 [0, 0, 0, 0, 0, 0]).2.1,
+      (busBlocks heights0 [0, 0, 0, 0, 0, 0]).2.2,
+      (placementsOf (columnKappas 1 19 heights0)).1,
+      (placementsOf (columnKappas 1 19 heights0)).2.1,
+      (placementsOf (columnKappas 1 19 heights0)).2.2,
+      heights0⟩ : Layout) := by
+  obtain ⟨layout, h, hfields⟩ := buildLayout_some_of
+    (bytecode := guestBytecode) (logMemory := 1) (logLength := 23)
+    (rows := [0, 0, 0, 0, 0, 0])
+    (by rw [guestBytecode_length]; exact log2Strict_pow23)
+    ⟨by decide, by decide, by decide, by decide, by decide, tables_length.symm⟩
+  rw [buildLayout_eq] at h
+  injection h with h'
+  rw [← h']
+  exact hfields
+theorem layout0_logMemory : layout0.logMemory = 1 := by
+  rw [layout0_fields]
+theorem layout0_logBytecode : layout0.logBytecode = 19 := by
+  rw [layout0_fields]
+theorem layout0_tableLogHeights : layout0.tableLogHeights = [0, 0, 0, 0, 0, 9] := by
+  rw [layout0_fields]
 end Aux
