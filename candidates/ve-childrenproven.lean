@@ -285,7 +285,7 @@ theorem buildLayout_some_of {bytecode : List K} {logMemory logLength : Nat}
           tableLogFloors⟩ : Layout) := by
   unfold buildLayout
   rw [hlog]
-  dsimp only
+  simp only [Id, Bind.bind, Functor.map, pure]
   rw [if_pos hcond]
   generalize busBlocks (List.zipWith (fun r floor => max (log2Ceil r) floor) rows
       tableLogFloors) rows = blocks
@@ -568,12 +568,12 @@ theorem depth0_eq : depth0 = 20 := by
 theorem absorb_ground (π : KeccakState → Id KeccakState) (sp : Sponge) (x : E) (tag : Nat) :
     (absorb π sp x tag).ground = sp.ground := by
   unfold absorb duplex
-  by_cases h : sp.pending.length = rateScalars <;> simp [h, Id] <;> dsimp only
+  by_cases h : sp.pending.length = rateScalars <;> simp [h] <;> rfl
 
 theorem squeeze_ground (π : KeccakState → Id KeccakState) (sp : Sponge) :
     (squeeze π sp).2.ground = none := by
   unfold squeeze duplex
-  cases sp.ground <;> simp [Id] <;> dsimp only
+  cases sp.ground <;> simp <;> rfl
 
 set_option maxHeartbeats 50000 in
 theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
@@ -591,14 +591,14 @@ theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
         Compile.run π (VerifierProgram.read fun x => (k x).bind f) s
     unfold Compile.run
     cases htake : takeScalar s.proof with
-    | none => simp [htake]; dsimp only
+    | none => simp [htake]; simp only [Id, Bind.bind, Functor.map, pure]
     | some xr =>
       cases hground : s.sponge.ground with
-      | some g => simp [htake, hground]; dsimp only
+      | some g => simp [htake, hground]; simp only [Id, Bind.bind, Functor.map, pure]
       | none =>
         obtain ⟨x, rest⟩ := xr
         simp only [htake, hground]
-        dsimp only
+        simp only [Id, Bind.bind, Functor.map, pure]
         exact ih x _
   | sample k ih =>
     show (match Compile.run π (VerifierProgram.sample k) s with
@@ -606,7 +606,7 @@ theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
           | none => none) =
         Compile.run π (VerifierProgram.sample fun x => (k x).bind f) s
     unfold Compile.run
-    dsimp only
+    simp only [Id, Bind.bind, Functor.map, pure]
     exact ih _ _
   | grind bits k ih =>
     show (match Compile.run π (VerifierProgram.grind bits k) s with
@@ -615,14 +615,14 @@ theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
         Compile.run π (VerifierProgram.grind bits (k.bind f)) s
     unfold Compile.run
     cases htake : takeScalar s.proof with
-    | none => simp [htake]; dsimp only
+    | none => simp [htake]; simp only [Id, Bind.bind, Functor.map, pure]
     | some xr =>
       cases hground : s.sponge.ground with
-      | some g => simp [htake, hground]; dsimp only
+      | some g => simp [htake, hground]; simp only [Id, Bind.bind, Functor.map, pure]
       | none =>
         obtain ⟨x, rest⟩ := xr
         simp only [htake, hground]
-        by_cases hpow : powOk bits (absorbNonce π s.sponge x).1 <;> simp [hpow, ih] <;> dsimp only
+        by_cases hpow : powOk bits (absorbNonce π s.sponge x).1 = true <;> simp [hpow, ih]
   | commit height width row k ih =>
     show (match Compile.run π (VerifierProgram.commit height width row k) s with
           | some (a, s') => Compile.run π (f a) s'
@@ -630,14 +630,14 @@ theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
         Compile.run π (VerifierProgram.commit height width row (k.bind f)) s
     unfold Compile.run
     cases htake : takeDigest s.proof with
-    | none => simp [htake]; dsimp only
+    | none => simp [htake]; simp only [Id, Bind.bind, Functor.map, pure]
     | some xr =>
       cases hground : s.sponge.ground with
-      | some g => simp [htake, hground]; dsimp only
+      | some g => simp [htake, hground]; simp only [Id, Bind.bind, Functor.map, pure]
       | none =>
         obtain ⟨x, rest⟩ := xr
         simp only [htake, hground]
-        dsimp only
+        simp only [Id, Bind.bind, Functor.map, pure]
         exact ih _
   | query i ps k ih =>
     show (match Compile.run π (VerifierProgram.query i ps k) s with
@@ -646,15 +646,15 @@ theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
         Compile.run π (VerifierProgram.query i ps fun r => (k r).bind f) s
     unfold Compile.run
     cases hroot : s.roots[i]? with
-    | none => simp [hroot]; dsimp only
+    | none => simp [hroot]; simp only [Id, Bind.bind, Functor.map, pure]
     | some root =>
       obtain ⟨root, height, width, row⟩ := root
       cases hopen : openWith π root height width row ps s.proof with
-      | none => simp [hroot, hopen]; dsimp only
+      | none => simp [hroot, hopen]; simp only [Id, Bind.bind, Functor.map, pure]
       | some xr =>
         obtain ⟨openings, rest⟩ := xr
         simp only [hroot, hopen]
-        dsimp only
+        simp only [Id, Bind.bind, Functor.map, pure]
         exact ih _ _
 
 theorem run_bind_some {α β : Type} (π : KeccakState → Id KeccakState)
@@ -971,7 +971,7 @@ theorem run_gkrStep (π : KeccakState → Id KeccakState) (step : Nat)
   obtain ⟨y, s6, hrun6, hylen, hproof6, hground6⟩ :=
     run_sampleChallenges π step s5 hground5
   have hprod0 : prodE (List.replicate (2 ^ step) 0) = 0 := by
-    have hpos : 0 < 2 ^ step := Nat.pow_pos (by decide) step
+    have hpos : 0 < 2 ^ step := Nat.pow_pos (by decide : (0 : Nat) < 2)
     have hsucc : (2 : Nat) ^ step = (2 ^ step - 1) + 1 := by omega
     rw [hsucc]
     exact prodE_replicate_zero_succ _
@@ -998,7 +998,7 @@ theorem run_gkrStep (π : KeccakState → Id KeccakState) (step : Nat)
                 fun _ => (VerifierProgram.sampleChallenges step).bind fun y =>
                   VerifierProgram.ret
                     (⟨[child0, child1, child2].map (multilinearEval · y),
-                      y ++ result.1⟩ : GkrState))) s = _
+                      y ++ result.1⟩ : GkrState)) s = _
   rw [run_bind_some π hrun1, hclaim, run_bind_some π hrun2,
     run_bind_some π hrun3, run_bind_some π hrun4, run_bind_some π hrun5,
     hproducts, polyEval_001,
@@ -1047,8 +1047,10 @@ theorem run_gkrLayers (π : KeccakState → Id KeccakState) :
             ih (n + 1) (by omega) point1 s1 rest hground1
               (by rw [hproof1, hlen1])
           refine ⟨point2, s2, ?_, by omega, hproof2, hground2⟩
-          show Compile.run π ((gkrStep 1 ⟨[0, 0, 1], point⟩).bind
-            fun state => gkrLayers (n + 1) state) s = _
+          show Compile.run π (if n % 2 = 1 then (gkrStep 1 ⟨[0, 0, 1], point⟩).bind
+            fun state => gkrLayers (n + 1) state else (gkrStep 2 ⟨[0, 0, 1], point⟩).bind
+            fun state => gkrLayers n state) s = _
+          rw [if_pos hpar]
           rw [run_bind_some π hrun1]
           exact hrun2
         · obtain ⟨point1, s1, hrun1, hlen1, hproof1, hground1⟩ :=
@@ -1062,8 +1064,10 @@ theorem run_gkrLayers (π : KeccakState → Id KeccakState) :
             ih n (by omega) point1 s1 rest hground1
               (by rw [hproof1, hlen1])
           refine ⟨point2, s2, ?_, by omega, hproof2, hground2⟩
-          show Compile.run π ((gkrStep 2 ⟨[0, 0, 1], point⟩).bind
+          show Compile.run π (if n % 2 = 1 then (gkrStep 1 ⟨[0, 0, 1], point⟩).bind
+            fun state => gkrLayers (n + 1) state else (gkrStep 2 ⟨[0, 0, 1], point⟩).bind
             fun state => gkrLayers n state) s = _
+          rw [if_neg hpar]
           rw [run_bind_some π hrun1]
           exact hrun2
 
@@ -1130,7 +1134,6 @@ theorem run_readAnnounced (π : KeccakState → Id KeccakState)
   have hbytes : enc1 ++ zeroScalars 6 ++ enc1 ++ rest =
       [1, 0, 0, 0, 0, 0, 0, 1].flatMap encVal ++ rest := by
     congr 1
-    rfl
   obtain ⟨s1, hrun1, hproof1, hground1⟩ :=
     run_readScalars_encVal π [1, 0, 0, 0, 0, 0, 0, 1]
       (by intro v hv; simp at hv; rcases hv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp)
