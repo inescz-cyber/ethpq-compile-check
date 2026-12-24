@@ -650,7 +650,7 @@ theorem squeeze_ground (π : KeccakState → Id KeccakState) (sp : Sponge) :
   cases sp.ground <;> simp <;> rfl
 
 #eval IO.eprintln "STAGE run_bind_eq"
-set_option maxHeartbeats 50000 in
+set_option maxHeartbeats 20000 in
 theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
     (p : VerifierProgram α) (f : α → VerifierProgram β) (s : VerifierProgramState) :
     (match Compile.run π p s with
@@ -921,7 +921,7 @@ theorem run_commit_zero (π : KeccakState → Id KeccakState) (height width row 
 /-! ## Sumchecks on zero messages -/
 
 #eval IO.eprintln "STAGE run_sumcheck_eq_zeros"
-set_option maxHeartbeats 50000 in
+set_option maxHeartbeats 20000 in
 theorem run_sumcheck_eq_zeros (π : KeccakState → Id KeccakState)
     (eqs : List E) (k : Nat) (claim : E)
     {s : VerifierProgramState} {rest : Bytes}
@@ -967,7 +967,7 @@ theorem run_sumcheck_eq_zeros (π : KeccakState → Id KeccakState)
     rfl
 
 #eval IO.eprintln "STAGE run_sumcheck_plain_zero"
-set_option maxHeartbeats 50000 in
+set_option maxHeartbeats 20000 in
 theorem run_sumcheck_plain_zero (π : KeccakState → Id KeccakState)
     (n count : Nat) (hcount : 2 ≤ count)
     {s : VerifierProgramState} {rest : Bytes}
@@ -1042,7 +1042,7 @@ theorem gkrBytes_length_20 : (gkrBytes 20 0).length = 11520 := by
   decide +kernel
 
 #eval IO.eprintln "STAGE run_gkrStep"
-set_option maxHeartbeats 50000 in
+set_option maxHeartbeats 20000 in
 theorem run_gkrStep (π : KeccakState → Id KeccakState) (step : Nat)
     (point : List E) {s : VerifierProgramState} {rest : Bytes}
     (hground : s.sponge.ground = none)
@@ -1113,7 +1113,7 @@ theorem run_gkrStep (π : KeccakState → Id KeccakState) (step : Nat)
 
 
 #eval IO.eprintln "STAGE run_gkrLayers"
-set_option maxHeartbeats 50000 in
+set_option maxHeartbeats 20000 in
 theorem run_gkrLayers (π : KeccakState → Id KeccakState) :
     ∀ (depth : Nat) (point : List E) (s : VerifierProgramState) (rest : Bytes),
       s.sponge.ground = none →
@@ -1191,6 +1191,7 @@ def proofBytes : Bytes :=
     gkrBytes depth0 0 ++ zeroScalars 15
 
 #eval IO.eprintln "STAGE proofBytes_length"
+set_option maxHeartbeats 20000 in
 theorem proofBytes_length : proofBytes.length = 12176 := by
   unfold proofBytes
   rw [depth0_eq]
@@ -1201,7 +1202,7 @@ theorem proofBytes_length : proofBytes.length = 12176 := by
 def encVal (v : E) : Bytes := if v = 0 then zeroScalars 1 else enc1
 
 #eval IO.eprintln "STAGE run_readScalars_encVal"
-set_option maxHeartbeats 50000 in
+set_option maxHeartbeats 20000 in
 theorem run_readScalars_encVal (π : KeccakState → Id KeccakState)
     (values : List E) (hvalues : ∀ v ∈ values, v = 0 ∨ v = 1)
     {s : VerifierProgramState} {rest : Bytes}
@@ -1236,7 +1237,7 @@ theorem run_readScalars_encVal (π : KeccakState → Id KeccakState)
     rfl
 
 #eval IO.eprintln "STAGE run_readAnnounced"
-set_option maxHeartbeats 50000 in
+set_option maxHeartbeats 20000 in
 theorem run_readAnnounced (π : KeccakState → Id KeccakState)
     {s : VerifierProgramState} {rest : Bytes}
     (hground : s.sponge.ground = none)
@@ -1289,7 +1290,7 @@ theorem run_readAnnounced (π : KeccakState → Id KeccakState)
   rfl
 
 #eval IO.eprintln "STAGE run_commitStack"
-set_option maxHeartbeats 50000 in
+set_option maxHeartbeats 20000 in
 theorem run_commitStack (π : KeccakState → Id KeccakState)
     {s : VerifierProgramState} {rest : Bytes}
     (hground : s.sponge.ground = none)
@@ -1306,7 +1307,7 @@ theorem run_commitStack (π : KeccakState → Id KeccakState)
   exact run_commit_zero π _ _ _ hground hproof
 
 #eval IO.eprintln "STAGE run_readOod"
-set_option maxHeartbeats 50000 in
+set_option maxHeartbeats 20000 in
 theorem run_readOod (π : KeccakState → Id KeccakState)
     {s : VerifierProgramState} {rest : Bytes}
     (hground : s.sponge.ground = none)
@@ -1349,7 +1350,7 @@ theorem run_verifyGkr (π : KeccakState → Id KeccakState)
   rfl
 
 #eval IO.eprintln "STAGE run_bytecodeShare"
-set_option maxHeartbeats 50000 in
+set_option maxHeartbeats 20000 in
 theorem run_bytecodeShare (π : KeccakState → Id KeccakState)
     (weights bytecodeLow : List E)
     {s : VerifierProgramState} {rest : Bytes}
@@ -1390,7 +1391,7 @@ theorem run_bytecodeShare (π : KeccakState → Id KeccakState)
   rfl
 
 #eval IO.eprintln "STAGE run_verifyBus"
-set_option maxHeartbeats 50000 in
+set_option maxHeartbeats 20000 in
 theorem run_verifyBus (π : KeccakState → Id KeccakState)
     {s : VerifierProgramState} {rest : Bytes}
     (hground : s.sponge.ground = none)
@@ -1439,7 +1440,7 @@ theorem run_verifyBus (π : KeccakState → Id KeccakState)
 /-! ## The prefix succeeds; the full deferring verifier then runs out of proof -/
 
 #eval IO.eprintln "STAGE prefix_steps"
-set_option maxHeartbeats 50000 in
+set_option maxHeartbeats 20000 in
 theorem prefix_steps (π : KeccakState → Id KeccakState)
     {s : VerifierProgramState} {rest : Bytes}
     (hground : s.sponge.ground = none)
@@ -1491,7 +1492,7 @@ theorem freshPoint_some (iv publicInput : Digest256) :
   rfl
 
 #eval IO.eprintln "STAGE announced_isSome"
-set_option maxHeartbeats 50000 in
+set_option maxHeartbeats 20000 in
 theorem announced_isSome :
     (announcedLayoutAndRate guestBytecode proofBytes).isSome = true := by
   obtain ⟨bus, s1, s2, s3, s4, hrun1, -, -, -, -, -, -⟩ :=
