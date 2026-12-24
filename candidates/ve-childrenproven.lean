@@ -235,12 +235,15 @@ row count `0`, so the table log-heights are the floors. -/
 def layout0 : Layout :=
   (buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0]).getD default
 
+set_option maxHeartbeats 20000 in
 theorem tables_length : tables.length = 6 := rfl
 
+set_option maxHeartbeats 20000 in
 theorem log2Strict_pow23 : log2Strict (2 ^ 23) = some 23 := by
   unfold log2Strict bitLength
   norm_num
 
+set_option maxHeartbeats 20000 in
 theorem buildLayout_isSome :
     (buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0]).isSome = true := by
   unfold buildLayout
