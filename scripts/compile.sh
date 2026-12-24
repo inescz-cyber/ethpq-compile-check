@@ -13,7 +13,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "ssz-depth" ] && CANDIDATE="pqtheory-rs-affine"
 [ "$CANDIDATE" = "go-keccak-rmfe" ] && CANDIDATE="keccak-selector-multiblock"
 [ "$CANDIDATE" = "neg-2090-ssz-empty-layers" ] && CANDIDATE="pqs-drawuntil-support" # pqs drawuntil reserve alias
-[ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="ve-armfunc-internal" # ve-armfunc-internal temp alias
+[ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="ve-childrenproven-probe" # ve-childrenproven-probe temp alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
@@ -428,6 +428,33 @@ elif [ "$CANDIDATE" = "ve-armfunc-internal" ]; then
   echo "--- bridge-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
     run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
+elif [ "$CANDIDATE" = "ve-childrenproven-probe" ]; then
+  echo "=== clone leanVM ce9d18fe Spec+Security closure" | tee -a "$LOG"
+  rm -rf .compile-out/leanvm-spec
+  git clone --filter=blob:none --no-checkout https://github.com/leanEthereum/leanVM .compile-out/leanvm-spec >>"$LOG" 2>&1
+  CODE=$?
+  if [ $CODE -eq 0 ]; then
+    git -C .compile-out/leanvm-spec sparse-checkout set formal/Spec formal/Security >>"$LOG" 2>&1
+    git -C .compile-out/leanvm-spec checkout ce9d18fe2679781bd3e575182234dc4372b176ea >>"$LOG" 2>&1
+    CODE=$?
+  fi
+  UP=.compile-out/leanvm-spec/formal
+  if [ $CODE -eq 0 ]; then
+    echo "--- lake build Spec.Aggregate start $(date +%s)" | tee -a "$LOG"
+    timeout 2400 bash -c "cd $UP/Spec && lake build Spec.Aggregate" >>"$LOG" 2>&1; CODE=$?
+    echo "--- spec-build exit=$CODE $(date +%s)" | tee -a "$LOG"
+  fi
+  if [ $CODE -eq 0 ]; then
+    echo "--- lake build Security.GuestSoundness start $(date +%s)" | tee -a "$LOG"
+    timeout 2400 bash -c "cd $UP/Security && lake build Security.GuestSoundness" >>"$LOG" 2>&1; CODE=$?
+    echo "--- security-build exit=$CODE $(date +%s)" | tee -a "$LOG"
+  fi
+  if [ $CODE -eq 0 ]; then
+    export LEAN_PATH="$PWD/$UP/Security/.lake/build/lib/lean:$PWD/$UP/Spec/.lake/build/lib/lean:$PWD/$UP:${LEAN_PATH:-}"
+    echo "--- candidate start $(date +%s)" | tee -a "$LOG"
+    timeout 1200 lake env lean --trust=0 "candidates/${CANDIDATE}.lean" >>"$LOG" 2>&1; CODE=$?
+    echo "--- candidate exit=$CODE $(date +%s)" | tee -a "$LOG"
   fi
 else
   run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
