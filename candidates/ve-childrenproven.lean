@@ -207,6 +207,19 @@ theorem sum_map_const_nat {α : Type} (l : List α) (k : Nat) :
     simp only [List.map_cons, List.sum_cons, List.length_cons, ih, Nat.succ_mul]
     omega
 
+theorem sum_replicate_nat (n k : Nat) : (List.replicate n k).sum = n * k := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.replicate_succ, List.sum_cons, ih, Nat.succ_mul]
+    omega
+
+theorem map_const_replicate {α : Type} (l : List α) (k : Nat) :
+    l.map (fun _ => k) = List.replicate l.length k := by
+  induction l with
+  | nil => rfl
+  | cons a l ih => simp [ih]
+
 theorem bytecodeWords_length (program : LeanIsaProgram) :
     (bytecodeWords program).length = 16 * 2 ^ program.logSize := by
   unfold bytecodeWords
@@ -305,6 +318,7 @@ theorem buildLayout_eq : buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0] = some l
     exact absurd his (by decide)
   | some layout => simp [h]
 
+set_option maxRecDepth 10000 in
 theorem layout0_fields : layout0 = (⟨1, 19, guestBytecode,
       (busBlocks heights0 [0, 0, 0, 0, 0, 0]).1,
       (busBlocks heights0 [0, 0, 0, 0, 0, 0]).2.1,
@@ -351,22 +365,19 @@ theorem sum_pow_getD_range (sizes : List Nat) :
   induction sizes with
   | nil => rfl
   | cons s sizes ih =>
-    simp only [List.length_cons, List.range_succ, List.map_append, List.sum_append,
-      List.map_cons, List.sum_cons, List.map_nil, List.sum_nil]
-    have hshift : ((List.range sizes.length).map fun i => 2 ^ (s :: sizes).getD i 0).sum =
-        ((List.range sizes.length).map fun i => 2 ^ sizes.getD i 0).sum := by
-      apply List.sum_congr rfl
-      intro i hi
-      simp only [List.mem_range] at hi
-      cases i with
-      | zero => simp
-      | succ i => simp
-    rw [hshift, ih]
-    simp [Nat.add_comm]
-
+    simp only [List.length_cons, List.range_succ', List.map_cons, List.sum_cons,
+      List.map_map, Function.comp_def, List.getD_cons_zero, List.getD_cons_succ]
+    rw [ih]
 theorem stackOffsets_snd (sizes : List Nat) :
     (stackOffsets sizes).2 = log2Ceil (sizes.map fun s => 2 ^ s).sum := by
   unfold stackOffsets
+  show log2Ceil (((List.range sizes.length).mergeSort fun i j =>
+      decide (sizes.getD j 0 < sizes.getD i 0) ||
+        (decide (sizes.getD i 0 = sizes.getD j 0) && decide (i ≤ j))).foldl
+      (fun (acc : List Nat × Nat) i =>
+        (acc.1.set i acc.2, acc.2 + 2 ^ sizes.getD i 0))
+      (List.replicate sizes.length 0, 0)).2 =
+    log2Ceil (sizes.map fun s => 2 ^ s).sum
   rw [foldl_placed_snd]
   congr 1
   simp only [zero_add]
@@ -389,7 +400,7 @@ theorem layout0_stackLog : layout0.stackLog = 20 := by
       (keccakSlot c).isNone ∧ c ∉ keccakVirtualColumns).map
       fun c => (columnKappas 1 19 heights0).getD c 0)).2 = 20
   rw [stackOffsets_snd]
-  simp only [List.map_map]
+  simp only [List.map_map, Function.comp_def]
   rw [hsum]
   decide
 
@@ -409,7 +420,7 @@ theorem layout0_ladder_ne :
   | some config =>
     cases config with
     | nil => exact absurd h h2
-    | cons level rest => exact ⟨level, rest, h⟩
+    | cons level rest => exact ⟨level, rest, rfl⟩
 
 /-- The push bus depth of `layout0`: the GKR walk's depth. -/
 def depth0 : Nat := (busLayout [0, layout0.logMemory, layout0.logBytecode] layout0.push).depth
@@ -499,7 +510,8 @@ theorem layout0_push_logRows :
   show ((busBlocks heights0 [0, 0, 0, 0, 0, 0]).1).map BusBlock.logRows = _
   unfold busBlocks tables
   rw [heights0_eq]
-  simp [flushesArith_push_length, flushesSet_push_length, flushesDeref_push_length,
+  simp [Function.comp_def, map_const_replicate, flushesArith_push_length,
+    flushesSet_push_length, flushesDeref_push_length,
     flushesJump_push_length, flushesKeccak_push_length]
 
 set_option maxHeartbeats 20000 in
@@ -507,7 +519,6 @@ theorem depth0_eq : depth0 = 20 := by
   show (busLayout [0, 1, 19] layout0.push).depth = 20
   show (stackOffsets ([0, 1, 19] ++ layout0.push.map BusBlock.logRows)).2 = 20
   rw [stackOffsets_snd, layout0_push_logRows]
-  decide +kernel
-
-/-! ## Running verifier programs (any permutation, in `Id`) -/
+  simp only [List.map_append, List.sum_append, List.map_cons, List.map_nil,
+    List.sum_cons, List.sum_nil, List.map_replicate, sum_replicate_nat]
 end Aux
