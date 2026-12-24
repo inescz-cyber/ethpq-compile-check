@@ -1135,7 +1135,7 @@ theorem run_gkrLayers (π : KeccakState → Id KeccakState) :
       | zero =>
         -- depth 1: one step of size 1
         obtain ⟨point1, s1, hrun1, hlen1, hproof1, hground1⟩ :=
-          run_gkrStep π 1 point hground (by simpa [gkrBytes] using hproof)
+          run_gkrStep π 1 point hground (by simpa only [gkrBytes, List.append_nil] using hproof)
         refine ⟨point1, s1, ?_, by omega, hproof1, hground1⟩
         show Compile.run π ((gkrStep 1 ⟨[0, 0, 1], point⟩).bind
           fun state => gkrLayers 0 state) s = _
@@ -1148,7 +1148,10 @@ theorem run_gkrLayers (π : KeccakState → Id KeccakState) :
               (by
                 have hbytes : gkrBytes (n + 2) point.length =
                     stepBytes 1 point.length ++ gkrBytes (n + 1) (point.length + 1) := by
-                  simp [gkrBytes, hpar]
+                  show (if n % 2 = 1 then stepBytes 1 point.length ++
+                    gkrBytes (n + 1) (point.length + 1) else
+                    stepBytes 2 point.length ++ gkrBytes n (point.length + 2)) = _
+                  rw [if_pos hpar]
                 rw [hproof, hbytes, List.append_assoc])
           obtain ⟨point2, s2, hrun2, hlen2, hproof2, hground2⟩ :=
             ih (n + 1) (by omega) point1 s1 rest hground1
@@ -1165,7 +1168,10 @@ theorem run_gkrLayers (π : KeccakState → Id KeccakState) :
               (by
                 have hbytes : gkrBytes (n + 2) point.length =
                     stepBytes 2 point.length ++ gkrBytes n (point.length + 2) := by
-                  simp [gkrBytes, hpar]
+                  show (if n % 2 = 1 then stepBytes 1 point.length ++
+                    gkrBytes (n + 1) (point.length + 1) else
+                    stepBytes 2 point.length ++ gkrBytes n (point.length + 2)) = _
+                  rw [if_neg hpar]
                 rw [hproof, hbytes, List.append_assoc])
           obtain ⟨point2, s2, hrun2, hlen2, hproof2, hground2⟩ :=
             ih n (by omega) point1 s1 rest hground1
