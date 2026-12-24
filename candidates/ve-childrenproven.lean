@@ -253,28 +253,4 @@ theorem buildLayout_eq : buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0] = some l
     exact absurd buildLayout_isSome (by decide)
   | some layout => simp [h]
 
-theorem layout0_fields : layout0 = (⟨1, 19, guestBytecode,
-      (busBlocks heights0 [0, 0, 0, 0, 0, 0]).1,
-      (busBlocks heights0 [0, 0, 0, 0, 0, 0]).2.1,
-      (busBlocks heights0 [0, 0, 0, 0, 0, 0]).2.2,
-      (placementsOf (columnKappas 1 19 heights0)).1,
-      (placementsOf (columnKappas 1 19 heights0)).2.1,
-      (placementsOf (columnKappas 1 19 heights0)).2.2,
-      heights0⟩ : Layout) := by
-  have h := buildLayout_eq
-  unfold buildLayout at h
-  rw [guestBytecode_length,
-    show log2Strict (2 ^ 23) = some 23 from by decide,
-    if_pos (by decide : busBits ≤ 23 ∧ minLogMem ≤ 1 ∧ 1 ≤ maxLogMem ∧
-      [0, 0, 0, 0, 0, 0].all (· ≤ 2 ^ 30) ∧ 23 - busBits ≤ 30 ∧
-      [0, 0, 0, 0, 0, 0].length = tables.length)] at h
-  injection h with h'
-  exact h'.symm
-
-theorem layout0_logMemory : layout0.logMemory = 1 := by
-  rw [layout0_fields]
-theorem layout0_logBytecode : layout0.logBytecode = 19 := by
-  rw [layout0_fields]
-theorem layout0_tableLogHeights : layout0.tableLogHeights = [0, 0, 0, 0, 0, 9] := by
-  rw [layout0_fields]
 end Aux
