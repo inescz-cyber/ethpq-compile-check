@@ -280,15 +280,15 @@ theorem bytecodeVars_eq : bytecodeVars = 23 := by
   rw [guestBytecode_length]
   decide
 
-/-- The table log-heights `buildLayout` computes from row counts `0`: the floors. -/
 #eval IO.eprintln "STAGE heights0"
+/-- The table log-heights `buildLayout` computes from row counts `0`: the floors. -/
 def heights0 : List Nat :=
   List.zipWith (fun rows floor => max (log2Ceil rows) floor) [0, 0, 0, 0, 0, 0]
     tableLogFloors
 
+#eval IO.eprintln "STAGE layout0"
 /-- The layout `buildLayout` gives the announced sizes: log-memory `1`, every table
 row count `0`, so the table log-heights are the floors. -/
-#eval IO.eprintln "STAGE layout0"
 def layout0 : Layout :=
   (buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0]).getD ⟨0, 0, [], [], [], [], [], 0, 0, []⟩
 
@@ -407,9 +407,9 @@ theorem layout0_tableLogHeights : layout0.tableLogHeights = [0, 0, 0, 0, 0, 9] :
   rw [layout0_fields]
   rfl
 
+#eval IO.eprintln "STAGE foldl_placed_snd"
 /-- `stackOffsets`' depth is the log-ceiling of the total placed size: the placement
 order is a permutation, so the placed total is the sum of `2 ^ size`. -/
-#eval IO.eprintln "STAGE foldl_placed_snd"
 theorem foldl_placed_snd (sizes order : List Nat) (init : List Nat) (total : Nat) :
     (order.foldl (fun (acc : List Nat × Nat) i =>
       (acc.1.set i acc.2, acc.2 + 2 ^ sizes.getD i 0)) (init, total)).2 =
@@ -518,8 +518,8 @@ theorem layout0_ladder_ne :
     | nil => exact absurd h h2
     | cons level rest => exact ⟨level, rest, rfl⟩
 
-/-- The push bus depth of `layout0`: the GKR walk's depth. -/
 #eval IO.eprintln "STAGE depth0"
+/-- The push bus depth of `layout0`: the GKR walk's depth. -/
 def depth0 : Nat := (busLayout [0, layout0.logMemory, layout0.logBytecode] layout0.push).depth
 
 #eval IO.eprintln "STAGE pair_push_length"
@@ -697,9 +697,9 @@ theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
       | none =>
         obtain ⟨x, rest⟩ := xr
         simp only [htake, hground]
-        cases hpow : powOk bits (absorbNonce π s.sponge x).1 with
-        | false => rfl
-        | true => simp only [hpow, ih, Id, Bind.bind, Functor.map, pure]
+        cases hpow : powOk bits (absorbNonce π s.sponge x).1 <;>
+          simp only [hpow, ih, Id, Bind.bind, Functor.map, pure, Bool.false_eq_true,
+            if_false, if_true]
   | commit height width row k ih =>
     show (match Compile.run π (VerifierProgram.commit height width row k) s with
           | some (a, s') => Compile.run π (f a) s'
@@ -761,8 +761,8 @@ theorem run_require (π : KeccakState → Id KeccakState) {c : Prop} [Decidable 
   rw [if_pos hc]
   rfl
 
-/-- A scalar's bytes: `1`, and `k` zero scalars / one scalars. -/
 #eval IO.eprintln "STAGE enc1"
+/-- A scalar's bytes: `1`, and `k` zero scalars / one scalars. -/
 def enc1 : Bytes := 1 :: List.replicate 23 0
 #eval IO.eprintln "STAGE zeroScalars"
 def zeroScalars (k : Nat) : Bytes := List.replicate (24 * k) 0
@@ -1177,12 +1177,12 @@ theorem run_gkrLayers (π : KeccakState → Id KeccakState) :
 
 /-! ## The child proof prefix: 506 scalars and a zero root -/
 
+#eval IO.eprintln "STAGE proofBytes"
 /-- The prefix bytes: announced sizes `[1, 0, 0, 0, 0, 0, 0, 1]`, the zero stack
 root, the out-of-domain value `0`, the GKR roots `shared = 0`, `count = 1`, the
 GKR walk at `layout0`'s push depth, five zero memory/final scalars, and the
 bytecode share `0` with its plain sumcheck and value `0`. The proof stops
 exactly after the bus phase. -/
-#eval IO.eprintln "STAGE proofBytes"
 def proofBytes : Bytes :=
   enc1 ++ zeroScalars 6 ++ enc1 ++ List.replicate 32 0 ++ zeroScalars 2 ++ enc1 ++
     gkrBytes depth0 0 ++ zeroScalars 15
@@ -1212,7 +1212,7 @@ theorem run_readScalars_encVal (π : KeccakState → Id KeccakState)
     refine ⟨s, rfl, ?_, hground⟩
     simpa using hproof
   | cons v values ih =>
-    have hv := hvalues v (by simp)
+    have hv := hvalues v (List.mem_cons_self v values)
     have hsplit : (v :: values).flatMap encVal ++ rest =
         encVal v ++ (values.flatMap encVal ++ rest) := by
       simp [List.append_assoc]
@@ -1252,11 +1252,11 @@ theorem run_readAnnounced (π : KeccakState → Id KeccakState)
   show Compile.run π ((VerifierProgram.readScalars (2 + tables.length)).bind
     fun announced =>
       (VerifierProgram.require
-        (announced.all fun value => value.limb 1 = 0 ∧ value.limb 2 = 0)).bind
+        ((announced.all fun value => decide (value.limb 1 = 0 ∧ value.limb 2 = 0)) = true)).bind
         fun _ => (VerifierProgram.require
           (1 ≤ kToNat ((announced.getLastD 0).limb 0) ∧
             kToNat ((announced.getLastD 0).limb 0) ≤ 4)).bind
-          fun _ => (liftOption (buildLayout guestBytecode
+          fun _ => (Verifier.liftOption (buildLayout guestBytecode
             (kToNat ((announced.headD 0).limb 0))
             (List.map (fun value => kToNat (value.limb 0))
               (List.take tables.length (List.drop 1 announced))))).bind
@@ -1264,12 +1264,12 @@ theorem run_readAnnounced (π : KeccakState → Id KeccakState)
               (Whir.minLogStack ≤ layout.stackLog ∧
                 layout.stackLog ≤ Whir.maxLogStack)).bind
               fun _ => VerifierProgram.ret
-                (layout, kToNat ((announced.getLastD 0).limb 0)))) s = _
+                (layout, kToNat ((announced.getLastD 0).limb 0))))) s = _
   rw [show (2 + tables.length) = [1, 0, 0, 0, 0, 0, 0, 1].length from rfl,
     run_bind_some π hrun1,
     run_bind_some π (run_require π (by decide) s1)]
   show Compile.run π ((VerifierProgram.require (1 ≤ 1 ∧ 1 ≤ 4)).bind
-    fun _ => (liftOption (buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0])).bind
+    fun _ => (Verifier.liftOption (buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0])).bind
       fun layout =>
         (VerifierProgram.require
           (Whir.minLogStack ≤ layout.stackLog ∧
@@ -1322,8 +1322,8 @@ theorem run_readOod (π : KeccakState → Id KeccakState)
   rfl
 
 
-#eval IO.eprintln "STAGE run_verifyGkr"
-set_option maxHeartbeats 50000 in
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 100000 in
 theorem run_verifyGkr (π : KeccakState → Id KeccakState)
     {s : VerifierProgramState} {rest : Bytes}
     (hground : s.sponge.ground = none)
@@ -1415,7 +1415,7 @@ theorem run_verifyBus (π : KeccakState → Id KeccakState)
     (by rw [hproof5]; exact takeScalar_zero _)
   obtain ⟨slotPoint, s7, hrun7, hslotlen, hproof7, hground7⟩ :=
     run_bytecodeShare π weights (point.take 19) hground6 hproof6
-  refine ⟨_, s7, ?_, ?_, hproof7, hground7⟩
+  refine ⟨⟨_, point.take 19 ++ slotPoint, 0, point, _, _⟩, s7, ?_, ?_, hproof7, hground7⟩
   · show Compile.run π ((VerifierProgram.sampleChallenges (2 ^ busBits)).bind
       fun weights => VerifierProgram.sampleChallenge.bind fun beta =>
         (verifyGkrGrandProducts depth0).bind fun result =>
@@ -1458,24 +1458,24 @@ theorem prefix_steps (π : KeccakState → Id KeccakState)
   obtain ⟨s2, hrun2, hproof2, hground2⟩ := run_commitStack π (rest := zeroScalars 2 ++ enc1 ++ gkrBytes depth0 0 ++ zeroScalars 15 ++ rest) hground1
     (by rw [hproof1]; simp [List.append_assoc])
   obtain ⟨ood, s3, hrun3, hproof3, hground3⟩ := run_readOod π (rest := zeroScalars 1 ++ enc1 ++ gkrBytes depth0 0 ++ zeroScalars 15 ++ rest) hground2
-    (by rw [hproof2, hz2])
+    (by rw [hproof2, hz2]; simp [List.append_assoc])
   obtain ⟨bus, s4, hrun4, hbuslen, hproof4, hground4⟩ := run_verifyBus π (rest := rest) hground3
     (by rw [hproof3]; simp [List.append_assoc])
   exact ⟨bus, s1, s2, s3, s4, hrun1, hrun2, ⟨ood, hrun3⟩, hrun4, hbuslen,
     hproof4, hground4⟩
 
-#eval IO.eprintln "STAGE freshPoint_some"
-set_option maxHeartbeats 50000 in
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 100000 in
 theorem freshPoint_some (iv publicInput : Digest256) :
     ∃ point, freshPoint iv publicInput proofBytes = some point ∧
       point.length = 23 := by
   obtain ⟨bus, s1, s2, s3, s4, hrun1, hrun2, ⟨ood, hrun3⟩, hrun4, hbuslen,
     hproof4, hground4⟩ :=
-    prefix_steps (fun st => (keccakF1600 st : Id KeccakState)) (s := ⟨⟨keccakF1600 (seedInput iv publicInput), [],
+    prefix_steps keccakF1600 (s := ⟨⟨keccakF1600 (seedInput iv publicInput), [],
       none⟩, proofBytes, [], {}⟩) (rest := []) rfl (by simp)
   refine ⟨bus.bytecodePoint, ?_, hbuslen⟩
   unfold freshPoint
-  show (Compile.run (fun st => (keccakF1600 st : Id KeccakState))
+  show (Id.run (Compile.run (m := Id) keccakF1600
     ((readAnnouncedSizes guestBytecode).bind fun result =>
       (commitStack result.1.stackLog result.2 result.1.stackLanes).bind fun _ =>
         (readOod result.1.stackLog).bind fun _ =>
@@ -1503,10 +1503,9 @@ theorem run_readScalar_empty (π : KeccakState → Id KeccakState)
     {s : VerifierProgramState} (hproof : s.proof = []) :
     Compile.run π VerifierProgram.readScalar s = none := by
   unfold VerifierProgram.readScalar Compile.run
-  simp [hproof, takeScalar, takeWord, takeBytes, Id]
+  simp only [hproof, takeScalar, takeWord, takeBytes, Id, pure]
 
-#eval IO.eprintln "STAGE tablePhase_none"
-set_option maxHeartbeats 50000 in
+set_option maxRecDepth 100000 in
 theorem tablePhase_none (π : KeccakState → Id KeccakState) (bus : BusResult)
     {s : VerifierProgramState} (hproof : s.proof = []) :
     Compile.run π (tablePhase layout0 bus) s = none := by
@@ -1532,19 +1531,19 @@ theorem tablePhase_none (π : KeccakState → Id KeccakState) (bus : BusResult)
   apply run_bind_none π
   exact run_readScalar_empty π (by rw [hproof1, hproof])
 
-#eval IO.eprintln "STAGE verifyDeferred_false"
-set_option maxHeartbeats 50000 in
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 100000 in
 theorem verifyDeferred_false (iv publicInput : Digest256) (claim : BytecodeClaim) :
     verifyDeferred guestBytecode iv publicInput claim proofBytes = false := by
   obtain ⟨bus, s1, s2, s3, s4, hrun1, hrun2, ⟨ood, hrun3⟩, hrun4, hbuslen,
     hproof4, hground4⟩ :=
-    prefix_steps (fun st => (keccakF1600 st : Id KeccakState)) (s := ⟨⟨keccakF1600 (seedInput iv publicInput), [],
+    prefix_steps keccakF1600 (s := ⟨⟨keccakF1600 (seedInput iv publicInput), [],
       none⟩, proofBytes, [], {}⟩) (rest := []) rfl (by simp)
-  have hnone : Compile.run (fun st => (keccakF1600 st : Id KeccakState))
+  have hnone : Compile.run (m := Id) keccakF1600
       (verifyExecution (claimedBytecodeValue claim) guestBytecode publicInput)
       ⟨⟨keccakF1600 (seedInput iv publicInput), [], none⟩, proofBytes, [], {}⟩ =
       none := by
-    show Compile.run (fun st => (keccakF1600 st : Id KeccakState))
+    show Compile.run (m := Id) keccakF1600
       ((readAnnouncedSizes guestBytecode).bind fun result =>
         (commitStack result.1.stackLog result.2 result.1.stackLanes).bind fun _ =>
           (readOod result.1.stackLog).bind fun ood =>
@@ -1555,7 +1554,7 @@ theorem verifyDeferred_false (iv publicInput : Digest256) (claim : BytecodeClaim
     rw [run_bind_some _ hrun1, run_bind_some _ hrun2, run_bind_some _ hrun3,
       run_bind_some _ hrun4]
     apply run_bind_none
-    exact tablePhase_none (fun st => (keccakF1600 st : Id KeccakState)) bus hproof4
+    exact tablePhase_none keccakF1600 bus hproof4
   unfold verifyDeferred verifyDeferredWith Compile.runProof
   simp [hnone]
 
