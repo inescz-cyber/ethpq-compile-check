@@ -345,7 +345,7 @@ theorem layout0_fields : layout0 = (⟨1, 23 - busBits, guestBytecode,
   rw [buildLayout_eq] at h
   injection h with h'
   rw [← h']
-  exact hfields
+  convert hfields using 1
 theorem layout0_logMemory : layout0.logMemory = 1 := by
   rw [layout0_fields]
 theorem layout0_logBytecode : layout0.logBytecode = 19 := by
@@ -377,8 +377,9 @@ theorem map_succ_range_append (n : Nat) :
     rw [List.range_succ, List.map_append]
     simp only [List.map_cons, List.map_nil, List.append_assoc, List.cons_append,
       List.nil_append, List.map_append]
-    rw [← ih]
-    simp [List.append_assoc]
+    have h := congrArg (· ++ [n + 1 + 1]) ih
+    simp only [List.append_assoc, List.cons_append, List.nil_append] at h
+    exact h
 
 theorem range_succ_map (n : Nat) :
     List.range (n + 1) = 0 :: (List.range n).map Nat.succ := by
@@ -545,14 +546,15 @@ theorem layout0_push_logRows :
   rw [layout0_fields]
   show ((busBlocks (List.zipWith (fun r floor => max (log2Ceil r) floor) [0, 0, 0, 0, 0, 0] tableLogFloors) [0, 0, 0, 0, 0, 0]).1).map BusBlock.logRows = _
   unfold busBlocks tables
-  simp [tableLogFloors, log2Ceil, bitLength, Function.comp_def, map_const_replicate, flushesArith_push_length,
+  simp [keccakMinStepsLog, tableLogFloors, log2Ceil, bitLength, Function.comp_def, map_const_replicate, flushesArith_push_length,
     flushesSet_push_length, flushesDeref_push_length,
     flushesJump_push_length, flushesKeccak_push_length]
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 100000 in
 theorem depth0_eq : depth0 = 20 := by
-  show (busLayout [0, 1, 19] layout0.push).depth = 20
+  show (busLayout [0, layout0.logMemory, layout0.logBytecode] layout0.push).depth = 20
+  rw [layout0_logMemory, layout0_logBytecode]
   show (stackOffsets ([0, 1, 19] ++ layout0.push.map BusBlock.logRows)).2 = 20
   rw [stackOffsets_snd, layout0_push_logRows]
   simp only [List.map_append, List.sum_append, List.map_cons, List.map_nil,
