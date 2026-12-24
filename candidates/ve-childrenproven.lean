@@ -199,10 +199,16 @@ theorem multilinearEval_replicate (point : List E) (v : E) (hv : v = 0 ∨ v = 1
 
 /-! ## The concrete layout the announced sizes give -/
 
-theorem guestBytecode_length : guestBytecode.length = 2 ^ 23 := by
-  unfold guestBytecode bytecodeWords Guest.guestProgram
+#eval IO.eprintln "STAGE theorem bytecodeWords_length"
+theorem bytecodeWords_length (program : LeanIsaProgram) :
+    (bytecodeWords program).length = 16 * 2 ^ program.logSize := by
+  unfold bytecodeWords
   rw [List.length_flatMap]
   simp only [List.length_map, List.length_finRange, List.sum_const_nat]
+
+theorem guestBytecode_length : guestBytecode.length = 2 ^ 23 := by
+  unfold guestBytecode
+  rw [bytecodeWords_length]
   decide
 
 theorem bytecodeVars_eq : bytecodeVars = 23 := by
