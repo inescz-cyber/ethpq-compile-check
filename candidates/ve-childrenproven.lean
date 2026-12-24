@@ -17,6 +17,7 @@ theorem E_ext {x y : E} (h0 : x.c0 = y.c0) (h1 : x.c1 = y.c1) (h2 : x.c2 = y.c2)
 theorem K_add_self (a : K) : a + a = 0 := by
   show (⟨a.lane ^^^ a.lane⟩ : K) = 0
   rw [UInt64.xor_self]
+  rfl
 
 theorem K_add_comm (a b : K) : a + b = b + a := by
   show (⟨a.lane ^^^ b.lane⟩ : K) = ⟨b.lane ^^^ a.lane⟩
@@ -89,19 +90,27 @@ theorem K_one_mul (a : K) : (1 : K) * a = a := by
       rw [show ((1 : UInt64) >>> 1) = 0 from by decide, clmul_zero_left]
       simp
     rw [show (1 : K).lane = 1 from rfl, show (⟨lane⟩ : K).lane = lane from rfl, step]
-    rfl
+    show (⟨K.reduce 0 lane⟩ : K) = ⟨lane⟩
+    unfold K.reduce K.tailLow K.tailHigh
+    simp
 
 theorem E_zero_mul (x : E) : (0 : E) * x = 0 := by
   show E.mul 0 x = 0
-  apply E_ext <;> simp [E.mul, K_zero_mul, K_add_zero, K_zero_add]
+  apply E_ext <;> simp [E.mul, show (0 : E).c0 = (0 : K) from rfl,
+    show (0 : E).c1 = (0 : K) from rfl, show (0 : E).c2 = (0 : K) from rfl,
+    K_zero_mul, K_add_zero, K_zero_add]
 
 theorem E_mul_zero (x : E) : x * (0 : E) = 0 := by
   show E.mul x 0 = 0
-  apply E_ext <;> simp [E.mul, K_mul_zero, K_add_zero, K_zero_add]
+  apply E_ext <;> simp [E.mul, show (0 : E).c0 = (0 : K) from rfl,
+    show (0 : E).c1 = (0 : K) from rfl, show (0 : E).c2 = (0 : K) from rfl,
+    K_mul_zero, K_add_zero, K_zero_add]
 
 theorem E_one_mul (x : E) : (1 : E) * x = x := by
   show E.mul 1 x = x
-  apply E_ext <;> simp [E.mul, K_one_mul, K_zero_mul, K_add_zero, K_zero_add]
+  apply E_ext <;> simp [E.mul, show (1 : E).c0 = (1 : K) from rfl,
+    show (1 : E).c1 = (0 : K) from rfl, show (1 : E).c2 = (0 : K) from rfl,
+    K_one_mul, K_zero_mul, K_add_zero, K_zero_add]
 
 theorem foldl_add_zeros (l : List E) (acc : E) (h : ∀ x ∈ l, x = 0) :
     l.foldl (· + ·) acc = acc := by
@@ -201,20 +210,25 @@ theorem bytecodeVars_eq : bytecodeVars = 23 := by
   rw [guestBytecode_length]
   decide
 
+/-- The table log-heights `buildLayout` computes from row counts `0`: the floors. -/
+def heights0 : List Nat :=
+  List.zipWith (fun rows floor => max (log2Ceil rows) floor) [0, 0, 0, 0, 0, 0]
+    tableLogFloors
+
 /-- The layout `buildLayout` gives the announced sizes: log-memory `1`, every table
 row count `0`, so the table log-heights are the floors. -/
 def layout0 : Layout :=
   ⟨1, 19, guestBytecode,
-    (busBlocks [0, 0, 0, 0, 0, 9] [0, 0, 0, 0, 0, 0]).1,
-    (busBlocks [0, 0, 0, 0, 0, 9] [0, 0, 0, 0, 0, 0]).2.1,
-    (busBlocks [0, 0, 0, 0, 0, 9] [0, 0, 0, 0, 0, 0]).2.2,
-    (placementsOf (columnKappas 1 19 [0, 0, 0, 0, 0, 9])).1,
-    (placementsOf (columnKappas 1 19 [0, 0, 0, 0, 0, 9])).2.1,
-    (placementsOf (columnKappas 1 19 [0, 0, 0, 0, 0, 9])).2.2,
-    [0, 0, 0, 0, 0, 9]⟩
+    (busBlocks heights0 [0, 0, 0, 0, 0, 0]).1,
+    (busBlocks heights0 [0, 0, 0, 0, 0, 0]).2.1,
+    (busBlocks heights0 [0, 0, 0, 0, 0, 0]).2.2,
+    (placementsOf (columnKappas 1 19 heights0)).1,
+    (placementsOf (columnKappas 1 19 heights0)).2.1,
+    (placementsOf (columnKappas 1 19 heights0)).2.2,
+    heights0⟩
 
 theorem buildLayout_eq : buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0] = some layout0 := by
-  unfold buildLayout layout0
+  unfold buildLayout layout0 heights0
   rw [guestBytecode_length]
   rfl
 
