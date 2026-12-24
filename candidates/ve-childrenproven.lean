@@ -644,14 +644,14 @@ theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
         Compile.run π (VerifierProgram.query i ps fun r => (k r).bind f) s
     unfold Compile.run
     cases hroot : s.roots[i]? with
-    | none => simp [hroot]
+    | none => simp [hroot, Id]
     | some root =>
       obtain ⟨root, height, width, row⟩ := root
       cases hopen : openWith π root height width row ps s.proof with
-      | none => simp [hroot, hopen]
+      | none => simp [hroot, hopen, Id]
       | some xr =>
         obtain ⟨openings, rest⟩ := xr
-        simp only [hroot, hopen]
+        simp only [hroot, hopen, Id]
         exact ih _ _
 
 theorem run_bind_some {α β : Type} (π : KeccakState → Id KeccakState)
@@ -696,10 +696,10 @@ theorem takeScalar_append {bytes rest : Bytes} {x : E}
     (hlen : bytes.length = 24) (h : takeScalar bytes = some (x, [])) :
     takeScalar (bytes ++ rest) = some (x, rest) := by
   have h8 : (bytes.drop 8).length = 16 := by simp [hlen]
-  have h16 : ((bytes.drop 8).drop 8).length = 8 := by simp [h8]
+  have h16 : ((bytes.drop 8).drop 8).length = 8 := by simp [List.length_drop, hlen]
   unfold takeScalar takeWord takeBytes at h ⊢
   simp [hlen, h8, h16, List.take_append_of_le_length,
-    List.drop_append_of_le_length] at h ⊢
+    List.drop_append_of_le_length, List.length_append] at h ⊢
   exact h
 
 
@@ -794,7 +794,8 @@ theorem run_sampleChallenges (π : KeccakState → Id KeccakState) (k : Nat)
 theorem takeDigest_zero (rest : Bytes) :
     takeDigest (List.replicate 32 0 ++ rest) = some (Vector.replicate 4 0, rest) := by
   unfold takeDigest takeBytes
-  simp [littleEndianLane]
+  simp only [List.length_append, List.length_replicate]
+  decide +kernel
 
 theorem run_commit_zero (π : KeccakState → Id KeccakState) (height width row : Nat)
     {s : VerifierProgramState} {rest : Bytes}
@@ -829,7 +830,7 @@ theorem run_sumcheck_eq_zeros (π : KeccakState → Id KeccakState)
         zeroScalars k ++ (zeroScalars (eqs.length * k) ++ rest) := by
       unfold zeroScalars
       have hmul : (eq :: eqs).length * k = k + eqs.length * k := by
-        simp [List.length_cons, Nat.succ_mul]
+        simp [List.length_cons, Nat.succ_mul, Nat.add_comm]
       rw [hmul, show 24 * (k + eqs.length * k) = 24 * k + 24 * (eqs.length * k) by omega,
         replicate_add_nat, List.append_assoc]
     -- one equality round: read `k` zero scalars
@@ -965,14 +966,14 @@ theorem run_gkrStep (π : KeccakState → Id KeccakState) (step : Nat)
     have hpos : 0 < 2 ^ step := by
       induction step with
       | zero => decide
-      | succ k ih => simp [pow_succ]; omega
+      | succ k ih => rw [Nat.pow_succ]; omega
     have hsucc : (2 : Nat) ^ step = (2 ^ step - 1) + 1 := by omega
     rw [hsucc]
     exact prodE_replicate_zero_succ _
   have hproducts : [List.replicate (2 ^ step) 0, List.replicate (2 ^ step) 0,
         List.replicate (2 ^ step) 1].map prodE = [0, 0, 1] := by
     simp only [List.map_cons, List.map_nil]
-    rw [hprod0, hprod0, prodE_replicate_one]
+    rw [hprod0, prodE_replicate_one]
   have hvalues : [List.replicate (2 ^ step) 0, List.replicate (2 ^ step) 0,
         List.replicate (2 ^ step) 1].map (multilinearEval · y) = [0, 0, 1] := by
     have hlen : (2 : Nat) ^ step = 2 ^ y.length := by rw [hylen]
