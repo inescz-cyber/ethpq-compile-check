@@ -207,6 +207,12 @@ theorem sum_map_const_nat {α : Type} (l : List α) (k : Nat) :
     simp only [List.map_cons, List.sum_cons, List.length_cons, ih, Nat.succ_mul]
     omega
 
+theorem replicate_add_nat {α : Type} (m n : Nat) (a : α) :
+    List.replicate (m + n) a = List.replicate m a ++ List.replicate n a := by
+  induction m with
+  | zero => simp
+  | succ m ih => simp [List.replicate_succ, ih]
+
 theorem sum_replicate_nat (n k : Nat) : (List.replicate n k).sum = n * k := by
   induction n with
   | zero => simp
@@ -727,7 +733,7 @@ theorem run_readScalars_zero (π : KeccakState → Id KeccakState) (k : Nat)
   | succ k ih =>
     have hsplit : zeroScalars (k + 1) ++ rest = zeroScalars 1 ++ (zeroScalars k ++ rest) := by
       unfold zeroScalars
-      rw [show 24 * (k + 1) = 24 * 1 + 24 * k by omega, List.replicate_add,
+      rw [show 24 * (k + 1) = 24 * 1 + 24 * k by omega, replicate_add_nat,
         List.append_assoc]
     obtain ⟨s1, hrun1, hproof1, hground1⟩ := run_readScalar_of_take π hground
       (by rw [hproof, hsplit]; exact takeScalar_zero _)
@@ -825,7 +831,7 @@ theorem run_sumcheck_eq_zeros (π : KeccakState → Id KeccakState)
       have hmul : (eq :: eqs).length * k = k + eqs.length * k := by
         simp [List.length_cons, Nat.succ_mul]
       rw [hmul, show 24 * (k + eqs.length * k) = 24 * k + 24 * (eqs.length * k) by omega,
-        List.replicate_add, List.append_assoc]
+        replicate_add_nat, List.append_assoc]
     -- one equality round: read `k` zero scalars
     obtain ⟨s1, hrun1, hproof1, hground1⟩ := run_readScalars_zero π k hground
       (by rw [hproof, hsplit])
@@ -874,7 +880,7 @@ theorem run_sumcheck_plain_zero (π : KeccakState → Id KeccakState)
       rw [hmul,
         show 24 * (1 + ((count - 2) + n * (count - 1))) =
           24 * 1 + (24 * (count - 2) + 24 * (n * (count - 1))) by omega,
-        List.replicate_add, List.replicate_add, List.append_assoc, List.append_assoc]
+        replicate_add_nat, replicate_add_nat, List.append_assoc, List.append_assoc]
     obtain ⟨s1, hrun1, hproof1, hground1⟩ := run_readScalar_of_take π hground
       (by rw [hproof, hsplit]; exact takeScalar_zero _)
     obtain ⟨s2, hrun2, hproof2, hground2⟩ := run_readScalars_zero π (count - 2) hground1
@@ -972,7 +978,6 @@ theorem run_gkrStep (π : KeccakState → Id KeccakState) (step : Nat)
     have hlen : (2 : Nat) ^ step = 2 ^ y.length := by rw [hylen]
     simp only [List.map_cons, List.map_nil]
     rw [hlen, multilinearEval_replicate y 0 (Or.inl rfl),
-      multilinearEval_replicate y 0 (Or.inl rfl),
       multilinearEval_replicate y 1 (Or.inr rfl)]
   refine ⟨y ++ x, s6, ?_, by simp [hxlen, hylen]; omega, by rw [hproof6, hproof5],
     hground6⟩
@@ -983,7 +988,7 @@ theorem run_gkrStep (π : KeccakState → Id KeccakState) (step : Nat)
           (VerifierProgram.readScalars (2 ^ step)).bind fun child1 =>
             (VerifierProgram.readScalars (2 ^ step)).bind fun child2 =>
               (VerifierProgram.require
-                (result.2 = polyEval [child0, child1, child2].map prodE combiner)).bind
+                (result.2 = polyEval ([child0, child1, child2].map prodE) combiner)).bind
                 fun _ => (VerifierProgram.sampleChallenges step).bind fun y =>
                   VerifierProgram.ret
                     (⟨[child0, child1, child2].map (multilinearEval · y),
@@ -1005,8 +1010,8 @@ theorem run_gkrLayers (π : KeccakState → Id KeccakState) :
         point'.length = point.length + depth ∧ s'.proof = rest ∧
         s'.sponge.ground = none := by
   intro depth
-  induction depth using Nat.strong_induction_on with
-  | _ depth ih =>
+  induction depth using Nat.strongRecOn with
+  | ind depth ih =>
     intro point s rest hground hproof
     cases depth with
     | zero =>
@@ -1071,7 +1076,6 @@ theorem proofBytes_length : proofBytes.length = 12176 := by
   unfold proofBytes
   rw [depth0_eq]
   simp [enc1_length, zeroScalars_length, gkrBytes_length_20, List.length_append]
-  decide +kernel
 
 
 def encVal (v : E) : Bytes := if v = 0 then zeroScalars 1 else enc1
@@ -1093,7 +1097,7 @@ theorem run_readScalars_encVal (π : KeccakState → Id KeccakState)
     have hsplit : (v :: values).flatMap encVal ++ rest =
         encVal v ++ (values.flatMap encVal ++ rest) := by
       simp [List.append_assoc]
-    obtain ⟨s1, hrun1, hproof1, hground1⟩ := run_readScalar_of_take π hground
+    obtain ⟨s1, hrun1, hproof1, hground1⟩ := run_readScalar_of_take π (x := v) (rest := values.flatMap encVal ++ rest) hground
       (by
         rw [hproof, hsplit]
         rcases hv with rfl | rfl
@@ -1120,13 +1124,28 @@ theorem run_readAnnounced (π : KeccakState → Id KeccakState)
   have hbytes : enc1 ++ zeroScalars 6 ++ enc1 ++ rest =
       [1, 0, 0, 0, 0, 0, 0, 1].flatMap encVal ++ rest := by
     congr 1
-    decide +kernel
+    rfl
   obtain ⟨s1, hrun1, hproof1, hground1⟩ :=
     run_readScalars_encVal π [1, 0, 0, 0, 0, 0, 0, 1]
       (by intro v hv; simp at hv; rcases hv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp)
       hground (by rw [hproof, hbytes])
   refine ⟨s1, ?_, hproof1, hground1⟩
-  unfold readAnnouncedSizes
+  show Compile.run π ((VerifierProgram.readScalars (2 + tables.length)).bind
+    fun announced =>
+      (VerifierProgram.require
+        ((announced.all fun value => decide (value.limb 1 = 0 ∧ value.limb 2 = 0)) = true)).bind
+        fun _ => (VerifierProgram.require
+          (1 ≤ kToNat ((announced.getLastD 0).limb 0) ∧
+            kToNat ((announced.getLastD 0).limb 0) ≤ 4)).bind
+          fun _ => (liftOption (buildLayout guestBytecode
+            (kToNat ((announced.headD 0).limb 0))
+            (List.map (fun value => kToNat (value.limb 0))
+              (List.take tables.length (List.drop 1 announced))))).bind
+            fun layout => (VerifierProgram.require
+              (Whir.minLogStack ≤ layout.stackLog ∧
+                layout.stackLog ≤ Whir.maxLogStack)).bind
+              fun _ => VerifierProgram.ret
+                (layout, kToNat ((announced.getLastD 0).limb 0)))) s = _
   rw [show (2 + tables.length) = [1, 0, 0, 0, 0, 0, 0, 1].length from rfl,
     run_bind_some π hrun1,
     run_bind_some π (run_require π (by decide) s1)]
@@ -1157,8 +1176,9 @@ theorem run_commitStack (π : KeccakState → Id KeccakState)
   obtain ⟨level, restLevels, hladder⟩ := layout0_ladder_ne
   unfold commitStack
   rw [hladder]
-  show Compile.run π (VerifierProgram.readCommitment
-    (levelHeight layout0.stackLog level) (2 ^ level.fold) layout0.stackLanes) s = _
+  show ∃ s', Compile.run π (VerifierProgram.readCommitment
+    (levelHeight layout0.stackLog level) (2 ^ level.fold) layout0.stackLanes) s =
+      some ((), s') ∧ s'.proof = rest ∧ s'.sponge.ground = none
   exact run_commit_zero π _ _ _ hground hproof
 
 theorem run_readOod (π : KeccakState → Id KeccakState)
@@ -1193,7 +1213,10 @@ theorem run_verifyGkr (π : KeccakState → Id KeccakState)
   obtain ⟨point, s3, hrun3, hlen, hproof3, hground3⟩ :=
     run_gkrLayers π depth0 [] s2 rest hground2 hproof2
   refine ⟨point, s3, ?_, by simpa using hlen, hproof3, hground3⟩
-  unfold verifyGkrGrandProducts
+  show Compile.run π (VerifierProgram.readScalar.bind fun shared =>
+    VerifierProgram.readScalar.bind fun count =>
+      (gkrLayers depth0 ⟨[shared, shared, count], []⟩).bind fun state =>
+        VerifierProgram.ret (count, state.point, state.values)) s = _
   rw [run_bind_some π hrun1, run_bind_some π hrun2, run_bind_some π hrun3]
   rfl
 
@@ -1208,8 +1231,8 @@ theorem run_bytecodeShare (π : KeccakState → Id KeccakState)
   have hsplit : zeroScalars 10 ++ rest =
       zeroScalars 1 ++ (zeroScalars 8 ++ (zeroScalars 1 ++ rest)) := by
     unfold zeroScalars
-    rw [show 24 * 10 = 24 * 1 + (24 * 8 + 24 * 1) by omega, List.replicate_add,
-      List.replicate_add, List.append_assoc, List.append_assoc]
+    rw [show 24 * 10 = 24 * 1 + (24 * 8 + 24 * 1) by omega, replicate_add_nat,
+      replicate_add_nat, List.append_assoc, List.append_assoc]
   obtain ⟨s1, hrun1, hproof1, hground1⟩ := run_readScalar_of_take π hground
     (by rw [hproof, hsplit]; exact takeScalar_zero _)
   obtain ⟨slotPoint, s2, hrun2, hlen, hproof2, hground2⟩ :=
@@ -1218,7 +1241,11 @@ theorem run_bytecodeShare (π : KeccakState → Id KeccakState)
   obtain ⟨s3, hrun3, hproof3, hground3⟩ := run_readScalar_of_take π hground2
     (by rw [hproof2]; exact takeScalar_zero _)
   refine ⟨slotPoint, s3, ?_, hlen, hproof3, hground3⟩
-  unfold bytecodeShare
+  show Compile.run π (VerifierProgram.readScalar.bind fun share =>
+    (sumcheck share 3 (List.replicate busBits none)).bind fun result =>
+      VerifierProgram.readScalar.bind fun value =>
+        (VerifierProgram.require (result.2 = dot (eqKernel result.1) weights * value)).bind
+          fun _ => VerifierProgram.ret (share, bytecodeLow ++ result.1, value)) s = _
   rw [run_bind_some π hrun1]
   show Compile.run π ((sumcheck 0 3 (List.replicate busBits none)).bind
     fun result => VerifierProgram.readScalar.bind fun value =>
@@ -1245,12 +1272,12 @@ theorem run_verifyBus (π : KeccakState → Id KeccakState)
     run_sampleChallenges π (2 ^ busBits) s hground
   obtain ⟨beta, s2, hrun2, hproof2, hground2⟩ := run_sample π s1
   obtain ⟨point, s3, hrun3, hpointlen, hproof3, hground3⟩ :=
-    run_verifyGkr π hground2 (by rw [hproof2, hproof1, hproof]; simp [List.append_assoc])
+    run_verifyGkr π (rest := zeroScalars 15 ++ rest) hground2 (by rw [hproof2, hproof1, hproof]; simp [List.append_assoc])
   have hsplit15 : zeroScalars 15 ++ rest =
       zeroScalars 3 ++ (zeroScalars 1 ++ (zeroScalars 1 ++ (zeroScalars 10 ++ rest))) := by
     unfold zeroScalars
     rw [show 24 * 15 = 24 * 3 + (24 * 1 + (24 * 1 + 24 * 10)) by omega,
-      List.replicate_add, List.replicate_add, List.replicate_add,
+      replicate_add_nat, replicate_add_nat, replicate_add_nat,
       List.append_assoc, List.append_assoc, List.append_assoc]
   obtain ⟨s4, hrun4, hproof4, hground4⟩ := run_readScalars_zero π 3 hground3
     (by rw [hproof3, hsplit15])
@@ -1296,14 +1323,14 @@ theorem prefix_steps (π : KeccakState → Id KeccakState)
   have hz2 : ∀ X : Bytes, zeroScalars 2 ++ X = zeroScalars 1 ++ (zeroScalars 1 ++ X) := by
     intro X
     unfold zeroScalars
-    rw [show 24 * 2 = 24 * 1 + 24 * 1 by omega, List.replicate_add, List.append_assoc]
-  obtain ⟨s1, hrun1, hproof1, hground1⟩ := run_readAnnounced π hground
+    rw [show 24 * 2 = 24 * 1 + 24 * 1 by omega, replicate_add_nat, List.append_assoc]
+  obtain ⟨s1, hrun1, hproof1, hground1⟩ := run_readAnnounced π (rest := List.replicate 32 0 ++ zeroScalars 2 ++ enc1 ++ gkrBytes depth0 0 ++ zeroScalars 15 ++ rest) hground
     (by rw [hproof]; simp [proofBytes, List.append_assoc])
-  obtain ⟨s2, hrun2, hproof2, hground2⟩ := run_commitStack π hground1
+  obtain ⟨s2, hrun2, hproof2, hground2⟩ := run_commitStack π (rest := zeroScalars 2 ++ enc1 ++ gkrBytes depth0 0 ++ zeroScalars 15 ++ rest) hground1
     (by rw [hproof1]; simp [List.append_assoc])
-  obtain ⟨ood, s3, hrun3, hproof3, hground3⟩ := run_readOod π hground2
+  obtain ⟨ood, s3, hrun3, hproof3, hground3⟩ := run_readOod π (rest := zeroScalars 1 ++ enc1 ++ gkrBytes depth0 0 ++ zeroScalars 15 ++ rest) hground2
     (by rw [hproof2, hz2])
-  obtain ⟨bus, s4, hrun4, hbuslen, hproof4, hground4⟩ := run_verifyBus π hground3
+  obtain ⟨bus, s4, hrun4, hbuslen, hproof4, hground4⟩ := run_verifyBus π (rest := rest) hground3
     (by rw [hproof3]; simp [List.append_assoc])
   exact ⟨bus, s1, s2, s3, s4, hrun1, hrun2, ⟨ood, hrun3⟩, hrun4, hbuslen,
     hproof4, hground4⟩
@@ -1313,11 +1340,11 @@ theorem freshPoint_some (iv publicInput : Digest256) :
       point.length = 23 := by
   obtain ⟨bus, s1, s2, s3, s4, hrun1, hrun2, ⟨ood, hrun3⟩, hrun4, hbuslen,
     hproof4, hground4⟩ :=
-    prefix_steps keccakF1600 (s := ⟨⟨keccakF1600 (seedInput iv publicInput), [],
+    prefix_steps (fun st => (keccakF1600 st : Id KeccakState)) (s := ⟨⟨keccakF1600 (seedInput iv publicInput), [],
       none⟩, proofBytes, [], {}⟩) (rest := []) rfl (by simp)
   refine ⟨bus.bytecodePoint, ?_, hbuslen⟩
   unfold freshPoint
-  show (Compile.run keccakF1600
+  show (Compile.run (fun st => (keccakF1600 st : Id KeccakState))
     ((readAnnouncedSizes guestBytecode).bind fun result =>
       (commitStack result.1.stackLog result.2 result.1.stackLanes).bind fun _ =>
         (readOod result.1.stackLog).bind fun _ =>
@@ -1332,7 +1359,7 @@ theorem freshPoint_some (iv publicInput : Digest256) :
 theorem announced_isSome :
     (announcedLayoutAndRate guestBytecode proofBytes).isSome = true := by
   obtain ⟨bus, s1, s2, s3, s4, hrun1, -, -, -, -, -, -⟩ :=
-    prefix_steps (fun _ => default)
+    prefix_steps (fun _ => (default : Id KeccakState))
       (s := ⟨⟨default, [], none⟩, proofBytes, [], {}⟩) (rest := []) rfl (by simp)
   unfold announcedLayoutAndRate Compile.runPure
   rw [hrun1]
@@ -1342,13 +1369,21 @@ theorem run_readScalar_empty (π : KeccakState → Id KeccakState)
     {s : VerifierProgramState} (hproof : s.proof = []) :
     Compile.run π VerifierProgram.readScalar s = none := by
   unfold VerifierProgram.readScalar Compile.run
-  simp [hproof, takeScalar, takeWord, takeBytes]
+  simp [hproof, takeScalar, takeWord, takeBytes, Id]
 
 theorem tablePhase_none (π : KeccakState → Id KeccakState) (bus : BusResult)
     {s : VerifierProgramState} (hproof : s.proof = []) :
     Compile.run π (tablePhase layout0 bus) s = none := by
   obtain ⟨xi, s1, hrun1, hproof1, -⟩ := run_sample π s
-  unfold tablePhase
+  show Compile.run π (VerifierProgram.sampleChallenge.bind fun xi =>
+    tableSumcheck layout0.tableLogHeights bus.forms
+      (List.take ((List.map Table.nConstraints tables).sum)
+        (powers xi ((List.map Table.nConstraints tables).sum + nTrees)))
+      (List.drop ((List.map Table.nConstraints tables).sum)
+        (powers xi ((List.map Table.nConstraints tables).sum + nTrees)))
+      bus.point
+      (dot (List.drop ((List.map Table.nConstraints tables).sum)
+        (powers xi ((List.map Table.nConstraints tables).sum + nTrees))) bus.totals)) s = none
   rw [run_bind_some π hrun1]
   show Compile.run π (tableSumcheck layout0.tableLogHeights bus.forms _ _ bus.point _) s1 =
     none
@@ -1366,13 +1401,13 @@ theorem verifyDeferred_false (iv publicInput : Digest256) (claim : BytecodeClaim
     verifyDeferred guestBytecode iv publicInput claim proofBytes = false := by
   obtain ⟨bus, s1, s2, s3, s4, hrun1, hrun2, ⟨ood, hrun3⟩, hrun4, hbuslen,
     hproof4, hground4⟩ :=
-    prefix_steps keccakF1600 (s := ⟨⟨keccakF1600 (seedInput iv publicInput), [],
+    prefix_steps (fun st => (keccakF1600 st : Id KeccakState)) (s := ⟨⟨keccakF1600 (seedInput iv publicInput), [],
       none⟩, proofBytes, [], {}⟩) (rest := []) rfl (by simp)
-  have hnone : Compile.run keccakF1600
+  have hnone : Compile.run (fun st => (keccakF1600 st : Id KeccakState))
       (verifyExecution (claimedBytecodeValue claim) guestBytecode publicInput)
       ⟨⟨keccakF1600 (seedInput iv publicInput), [], none⟩, proofBytes, [], {}⟩ =
       none := by
-    show Compile.run keccakF1600
+    show Compile.run (fun st => (keccakF1600 st : Id KeccakState))
       ((readAnnouncedSizes guestBytecode).bind fun result =>
         (commitStack result.1.stackLog result.2 result.1.stackLanes).bind fun _ =>
           (readOod result.1.stackLog).bind fun ood =>
@@ -1383,7 +1418,7 @@ theorem verifyDeferred_false (iv publicInput : Digest256) (claim : BytecodeClaim
     rw [run_bind_some _ hrun1, run_bind_some _ hrun2, run_bind_some _ hrun3,
       run_bind_some _ hrun4]
     apply run_bind_none
-    exact tablePhase_none keccakF1600 bus hproof4
+    exact tablePhase_none (fun st => (keccakF1600 st : Id KeccakState)) bus hproof4
   unfold verifyDeferred verifyDeferredWith Compile.runProof
   simp [hnone]
 
