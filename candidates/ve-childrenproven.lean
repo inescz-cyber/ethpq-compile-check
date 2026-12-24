@@ -16,7 +16,7 @@ theorem E_ext {x y : E} (h0 : x.c0 = y.c0) (h1 : x.c1 = y.c1) (h2 : x.c2 = y.c2)
 
 theorem K_add_self (a : K) : a + a = 0 := by
   show (⟨a.lane ^^^ a.lane⟩ : K) = 0
-  simp [K.add]
+  rw [UInt64.xor_self]
 
 theorem K_add_comm (a b : K) : a + b = b + a := by
   show (⟨a.lane ^^^ b.lane⟩ : K) = ⟨b.lane ^^^ a.lane⟩
@@ -27,10 +27,14 @@ theorem K_add_assoc (a b c : K) : a + b + c = a + (b + c) := by
   rw [UInt64.xor_assoc]
 
 theorem K_zero_add (a : K) : (0 : K) + a = a := by
-  cases a; rfl
+  cases a
+  show (⟨(0 : UInt64) ^^^ _⟩ : K) = _
+  simp
 
 theorem K_add_zero (a : K) : a + (0 : K) = a := by
-  cases a; simp [K.add]
+  cases a
+  show (⟨_ ^^^ (0 : UInt64)⟩ : K) = _
+  simp
 
 theorem E_add_self (x : E) : x + x = 0 :=
   E_ext (K_add_self _) (K_add_self _) (K_add_self _)
@@ -66,14 +70,14 @@ theorem clmul_zero_right (n : Nat) (a hi lo : UInt64) :
 theorem K_zero_mul (a : K) : (0 : K) * a = 0 := by
   show K.mul 0 a = 0
   unfold K.mul
-  rw [clmul_zero_left]
-  simp [K.reduce, K.tailLow, K.tailHigh]
+  rw [show (0 : K).lane = 0 from rfl, clmul_zero_left]
+  rfl
 
 theorem K_mul_zero (a : K) : a * (0 : K) = 0 := by
   show K.mul a 0 = 0
   unfold K.mul
-  rw [clmul_zero_right]
-  simp [K.reduce, K.tailLow, K.tailHigh]
+  rw [show (0 : K).lane = 0 from rfl, clmul_zero_right]
+  rfl
 
 theorem K_one_mul (a : K) : (1 : K) * a = a := by
   cases a with
@@ -82,18 +86,21 @@ theorem K_one_mul (a : K) : (1 : K) * a = a := by
     unfold K.mul
     have step : K.clmul 64 1 0 lane 0 0 = (0, lane) := by
       unfold K.clmul
-      rw [clmul_zero_left]
+      rw [show ((1 : UInt64) >>> 1) = 0 from by decide, clmul_zero_left]
       simp
-    rw [step]
-    simp [K.reduce, K.tailLow, K.tailHigh]
+    rw [show (1 : K).lane = 1 from rfl, show (⟨lane⟩ : K).lane = lane from rfl, step]
+    rfl
 
 theorem E_zero_mul (x : E) : (0 : E) * x = 0 := by
+  show E.mul 0 x = 0
   apply E_ext <;> simp [E.mul, K_zero_mul, K_add_zero, K_zero_add]
 
 theorem E_mul_zero (x : E) : x * (0 : E) = 0 := by
+  show E.mul x 0 = 0
   apply E_ext <;> simp [E.mul, K_mul_zero, K_add_zero, K_zero_add]
 
 theorem E_one_mul (x : E) : (1 : E) * x = x := by
+  show E.mul 1 x = x
   apply E_ext <;> simp [E.mul, K_one_mul, K_zero_mul, K_add_zero, K_zero_add]
 
 theorem foldl_add_zeros (l : List E) (acc : E) (h : ∀ x ∈ l, x = 0) :
@@ -162,7 +169,7 @@ theorem foldPairs_replicate (r v : E) (hv : v = 0 ∨ v = 1) (k : Nat) :
     congr 1
     rcases hv with rfl | rfl
     · simp [E_zero_mul, E_add_zero]
-    · rw [E_one_mul, E_one_mul, ← E_add_assoc, E_add_self, E_add_zero]
+    · rw [E_one_mul, E_one_mul, E_add_assoc, E_add_self, E_add_zero]
 
 theorem multilinearEval_replicate (point : List E) (v : E) (hv : v = 0 ∨ v = 1) :
     multilinearEval (List.replicate (2 ^ point.length) v) point = v := by
@@ -170,9 +177,9 @@ theorem multilinearEval_replicate (point : List E) (v : E) (hv : v = 0 ∨ v = 1
   | nil => rfl
   | cons r point ih =>
     have hlen : (2 : Nat) ^ (r :: point).length = 2 * 2 ^ point.length := by
-      simp [pow_succ]; omega
+      simp only [List.length_cons, Nat.pow_succ]
+      omega
     unfold multilinearEval at ih ⊢
-    simp only [List.length_cons] at hlen
     rw [hlen]
     show ((r :: point).foldl (fun cur x => foldPairs x cur)
         (List.replicate (2 * 2 ^ point.length) v)).headD 0 = v
@@ -185,7 +192,9 @@ theorem multilinearEval_replicate (point : List E) (v : E) (hv : v = 0 ∨ v = 1
 
 theorem guestBytecode_length : guestBytecode.length = 2 ^ 23 := by
   unfold guestBytecode bytecodeWords Guest.guestProgram
-  simp [List.length_flatMap, List.length_map]
+  rw [List.length_flatMap]
+  simp only [List.length_map, List.length_finRange, List.sum_const_nat]
+  decide
 
 theorem bytecodeVars_eq : bytecodeVars = 23 := by
   unfold bytecodeVars
