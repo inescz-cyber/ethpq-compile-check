@@ -207,8 +207,7 @@ theorem bytecodeWords_length (program : LeanIsaProgram) :
 
 theorem guestBytecode_length : guestBytecode.length = 2 ^ 23 := by
   unfold guestBytecode
-  rw [bytecodeWords_length]
-  decide
+  rw [bytecodeWords_length, show Guest.guestProgram.logSize = 19 from rfl]
 
 theorem bytecodeVars_eq : bytecodeVars = 23 := by
   unfold bytecodeVars
