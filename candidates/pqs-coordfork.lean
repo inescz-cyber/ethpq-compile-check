@@ -490,8 +490,28 @@ private theorem ecount_draws (τ : (ι → S) → Resp) (V : (ι → S) → Resp
                       then r else r + 1)
                     ((x :: xs).eraseIdx i)] from funext hstep,
             ProbComp.drawUntil_cons, ← map_bind, lintegral_id_evalDist_map_bind]
-          refine congrArg (fun f => ∫⁻ r, r ∂𝒟[f <$> $[0..xs.length]]) (funext fun i => ?_)
-          rw [ProbComp.lintegral_evalDist_length_cons_map, add_comm]
+          have hfun : (fun i => 1 + ∫⁻ m, (m : ℝ≥0∞) ∂𝒟[List.length <$>
+                  ProbComp.drawUntil
+                    (fun y => V (Function.update c₀ j y) (τ (Function.update c₀ j y)))
+                    (if V (Function.update c₀ j
+                        ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt)))
+                        (τ (Function.update c₀ j
+                          ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt))))
+                      then r else r + 1)
+                    ((x :: xs).eraseIdx i)]) =
+              fun i => ∫⁻ r, r ∂𝒟[(fun m : ℕ => (m : ℝ≥0∞)) <$>
+                ((fun y => y :: ·) ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt)) <$>
+                  ProbComp.drawUntil
+                    (fun y => V (Function.update c₀ j y) (τ (Function.update c₀ j y)))
+                    (if V (Function.update c₀ j
+                        ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt)))
+                        (τ (Function.update c₀ j
+                          ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt))))
+                      then r else r + 1)
+                    ((x :: xs).eraseIdx i))] := by
+            funext i
+            rw [ProbComp.lintegral_evalDist_length_cons_map, add_comm]
+          rw [hfun]
 
 private theorem draws_support (τ : (ι → S) → Resp) (V : (ι → S) → Resp → Bool)
     (c₀ : ι → S) (j : ι) (r : ℕ) (pool : List S) (hpool : pool.Nodup)
@@ -1169,9 +1189,6 @@ theorem result [Nonempty S]
 #print axioms interp_draws
 #print axioms ProbComp.lintegral_evalDist_length_cons_map
 #print axioms lintegral_id_evalDist_map_bind
-#print axioms ProbComp.drawUntil_cons
-#print axioms ProbComp.drawUntil_nil
-#print axioms ProbComp.drawUntil_zero
 #print axioms ecount_draws
 #print axioms draws_support
 #print axioms countP_altPool_eq_hitSet
