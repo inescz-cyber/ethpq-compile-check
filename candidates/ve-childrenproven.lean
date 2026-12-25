@@ -1266,10 +1266,27 @@ theorem run_readAnnounced (π : KeccakState → Id KeccakState)
       (by intro v hv; simp at hv; rcases hv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp)
       hground (by rw [hproof, hbytes])
   refine ⟨s1, ?_, hproof1, hground1⟩
-  unfold readAnnouncedSizes
+  show Compile.run π ((VerifierProgram.readScalars (2 + tables.length)).bind
+    fun announced =>
+      (VerifierProgram.require
+        ((announced.all fun value => decide (value.limb 1 = 0 ∧ value.limb 2 = 0)) = true)).bind
+        fun _ =>
+          let logMemory : Nat := kToNat ((announced.headD 0).limb 0)
+          let tableRows : List Nat :=
+            List.map (fun value => kToNat (value.limb 0))
+              (List.take tables.length (List.drop 1 announced))
+          let logInverseRate : Nat := kToNat ((announced.getLastD 0).limb 0)
+          (VerifierProgram.require
+            (1 ≤ logInverseRate ∧ logInverseRate ≤ 4)).bind
+            fun _ => (Verifier.liftOption
+              (buildLayout guestBytecode logMemory tableRows)).bind
+              fun layout => (VerifierProgram.require
+                (Whir.minLogStack ≤ layout.stackLog ∧
+                  layout.stackLog ≤ Whir.maxLogStack)).bind
+                fun _ => VerifierProgram.ret (layout, logInverseRate)) s = _
   rw [show (2 + tables.length) = [1, 0, 0, 0, 0, 0, 0, 1].length from rfl,
-    run_bind_some_bind π hrun1,
-    run_bind_some_bind π (run_require π (by decide) s1)]
+    run_bind_some π hrun1,
+    run_bind_some π (run_require π (by decide) s1)]
   show Compile.run π ((VerifierProgram.require (1 ≤ 1 ∧ 1 ≤ 4)).bind
     fun _ => (Verifier.liftOption (buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0])).bind
       fun layout =>
