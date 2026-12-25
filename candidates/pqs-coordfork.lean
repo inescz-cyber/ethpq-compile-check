@@ -657,9 +657,9 @@ private theorem ecount_program_fixed
     (k : ℕ) (ext : Stmt → Commit → Finset ((ι → S) × Resp) → ProbComp Wit)
     (x : Stmt) (pc : Commit) (τ : (ι → S) → Resp) :
     ecount τ (program σ k ext x pc) =
-      ∫⁻ n, n ∂𝒟[((fun c₀ => if σ.verify x pc c₀ (τ c₀) then
-          1 + (∑ j, ecount τ (draws (σ.verify x pc) c₀ j (k - 1) (altPool c₀ j)))
-        else 1) <$> ($ᵗ (ι → S)))] := by
+      ∫⁻ n, n ∂𝒟[((fun c₀ => ite (σ.verify x pc c₀ (τ c₀) = true)
+          (1 + (∑ j, ecount τ (draws (σ.verify x pc) c₀ j (k - 1) (altPool c₀ j)))) 1)
+        <$> ($ᵗ (ι → S)))] := by
   rw [program, ecount_bind, ecount_liftProb, interp_liftProb, zero_add]
   refine congrArg (fun f => ∫⁻ r, r ∂𝒟[f <$> $ᵗ (ι → S)]) (funext fun c₀ => ?_)
   rw [ecount_bind, ecount_queryTable, interp_queryTable]
@@ -728,7 +728,7 @@ private theorem cost_coordExtractOp_eq
   have hmap : ∫⁻ n, n ∂𝒟[(fun τ => ecount τ (program σ k ext x pc)) <$> P] =
       ∫⁻ τ, ecount τ (program σ k ext x pc) ∂𝒟[P] := by
     rw [map_eq_bind_pure_comp,
-      lintegral_evalDist_bind_of_discrete _ _ Measurable.of_discrete]
+      lintegral_evalDist_bind_of_discrete _ _ measurable_id]
     refine lintegral_congr fun τ => ?_
     simp
   rw [hmap]
@@ -765,11 +765,18 @@ private theorem cost_coordExtractOp_eq
       ∫⁻ n, (n : ℝ≥0∞) ∂𝒟[Prod.snd <$>
         coordForkOp k (fun c => σ.verify x pc c (τ c))] := by
     rw [map_bind, map_eq_bind_pure_comp]
-    exact congrArg (fun mx => ∫⁻ n, (n : ℝ≥0∞) ∂𝒟[mx])
-      (bind_congr fun r => rfl)
-  rw [hinner, coordForkOp, map_bind, lintegral_id_evalDist_map_bind,
+    refine congrArg (fun mx => ∫⁻ n : ℕ, (n : ℝ≥0∞) ∂𝒟[mx])
+      (bind_congr fun r => ?_)
+    simp
+  let _ : MeasurableSpace (ι → S) := ⊤
+  let _ : DiscreteMeasurableSpace (ι → S) := ⟨fun _ => trivial⟩
+  rw [hinner, coordForkOp, map_bind,
+    lintegral_evalDist_bind_of_discrete _ _ Measurable.of_discrete,
     ecount_program_fixed]
+  rw [map_eq_bind_pure_comp,
+    lintegral_evalDist_bind_of_discrete _ _ measurable_id]
   refine lintegral_congr fun c₀ => ?_
+  simp only [Function.comp_apply, map_pure, evalDist_pure, lintegral_dirac]
   rw [lintegral_cost_coordForkOpAt]
   by_cases hacc : σ.verify x pc c₀ (τ c₀) = true
   · rw [if_pos hacc, if_pos hacc]
