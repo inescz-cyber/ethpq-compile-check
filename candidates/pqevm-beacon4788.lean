@@ -90,6 +90,7 @@ private theorem specExact (hfork : .shapella ≤ fork) (hglam : fork < .glamster
           substate.accessedStorageKeys.getD message.currentTarget ∅)) = c := by
     have hword : loadWord message.calldata 0 32 = inputWord message.calldata := rfl
     rw [hword, ← hc]
+  evm_stepG [CODE, CODE_NUMBER]
   change SpecG fork (At CODE message 81 _ _ _ _ _ _) _
   rw [hcost]
   refine SpecG.seq h1 ?_
@@ -134,6 +135,7 @@ private theorem stuckExact (hfork : .shapella ≤ fork) (hglam : fork < .glamste
   evm_stepG [CODE, CODE_NUMBER]
   refine Triple.seq (push0G hfork (by evm_code [CODE, CODE_NUMBER])
     (by evm_code [CODE, CODE_NUMBER]) (by omega) (by simp [STACK_LIMIT])) ?_
+  evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
