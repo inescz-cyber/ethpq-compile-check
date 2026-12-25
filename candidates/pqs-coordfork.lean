@@ -278,6 +278,19 @@ private theorem probe_interp_def (τ : (ι → S) → Resp) {α : Type}
     (oa : OracleComp (TableSpec ι S Resp) α) :
     Prod.fst <$> (simulateQ handler oa).run τ = interp τ oa := rfl
 
+
+private theorem probe_bind_pure {α : Type} (mx : ProbComp α) :
+    mx >>= pure = mx := bind_pure mx
+private theorem probe_pure_bind {α β : Type} (a : α) (f : α → ProbComp β) :
+    pure a >>= f = f a := pure_bind a f
+private theorem probe_bind_assoc {α β γ : Type} (mx : ProbComp α)
+    (f : α → ProbComp β) (g : β → ProbComp γ) :
+    (mx >>= f) >>= g = mx >>= fun a => f a >>= g := bind_assoc mx f g
+private theorem probe_map_pure {α β : Type} (f : α → β) (a : α) :
+    f <$> (pure a : ProbComp α) = pure (f a) := map_pure f a
+private theorem probe_map_eq_bind {α β : Type} (f : α → β) (mx : ProbComp α) :
+    f <$> mx = mx >>= pure ∘ f := map_eq_bind_pure_comp f mx
+
 private theorem interp_bind (τ : (ι → S) → Resp) {α β : Type}
     (oa : OracleComp (TableSpec ι S Resp) α)
     (ob : α → OracleComp (TableSpec ι S Resp) β) :
@@ -1138,6 +1151,11 @@ theorem result [Nonempty S]
     simp only [map_pure, evalDist_pure, lintegral_dirac]
     exact ecount_program_const_reject σ k ext x pc resp hrej
 
+#print axioms probe_bind_pure
+#print axioms probe_pure_bind
+#print axioms probe_bind_assoc
+#print axioms probe_map_pure
+#print axioms probe_map_eq_bind
 #print axioms probe_fst_map
 #print axioms probe_map_id
 #print axioms probe_interp_def
