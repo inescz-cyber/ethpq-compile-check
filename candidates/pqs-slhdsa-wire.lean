@@ -15,7 +15,7 @@ def digestList (alg : Algorithm) (msg : List Byte) : List Byte :=
 
 theorem digestList_length (alg : Algorithm) (msg : List Byte) :
     (digestList alg msg).length = alg.outputLength := by
-  unfold digestList ByteArray.toList
+  show (alg.digestRaw msg).data.toList.length = alg.outputLength
   simp [Algorithm.digestRaw_size]
 
 private theorem append_inj_of_length_eq {α : Type*} {l₁ l₂ r₁ r₂ : List α}
@@ -206,11 +206,8 @@ theorem prEvent_wire_le_reduce_add_collision
     (adv : StrongUnforgeableAdversary (Wire.scheme alg message pk sig))
     {σ : Type} (so : QueryImpl (unifSpec + hs) (StateT σ ProbComp)) (state : σ) :
     Pr{let z ← (simulateQ so (strongUnforgeableExperiment adv)).run state}[z.1 = true] ≤
-      Pr{let z ← (simulateQ so
-        (strongUnforgeableExperiment (Wire.reduce alg message pk sig adv))).run
-        state}[z.1 = true] +
-      (Pr{let z ← (simulateQ so
-          (wireCollisionExperiment alg message pk sig adv)).run state}[z.1 = true]) := by
+      Pr{let z ← (simulateQ so (strongUnforgeableExperiment (Wire.reduce alg message pk sig adv))).run state}[z.1 = true] +
+      Pr{let z ← (simulateQ so (wireCollisionExperiment alg message pk sig adv)).run state}[z.1 = true] := by
   classical
   rw [Wire.strongUnforgeableExperiment_reduce]
   simp only [strongUnforgeableExperiment, wireCollisionExperiment, Wire.scheme, simulateQ_bind,
@@ -308,6 +305,7 @@ noncomputable abbrev extCollisionAdvantage (set : FipsParameterSet)
     (signatureCodec set.validatedParams
       (Concrete.shakeWireCodec set.validatedParams.params)).canonicalEncoding adv
 
+set_option maxHeartbeats 1600000 in
 /-- **External SLH-DSA strong unforgeability with the pre-hash collision
 term.** At every FIPS parameter set, an adversary against the mixed
 pure + pre-hash wire interface with hash budget `qh` and signing budget
@@ -316,7 +314,6 @@ pure + pre-hash wire interface with hash budget `qh` and signing budget
 collision-reuse advantage. The collision characterisation shows the extra
 term is exactly a same-context, same-algorithm digest collision; the
 sharpness witness shows it cannot be dropped. -/
-set_option maxHeartbeats 1600000 in
 theorem result :
     (∀ (set : FipsParameterSet)
       (optRand : PublicKeyCore (shakeCore set.validatedParams) →
@@ -367,7 +364,7 @@ theorem result :
           (Concrete.shakeWireCodec set.validatedParams.params)).canonicalEncoding adv)
       (Wire.romQueryBound_reduce _ _ _ _ _ hadv)
     rw [shakeStrongAdvantage_def] at hbound
-    exact hwire.trans (add_le_add_right hbound _)
+    exact hwire.trans (add_le_add hbound le_rfl)
   · intro set adv qh qs hadv
     have hwire := strongUnforgeableAdvantage_wire_le
       (shakeRomScheme set.validatedParams
@@ -387,7 +384,7 @@ theorem result :
           (Concrete.shakeWireCodec set.validatedParams.params)).canonicalEncoding adv)
       (Wire.romQueryBound_reduce _ _ _ _ _ hadv)
     rw [shakeStrongAdvantage_def] at hbound
-    exact hwire.trans (add_le_add_right hbound _)
+    exact hwire.trans (add_le_add hbound le_rfl)
 
 end Contribution
 
