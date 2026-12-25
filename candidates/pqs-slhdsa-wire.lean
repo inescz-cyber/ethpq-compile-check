@@ -15,7 +15,7 @@ def digestList (alg : Algorithm) (msg : List Byte) : List Byte :=
 
 theorem digestList_length (alg : Algorithm) (msg : List Byte) :
     (digestList alg msg).length = alg.outputLength := by
-  simp [digestList, Algorithm.digestRaw_size]
+  rw [digestList, ByteArray.length_toList, Algorithm.digestRaw_size]
 
 private theorem append_inj_of_length_eq {α : Type*} {l₁ l₂ r₁ r₂ : List α}
     (hlen : l₁.length = l₂.length) (h : l₁ ++ r₁ = l₂ ++ r₂) :
@@ -40,7 +40,7 @@ private theorem append_inj_of_length_eq {α : Type*} {l₁ l₂ r₁ r₂ : List
 private theorem length_eq_of_ofNat_eq {m n : ℕ} (hm : m ≤ 255) (hn : n ≤ 255)
     (h : UInt8.ofNat m = UInt8.ofNat n) : m = n := by
   have h2 := congrArg UInt8.toNat h
-  simp only [UInt8.toNat_ofNat] at h2
+  have h2' : m % 256 = n % 256 := h2
   omega
 
 private theorem oidDer_length (alg : Algorithm) : alg.oidDer.length = 11 := by
@@ -167,19 +167,29 @@ variable {ιh : Type} {hs : OracleSpec ιh} {M E PK WPK SK S WS : Type}
 and probability space as its strong forgery: the returned pair verifies,
 its raw signature was returned by the signing oracle for a different
 request, and the two requests have the same encoded message. -/
-noncomputable def wireCollisionAdvantage
+open scoped Classical in
+noncomputable def wireCollisionExperiment
+    (alg : SignatureAlg (OracleComp (unifSpec + hs)) M PK SK S)
+    (message : E → M) (pk : CanonicalEncoding PK WPK)
+    (sig : CanonicalEncoding S WS)
+    (adv : StrongUnforgeableAdversary (Wire.scheme alg message pk sig)) :
+    OracleComp (unifSpec + hs) Bool := do
+  let (key, sk) ← alg.keygen
+  let ((msg, raw), log) ←
+    (Wire.scheme alg message pk sig).runWithSigningOracle (pk.encode key) sk
+      (adv.main (pk.encode key))
+  let verified ← alg.verify key (message msg) (sig.read raw)
+  return verified && decide (∃ entry ∈ log, entry.1 ≠ msg ∧
+    message entry.1 = message msg ∧ entry.2 = raw)
+
+noncomputable def wireCollisionAdvantage [DecidableEq ιh]
+    [∀ t, SampleableType (hs.Range t)]
     (alg : SignatureAlg (OracleComp (unifSpec + hs)) M PK SK S)
     (message : E → M) (pk : CanonicalEncoding PK WPK)
     (sig : CanonicalEncoding S WS)
     (adv : StrongUnforgeableAdversary (Wire.scheme alg message pk sig)) : ℝ≥0∞ :=
-  Pr{let z ← (simulateQ (romImpl hs) (do
-      let (key, sk) ← alg.keygen
-      let ((msg, raw), log) ←
-        (Wire.scheme alg message pk sig).runWithSigningOracle (pk.encode key) sk
-          (adv.main (pk.encode key))
-      let verified ← alg.verify key (message msg) (sig.read raw)
-      return verified && decide (∃ entry ∈ log, entry.1 ≠ msg ∧
-        message entry.1 = message msg ∧ entry.2 = raw))).run
+  Pr{let z ← (simulateQ (romImpl hs)
+      (wireCollisionExperiment alg message pk sig adv)).run
       (∅ : hs.QueryCache)}[z.1 = true]
 
 /-- Freshness transport without injectivity: a fresh accepted wire pair is
@@ -197,17 +207,11 @@ theorem prEvent_wire_le_reduce_add_collision
       Pr{let z ← (simulateQ so
         (strongUnforgeableExperiment (Wire.reduce alg message pk sig adv))).run
         state}[z.1 = true] +
-      Pr{let z ← (simulateQ so (do
-          let (key, sk) ← alg.keygen
-          let ((msg, raw), log) ←
-            (Wire.scheme alg message pk sig).runWithSigningOracle (pk.encode key) sk
-              (adv.main (pk.encode key))
-          let verified ← alg.verify key (message msg) (sig.read raw)
-          return verified && decide (∃ entry ∈ log, entry.1 ≠ msg ∧
-            message entry.1 = message msg ∧ entry.2 = raw))).run state}[z.1 = true] := by
+      Pr{let z ← (simulateQ so
+          (wireCollisionExperiment alg message pk sig adv)).run state}[z.1 = true] := by
   classical
   rw [Wire.strongUnforgeableExperiment_reduce]
-  simp only [strongUnforgeableExperiment, Wire.scheme, simulateQ_bind,
+  simp only [strongUnforgeableExperiment, wireCollisionExperiment, Wire.scheme, simulateQ_bind,
     StateT.run_bind, bind_map_left]
   apply prEvent_bind_le_add_of_forall_le
   rintro ⟨⟨key, sk⟩, st⟩
@@ -279,7 +283,7 @@ end WireCollision
 byte-list keys and signatures parsed by the strict FIPS codecs. This is the
 external interface whose pure half is `wireShakeScheme`; pre-hashing is the
 separate collision term its documentation leaves open. -/
-noncomputable def extWireScheme (vp : ValidatedParams)
+noncomputable abbrev extWireScheme (vp : ValidatedParams)
     (optRand : PublicKeyCore (shakeCore vp) → ProbComp (shakeCore vp).Y)
     (pkSeedDist : ProbComp (shakeCore vp).PkSeed) :=
   Wire.scheme (shakeRomScheme vp optRand pkSeedDist)
@@ -290,7 +294,7 @@ noncomputable def extWireScheme (vp : ValidatedParams)
 /-- The collision-reuse advantage of an external-interface adversary. By
 `ExtRequest.eq_or_collision`, a collision reuse is necessarily a digest
 collision for one fixed strength-valid pre-hash algorithm at one context. -/
-noncomputable def extCollisionAdvantage (set : FipsParameterSet)
+noncomputable abbrev extCollisionAdvantage (set : FipsParameterSet)
     {optRand : PublicKeyCore (shakeCore set.validatedParams) →
       ProbComp (shakeCore set.validatedParams).Y}
     (adv : StrongUnforgeableAdversary (extWireScheme set.validatedParams optRand
