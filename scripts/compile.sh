@@ -501,7 +501,12 @@ elif [ "$CANDIDATE" = "ve-childrenproven" ]; then
     echo "--- security-build exit=$CODE $(date +%s)" | tee -a "$LOG"
   fi
   if [ $CODE -eq 0 ]; then
-    export LEAN_PATH="$PWD/$UP/Security/.lake/build/lib/lean:$PWD/$UP/Spec/.lake/build/lib/lean:$PWD/$UP:${LEAN_PATH:-}"
+    export LEAN_PATH="$PWD/.compile-out:$PWD/$UP/Security/.lake/build/lib/lean:$PWD/$UP/Spec/.lake/build/lib/lean:$PWD/$UP:${LEAN_PATH:-}"
+    if [ -f candidates/VeAux.lean ]; then
+      echo "--- VeAux start $(date +%s)" | tee -a "$LOG"
+      timeout 1200 lake env lean --trust=0 -R candidates -o .compile-out/VeAux.olean candidates/VeAux.lean >>"$LOG" 2>&1; CODE=$?
+      echo "--- VeAux exit=$CODE $(date +%s)" | tee -a "$LOG"
+    fi
     echo "--- candidate start $(date +%s)" | tee -a "$LOG"
     LEAN_NUM_THREADS=1 timeout 2400 lake env lean --trust=0 "candidates/${CANDIDATE}.lean" 2>&1 | tee -a "$LOG"; CODE=${PIPESTATUS[0]}
     echo "--- candidate exit=$CODE $(date +%s)" | tee -a "$LOG"
