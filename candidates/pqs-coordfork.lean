@@ -661,7 +661,7 @@ private theorem ecount_program_fixed
           (1 + (∑ j, ecount τ (draws (σ.verify x pc) c₀ j (k - 1) (altPool c₀ j)))) 1)
         <$> ($ᵗ (ι → S)))] := by
   rw [program, ecount_bind, ecount_liftProb, interp_liftProb, zero_add]
-  refine congrArg (fun f => ∫⁻ r, r ∂𝒟[f <$> $ᵗ (ι → S)]) (funext fun c₀ => ?_)
+  refine congrArg (fun f => ∫⁻ r, r ∂𝒟[f <$> ($ᵗ (ι → S))]) (funext fun c₀ => ?_)
   rw [ecount_bind, ecount_queryTable, interp_queryTable]
   simp only [map_pure, Function.comp_apply]
   rw [show (∫⁻ r, r ∂𝒟[(pure (ecount τ
@@ -728,7 +728,7 @@ private theorem cost_coordExtractOp_eq
   have hmap : ∫⁻ n, n ∂𝒟[(fun τ => ecount τ (program σ k ext x pc)) <$> P] =
       ∫⁻ τ, ecount τ (program σ k ext x pc) ∂𝒟[P] := by
     rw [map_eq_bind_pure_comp,
-      lintegral_evalDist_bind_of_discrete _ _ measurable_id]
+      lintegral_evalDist_bind_of_discrete _ _ (g := fun n : ℝ≥0∞ => n) measurable_id]
     refine lintegral_congr fun τ => ?_
     simp
   rw [hmap]
@@ -774,7 +774,7 @@ private theorem cost_coordExtractOp_eq
     lintegral_evalDist_bind_of_discrete _ _ Measurable.of_discrete,
     ecount_program_fixed]
   rw [map_eq_bind_pure_comp,
-    lintegral_evalDist_bind_of_discrete _ _ measurable_id]
+    lintegral_evalDist_bind_of_discrete _ _ (g := fun n : ℝ≥0∞ => n) measurable_id]
   refine lintegral_congr fun c₀ => ?_
   simp only [Function.comp_apply, map_pure, evalDist_pure, lintegral_dirac]
   rw [lintegral_cost_coordForkOpAt]
