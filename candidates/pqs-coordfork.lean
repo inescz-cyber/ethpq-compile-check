@@ -105,8 +105,8 @@ private noncomputable def program
 /-- Clean map/bind equation for OracleComp: the generic
 `map_eq_bind_pure_comp` for ProbComp depends on `sorryAx` through the
 upstream LawfulFunctor instance, so we prove the equation by induction. -/
-private theorem map_eq_bind_clean {spec : OracleSpec (ℕ ⊕ (ι → S))}
-    {α β : Type} (f : α → β) (mx : OracleComp spec α) :
+private theorem map_eq_bind_clean {α β : Type} (f : α → β)
+    (mx : OracleComp (TableSpec ι S Resp) α) :
     f <$> mx = mx >>= pure ∘ f := by
   induction mx using OracleComp.inductionOn with
   | pure a => simp only [map_pure, pure_bind, Function.comp_apply]
@@ -122,8 +122,8 @@ private theorem map_eq_bind_clean_prob {α β : Type} (f : α → β)
       rw [map_bind, bind_assoc]
       exact bind_congr fun i => ih i
 
-private theorem map_map_clean {spec : OracleSpec (ℕ ⊕ (ι → S))}
-    {α β γ : Type} (f : β → γ) (g : α → β) (mx : OracleComp spec α) :
+private theorem map_map_clean {α β γ : Type} (f : β → γ) (g : α → β)
+    (mx : OracleComp (TableSpec ι S Resp) α) :
     f <$> g <$> mx = (f ∘ g) <$> mx := by
   induction mx using OracleComp.inductionOn with
   | pure a => simp only [map_pure, Function.comp_apply]
@@ -147,19 +147,6 @@ private theorem map_id_clean_prob {α : Type} (mx : ProbComp α) :
       rw [map_bind]
       exact bind_congr fun i => ih i
 
-
-private theorem probe_map_bind_table {α β γ : Type} (f : β → γ)
-    (mx : OracleComp (TableSpec ι S Resp) α) (k : α → OracleComp (TableSpec ι S Resp) β) :
-    f <$> (mx >>= k) = mx >>= fun a => f <$> k a := map_bind f mx k
-private theorem probe_bind_assoc_table {α β γ : Type}
-    (mx : OracleComp (TableSpec ι S Resp) α) (f : α → OracleComp (TableSpec ι S Resp) β)
-    (g : β → OracleComp (TableSpec ι S Resp) γ) :
-    (mx >>= f) >>= g = mx >>= fun a => f a >>= g := bind_assoc mx f g
-private theorem probe_map_pure_table {α β : Type} (f : α → β) (a : α) :
-    f <$> (pure a : OracleComp (TableSpec ι S Resp) α) = pure (f a) := map_pure f a
-private theorem probe_pure_bind_table {α β : Type} (a : α)
-    (f : α → OracleComp (TableSpec ι S Resp) β) :
-    pure a >>= f = f a := pure_bind a f
 
 private theorem interp_pure (τ : (ι → S) → Resp) {α : Type} (a : α) :
     interp τ (pure a : OracleComp (TableSpec ι S Resp) α) = pure a := by
@@ -1061,10 +1048,6 @@ theorem result [Nonempty S]
 
 
 
-#print axioms probe_map_bind_table
-#print axioms probe_bind_assoc_table
-#print axioms probe_map_pure_table
-#print axioms probe_pure_bind_table
 #print axioms map_eq_bind_clean
 #print axioms map_eq_bind_clean_prob
 #print axioms map_map_clean
