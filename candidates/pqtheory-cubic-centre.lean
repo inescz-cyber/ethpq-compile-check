@@ -139,15 +139,19 @@ theorem card_agreeSet_eq (a b c : F) :
     rw [← card_fiber a b c x]
     apply Finset.card_nbij' (fun p : F × F => p.2) (fun y : F => (x, y))
     · intro p hp
-      rw [Finset.mem_filter] at hp
+      simp only [Finset.mem_coe, Finset.mem_filter] at hp
       obtain ⟨hp1, hp2⟩ := hp
-      rw [agreeSet, Finset.mem_filter] at hp1
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      rw [← hp2]; exact hp1.2
+      simp only [agreeSet, Finset.mem_filter, Finset.mem_univ, true_and]
+        at hp1
+      simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ,
+        true_and]
+      rw [← hp2]; exact hp1
     · intro y hy
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hy
-      rw [Finset.mem_filter, agreeSet, Finset.mem_filter]
-      exact ⟨⟨Finset.mem_univ _, hy⟩, rfl⟩
+      simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ,
+        true_and] at hy
+      simp only [Finset.mem_coe, Finset.mem_filter, agreeSet,
+        Finset.mem_univ, true_and]
+      exact ⟨hy, rfl⟩
     · intro p hp
       have hp2 := (Finset.mem_filter.mp hp).2
       exact Prod.ext_iff.mpr ⟨hp2.symm, rfl⟩
