@@ -15,7 +15,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "neg-2090-ssz-empty-layers" ] && CANDIDATE="pqs-drawuntil-support" # pqs drawuntil reserve alias
 [ "$CANDIDATE" = "wave3-keccak-rounditer" ] && CANDIDATE="pqs-shortwalk" # pqs shortwalk alias
 [ "$CANDIDATE" = "wave3-keccak-sponge" ] && CANDIDATE="pqtheory-cubic-centre" # pqtheory cubic centre alias
-[ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="pqs-slhdsa-wire" # pqs slhdsa wire alias
+[ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="pqs-merkle-rand" # pqs merkle rand alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
@@ -122,6 +122,14 @@ elif [ "$CANDIDATE" = "pqs-fuchs-vdg" ]; then
   timeout 3600 lake build QuantumFoundations.GentleMeasurement QuantumFoundations.FuchsVanDeGraaf >>"$LOG" 2>&1
   CODE=$?
   echo "--- qf-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
+elif [ "$CANDIDATE" = "pqs-merkle-rand" ]; then
+  echo "=== build VCVio.CryptoFoundations.MerkleTree.Addressed.Extractability Mathlib.Tactic" | tee -a "$LOG"
+  timeout 3600 lake build VCVio.CryptoFoundations.MerkleTree.Addressed.Extractability Mathlib.Tactic >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- merkle-rand-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
     run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
