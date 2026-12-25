@@ -150,7 +150,7 @@ elif [ "$CANDIDATE" = "pqtheory-projectorpair" ]; then
   fi
 elif [ "$CANDIDATE" = "pqs-shortwalk" ]; then
   echo "=== build Statement.LeanSphincs Mathlib.Tactic" | tee -a "$LOG"
-  timeout 3600 lake build Statement.LeanSphincs Mathlib.Tactic >>"$LOG" 2>&1
+  timeout 3600 lake build Statement.LeanSphincs Mathlib.Tactic Mathlib.Algebra.Order.Antidiag.FinsuppEquiv >>"$LOG" 2>&1
   CODE=$?
   echo "--- leansphincs-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
