@@ -7,7 +7,6 @@ open LeanVM.Protocol.Compile LeanVM.Protocol.Verifier LeanVM.Node LeanVM.Aggrega
 
 
 #eval IO.eprintln "STAGE prefix_steps"
-set_option maxHeartbeats 20000 in
 theorem prefix_steps (π : KeccakState → Id KeccakState)
     {s : VerifierProgramState} {rest : Bytes}
     (hground : s.sponge.ground = none)
@@ -36,7 +35,7 @@ theorem prefix_steps (π : KeccakState → Id KeccakState)
     hproof4, hground4⟩
 
 #eval IO.eprintln "STAGE freshPoint_some"
-set_option maxHeartbeats 20000 in
+set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 100000 in
 theorem freshPoint_some (iv publicInput : Digest256) :
     ∃ point, freshPoint iv publicInput proofBytes = some point ∧
@@ -71,7 +70,6 @@ theorem freshPoint_some (iv publicInput : Digest256) :
   rw [hrun]
   rfl
 #eval IO.eprintln "STAGE announced_isSome"
-set_option maxHeartbeats 20000 in
 theorem announced_isSome :
     (announcedLayoutAndRate guestBytecode proofBytes).isSome = true := by
   obtain ⟨bus, s1, s2, s3, s4, hrun1, -, -, -, -, -, -⟩ :=
@@ -82,7 +80,6 @@ theorem announced_isSome :
   rfl
 
 #eval IO.eprintln "STAGE run_readScalar_empty"
-set_option maxHeartbeats 20000 in
 theorem run_readScalar_empty (π : KeccakState → Id KeccakState)
     {s : VerifierProgramState} (hproof : s.proof = []) :
     Compile.run π VerifierProgram.readScalar s = none := by
@@ -91,7 +88,6 @@ theorem run_readScalar_empty (π : KeccakState → Id KeccakState)
   rfl
 
 #eval IO.eprintln "STAGE tablePhase_none"
-set_option maxHeartbeats 20000 in
 set_option maxRecDepth 100000 in
 theorem tablePhase_none (π : KeccakState → Id KeccakState) (layout : Layout)
     (hheights : layout.tableLogHeights = [0, 0, 0, 0, 0, 9]) (bus : BusResult)
@@ -113,7 +109,7 @@ theorem tablePhase_none (π : KeccakState → Id KeccakState) (layout : Layout)
   apply run_bind_none π
   exact run_readScalar_empty π (by rw [hproof1, hproof])
 #eval IO.eprintln "STAGE verifyDeferred_false"
-set_option maxHeartbeats 20000 in
+set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 100000 in
 theorem verifyDeferred_false (iv publicInput : Digest256) (claim : BytecodeClaim) :
     verifyDeferred guestBytecode iv publicInput claim proofBytes = false := by
