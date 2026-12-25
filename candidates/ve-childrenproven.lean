@@ -5,6 +5,7 @@ namespace Aux
 open LeanVM LeanVM.Parameters LeanVM.Semantics LeanVM.Protocol LeanVM.Protocol.KeccakHash
 open LeanVM.Protocol.Compile LeanVM.Protocol.Verifier LeanVM.Node LeanVM.Aggregate
 
+
 #eval IO.eprintln "STAGE prefix_steps"
 theorem prefix_steps (π : KeccakState → Id KeccakState)
     {s : VerifierProgramState} {rest : Bytes}
@@ -33,9 +34,10 @@ theorem prefix_steps (π : KeccakState → Id KeccakState)
   exact ⟨bus, s1, s2, s3, s4, hrun1, hrun2, ⟨ood, hrun3⟩, hrun4, hbuslen,
     hproof4, hground4⟩
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 #eval IO.eprintln "STAGE freshPoint_some"
+set_option maxHeartbeats 4000000 in
+#eval IO.eprintln "STAGE freshPoint_some"
+set_option maxRecDepth 100000 in
 theorem freshPoint_some (iv publicInput : Digest256) :
     ∃ point, freshPoint iv publicInput proofBytes = some point ∧
       point.length = 23 := by
@@ -69,8 +71,8 @@ theorem run_readScalar_empty (π : KeccakState → Id KeccakState)
   unfold VerifierProgram.readScalar Compile.run
   simp [hproof, takeScalar, takeWord, takeBytes]
 
-set_option maxRecDepth 100000 in
 #eval IO.eprintln "STAGE tablePhase_none"
+set_option maxRecDepth 100000 in
 theorem tablePhase_none (π : KeccakState → Id KeccakState) (layout : Layout)
     (hheights : layout.tableLogHeights = [0, 0, 0, 0, 0, 9]) (bus : BusResult)
     {s : VerifierProgramState} (hproof : s.proof = []) :
@@ -90,9 +92,10 @@ theorem tablePhase_none (π : KeccakState → Id KeccakState) (layout : Layout)
   show Compile.run π (VerifierProgram.readScalar.bind fun _ => _) s1 = none
   apply run_bind_none π
   exact run_readScalar_empty π (by rw [hproof1, hproof])
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
 #eval IO.eprintln "STAGE verifyDeferred_false"
+set_option maxHeartbeats 4000000 in
+#eval IO.eprintln "STAGE verifyDeferred_false"
+set_option maxRecDepth 100000 in
 theorem verifyDeferred_false (iv publicInput : Digest256) (claim : BytecodeClaim) :
     verifyDeferred guestBytecode iv publicInput claim proofBytes = false := by
   obtain ⟨bus, s1, s2, s3, s4, hrun1, hrun2, ⟨ood, hrun3⟩, hrun4, hbuslen,
@@ -115,52 +118,5 @@ theorem verifyDeferred_false (iv publicInput : Digest256) (claim : BytecodeClaim
 
 
 /-! ## Assemble accepts the child; two `NodeRelation` components fail -/
-
-#eval IO.eprintln "STAGE childClaims"
-def childClaims : AggregateClaims := ⟨[], [], some (Vector.replicate 32 0)⟩
-#eval IO.eprintln "STAGE childProof"
-def childProof : AggregateProof := ⟨honestClaim (List.replicate 24 0), proofBytes⟩
-#eval IO.eprintln "STAGE iv0"
-def iv0 : Digest256 := deployedIv Guest.guestProgram
-#eval IO.eprintln "STAGE childStatement"
-def childStatement : NodeStatement :=
-  ⟨childClaims.nodeClaims, honestClaim (List.replicate 24 0)⟩
-#eval IO.eprintln "STAGE point23"
-def point23 : List E :=
-  (freshPoint iv0 (statementDigest iv0 childStatement) proofBytes).getD []
-
-#eval IO.eprintln "STAGE freshPoint_eq"
-theorem freshPoint_eq : freshPoint iv0 (statementDigest iv0 childStatement) proofBytes =
-    some point23 ∧ point23.length = 23 := by
-  obtain ⟨point, hpoint, hlen⟩ := freshPoint_some iv0 (statementDigest iv0 childStatement)
-  unfold point23
-  rw [hpoint]
-  exact ⟨rfl, hlen⟩
-
-#eval IO.eprintln "STAGE childW"
-def childW : Child := ⟨childStatement, honestClaim point23, proofBytes⟩
-#eval IO.eprintln "STAGE batchResult"
-def batchResult : BatchingHints × BytecodeClaim :=
-  Guest.Batch.prove bytecodeVars (guestBytecode.map ofK)
-    [⟨statementDigest iv0 childStatement, honestClaim point23,
-      childStatement.deferredClaim⟩]
-#eval IO.eprintln "STAGE claimsOut"
-def claimsOut : AggregateClaims := childClaims
-#eval IO.eprintln "STAGE statementOut"
-def statementOut : NodeStatement := ⟨claimsOut.nodeClaims, batchResult.2⟩
-#eval IO.eprintln "STAGE witnessOut"
-def witnessOut : NodeWitness := ⟨[childW], [], [], none, batchResult.1⟩
-
-#eval IO.eprintln "STAGE child_eq"
-theorem child_eq :
-    child (deployedIv Guest.guestProgram) childClaims childProof = some childW := by
-  unfold child
-  show (do
-      let statement : NodeStatement := childStatement
-      let point ← freshPoint iv0 (statementDigest iv0 childStatement) proofBytes
-      pure ⟨statement, honestClaim point, proofBytes⟩) = some childW
-  rw [freshPoint_eq.1]
-  rfl
-
 
 end Aux
