@@ -163,13 +163,19 @@ theorem child_eq :
   rfl
 
 #eval IO.eprintln "STAGE assemble_eq"
+attribute [irreducible] Guest.Batch.prove multilinearEval
 theorem assemble_eq :
     assemble [(childClaims, childProof)] [] [] none .all 1 =
       .ok (claimsOut, statementOut, witnessOut) := by
   unfold assemble
-  simp [publishedDaRoot, published, sortDedup, AggregateClaims.Sorted,
+  simp only [publishedDaRoot, published, sortDedup, AggregateClaims.Sorted,
     StrictlySorted, nodeWeight, nodeBudget, Guest.Batch.maxRecursions,
-    child_eq, announced_isSome, childClaims, childProof, honestClaim, iv0]
+    child_eq, announced_isSome, childClaims, childProof, honestClaim, iv0,
+    List.mapM_cons, List.mapM_nil, Option.bind_some, Option.bind_none,
+    List.all_cons, List.all_nil, List.length_cons, List.length_nil,
+    List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil,
+    List.append_nil, List.nil_append, List.sum_cons, List.sum_nil,
+    Bool.and_true, Bool.true_and, decide_eq_true_eq]
   rfl
 
 #eval IO.eprintln "STAGE childrenProven_not"
