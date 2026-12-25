@@ -15,6 +15,7 @@ def digestList (alg : Algorithm) (msg : List Byte) : List Byte :=
 
 theorem digestList_length (alg : Algorithm) (msg : List Byte) :
     (digestList alg msg).length = alg.outputLength := by
+  unfold digestList
   show (alg.digestRaw msg).data.toList.length = alg.outputLength
   simp [Algorithm.digestRaw_size]
 
@@ -238,6 +239,8 @@ theorem prEvent_wire_le_reduce_add_collision
           rw [hdr] at hdec
           have heq := Option.some.inj hdec
           have hmsg : message m = message msg := congrArg Sigma.fst heq
+          have ht : t = s := by simpa using heq
+          subst t
           have hr2 : r = raw := ((sig.decode_eq_some_iff _ _).mp hdr).trans
             ((sig.decode_eq_some_iff _ _).mp hd).symm
           have hmne : m ≠ msg := by
@@ -247,7 +250,10 @@ theorem prEvent_wire_le_reduce_add_collision
             subst hr2
             exact hw
           by_cases hv : verified
-          · simp [hf, hstruct, hv, hw, hmne, hmsg, hr2]
+          · have hex : ∃ a, (⟨a, raw⟩ : (_ : E) × WS) ∈ log ∧ a ≠ msg ∧
+                message a = message msg :=
+              ⟨m, by subst hr2; exact hw, hmne, hmsg⟩
+            simp [hf, hstruct, hv, hex]
           · simp [hf, hv]
       · by_cases hv : verified
         · simp [hf, hstruct, hv]
