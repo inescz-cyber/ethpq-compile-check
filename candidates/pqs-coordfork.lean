@@ -397,15 +397,19 @@ private theorem ecount_draws (τ : (ι → S) → Resp) (V : (ι → S) → Resp
   | zero =>
       intro r pool hpool
       obtain rfl : pool = [] := List.length_eq_zero_iff.mp hpool
-      cases r <;> simp [draws, ecount_pure]
+      cases r <;> rw [draws, ecount_pure, ProbComp.drawUntil_nil, map_pure,
+        evalDist_pure, MeasureTheory.lintegral_dirac]
   | succ n ih =>
       intro r pool hpool
       cases r with
-      | zero => simp [draws, ecount_pure]
+      | zero =>
+          rw [draws, ecount_pure, ProbComp.drawUntil_zero, map_pure,
+            evalDist_pure, MeasureTheory.lintegral_dirac]
       | succ r =>
           obtain ⟨x, xs, rfl⟩ : ∃ x xs, pool = x :: xs := by
             cases pool with
-            | nil => simp at hpool
+            | nil => simp only [List.length_nil, Nat.add_eq_zero_iff,
+                OfNat.ofNat_ne_zero, and_false] at hpool
             | cons x xs => exact ⟨x, xs, rfl⟩
           rw [draws_cons_eq, ecount_bind, ecount_liftProb, interp_liftProb,
             zero_add]
@@ -458,9 +462,15 @@ private theorem ecount_draws (τ : (ι → S) → Resp) (V : (ι → S) → Resp
                   pure (((x :: xs)[(i : ℕ)]'(by simpa using i.isLt),
                     τ (Function.update c₀ j
                       ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt)))) :: rest))
-                from by simp]
-            rw [ecount_bind, ih _ _ hlen]
-            simp [ecount_pure, lintegral_id_map_const]
+                from by rw [evalDist_pure, MeasureTheory.lintegral_dirac]]
+            rw [ecount_bind, ih _ _ hlen,
+              show (fun rest => ecount τ (pure
+                  (((x :: xs)[(i : ℕ)]'(by simpa using i.isLt),
+                    τ (Function.update c₀ j
+                      ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt)))) :: rest))) =
+                  fun _ => (0 : ℝ≥0∞) from
+                funext fun rest => ecount_pure τ _,
+              lintegral_id_map_const, add_zero]
           simp only [hstep]
           rw [ProbComp.drawUntil_cons, ← map_bind, lintegral_id_evalDist_map_bind]
           refine congrArg (fun f => ∫⁻ r, r ∂𝒟[f <$> $[0..xs.length]]) (funext fun i => ?_)
@@ -927,11 +937,14 @@ private theorem ecount_draws_all_accept (τ : (ι → S) → Resp)
   | succ n ih =>
       intro r pool hpool hr
       cases r with
-      | zero => simp [draws, ecount_pure]
+      | zero =>
+          rw [draws, ecount_pure, ProbComp.drawUntil_zero, map_pure,
+            evalDist_pure, MeasureTheory.lintegral_dirac]
       | succ r =>
           obtain ⟨x, xs, rfl⟩ : ∃ x xs, pool = x :: xs := by
             cases pool with
-            | nil => simp at hpool
+            | nil => simp only [List.length_nil, Nat.add_eq_zero_iff,
+                OfNat.ofNat_ne_zero, and_false] at hpool
             | cons x xs => exact ⟨x, xs, rfl⟩
           rw [draws_cons_eq, ecount_bind, ecount_liftProb, interp_liftProb,
             zero_add]
@@ -979,7 +992,7 @@ private theorem ecount_draws_all_accept (τ : (ι → S) → Resp)
                   pure (((x :: xs)[(i : ℕ)]'(by simpa using i.isLt),
                     τ (Function.update c₀ j
                       ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt)))) :: rest))
-                from by simp]
+                from by rw [evalDist_pure, MeasureTheory.lintegral_dirac]]
             rw [if_pos (hacc _), ecount_bind, ih r _ hlen hr']
             simp [ecount_pure, lintegral_id_map_const, add_comm]
           simp only [hstep, lintegral_id_map_const]
@@ -1140,6 +1153,8 @@ theorem result [Nonempty S]
 #print axioms ecount_liftProb
 #print axioms draws_cons_eq
 #print axioms interp_draws
+#print axioms ProbComp.lintegral_evalDist_length_cons_map
+#print axioms lintegral_id_evalDist_map_bind
 #print axioms ecount_draws
 #print axioms draws_support
 #print axioms countP_altPool_eq_hitSet
