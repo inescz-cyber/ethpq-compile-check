@@ -305,32 +305,34 @@ private theorem liftProb_bind_query_clean {α : Type} (n : ℕ)
     (congrArg (· >>= fun i => liftProb (k i)) (liftProb_query n))
 
 private theorem interp_liftProb (τ : (ι → S) → Resp) {α : Type}
-    (mx : ProbComp α) : interp τ (liftProb mx) = mx := by
-  induction mx using OracleComp.inductionOn generalizing τ with
-  | pure a => rw [liftProb_pure, interp_pure]
-  | query_bind n k ih =>
+    (mx : ProbComp α) : interp τ (liftProb mx) = mx :=
+  OracleComp.inductionOn
+    (C := fun mx => ∀ τ : (ι → S) → Resp, interp τ (liftProb mx) = mx)
+    (fun a τ => by rw [liftProb_pure, interp_pure])
+    (fun n k ih τ => by
       have h1 : interp τ (liftProb (liftM (unifSpec.query n) >>= k))
           = interp τ (liftM ((TableSpec ι S Resp).query (Sum.inl n)) >>=
               fun i => liftProb (k i)) :=
         congrArg (interp τ) (liftProb_bind_query_clean n k)
       rw [h1, interp_bind, interp_queryInl, uniformFin_eq_query]
-      exact bind_congr fun i => ih i
+      exact bind_congr fun i => ih i τ)
+    mx τ
 
 private theorem ecount_liftProb (τ : (ι → S) → Resp) {α : Type}
-    (mx : ProbComp α) : ecount τ (liftProb mx) = 0 := by
-  induction mx using OracleComp.inductionOn generalizing τ with
-  | pure a => rw [liftProb_pure, ecount_pure]
-  | query_bind n k ih =>
+    (mx : ProbComp α) : ecount τ (liftProb mx) = 0 :=
+  OracleComp.inductionOn
+    (C := fun mx => ∀ τ : (ι → S) → Resp, ecount τ (liftProb mx) = 0)
+    (fun a τ => by rw [liftProb_pure, ecount_pure])
+    (fun n k ih τ => by
       have h1 : ecount τ (liftProb (liftM (unifSpec.query n) >>= k))
           = ecount τ (liftM ((TableSpec ι S Resp).query (Sum.inl n)) >>=
               fun i => liftProb (k i)) :=
         congrArg (ecount τ) (liftProb_bind_query_clean n k)
       rw [h1, ecount_bind, ecount_queryInl, interp_queryInl,
         show (fun i => ecount τ (liftProb (k i))) = fun _ => (0 : ℝ≥0∞) from
-          funext ih,
-        lintegral_id_map_const, add_zero]
-
-
+          funext fun i => ih i τ,
+        lintegral_id_map_const, add_zero])
+    mx τ
 
 private theorem draws_cons_eq (V : (ι → S) → Resp → Bool) (c₀ : ι → S) (j : ι)
     (r : ℕ) (x : S) (xs : List S) :
