@@ -941,12 +941,8 @@ def gkrBytes : Nat → Nat → Bytes
     if n % 2 = 1 then stepBytes 1 p ++ gkrBytes (n + 1) (p + 1)
     else stepBytes 2 p ++ gkrBytes n (p + 2)
 
-theorem stepBytes_length (step p : Nat) :
-    (stepBytes step p).length = 24 * (p * 2 ^ step + 3 * 2 ^ step) := by
-  simp [stepBytes, zeroScalars_length, oneScalars_length, List.length_append]
-  omega
 theorem gkrBytes_length_20 : (gkrBytes 20 0).length = 11520 := by
-  simp [gkrBytes, stepBytes_length, List.length_append]
+  decide +kernel
 
 theorem run_gkrStep (π : KeccakState → Id KeccakState) (step : Nat)
     (point : List E) {s : VerifierProgramState} {rest : Bytes}
