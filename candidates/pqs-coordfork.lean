@@ -992,6 +992,12 @@ theorem result [Nonempty S]
     simp only [map_pure, evalDist_pure, lintegral_dirac]
     exact ecount_program_const_reject σ k ext x pc resp hrej
 
+#print axioms cost_coordExtractOp_eq
+#print axioms success_program_averaged
+#print axioms ecount_program_const_accept
+#print axioms ecount_program_const_reject
+#print axioms prEvent_program_fixed
+#print axioms ecount_program_fixed
 #print axioms result
 
 
