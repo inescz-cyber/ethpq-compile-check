@@ -12,8 +12,7 @@ theorem honestClaim_value (point : List E) :
 
 theorem mapM_singleton_some {α β : Type} (f : α → Option β) (a : α) (b : β)
     (h : f a = some b) : [a].mapM f = some [b] := by
-  simp only [List.mapM_cons, List.mapM_nil, h, Option.bind_some, Option.map_some,
-    Option.pure_def]
+  simp [h]
 
 set_option maxHeartbeats 1600000 in
 theorem assemble_eq :
