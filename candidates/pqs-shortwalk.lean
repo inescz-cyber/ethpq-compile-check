@@ -419,10 +419,11 @@ private theorem term_grouped (z : Fin 64 → ℕ) (hz3 : ∀ i, z i ≤ 3)
   by_cases hle : 2 * (S ∩ A 0).card + 3 * (S ∩ A 1).card +
       4 * (S ∩ A 2).card + 4 * (S ∩ A 3).card ≤ 128
   · rw [if_pos hle, if_pos hle]
-    congr 2
-    · congr 1
-      omega
-    · omega
+    have hchoose : ∀ k : ℕ, k ≤ 128 →
+        (64 + (128 - k) - 1).choose (128 - k) = (191 - k).choose 63 := by
+      intro k hk
+      congr 1 <;> omega
+    rw [hchoose _ hle]
   · rw [if_neg hle, if_neg hle]
 
 /-- Grouping the subset inclusion-exclusion sum by digit class. -/
