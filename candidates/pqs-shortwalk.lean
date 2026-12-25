@@ -293,6 +293,389 @@ private theorem sum_powerset_card {α : Type*} [DecidableEq α]
     rw [Finset.mem_range]
     exact Nat.lt_succ_of_le (Finset.card_le_card hS)
 
+
+private theorem term_grouped (z : Fin 64 → ℕ) (hz3 : ∀ i, z i ≤ 3)
+    (S : Finset (Fin 64)) :
+    (-1 : ℤ) ^ S.card *
+        (if ∑ i ∈ S, (min (HashSig.chainLength - 1) (z i + 1) + 1) ≤ 128 then
+          ((64 + (128 - ∑ i ∈ S,
+              (min (HashSig.chainLength - 1) (z i + 1) + 1)) - 1).choose
+            (128 - ∑ i ∈ S,
+              (min (HashSig.chainLength - 1) (z i + 1) + 1)) : ℤ)
+        else 0) =
+      (-1 : ℤ) ^ ((S ∩ Finset.univ.filter (fun i => z i = 0)).card + (S ∩ Finset.univ.filter (fun i => z i = 1)).card + (S ∩ Finset.univ.filter (fun i => z i = 2)).card +
+          (S ∩ Finset.univ.filter (fun i => z i = 3)).card) *
+        (if 2 * (S ∩ Finset.univ.filter (fun i => z i = 0)).card + 3 * (S ∩ Finset.univ.filter (fun i => z i = 1)).card +
+            4 * (S ∩ Finset.univ.filter (fun i => z i = 2)).card + 4 * (S ∩ Finset.univ.filter (fun i => z i = 3)).card ≤ 128 then
+          ((191 - (2 * (S ∩ Finset.univ.filter (fun i => z i = 0)).card + 3 * (S ∩ Finset.univ.filter (fun i => z i = 1)).card +
+              4 * (S ∩ Finset.univ.filter (fun i => z i = 2)).card + 4 * (S ∩ Finset.univ.filter (fun i => z i = 3)).card)).choose 63 : ℤ)
+        else 0) := by
+  classical
+  have hchain : HashSig.chainLength - 1 = 3 := rfl
+  set A : ℕ → Finset (Fin 64) := fun d => Finset.univ.filter (fun i => z i = d)
+    with hA
+  have hdisj : ∀ a b : ℕ, a ≠ b → Disjoint (A a) (A b) := by
+    intro a b hab
+    rw [Finset.disjoint_left]
+    intro i hi hj
+    simp only [hA, Finset.mem_filter, Finset.mem_univ, true_and] at hi hj
+    exact hab (hi.symm.trans hj)
+  have hSsplit : S = (S ∩ A 0) ∪ ((S ∩ A 1) ∪ ((S ∩ A 2) ∪ (S ∩ A 3))) := by
+    ext i
+    simp only [Finset.mem_union, Finset.mem_inter]
+    constructor
+    · intro hi
+      have hi3 := hz3 i
+      by_cases h0 : z i = 0
+      · exact Or.inl ⟨hi, by simp [hA, h0]⟩
+      · by_cases h1 : z i = 1
+        · exact Or.inr (Or.inl ⟨hi, by simp [hA, h1]⟩)
+        · by_cases h2 : z i = 2
+          · exact Or.inr (Or.inr (Or.inl ⟨hi, by simp [hA, h2]⟩))
+          · have h3 : z i = 3 := by omega
+            exact Or.inr (Or.inr (Or.inr ⟨hi, by simp [hA, h3]⟩))
+    · rintro (⟨hi, -⟩ | ⟨hi, -⟩ | ⟨hi, -⟩ | ⟨hi, -⟩) <;> exact hi
+  have hdisjS : ∀ a b : ℕ, a ≠ b → Disjoint (S ∩ A a) (S ∩ A b) := by
+    intro a b hab
+    exact Finset.disjoint_of_subset_right Finset.inter_subset_right
+      (Finset.disjoint_of_subset_left Finset.inter_subset_right
+        (hdisj a b hab))
+  have hdisjSU : ∀ {a : ℕ} {B C : Finset (Fin 64)},
+      Disjoint (S ∩ A a) B → Disjoint (S ∩ A a) C →
+      Disjoint (S ∩ A a) (B ∪ C) := by
+    intro a B C hB hC
+    rw [Finset.disjoint_left] at hB hC ⊢
+    intro i hi hj
+    rcases Finset.mem_union.mp hj with h | h
+    · exact hB hi h
+    · exact hC hi h
+  have hd23 := hdisjS 2 3 (by norm_num)
+  have hd1 : Disjoint (S ∩ A 1) ((S ∩ A 2) ∪ (S ∩ A 3)) :=
+    hdisjSU (hdisjS 1 2 (by norm_num)) (hdisjS 1 3 (by norm_num))
+  have hd0 : Disjoint (S ∩ A 0)
+      ((S ∩ A 1) ∪ ((S ∩ A 2) ∪ (S ∩ A 3))) :=
+    hdisjSU (hdisjS 0 1 (by norm_num))
+      (hdisjSU (hdisjS 0 2 (by norm_num)) (hdisjS 0 3 (by norm_num)))
+  have hcardS : S.card = (S ∩ A 0).card + (S ∩ A 1).card +
+      (S ∩ A 2).card + (S ∩ A 3).card := by
+    conv_lhs => rw [hSsplit]
+    rw [Finset.card_union_of_disjoint hd0,
+      Finset.card_union_of_disjoint hd1,
+      Finset.card_union_of_disjoint hd23]
+    ring
+  have hshift : ∑ i ∈ S, (min (HashSig.chainLength - 1) (z i + 1) + 1) =
+      2 * (S ∩ A 0).card + 3 * (S ∩ A 1).card +
+        4 * (S ∩ A 2).card + 4 * (S ∩ A 3).card := by
+    have hclass : ∀ d w : ℕ, (∀ i ∈ S ∩ A d,
+        min (HashSig.chainLength - 1) (z i + 1) + 1 = w) →
+        ∑ i ∈ S ∩ A d, (min (HashSig.chainLength - 1) (z i + 1) + 1) =
+          w * (S ∩ A d).card := by
+      intro d w hw
+      rw [Finset.sum_congr rfl hw, Finset.sum_const, smul_eq_mul,
+        mul_comm]
+    have hc0 := hclass 0 2 (by
+      intro i hi
+      simp only [hA, Finset.mem_inter, Finset.mem_filter,
+        Finset.mem_univ, true_and] at hi
+      rw [hchain, hi.2]
+      decide)
+    have hc1 := hclass 1 3 (by
+      intro i hi
+      simp only [hA, Finset.mem_inter, Finset.mem_filter,
+        Finset.mem_univ, true_and] at hi
+      rw [hchain, hi.2]
+      decide)
+    have hc2 := hclass 2 4 (by
+      intro i hi
+      simp only [hA, Finset.mem_inter, Finset.mem_filter,
+        Finset.mem_univ, true_and] at hi
+      rw [hchain, hi.2]
+      decide)
+    have hc3 := hclass 3 4 (by
+      intro i hi
+      simp only [hA, Finset.mem_inter, Finset.mem_filter,
+        Finset.mem_univ, true_and] at hi
+      rw [hchain, hi.2]
+      decide)
+    conv_lhs => rw [hSsplit]
+    rw [Finset.sum_union hd0, Finset.sum_union hd1,
+      Finset.sum_union hd23, hc0, hc1, hc2, hc3]
+    ring
+  rw [hcardS, hshift]
+  by_cases hle : 2 * (S ∩ A 0).card + 3 * (S ∩ A 1).card +
+      4 * (S ∩ A 2).card + 4 * (S ∩ A 3).card ≤ 128
+  · rw [if_pos hle, if_pos hle]
+    congr 2
+    · congr 1
+      omega
+    · omega
+  · rw [if_neg hle, if_neg hle]
+
+/-- Grouping the subset inclusion-exclusion sum by digit class. -/
+private theorem grouped_ie (z : Fin 64 → ℕ) (hz3 : ∀ i, z i ≤ 3) :
+    ∑ S ∈ (Finset.univ : Finset (Fin 64)).powerset,
+        (-1 : ℤ) ^ S.card *
+          (if ∑ i ∈ S, (min (HashSig.chainLength - 1) (z i + 1) + 1) ≤ 128 then
+            ((64 + (128 - ∑ i ∈ S,
+                (min (HashSig.chainLength - 1) (z i + 1) + 1)) - 1).choose
+              (128 - ∑ i ∈ S,
+                (min (HashSig.chainLength - 1) (z i + 1) + 1)) : ℤ)
+          else 0) =
+      ∑ j₀ ∈ Finset.range ((Finset.univ.filter (fun i => z i = 0)).card + 1),
+        ∑ j₁ ∈ Finset.range ((Finset.univ.filter (fun i => z i = 1)).card + 1),
+          ∑ j₂ ∈ Finset.range ((Finset.univ.filter (fun i => z i = 2)).card + 1),
+            ∑ j₃ ∈ Finset.range ((Finset.univ.filter (fun i => z i = 3)).card + 1),
+              (-1 : ℤ) ^ (j₀ + j₁ + j₂ + j₃) *
+                ((Finset.univ.filter (fun i => z i = 0)).card.choose j₀ : ℤ) *
+                ((Finset.univ.filter (fun i => z i = 1)).card.choose j₁ : ℤ) *
+                ((Finset.univ.filter (fun i => z i = 2)).card.choose j₂ : ℤ) *
+                ((Finset.univ.filter (fun i => z i = 3)).card.choose j₃ : ℤ) *
+                (if 2 * j₀ + 3 * j₁ + 4 * j₂ + 4 * j₃ ≤ 128 then
+                  ((191 - (2 * j₀ + 3 * j₁ + 4 * j₂ + 4 * j₃)).choose 63 : ℤ)
+                else 0) := by
+  classical
+  have hchain : HashSig.chainLength - 1 = 3 := rfl
+  set A : ℕ → Finset (Fin 64) := fun d => Finset.univ.filter (fun i => z i = d)
+    with hA
+  have hpart : (Finset.univ : Finset (Fin 64)) =
+      A 0 ∪ (A 1 ∪ (A 2 ∪ A 3)) := by
+    ext i
+    simp only [hA, Finset.mem_univ, Finset.mem_union, Finset.mem_filter,
+      true_and, true_iff]
+    have hi := hz3 i
+    omega
+  have hdisj : ∀ a b : ℕ, a ≠ b → Disjoint (A a) (A b) := by
+    intro a b hab
+    rw [Finset.disjoint_left]
+    intro i hi hj
+    simp only [hA, Finset.mem_filter, Finset.mem_univ, true_and] at hi hj
+    exact hab (hi.symm.trans hj)
+  -- term depends only on class intersection sizes
+  have hterm : ∀ S : Finset (Fin 64), _ := fun S => term_grouped z hz3 S
+  rw [Finset.sum_congr rfl (fun S _ => hterm S)]
+  -- split the powerset sum over the four classes and group by card
+  set G : ℕ → ℕ → ℕ → ℕ → ℤ := fun a b c d =>
+    (-1 : ℤ) ^ (a + b + c + d) *
+      (if 2 * a + 3 * b + 4 * c + 4 * d ≤ 128 then
+        ((191 - (2 * a + 3 * b + 4 * c + 4 * d)).choose 63 : ℤ)
+      else 0) with hG
+  have hdisjU : ∀ {a : ℕ} {B C : Finset (Fin 64)},
+      Disjoint (A a) B → Disjoint (A a) C → Disjoint (A a) (B ∪ C) := by
+    intro a B C hB hC
+    rw [Finset.disjoint_left] at hB hC ⊢
+    intro i hi hj
+    rcases Finset.mem_union.mp hj with h | h
+    · exact hB hi h
+    · exact hC hi h
+  have hdA0 : Disjoint (A 0) (A 1 ∪ (A 2 ∪ A 3)) :=
+    hdisjU (hdisj 0 1 (by norm_num))
+      (hdisjU (hdisj 0 2 (by norm_num)) (hdisj 0 3 (by norm_num)))
+  have hdA1 : Disjoint (A 1) (A 2 ∪ A 3) :=
+    hdisjU (hdisj 1 2 (by norm_num)) (hdisj 1 3 (by norm_num))
+  have hdA2 : Disjoint (A 2) (A 3) := hdisj 2 3 (by norm_num)
+  have htermG : ∀ S : Finset (Fin 64),
+      (-1 : ℤ) ^ ((S ∩ A 0).card + (S ∩ A 1).card + (S ∩ A 2).card +
+          (S ∩ A 3).card) *
+        (if 2 * (S ∩ A 0).card + 3 * (S ∩ A 1).card +
+            4 * (S ∩ A 2).card + 4 * (S ∩ A 3).card ≤ 128 then
+          ((191 - (2 * (S ∩ A 0).card + 3 * (S ∩ A 1).card +
+              4 * (S ∩ A 2).card + 4 * (S ∩ A 3).card)).choose 63 : ℤ)
+        else 0) =
+      G (S ∩ A 0).card (S ∩ A 1).card (S ∩ A 2).card (S ∩ A 3).card := by
+    intro S
+    rfl
+  rw [Finset.sum_congr rfl (fun S _ => htermG S), hpart,
+    sum_powerset_union (A 0) (A 1 ∪ (A 2 ∪ A 3)) hdA0]
+  -- intersections of a split subset with each class
+  have hinter : ∀ (S₀ S₁ S₂ S₃ : Finset (Fin 64)),
+      S₀ ⊆ A 0 → S₁ ⊆ A 1 → S₂ ⊆ A 2 → S₃ ⊆ A 3 →
+      G ((S₀ ∪ (S₁ ∪ (S₂ ∪ S₃))) ∩ A 0).card
+          ((S₀ ∪ (S₁ ∪ (S₂ ∪ S₃))) ∩ A 1).card
+          ((S₀ ∪ (S₁ ∪ (S₂ ∪ S₃))) ∩ A 2).card
+          ((S₀ ∪ (S₁ ∪ (S₂ ∪ S₃))) ∩ A 3).card =
+        G S₀.card S₁.card S₂.card S₃.card := by
+    intro S₀ S₁ S₂ S₃ h0 h1 h2 h3
+    have hdisj' : ∀ {a : ℕ} {T : Finset (Fin 64)}, T ⊆ A a →
+        ∀ b : ℕ, b ≠ a → Disjoint T (A b) := by
+      intro a T hT b hb
+      exact Finset.disjoint_of_subset_left hT (hdisj a b (Ne.symm hb))
+    have hU : ∀ {T U V : Finset (Fin 64)} {a : ℕ},
+        T ⊆ A a → Disjoint U (A a) → Disjoint V (A a) →
+        ((T ∪ (U ∪ V)) ∩ A a) = T := by
+      intro T U V a hT hU hV
+      rw [Finset.union_inter_distrib_right, Finset.union_inter_distrib_right,
+        Finset.inter_eq_left.mpr hT,
+        Finset.disjoint_iff_inter_eq_empty.mp hU,
+        Finset.disjoint_iff_inter_eq_empty.mp hV]
+      simp
+    have hU' : ∀ {T U V W : Finset (Fin 64)} {a : ℕ},
+        Disjoint T (A a) → U ⊆ A a → Disjoint V (A a) →
+        Disjoint W (A a) → ((T ∪ (U ∪ (V ∪ W))) ∩ A a) = U := by
+      intro T U V W a hT hU hV hW
+      rw [Finset.union_inter_distrib_right, Finset.union_inter_distrib_right,
+        Finset.union_inter_distrib_right,
+        Finset.disjoint_iff_inter_eq_empty.mp hT,
+        Finset.inter_eq_left.mpr hU,
+        Finset.disjoint_iff_inter_eq_empty.mp hV,
+        Finset.disjoint_iff_inter_eq_empty.mp hW]
+      simp
+    have e0 : (S₀ ∪ (S₁ ∪ (S₂ ∪ S₃))) ∩ A 0 = S₀ :=
+      hU h0 (hdisj' h1 0 (by norm_num))
+        (by
+          rw [Finset.disjoint_left]
+          intro i hi hj
+          rcases Finset.mem_union.mp hi with h | h
+          · exact Finset.disjoint_left.mp (hdisj' h2 0 (by norm_num)) h hj
+          · exact Finset.disjoint_left.mp (hdisj' h3 0 (by norm_num)) h hj)
+    have e1 : (S₀ ∪ (S₁ ∪ (S₂ ∪ S₃))) ∩ A 1 = S₁ :=
+      hU' (hdisj' h0 1 (by norm_num)) h1 (hdisj' h2 1 (by norm_num))
+        (hdisj' h3 1 (by norm_num))
+    have e2 : (S₀ ∪ (S₁ ∪ (S₂ ∪ S₃))) ∩ A 2 = S₂ := by
+      have h := hU' (T := S₀) (U := S₂) (V := S₃) (W := ∅) (a := 2)
+        (hdisj' h0 2 (by norm_num)) h2 (hdisj' h3 2 (by norm_num))
+        (Finset.disjoint_empty_left _)
+      -- reassociate the union to match
+      have hset : S₀ ∪ (S₁ ∪ (S₂ ∪ S₃)) = S₀ ∪ (S₂ ∪ (S₃ ∪ ∅)) ∪ S₁ := by
+        ext i
+        simp only [Finset.mem_union, Finset.notMem_empty, or_false]
+        tauto
+      rw [hset, Finset.union_inter_distrib_right, h]
+      have : S₁ ∩ A 2 = ∅ :=
+        Finset.disjoint_iff_inter_eq_empty.mp (hdisj' h1 2 (by norm_num))
+      rw [this]
+      simp
+    have e3 : (S₀ ∪ (S₁ ∪ (S₂ ∪ S₃))) ∩ A 3 = S₃ := by
+      have hset : S₀ ∪ (S₁ ∪ (S₂ ∪ S₃)) = (S₀ ∪ S₁ ∪ S₂) ∪ S₃ := by
+        ext i
+        simp only [Finset.mem_union]
+        tauto
+      rw [hset, Finset.union_inter_distrib_right,
+        Finset.inter_eq_left.mpr h3]
+      have hempty : (S₀ ∪ S₁ ∪ S₂) ∩ A 3 = ∅ := by
+        rw [Finset.union_inter_distrib_right,
+          Finset.union_inter_distrib_right,
+          Finset.disjoint_iff_inter_eq_empty.mp (hdisj' h0 3 (by norm_num)),
+          Finset.disjoint_iff_inter_eq_empty.mp (hdisj' h1 3 (by norm_num)),
+          Finset.disjoint_iff_inter_eq_empty.mp (hdisj' h2 3 (by norm_num))]
+        simp
+      rw [hempty]
+      simp
+    rw [e0, e1, e2, e3]
+  -- nested split, then group each class by cardinality
+  have hsplit : ∑ S₀ ∈ (A 0).powerset,
+        ∑ S' ∈ (A 1 ∪ (A 2 ∪ A 3)).powerset,
+          G ((S₀ ∪ S') ∩ A 0).card ((S₀ ∪ S') ∩ A 1).card
+            ((S₀ ∪ S') ∩ A 2).card ((S₀ ∪ S') ∩ A 3).card =
+      ∑ S₀ ∈ (A 0).powerset, ∑ S₁ ∈ (A 1).powerset,
+        ∑ S₂ ∈ (A 2).powerset, ∑ S₃ ∈ (A 3).powerset,
+          G S₀.card S₁.card S₂.card S₃.card := by
+    apply Finset.sum_congr rfl
+    intro S₀ hS₀
+    rw [Finset.mem_powerset] at hS₀
+    rw [sum_powerset_union (A 1) (A 2 ∪ A 3) hdA1]
+    apply Finset.sum_congr rfl
+    intro S₁ hS₁
+    rw [Finset.mem_powerset] at hS₁
+    rw [sum_powerset_union (A 2) (A 3) hdA2]
+    apply Finset.sum_congr rfl
+    intro S₂ hS₂
+    rw [Finset.mem_powerset] at hS₂
+    apply Finset.sum_congr rfl
+    intro S₃ hS₃
+    rw [Finset.mem_powerset] at hS₃
+    exact hinter S₀ S₁ S₂ S₃ hS₀ hS₁ hS₂ hS₃
+  rw [hsplit]
+  -- group by cardinality, innermost class first via congr
+  have hgroup : ∑ S₀ ∈ (A 0).powerset, ∑ S₁ ∈ (A 1).powerset,
+        ∑ S₂ ∈ (A 2).powerset, ∑ S₃ ∈ (A 3).powerset,
+          G S₀.card S₁.card S₂.card S₃.card =
+      ∑ j₀ ∈ Finset.range ((A 0).card + 1),
+        ∑ j₁ ∈ Finset.range ((A 1).card + 1),
+          ∑ j₂ ∈ Finset.range ((A 2).card + 1),
+            ∑ j₃ ∈ Finset.range ((A 3).card + 1),
+              ((A 0).card.choose j₀ : ℤ) * ((A 1).card.choose j₁ : ℤ) *
+                ((A 2).card.choose j₂ : ℤ) * ((A 3).card.choose j₃ : ℤ) *
+                G j₀ j₁ j₂ j₃ := by
+    -- group class 3
+    have step3 : ∀ a b c : ℕ,
+        ∑ S₃ ∈ (A 3).powerset, G a b c S₃.card =
+          ∑ j₃ ∈ Finset.range ((A 3).card + 1),
+            ((A 3).card.choose j₃ : ℤ) * G a b c j₃ :=
+      fun a b c => sum_powerset_card (A 3) (fun j₃ => G a b c j₃)
+    have step2 : ∀ a b : ℕ,
+        ∑ S₂ ∈ (A 2).powerset, ∑ S₃ ∈ (A 3).powerset,
+            G a b S₂.card S₃.card =
+          ∑ j₂ ∈ Finset.range ((A 2).card + 1),
+            ∑ j₃ ∈ Finset.range ((A 3).card + 1),
+              ((A 2).card.choose j₂ : ℤ) * ((A 3).card.choose j₃ : ℤ) *
+                G a b j₂ j₃ := by
+      intro a b
+      rw [Finset.sum_congr rfl (fun S₂ _ => step3 a b S₂.card),
+        sum_powerset_card (A 2)
+          (fun j₂ => ∑ j₃ ∈ Finset.range ((A 3).card + 1),
+            ((A 3).card.choose j₃ : ℤ) * G a b j₂ j₃)]
+      apply Finset.sum_congr rfl
+      intro j₂ _
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro j₃ _
+      ring
+    have step1 : ∀ a : ℕ,
+        ∑ S₁ ∈ (A 1).powerset, ∑ S₂ ∈ (A 2).powerset,
+            ∑ S₃ ∈ (A 3).powerset, G a S₁.card S₂.card S₃.card =
+          ∑ j₁ ∈ Finset.range ((A 1).card + 1),
+            ∑ j₂ ∈ Finset.range ((A 2).card + 1),
+              ∑ j₃ ∈ Finset.range ((A 3).card + 1),
+                ((A 1).card.choose j₁ : ℤ) * ((A 2).card.choose j₂ : ℤ) *
+                  ((A 3).card.choose j₃ : ℤ) * G a j₁ j₂ j₃ := by
+      intro a
+      rw [Finset.sum_congr rfl (fun S₁ _ => step2 a S₁.card),
+        sum_powerset_card (A 1)
+          (fun j₁ => ∑ j₂ ∈ Finset.range ((A 2).card + 1),
+            ∑ j₃ ∈ Finset.range ((A 3).card + 1),
+              ((A 2).card.choose j₂ : ℤ) * ((A 3).card.choose j₃ : ℤ) *
+                G a j₁ j₂ j₃)]
+      apply Finset.sum_congr rfl
+      intro j₁ _
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro j₂ _
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro j₃ _
+      ring
+    rw [Finset.sum_congr rfl (fun S₀ _ => step1 S₀.card),
+      sum_powerset_card (A 0)
+        (fun j₀ => ∑ j₁ ∈ Finset.range ((A 1).card + 1),
+          ∑ j₂ ∈ Finset.range ((A 2).card + 1),
+            ∑ j₃ ∈ Finset.range ((A 3).card + 1),
+              ((A 1).card.choose j₁ : ℤ) * ((A 2).card.choose j₂ : ℤ) *
+                ((A 3).card.choose j₃ : ℤ) * G j₀ j₁ j₂ j₃)]
+    apply Finset.sum_congr rfl
+    intro j₀ _
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro j₁ _
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro j₂ _
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro j₃ _
+    ring
+  rw [hgroup]
+  simp only [hA, hG]
+  apply Finset.sum_congr rfl
+  intro j₀ _
+  apply Finset.sum_congr rfl
+  intro j₁ _
+  apply Finset.sum_congr rfl
+  intro j₂ _
+  apply Finset.sum_congr rfl
+  intro j₃ _
+  ring
+
+
 /-- Exact count of short-walk forgeable codewords at the pinned leanSPHINCS
 shape, closing the limitation left open by the merged off-by-one frontier:
 the exact count was not computed there. For an honest digit vector `z`
@@ -360,336 +743,7 @@ theorem result :
   have hie := capped_count_ie (n := 64)
     (fun i => min (HashSig.chainLength - 1) (z i + 1)) 128
   constructor
-  · refine hie.trans ?_
-    -- term depends only on class intersection sizes
-    have hterm : ∀ S : Finset (Fin 64),
-        (-1 : ℤ) ^ S.card *
-            (if ∑ i ∈ S, (min (HashSig.chainLength - 1) (z i + 1) + 1) ≤ 128 then
-              ((64 + (128 - ∑ i ∈ S,
-                  (min (HashSig.chainLength - 1) (z i + 1) + 1)) - 1).choose
-                (128 - ∑ i ∈ S,
-                  (min (HashSig.chainLength - 1) (z i + 1) + 1)) : ℤ)
-            else 0) =
-          (-1 : ℤ) ^ ((S ∩ A 0).card + (S ∩ A 1).card + (S ∩ A 2).card +
-              (S ∩ A 3).card) *
-            (if 2 * (S ∩ A 0).card + 3 * (S ∩ A 1).card +
-                4 * (S ∩ A 2).card + 4 * (S ∩ A 3).card ≤ 128 then
-              ((191 - (2 * (S ∩ A 0).card + 3 * (S ∩ A 1).card +
-                  4 * (S ∩ A 2).card + 4 * (S ∩ A 3).card)).choose 63 : ℤ)
-            else 0) := by
-      intro S
-      have hSsplit : S = (S ∩ A 0) ∪ ((S ∩ A 1) ∪ ((S ∩ A 2) ∪ (S ∩ A 3))) := by
-        ext i
-        simp only [Finset.mem_union, Finset.mem_inter]
-        constructor
-        · intro hi
-          have hi3 := hz3 i
-          by_cases h0 : z i = 0
-          · exact Or.inl ⟨hi, by simp [hA, h0]⟩
-          · by_cases h1 : z i = 1
-            · exact Or.inr (Or.inl ⟨hi, by simp [hA, h1]⟩)
-            · by_cases h2 : z i = 2
-              · exact Or.inr (Or.inr (Or.inl ⟨hi, by simp [hA, h2]⟩))
-              · have h3 : z i = 3 := by omega
-                exact Or.inr (Or.inr (Or.inr ⟨hi, by simp [hA, h3]⟩))
-        · rintro (⟨hi, -⟩ | ⟨hi, -⟩ | ⟨hi, -⟩ | ⟨hi, -⟩) <;> exact hi
-      have hdisjS : ∀ a b : ℕ, a ≠ b → Disjoint (S ∩ A a) (S ∩ A b) := by
-        intro a b hab
-        exact Finset.disjoint_of_subset_right Finset.inter_subset_right
-          (Finset.disjoint_of_subset_left Finset.inter_subset_right
-            (hdisj a b hab))
-      have hdisjSU : ∀ {a : ℕ} {B C : Finset (Fin 64)},
-          Disjoint (S ∩ A a) B → Disjoint (S ∩ A a) C →
-          Disjoint (S ∩ A a) (B ∪ C) := by
-        intro a B C hB hC
-        rw [Finset.disjoint_left] at hB hC ⊢
-        intro i hi hj
-        rcases Finset.mem_union.mp hj with h | h
-        · exact hB hi h
-        · exact hC hi h
-      have hd23 := hdisjS 2 3 (by norm_num)
-      have hd1 : Disjoint (S ∩ A 1) ((S ∩ A 2) ∪ (S ∩ A 3)) :=
-        hdisjSU (hdisjS 1 2 (by norm_num)) (hdisjS 1 3 (by norm_num))
-      have hd0 : Disjoint (S ∩ A 0)
-          ((S ∩ A 1) ∪ ((S ∩ A 2) ∪ (S ∩ A 3))) :=
-        hdisjSU (hdisjS 0 1 (by norm_num))
-          (hdisjSU (hdisjS 0 2 (by norm_num)) (hdisjS 0 3 (by norm_num)))
-      have hcardS : S.card = (S ∩ A 0).card + (S ∩ A 1).card +
-          (S ∩ A 2).card + (S ∩ A 3).card := by
-        conv_lhs => rw [hSsplit]
-        rw [Finset.card_union_of_disjoint hd0,
-          Finset.card_union_of_disjoint hd1,
-          Finset.card_union_of_disjoint hd23]
-        ring
-      have hshift : ∑ i ∈ S, (min (HashSig.chainLength - 1) (z i + 1) + 1) =
-          2 * (S ∩ A 0).card + 3 * (S ∩ A 1).card +
-            4 * (S ∩ A 2).card + 4 * (S ∩ A 3).card := by
-        have hclass : ∀ d w : ℕ, (∀ i ∈ S ∩ A d,
-            min (HashSig.chainLength - 1) (z i + 1) + 1 = w) →
-            ∑ i ∈ S ∩ A d, (min (HashSig.chainLength - 1) (z i + 1) + 1) =
-              w * (S ∩ A d).card := by
-          intro d w hw
-          rw [Finset.sum_congr rfl hw, Finset.sum_const, smul_eq_mul,
-            mul_comm]
-        have hc0 := hclass 0 2 (by
-          intro i hi
-          simp only [hA, Finset.mem_inter, Finset.mem_filter,
-            Finset.mem_univ, true_and] at hi
-          rw [hchain, hi.2]
-          decide)
-        have hc1 := hclass 1 3 (by
-          intro i hi
-          simp only [hA, Finset.mem_inter, Finset.mem_filter,
-            Finset.mem_univ, true_and] at hi
-          rw [hchain, hi.2]
-          decide)
-        have hc2 := hclass 2 4 (by
-          intro i hi
-          simp only [hA, Finset.mem_inter, Finset.mem_filter,
-            Finset.mem_univ, true_and] at hi
-          rw [hchain, hi.2]
-          decide)
-        have hc3 := hclass 3 4 (by
-          intro i hi
-          simp only [hA, Finset.mem_inter, Finset.mem_filter,
-            Finset.mem_univ, true_and] at hi
-          rw [hchain, hi.2]
-          decide)
-        conv_lhs => rw [hSsplit]
-        rw [Finset.sum_union hd0, Finset.sum_union hd1,
-          Finset.sum_union hd23, hc0, hc1, hc2, hc3]
-        ring
-      rw [hcardS, hshift]
-      by_cases hle : 2 * (S ∩ A 0).card + 3 * (S ∩ A 1).card +
-          4 * (S ∩ A 2).card + 4 * (S ∩ A 3).card ≤ 128
-      · rw [if_pos hle, if_pos hle]
-        congr 2
-        · congr 1
-          omega
-        · omega
-      · rw [if_neg hle, if_neg hle]
-    rw [Finset.sum_congr rfl (fun S _ => hterm S)]
-    -- split the powerset sum over the four classes and group by card
-    set G : ℕ → ℕ → ℕ → ℕ → ℤ := fun a b c d =>
-      (-1 : ℤ) ^ (a + b + c + d) *
-        (if 2 * a + 3 * b + 4 * c + 4 * d ≤ 128 then
-          ((191 - (2 * a + 3 * b + 4 * c + 4 * d)).choose 63 : ℤ)
-        else 0) with hG
-    have hdisjU : ∀ {a : ℕ} {B C : Finset (Fin 64)},
-        Disjoint (A a) B → Disjoint (A a) C → Disjoint (A a) (B ∪ C) := by
-      intro a B C hB hC
-      rw [Finset.disjoint_left] at hB hC ⊢
-      intro i hi hj
-      rcases Finset.mem_union.mp hj with h | h
-      · exact hB hi h
-      · exact hC hi h
-    have hdA0 : Disjoint (A 0) (A 1 ∪ (A 2 ∪ A 3)) :=
-      hdisjU (hdisj 0 1 (by norm_num))
-        (hdisjU (hdisj 0 2 (by norm_num)) (hdisj 0 3 (by norm_num)))
-    have hdA1 : Disjoint (A 1) (A 2 ∪ A 3) :=
-      hdisjU (hdisj 1 2 (by norm_num)) (hdisj 1 3 (by norm_num))
-    have hdA2 : Disjoint (A 2) (A 3) := hdisj 2 3 (by norm_num)
-    have htermG : ∀ S : Finset (Fin 64),
-        (-1 : ℤ) ^ ((S ∩ A 0).card + (S ∩ A 1).card + (S ∩ A 2).card +
-            (S ∩ A 3).card) *
-          (if 2 * (S ∩ A 0).card + 3 * (S ∩ A 1).card +
-              4 * (S ∩ A 2).card + 4 * (S ∩ A 3).card ≤ 128 then
-            ((191 - (2 * (S ∩ A 0).card + 3 * (S ∩ A 1).card +
-                4 * (S ∩ A 2).card + 4 * (S ∩ A 3).card)).choose 63 : ℤ)
-          else 0) =
-        G (S ∩ A 0).card (S ∩ A 1).card (S ∩ A 2).card (S ∩ A 3).card := by
-      intro S
-      rfl
-    rw [Finset.sum_congr rfl (fun S _ => htermG S), hpart,
-      sum_powerset_union (A 0) (A 1 ∪ (A 2 ∪ A 3)) hdA0]
-    -- intersections of a split subset with each class
-    have hinter : ∀ (S₀ S₁ S₂ S₃ : Finset (Fin 64)),
-        S₀ ⊆ A 0 → S₁ ⊆ A 1 → S₂ ⊆ A 2 → S₃ ⊆ A 3 →
-        G ((S₀ ∪ (S₁ ∪ (S₂ ∪ S₃))) ∩ A 0).card
-            ((S₀ ∪ (S₁ ∪ (S₂ ∪ S₃))) ∩ A 1).card
-            ((S₀ ∪ (S₁ ∪ (S₂ ∪ S₃))) ∩ A 2).card
-            ((S₀ ∪ (S₁ ∪ (S₂ ∪ S₃))) ∩ A 3).card =
-          G S₀.card S₁.card S₂.card S₃.card := by
-      intro S₀ S₁ S₂ S₃ h0 h1 h2 h3
-      have hdisj' : ∀ {a : ℕ} {T : Finset (Fin 64)}, T ⊆ A a →
-          ∀ b : ℕ, b ≠ a → Disjoint T (A b) := by
-        intro a T hT b hb
-        exact Finset.disjoint_of_subset_left hT (hdisj a b (Ne.symm hb))
-      have hU : ∀ {T U V : Finset (Fin 64)} {a : ℕ},
-          T ⊆ A a → Disjoint U (A a) → Disjoint V (A a) →
-          ((T ∪ (U ∪ V)) ∩ A a) = T := by
-        intro T U V a hT hU hV
-        rw [Finset.union_inter_distrib_right, Finset.union_inter_distrib_right,
-          Finset.inter_eq_left.mpr hT,
-          Finset.disjoint_iff_inter_eq_empty.mp hU,
-          Finset.disjoint_iff_inter_eq_empty.mp hV]
-        simp
-      have hU' : ∀ {T U V W : Finset (Fin 64)} {a : ℕ},
-          Disjoint T (A a) → U ⊆ A a → Disjoint V (A a) →
-          Disjoint W (A a) → ((T ∪ (U ∪ (V ∪ W))) ∩ A a) = U := by
-        intro T U V W a hT hU hV hW
-        rw [Finset.union_inter_distrib_right, Finset.union_inter_distrib_right,
-          Finset.union_inter_distrib_right,
-          Finset.disjoint_iff_inter_eq_empty.mp hT,
-          Finset.inter_eq_left.mpr hU,
-          Finset.disjoint_iff_inter_eq_empty.mp hV,
-          Finset.disjoint_iff_inter_eq_empty.mp hW]
-        simp
-      have e0 : (S₀ ∪ (S₁ ∪ (S₂ ∪ S₃))) ∩ A 0 = S₀ :=
-        hU h0 (hdisj' h1 0 (by norm_num))
-          (by
-            rw [Finset.disjoint_left]
-            intro i hi hj
-            rcases Finset.mem_union.mp hi with h | h
-            · exact Finset.disjoint_left.mp (hdisj' h2 0 (by norm_num)) h hj
-            · exact Finset.disjoint_left.mp (hdisj' h3 0 (by norm_num)) h hj)
-      have e1 : (S₀ ∪ (S₁ ∪ (S₂ ∪ S₃))) ∩ A 1 = S₁ :=
-        hU' (hdisj' h0 1 (by norm_num)) h1 (hdisj' h2 1 (by norm_num))
-          (hdisj' h3 1 (by norm_num))
-      have e2 : (S₀ ∪ (S₁ ∪ (S₂ ∪ S₃))) ∩ A 2 = S₂ := by
-        have h := hU' (T := S₀) (U := S₂) (V := S₃) (W := ∅) (a := 2)
-          (hdisj' h0 2 (by norm_num)) h2 (hdisj' h3 2 (by norm_num))
-          (Finset.disjoint_empty_left _)
-        -- reassociate the union to match
-        have hset : S₀ ∪ (S₁ ∪ (S₂ ∪ S₃)) = S₀ ∪ (S₂ ∪ (S₃ ∪ ∅)) ∪ S₁ := by
-          ext i
-          simp only [Finset.mem_union, Finset.notMem_empty, or_false]
-          tauto
-        rw [hset, Finset.union_inter_distrib_right, h]
-        have : S₁ ∩ A 2 = ∅ :=
-          Finset.disjoint_iff_inter_eq_empty.mp (hdisj' h1 2 (by norm_num))
-        rw [this]
-        simp
-      have e3 : (S₀ ∪ (S₁ ∪ (S₂ ∪ S₃))) ∩ A 3 = S₃ := by
-        have hset : S₀ ∪ (S₁ ∪ (S₂ ∪ S₃)) = (S₀ ∪ S₁ ∪ S₂) ∪ S₃ := by
-          ext i
-          simp only [Finset.mem_union]
-          tauto
-        rw [hset, Finset.union_inter_distrib_right,
-          Finset.inter_eq_left.mpr h3]
-        have hempty : (S₀ ∪ S₁ ∪ S₂) ∩ A 3 = ∅ := by
-          rw [Finset.union_inter_distrib_right,
-            Finset.union_inter_distrib_right,
-            Finset.disjoint_iff_inter_eq_empty.mp (hdisj' h0 3 (by norm_num)),
-            Finset.disjoint_iff_inter_eq_empty.mp (hdisj' h1 3 (by norm_num)),
-            Finset.disjoint_iff_inter_eq_empty.mp (hdisj' h2 3 (by norm_num))]
-          simp
-        rw [hempty]
-        simp
-      rw [e0, e1, e2, e3]
-    -- nested split, then group each class by cardinality
-    have hsplit : ∑ S₀ ∈ (A 0).powerset,
-          ∑ S' ∈ (A 1 ∪ (A 2 ∪ A 3)).powerset,
-            G ((S₀ ∪ S') ∩ A 0).card ((S₀ ∪ S') ∩ A 1).card
-              ((S₀ ∪ S') ∩ A 2).card ((S₀ ∪ S') ∩ A 3).card =
-        ∑ S₀ ∈ (A 0).powerset, ∑ S₁ ∈ (A 1).powerset,
-          ∑ S₂ ∈ (A 2).powerset, ∑ S₃ ∈ (A 3).powerset,
-            G S₀.card S₁.card S₂.card S₃.card := by
-      apply Finset.sum_congr rfl
-      intro S₀ hS₀
-      rw [Finset.mem_powerset] at hS₀
-      rw [sum_powerset_union (A 1) (A 2 ∪ A 3) hdA1]
-      apply Finset.sum_congr rfl
-      intro S₁ hS₁
-      rw [Finset.mem_powerset] at hS₁
-      rw [sum_powerset_union (A 2) (A 3) hdA2]
-      apply Finset.sum_congr rfl
-      intro S₂ hS₂
-      rw [Finset.mem_powerset] at hS₂
-      apply Finset.sum_congr rfl
-      intro S₃ hS₃
-      rw [Finset.mem_powerset] at hS₃
-      exact hinter S₀ S₁ S₂ S₃ hS₀ hS₁ hS₂ hS₃
-    rw [hsplit]
-    -- group by cardinality, innermost class first via congr
-    have hgroup : ∑ S₀ ∈ (A 0).powerset, ∑ S₁ ∈ (A 1).powerset,
-          ∑ S₂ ∈ (A 2).powerset, ∑ S₃ ∈ (A 3).powerset,
-            G S₀.card S₁.card S₂.card S₃.card =
-        ∑ j₀ ∈ Finset.range ((A 0).card + 1),
-          ∑ j₁ ∈ Finset.range ((A 1).card + 1),
-            ∑ j₂ ∈ Finset.range ((A 2).card + 1),
-              ∑ j₃ ∈ Finset.range ((A 3).card + 1),
-                ((A 0).card.choose j₀ : ℤ) * ((A 1).card.choose j₁ : ℤ) *
-                  ((A 2).card.choose j₂ : ℤ) * ((A 3).card.choose j₃ : ℤ) *
-                  G j₀ j₁ j₂ j₃ := by
-      -- group class 3
-      have step3 : ∀ a b c : ℕ,
-          ∑ S₃ ∈ (A 3).powerset, G a b c S₃.card =
-            ∑ j₃ ∈ Finset.range ((A 3).card + 1),
-              ((A 3).card.choose j₃ : ℤ) * G a b c j₃ :=
-        fun a b c => sum_powerset_card (A 3) (fun j₃ => G a b c j₃)
-      have step2 : ∀ a b : ℕ,
-          ∑ S₂ ∈ (A 2).powerset, ∑ S₃ ∈ (A 3).powerset,
-              G a b S₂.card S₃.card =
-            ∑ j₂ ∈ Finset.range ((A 2).card + 1),
-              ∑ j₃ ∈ Finset.range ((A 3).card + 1),
-                ((A 2).card.choose j₂ : ℤ) * ((A 3).card.choose j₃ : ℤ) *
-                  G a b j₂ j₃ := by
-        intro a b
-        rw [Finset.sum_congr rfl (fun S₂ _ => step3 a b S₂.card),
-          sum_powerset_card (A 2)
-            (fun j₂ => ∑ j₃ ∈ Finset.range ((A 3).card + 1),
-              ((A 3).card.choose j₃ : ℤ) * G a b j₂ j₃)]
-        apply Finset.sum_congr rfl
-        intro j₂ _
-        rw [Finset.mul_sum]
-        apply Finset.sum_congr rfl
-        intro j₃ _
-        ring
-      have step1 : ∀ a : ℕ,
-          ∑ S₁ ∈ (A 1).powerset, ∑ S₂ ∈ (A 2).powerset,
-              ∑ S₃ ∈ (A 3).powerset, G a S₁.card S₂.card S₃.card =
-            ∑ j₁ ∈ Finset.range ((A 1).card + 1),
-              ∑ j₂ ∈ Finset.range ((A 2).card + 1),
-                ∑ j₃ ∈ Finset.range ((A 3).card + 1),
-                  ((A 1).card.choose j₁ : ℤ) * ((A 2).card.choose j₂ : ℤ) *
-                    ((A 3).card.choose j₃ : ℤ) * G a j₁ j₂ j₃ := by
-        intro a
-        rw [Finset.sum_congr rfl (fun S₁ _ => step2 a S₁.card),
-          sum_powerset_card (A 1)
-            (fun j₁ => ∑ j₂ ∈ Finset.range ((A 2).card + 1),
-              ∑ j₃ ∈ Finset.range ((A 3).card + 1),
-                ((A 2).card.choose j₂ : ℤ) * ((A 3).card.choose j₃ : ℤ) *
-                  G a j₁ j₂ j₃)]
-        apply Finset.sum_congr rfl
-        intro j₁ _
-        rw [Finset.mul_sum]
-        apply Finset.sum_congr rfl
-        intro j₂ _
-        rw [Finset.mul_sum]
-        apply Finset.sum_congr rfl
-        intro j₃ _
-        ring
-      rw [Finset.sum_congr rfl (fun S₀ _ => step1 S₀.card),
-        sum_powerset_card (A 0)
-          (fun j₀ => ∑ j₁ ∈ Finset.range ((A 1).card + 1),
-            ∑ j₂ ∈ Finset.range ((A 2).card + 1),
-              ∑ j₃ ∈ Finset.range ((A 3).card + 1),
-                ((A 1).card.choose j₁ : ℤ) * ((A 2).card.choose j₂ : ℤ) *
-                  ((A 3).card.choose j₃ : ℤ) * G j₀ j₁ j₂ j₃)]
-      apply Finset.sum_congr rfl
-      intro j₀ _
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro j₁ _
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro j₂ _
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro j₃ _
-      ring
-    rw [hgroup]
-    simp only [hA, hG]
-    apply Finset.sum_congr rfl
-    intro j₀ _
-    apply Finset.sum_congr rfl
-    intro j₁ _
-    apply Finset.sum_congr rfl
-    intro j₂ _
-    apply Finset.sum_congr rfl
-    intro j₃ _
-    ring
+  · exact hie.trans (grouped_ie z hz3)
   · -- honest codeword counted
     apply Finset.card_pos.mpr
     refine ⟨z, ?_⟩
