@@ -152,12 +152,23 @@ private theorem interp_pure (τ : (ι → S) → Resp) {α : Type} (a : α) :
     interp τ (pure a : OracleComp (TableSpec ι S Resp) α) = pure a := by
   simp [interp]
 
+
+private theorem fst_map_clean (τ : (ι → S) → Resp) {α : Type}
+    (mx : ProbComp α) : Prod.fst <$> ((fun a => (a, τ)) <$> mx) = mx := by
+  rw [map_map_clean_prob,
+    show Prod.fst ∘ (fun a => (a, τ)) = fun a => a from funext fun a => rfl]
+  exact map_id_clean_prob mx
+
+private theorem interp_unfold (τ : (ι → S) → Resp) {α : Type}
+    (oa : OracleComp (TableSpec ι S Resp) α) :
+    interp τ oa = Prod.fst <$> (simulateQ handler oa).run τ := rfl
+
 private theorem run_eq_map_interp (τ : (ι → S) → Resp) {α : Type}
     (oa : OracleComp (TableSpec ι S Resp) α) :
     (simulateQ handler oa).run τ = (fun a => (a, τ)) <$> interp τ oa := by
   induction oa using OracleComp.inductionOn with
-  | pure a => simp only [interp, simulateQ_pure, StateT.run_pure, map_pure,
-      map_map_clean_prob, Function.comp_def]
+  | pure a =>
+      rw [interp_pure, simulateQ_pure, StateT.run_pure, map_pure]
   | query_bind t k ih =>
       cases t with
       | inl n =>
@@ -168,12 +179,15 @@ private theorem run_eq_map_interp (τ : (ι → S) → Resp) {α : Type}
             show ((fun i => (i, τ)) <$> $[0..n]) >>=
                 (fun p => (simulateQ handler (k p.1)).run p.2) = _
             rw [bind_map_left]
-            rfl
-          rw [hrun, interp, hrun, map_bind, map_map_clean_prob]
-          refine bind_congr fun i => ?_
-          rw [ih i, map_map_clean_prob,
-    show ((fun a => (a, τ)) ∘ Prod.fst) ∘ (fun a => (a, τ)) =
-        fun a => (a, τ) from funext fun a => rfl]
+          have h2 : interp τ
+                (liftM ((TableSpec ι S Resp).query (Sum.inl n)) >>= k)
+              = $[0..n] >>= fun i => interp τ (k i) := by
+            rw [interp_unfold, hrun, map_bind]
+            refine bind_congr fun i => ?_
+            rw [ih i]
+            exact fst_map_clean τ _
+          rw [hrun, h2, map_bind]
+          exact bind_congr fun i => ih i
       | inr c =>
           have hrun : (simulateQ handler
                 (liftM ((TableSpec ι S Resp).query (Sum.inr c)) >>= k)).run τ
@@ -182,87 +196,13 @@ private theorem run_eq_map_interp (τ : (ι → S) → Resp) {α : Type}
             show (pure (τ c, τ) : ProbComp (Resp × ((ι → S) → Resp))) >>=
                 (fun p => (simulateQ handler (k p.1)).run p.2) = _
             rw [pure_bind]
-          rw [hrun, ih (τ c), interp, hrun, ih (τ c), map_map_clean_prob,
-            map_map_clean_prob,
-            show ((fun a => (a, τ)) ∘ Prod.fst) ∘ (fun a => (a, τ)) =
-                fun a => (a, τ) from funext fun a => rfl]
-
-
-
-private theorem probe_run_inl (τ : (ι → S) → Resp) {α : Type} (n : ℕ)
-    (k : Fin (n + 1) → OracleComp (TableSpec ι S Resp) α)
-    (ih : ∀ i, (simulateQ handler (k i)).run τ =
-      (fun a => (a, τ)) <$> interp τ (k i)) :
-    (simulateQ handler (liftM ((TableSpec ι S Resp).query (Sum.inl n)) >>= k)).run τ =
-      (fun a => (a, τ)) <$> interp τ
-        (liftM ((TableSpec ι S Resp).query (Sum.inl n)) >>= k) := by
-  have hrun : (simulateQ handler
-        (liftM ((TableSpec ι S Resp).query (Sum.inl n)) >>= k)).run τ
-      = $[0..n] >>= fun i => (simulateQ handler (k i)).run τ := by
-    rw [simulateQ_bind, simulateQ_spec_query, StateT.run_bind]
-    show ((fun i => (i, τ)) <$> $[0..n]) >>=
-        (fun p => (simulateQ handler (k p.1)).run p.2) = _
-    rw [bind_map_left]
-  rw [hrun, interp, hrun, map_bind, map_map_clean_prob]
-  refine bind_congr fun i => ?_
-  rw [ih i, map_map_clean_prob,
-    show ((fun a => (a, τ)) ∘ Prod.fst) ∘ (fun a => (a, τ)) =
-        fun a => (a, τ) from funext fun a => rfl]
-
-private theorem probe_run_inr (τ : (ι → S) → Resp) {α : Type} (c : ι → S)
-    (k : Resp → OracleComp (TableSpec ι S Resp) α)
-    (ih : ∀ i, (simulateQ handler (k i)).run τ =
-      (fun a => (a, τ)) <$> interp τ (k i)) :
-    (simulateQ handler (liftM ((TableSpec ι S Resp).query (Sum.inr c)) >>= k)).run τ =
-      (fun a => (a, τ)) <$> interp τ
-        (liftM ((TableSpec ι S Resp).query (Sum.inr c)) >>= k) := by
-  have hrun : (simulateQ handler
-        (liftM ((TableSpec ι S Resp).query (Sum.inr c)) >>= k)).run τ
-      = (simulateQ handler (k (τ c))).run τ := by
-    rw [simulateQ_bind, simulateQ_spec_query, StateT.run_bind]
-    show (pure (τ c, τ) : ProbComp (Resp × ((ι → S) → Resp))) >>=
-        (fun p => (simulateQ handler (k p.1)).run p.2) = _
-    rw [pure_bind]
-  rw [hrun, ih (τ c), interp, hrun, ih (τ c), map_map_clean_prob,
-    map_map_clean_prob,
-    show ((fun a => (a, τ)) ∘ Prod.fst) ∘ (fun a => (a, τ)) =
-        fun a => (a, τ) from funext fun a => rfl]
-
-private theorem probe_run_cases (τ : (ι → S) → Resp) {α : Type}
-    (t : ℕ ⊕ (ι → S)) (k : (TableSpec ι S Resp).Range t →
-      OracleComp (TableSpec ι S Resp) α)
-    (ih : ∀ i, (simulateQ handler (k i)).run τ =
-      (fun a => (a, τ)) <$> interp τ (k i)) :
-    (simulateQ handler (liftM ((TableSpec ι S Resp).query t) >>= k)).run τ =
-      (fun a => (a, τ)) <$> interp τ (liftM ((TableSpec ι S Resp).query t) >>= k) := by
-  cases t with
-  | inl n => exact probe_run_inl τ n k ih
-  | inr c => exact probe_run_inr τ c k ih
-
-
-private theorem probe_fst_map_clean (τ : (ι → S) → Resp) {α : Type}
-    (mx : ProbComp α) : Prod.fst <$> ((fun a => (a, τ)) <$> mx) = mx := by
-  rw [map_map_clean_prob,
-    show Prod.fst ∘ (fun a => (a, τ)) = fun a => a from funext fun a => rfl]
-  exact map_id_clean_prob mx
-
-private theorem probe_interp_unfold (τ : (ι → S) → Resp) {α : Type}
-    (oa : OracleComp (TableSpec ι S Resp) α) :
-    interp τ oa = Prod.fst <$> (simulateQ handler oa).run τ := rfl
-
-private theorem probe_h2_clean (τ : (ι → S) → Resp) {α : Type} (n : ℕ)
-    (k : Fin (n + 1) → OracleComp (TableSpec ι S Resp) α)
-    (ih : ∀ i, (simulateQ handler (k i)).run τ =
-      (fun a => (a, τ)) <$> interp τ (k i))
-    (hrun : (simulateQ handler
-        (liftM ((TableSpec ι S Resp).query (Sum.inl n)) >>= k)).run τ
-      = $[0..n] >>= fun i => (simulateQ handler (k i)).run τ) :
-    interp τ (liftM ((TableSpec ι S Resp).query (Sum.inl n)) >>= k)
-      = $[0..n] >>= fun i => interp τ (k i) := by
-  rw [probe_interp_unfold, hrun, map_bind]
-  refine bind_congr fun i => ?_
-  rw [ih i]
-  exact probe_fst_map_clean τ _
+          have h2 : interp τ
+                (liftM ((TableSpec ι S Resp).query (Sum.inr c)) >>= k)
+              = interp τ (k (τ c)) := by
+            rw [interp_unfold, hrun, ih (τ c)]
+            exact fst_map_clean τ _
+          rw [hrun, h2]
+          exact ih (τ c)
 
 private theorem interp_bind (τ : (ι → S) → Resp) {α β : Type}
     (oa : OracleComp (TableSpec ι S Resp) α)
@@ -1139,18 +1079,16 @@ theorem result [Nonempty S]
 
 
 
+
+
 #print axioms map_eq_bind_clean
 #print axioms map_eq_bind_clean_prob
 #print axioms map_map_clean
 #print axioms map_map_clean_prob
 #print axioms map_id_clean_prob
 #print axioms interp_pure
-#print axioms probe_fst_map_clean
-#print axioms probe_interp_unfold
-#print axioms probe_h2_clean
-#print axioms probe_run_inl
-#print axioms probe_run_inr
-#print axioms probe_run_cases
+#print axioms fst_map_clean
+#print axioms interp_unfold
 #print axioms run_eq_map_interp
 #print axioms interp_bind
 #print axioms interp_map
