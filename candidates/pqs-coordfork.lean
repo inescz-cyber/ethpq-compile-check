@@ -7,54 +7,6 @@ namespace Contribution
 open OracleComp OracleSpec SigmaProtocol MeasureTheory
 open scoped ENNReal
 
-#check @Fintype.mPi
-#check @simulateQ
-#check @simulateQ_pure
-#check @simulateQ_bind
-#check @simulateQ_spec_query
-#check @simulateQ_query
-#check @ProbComp.uniformFin
-#check @evalDist_map_const
-#check @lintegral_id_evalDist_map_le_of_le_of_mem_support
-#check @CoordinateWise.IsCoordSpecialSoundTranscripts
-#check @CoordinateWise.isCoordSpecialSound_coordFamily
-#check @OracleComp.isCoordSpecialSoundTranscripts_of_goodTranscripts
-#check @SigmaProtocol.prEvent_extracted_eq_one_of_goodTranscripts
-#check @OracleComp.prEvent_goodTranscripts_coordForkOpT
-#check @OracleComp.prEvent_isSome_coordForkOpT
-#check @OracleComp.sub_div_le_prEvent_goodTranscripts_coordForkOpT
-#check @OracleComp.lintegral_cost_coordForkOpAt
-#check @OracleComp.coordForkOp
-#check @mem_support_bind_iff
-#check @support_map
-#check @support_pure
-#check @prEvent_map
-#check @prEvent_eq_one_of_forall_mem_support
-#check @prEvent_eq_zero_of_forall_mem_support
-#check @lintegral_evalDist_map_of_discrete
-#check @evalDist_apply_univ_eq_one
-#check @QueryImpl
-#check @OracleComp.inductionOn
-#check @prEvent_bind_eq_lintegral_of_discrete
-#check @lintegral_evalDist_bind_of_discrete
-#check @lintegral_id_evalDist_map_bind
-#check @lintegral_id_evalDist_map_zero
-#check @evalDist_bind_of_discrete
-#check @SampleableType.prEvent_uniformSample
-#check @OracleComp.acceptRatio
-#check @OracleComp.forkSuccOf
-#check @OracleComp.GoodTranscripts
-#check @OracleComp.goodSet
-#check @OracleComp.hitSet
-#check @OracleComp.card_hitSet_succ
-#check @SigmaProtocol.CoordSpeciallySoundAt
-#check @OracleComp.altPool
-#check @OracleComp.length_altPool
-#check @ProbComp.countP_of_mem_support_drawUntil
-#check @ProbComp.lintegral_evalDist_length_drawUntil
-#check @OracleComp.expectedSimulatedQueryCount_bind
-#check @StateT.run_bind
-#check @Sum.isRight
 
 variable {Stmt Wit Commit PrvState Resp ι S : Type} {rel : Stmt → Wit → Bool}
 variable [DecidableEq ι] [Fintype ι] [DecidableEq S] [Fintype S] [DecidableEq Resp]
@@ -236,12 +188,13 @@ private theorem ecount_queryInl (τ : (ι → S) → Resp) (n : ℕ) :
   simp [charged]
 
 private theorem liftProb_pure {α : Type} (a : α) :
-    liftProb (pure a : ProbComp α) = pure a := by
+    (liftProb (pure a : ProbComp α) : OracleComp (TableSpec ι S Resp) α) = pure a := by
   simp [liftProb]
 
 private theorem liftProb_bind {α β : Type} (mx : ProbComp α)
     (f : α → ProbComp β) :
-    liftProb (mx >>= f) = liftProb mx >>= fun a => liftProb (f a) := by
+    (liftProb (mx >>= f) : OracleComp (TableSpec ι S Resp) β) =
+      liftProb mx >>= fun a => liftProb (f a) := by
   simp [liftProb, simulateQ_bind]
 
 private theorem interp_liftProb (τ : (ι → S) → Resp) {α : Type}
@@ -271,6 +224,172 @@ private theorem ecount_liftProb (τ : (ι → S) → Resp) {α : Type}
         simp [liftProb]
       rw [hq, ecount_bind, ecount_queryInl, interp_queryInl]
       simp [ih, lintegral_id_map_const]
+
+
+private theorem draws_cons_eq (V : (ι → S) → Resp → Bool) (c₀ : ι → S) (j : ι)
+    (r : ℕ) (x : S) (xs : List S) :
+    draws V c₀ j (r + 1) (x :: xs) =
+      liftProb $[0..xs.length] >>= fun i =>
+        queryTable (Function.update c₀ j ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt))) >>=
+          fun resp =>
+            draws V c₀ j
+              (if V (Function.update c₀ j ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt))) resp
+                then r else r + 1)
+              ((x :: xs).eraseIdx i) >>= fun rest =>
+            pure (((x :: xs)[(i : ℕ)]'(by simpa using i.isLt), resp) :: rest) := by
+  rw [draws]
+
+private theorem interp_draws (τ : (ι → S) → Resp) (V : (ι → S) → Resp → Bool)
+    (c₀ : ι → S) (j : ι) :
+    ∀ (n r : ℕ) (pool : List S), pool.length = n →
+      interp τ (draws V c₀ j r pool) =
+        (fun d => d.map fun y => (y, τ (Function.update c₀ j y))) <$>
+          ProbComp.drawUntil
+            (fun y => V (Function.update c₀ j y) (τ (Function.update c₀ j y))) r pool := by
+  intro n
+  induction n with
+  | zero =>
+      intro r pool hpool
+      obtain rfl : pool = [] := List.length_eq_zero_iff.mp hpool
+      cases r <;> simp [draws, interp_pure]
+  | succ n ih =>
+      intro r pool hpool
+      cases r with
+      | zero => simp [draws, interp_pure]
+      | succ r =>
+          obtain ⟨x, xs, rfl⟩ : ∃ x xs, pool = x :: xs := by
+            cases pool with
+            | nil => simp at hpool
+            | cons x xs => exact ⟨x, xs, rfl⟩
+          rw [draws_cons_eq, interp_bind, interp_liftProb,
+            ProbComp.drawUntil_cons, map_bind]
+          refine bind_congr fun i => ?_
+          have hi : (i : ℕ) < (x :: xs).length := by simpa using i.isLt
+          have hlen : ((x :: xs).eraseIdx i).length = n := by
+            rw [List.length_eraseIdx_of_lt hi]
+            simp only [List.length_cons] at hpool ⊢
+            omega
+          rw [interp_bind, interp_queryTable]
+          simp only [pure_bind]
+          rw [interp_bind, ih _ _ hlen, interp_pure]
+          simp [map_eq_bind_pure_comp, Functor.map_map]
+
+private theorem ecount_draws (τ : (ι → S) → Resp) (V : (ι → S) → Resp → Bool)
+    (c₀ : ι → S) (j : ι) :
+    ∀ (n r : ℕ) (pool : List S), pool.length = n →
+      ecount τ (draws V c₀ j r pool) =
+        ∫⁻ m, (m : ℝ≥0∞) ∂𝒟[List.length <$>
+          ProbComp.drawUntil
+            (fun y => V (Function.update c₀ j y) (τ (Function.update c₀ j y))) r pool] := by
+  intro n
+  induction n with
+  | zero =>
+      intro r pool hpool
+      obtain rfl : pool = [] := List.length_eq_zero_iff.mp hpool
+      cases r <;> simp [draws, ecount_pure]
+  | succ n ih =>
+      intro r pool hpool
+      cases r with
+      | zero => simp [draws, ecount_pure]
+      | succ r =>
+          obtain ⟨x, xs, rfl⟩ : ∃ x xs, pool = x :: xs := by
+            cases pool with
+            | nil => simp at hpool
+            | cons x xs => exact ⟨x, xs, rfl⟩
+          rw [draws_cons_eq, ecount_bind, ecount_liftProb, interp_liftProb,
+            zero_add]
+          have hstep : ∀ i : Fin (xs.length + 1),
+              ecount τ (queryTable
+                  (Function.update c₀ j ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt))) >>=
+                fun resp =>
+                  draws V c₀ j
+                    (if V (Function.update c₀ j
+                        ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt))) resp
+                      then r else r + 1)
+                    ((x :: xs).eraseIdx i) >>= fun rest =>
+                  pure (((x :: xs)[(i : ℕ)]'(by simpa using i.isLt), resp) :: rest))
+              = 1 + ∫⁻ m, (m : ℝ≥0∞) ∂𝒟[List.length <$>
+                  ProbComp.drawUntil
+                    (fun y => V (Function.update c₀ j y) (τ (Function.update c₀ j y)))
+                    (if V (Function.update c₀ j
+                        ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt)))
+                        (τ (Function.update c₀ j
+                          ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt))))
+                      then r else r + 1)
+                    ((x :: xs).eraseIdx i)] := by
+            intro i
+            have hi : (i : ℕ) < (x :: xs).length := by simpa using i.isLt
+            have hlen : ((x :: xs).eraseIdx i).length = n := by
+              rw [List.length_eraseIdx_of_lt hi]
+              simp only [List.length_cons] at hpool ⊢
+              omega
+            rw [ecount_bind, ecount_queryTable, interp_queryTable]
+            simp only [map_pure, Function.comp_apply]
+            rw [show (∫⁻ r, r ∂𝒟[(pure
+                  (ecount τ (draws V c₀ j
+                    (if V (Function.update c₀ j
+                        ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt)))
+                        (τ (Function.update c₀ j
+                          ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt))))
+                      then r else r + 1)
+                    ((x :: xs).eraseIdx i) >>= fun rest =>
+                  pure (((x :: xs)[(i : ℕ)]'(by simpa using i.isLt),
+                    τ (Function.update c₀ j
+                      ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt)))) :: rest))) :
+                  ProbComp ℝ≥0∞)]) =
+                ecount τ (draws V c₀ j
+                    (if V (Function.update c₀ j
+                        ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt)))
+                        (τ (Function.update c₀ j
+                          ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt))))
+                      then r else r + 1)
+                    ((x :: xs).eraseIdx i) >>= fun rest =>
+                  pure (((x :: xs)[(i : ℕ)]'(by simpa using i.isLt),
+                    τ (Function.update c₀ j
+                      ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt)))) :: rest))
+                from by simp]
+            rw [ecount_bind, ih _ _ hlen]
+            simp [ecount_pure, lintegral_id_map_const]
+          simp only [hstep]
+          rw [ProbComp.drawUntil_cons, map_bind, lintegral_id_evalDist_map_bind]
+          refine congrArg (fun f => ∫⁻ r, r ∂𝒟[f <$> $[0..xs.length]]) (funext fun i => ?_)
+          rw [ProbComp.lintegral_evalDist_length_cons_map, add_comm]
+
+private theorem draws_support (τ : (ι → S) → Resp) (V : (ι → S) → Resp → Bool)
+    (c₀ : ι → S) (j : ι) (r : ℕ) (pool : List S)
+    {pairs : List (S × Resp)} (h : pairs ∈ support (interp τ (draws V c₀ j r pool))) :
+    (pairs.map Prod.fst).Nodup ∧
+    (∀ p ∈ pairs, p.2 = τ (Function.update c₀ j p.1) ∧ p.1 ∈ pool) ∧
+    (pairs.filter fun p => V (Function.update c₀ j p.1) p.2).length =
+      min r (pool.countP fun y =>
+        V (Function.update c₀ j y) (τ (Function.update c₀ j y))) := by
+  rw [interp_draws τ V c₀ j pool.length r pool rfl, support_map] at h
+  obtain ⟨d, hd, rfl⟩ := h
+  have hcount := ProbComp.countP_of_mem_support_drawUntil
+    (fun y => V (Function.update c₀ j y) (τ (Function.update c₀ j y)))
+    pool.length r pool rfl d hd
+  refine ⟨?_, ?_, ?_⟩
+  · simpa using ProbComp.nodup_of_mem_support_drawUntil
+      (fun y => V (Function.update c₀ j y) (τ (Function.update c₀ j y)))
+      pool.length r pool rfl d hd
+  · intro p hp
+    obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hp
+    exact ⟨rfl, ProbComp.mem_of_mem_support_drawUntil
+      (fun y => V (Function.update c₀ j y) (τ (Function.update c₀ j y)))
+      pool.length r pool rfl d hd y hy⟩
+  · have hfilter : ((d.map fun y => (y, τ (Function.update c₀ j y))).filter
+        fun p => V (Function.update c₀ j p.1) p.2).length =
+        d.countP (fun y => V (Function.update c₀ j y) (τ (Function.update c₀ j y))) := by
+      rw [List.countP_eq_length_filter, List.filter_map]
+      simp [Function.comp_def]
+    rw [hfilter, hcount]
+
+private theorem countP_altPool_eq_hitSet (τ : (ι → S) → Resp)
+    (V : (ι → S) → Resp → Bool) (c₀ : ι → S) (j : ι) :
+    (altPool c₀ j).countP (fun y =>
+        V (Function.update c₀ j y) (τ (Function.update c₀ j y))) =
+      (hitSet (fun c => V c (τ c)) c₀ j).card := by
+  simp [altPool, hitSet, List.countP_eq_length_filter]
 
 
 theorem result : True := trivial
