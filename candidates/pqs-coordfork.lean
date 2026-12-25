@@ -471,8 +471,25 @@ private theorem ecount_draws (τ : (ι → S) → Resp) (V : (ι → S) → Resp
                   fun _ => (0 : ℝ≥0∞) from
                 funext fun rest => ecount_pure τ _,
               lintegral_id_map_const, add_zero]
-          simp only [hstep]
-          rw [ProbComp.drawUntil_cons, ← map_bind, lintegral_id_evalDist_map_bind]
+          rw [show (fun i => ecount τ (queryTable
+                  (Function.update c₀ j ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt))) >>=
+                fun resp =>
+                  draws V c₀ j
+                    (if V (Function.update c₀ j
+                        ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt))) resp
+                      then r else r + 1)
+                    ((x :: xs).eraseIdx i) >>= fun rest =>
+                  pure (((x :: xs)[(i : ℕ)]'(by simpa using i.isLt), resp) :: rest))) =
+                fun i => 1 + ∫⁻ m, (m : ℝ≥0∞) ∂𝒟[List.length <$>
+                  ProbComp.drawUntil
+                    (fun y => V (Function.update c₀ j y) (τ (Function.update c₀ j y)))
+                    (if V (Function.update c₀ j
+                        ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt)))
+                        (τ (Function.update c₀ j
+                          ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt))))
+                      then r else r + 1)
+                    ((x :: xs).eraseIdx i)] from funext hstep,
+            ProbComp.drawUntil_cons, ← map_bind, lintegral_id_evalDist_map_bind]
           refine congrArg (fun f => ∫⁻ r, r ∂𝒟[f <$> $[0..xs.length]]) (funext fun i => ?_)
           rw [ProbComp.lintegral_evalDist_length_cons_map, add_comm]
 
@@ -937,7 +954,7 @@ private theorem ecount_draws_all_accept (τ : (ι → S) → Resp)
   | succ n ih =>
       intro r pool hpool hr
       cases r with
-      | zero => rw [draws, ecount_pure, Nat.cast_zero]
+      | zero => simp [draws, ecount_pure]
       | succ r =>
           obtain ⟨x, xs, rfl⟩ : ∃ x xs, pool = x :: xs := by
             cases pool with
