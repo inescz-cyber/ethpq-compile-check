@@ -507,6 +507,11 @@ elif [ "$CANDIDATE" = "ve-childrenproven" ]; then
       timeout 1200 lake env lean --trust=0 -R candidates -o .compile-out/VeAux.olean candidates/VeAux.lean >>"$LOG" 2>&1; CODE=$?
       echo "--- VeAux exit=$CODE $(date +%s)" | tee -a "$LOG"
     fi
+    if [ $CODE -eq 0 ] && [ -f candidates/VeAux2.lean ]; then
+      echo "--- VeAux2 start $(date +%s)" | tee -a "$LOG"
+      LEAN_NUM_THREADS=1 timeout 1200 lake env lean --trust=0 -R candidates -o .compile-out/VeAux2.olean candidates/VeAux2.lean >>"$LOG" 2>&1; CODE=$?
+      echo "--- VeAux2 exit=$CODE $(date +%s)" | tee -a "$LOG"
+    fi
     sudo fallocate -l 12G /swapfile-ve 2>/dev/null && sudo chmod 600 /swapfile-ve && sudo mkswap /swapfile-ve >/dev/null 2>&1 && sudo swapon /swapfile-ve 2>/dev/null; free -m | head -3
     echo "--- candidate start $(date +%s)" | tee -a "$LOG"
     LEAN_NUM_THREADS=1 timeout 2400 lake env lean --trust=0 "candidates/${CANDIDATE}.lean" 2>&1 | tee -a "$LOG"; CODE=${PIPESTATUS[0]}
