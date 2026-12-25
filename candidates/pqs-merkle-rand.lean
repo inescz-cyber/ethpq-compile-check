@@ -39,8 +39,12 @@ private theorem avg_le_of_per_coin {Ω : Type} [Fintype Ω]
           ((Fintype.card Ω : ENNReal) * (Yc : ENNReal)) := by
         rw [← Finset.sum_mul]
         push_cast
-        rw [ENNReal.div_eq_inv_mul, ENNReal.div_eq_inv_mul, mul_inv]
-        ring
+        rw [show ((∑ i, (n i : ENNReal)) * (Yc : ENNReal)⁻¹) /
+              (Fintype.card Ω : ENNReal) =
+            ((∑ i, (n i : ENNReal)) / (Yc : ENNReal)) /
+              (Fintype.card Ω : ENNReal) by
+            rw [ENNReal.div_eq_inv_mul, mul_comm]]
+        rw [ENNReal.div_div, mul_comm (Yc : ENNReal)]
 
 /-- The coin-dependent average numerator is at most the uniform-budget
 numerator at any common budget cap `Q`, by monotonicity. -/
@@ -164,11 +168,11 @@ theorem result :
         exact hbound.trans_eq (by rw [ENNReal.div_eq_inv_mul, mul_comm])
   · intro Address Y _ _ _ _ s addressKey hsL hsd hY Ω _ _ 𝒜 qb h
     apply le_min
-    · refine avg_le_of_per_coin (Yc := 2 ^ 128) fun ω => ?_
+    · refine avg_le_of_per_coin (Ω := Ω) (Yc := 2 ^ 128) fun ω => ?_
       have hbound := AddressedMerkleTree.Extractability.rom_bound
         addressKey (𝒜 ω) (qb ω) (h ω)
       rwa [hY] at hbound
-    · refine avg_le_of_per_coin (Yc := 2 ^ 128) fun ω => ?_
+    · refine avg_le_of_per_coin (Ω := Ω) (Yc := 2 ^ 128) fun ω => ?_
       have hbound := AddressedMerkleTree.Extractability.rom_bound_coarse
         addressKey (𝒜 ω) (qb ω) (h ω)
       rw [hsL, hsd, hY] at hbound
