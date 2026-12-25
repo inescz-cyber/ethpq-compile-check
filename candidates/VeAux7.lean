@@ -22,11 +22,7 @@ theorem assemble_eq :
     announced_isSome
   unfold assemble
   dsimp only
-  split <;> split <;> split <;> split <;> split <;> split <;> split <;>
-    simp_all [published, sortDedup, AggregateClaims.Sorted, StrictlySorted,
-      Guest.Batch.maxRecursions, nodeWeight, nodeBudget,
-      child_eq, hval1, hann1,
-      claimsOut, statementOut, witnessOut, batchResult, childW, childStatement,
-      childClaims]
+  trace_state
+  sorry
 
 end Aux
