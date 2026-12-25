@@ -422,7 +422,9 @@ private theorem term_grouped (z : Fin 64 → ℕ) (hz3 : ∀ i, z i ≤ 3)
     have hchoose : ∀ k : ℕ, k ≤ 128 →
         (64 + (128 - k) - 1).choose (128 - k) = (191 - k).choose 63 := by
       intro k hk
-      congr 1 <;> omega
+      rw [show 64 + (128 - k) - 1 = 191 - k by omega,
+        show 128 - k = (191 - k) - 63 by omega,
+        Nat.choose_symm (by omega : 63 ≤ 191 - k)]
     rw [hchoose _ hle]
   · rw [if_neg hle, if_neg hle]
 
