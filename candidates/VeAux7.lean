@@ -30,7 +30,7 @@ theorem assemble_eq :
     exact announced_isSome
   have hread : List.mapM (fun x ↦ child (deployedIv Guest.guestProgram) x.fst x.snd)
       [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)] = some [childW] := by
-    simp only [List.mapM_cons, List.mapM_nil, child_eq, Option.bind_some,
+    simp only [List.mapM_cons, List.mapM_nil, childClaims, child_eq, Option.bind_some,
       Option.map_some, Option.pure_def]
   have hsorted : [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)].all (fun x ↦ x.fst.Sorted) = true := rfl
   have hda : publishedDaRoot [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)] none
