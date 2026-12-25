@@ -513,7 +513,8 @@ elif [ "$CANDIDATE" = "ve-childrenproven" ]; then
       echo "--- VeAux2 exit=$CODE $(date +%s)" | tee -a "$LOG"
     fi
     for M in VeAux3 VeAux4 VeAux5 VeAux6 VeAux7; do
-      if [ $CODE -eq 0 ] && [ -f candidates/$M.lean ] && grep -Eq "import VeAux[2-9]" "candidates/${CANDIDATE}.lean"; then
+      N=${M#VeAux}
+      if [ $CODE -eq 0 ] && [ -f candidates/$M.lean ] && grep -Eq "import VeAux[$N-9]" "candidates/${CANDIDATE}.lean"; then
         echo "--- $M start $(date +%s)" | tee -a "$LOG"
         LEAN_NUM_THREADS=1 timeout 1200 lake env lean --trust=0 -R candidates -o .compile-out/$M.olean candidates/$M.lean >>"$LOG" 2>&1; CODE=$?
         echo "--- $M exit=$CODE $(date +%s)" | tee -a "$LOG"
