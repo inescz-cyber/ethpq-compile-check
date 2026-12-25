@@ -359,8 +359,6 @@ private theorem probe_interp_liftProb_final (τ : (ι → S) → Resp) {α : Typ
   rw [hq, interp_bind, interp_queryInl, uniformFin_eq_query]
   exact bind_congr fun i => ih i
 
-#print axioms probe_bind_congr_prob
-#print axioms probe_rw_interp_bind
 
 
 theorem probe_bind_congr_prob {α β : Type} (mx : ProbComp α)
@@ -1172,6 +1170,10 @@ theorem result [Nonempty S]
 #print axioms uniformFin_eq_query
 #print axioms probe_liftProb_induction
 #print axioms probe_interp_liftProb_step
+#print axioms probe_bind_congr_prob
+#print axioms probe_rw_interp_bind
+#print axioms probe_liftProb_hq
+#print axioms probe_interp_liftProb_final
 #print axioms interp_liftProb
 #print axioms ecount_liftProb
 #print axioms draws_cons_eq
