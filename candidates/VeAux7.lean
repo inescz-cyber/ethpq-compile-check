@@ -16,7 +16,7 @@ theorem assemble_eq :
   have hvalB : [(childClaims, childProof)].all (fun p ↦
       p.2.deferredClaim.bytecodeValue =
         multilinearEval (guestBytecode.map ofK) p.2.deferredClaim.bytecodePoint) = true := by
-    simp only [List.all_cons, List.all_nil, Bool.and_true]
+    simp only [List.all_cons, List.all_nil, Bool.and_true, decide_eq_true_eq]
     exact (fun point : List E => (rfl :
       (honestClaim point).bytecodeValue =
         multilinearEval (guestBytecode.map ofK) point)) _
@@ -29,7 +29,7 @@ theorem assemble_eq :
     mapM_singleton_some _ _ _ child_eq
   have hsorted : [(childClaims, childProof)].all (·.1.Sorted) = true := rfl
   have hda : publishedDaRoot [(childClaims, childProof)] none
-      (Option.map (·.daCommitment) none) = .ok (some (Vector.replicate 32 0)) := rfl
+      (Option.map (·.daCommitment) (none : Option AggregateClaims)) = .ok (some (Vector.replicate 32 0)) := rfl
   unfold assemble
   dsimp only
   simp only [hda, hvalB, hannB, hread, hsorted,
