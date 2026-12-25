@@ -11,13 +11,12 @@ open scoped ENNReal
 /-- Total digest bytes of a registry pre-hash algorithm. The checked digest
 never fails (`Algorithm.digest_eq_ok`), so no `Except` is needed here. -/
 def digestList (alg : Algorithm) (msg : List Byte) : List Byte :=
-  (alg.digestRaw msg).toList
+  (alg.digestRaw msg).data.toList
 
 theorem digestList_length (alg : Algorithm) (msg : List Byte) :
     (digestList alg msg).length = alg.outputLength := by
-  unfold digestList
-  show (alg.digestRaw msg).data.toList.length = alg.outputLength
-  simp [Algorithm.digestRaw_size]
+  simp only [digestList, Array.length_toList]
+  exact Algorithm.digestRaw_size alg msg
 
 private theorem append_inj_of_length_eq {α : Type*} {l₁ l₂ r₁ r₂ : List α}
     (hlen : l₁.length = l₂.length) (h : l₁ ++ r₁ = l₂ ++ r₂) :
@@ -239,7 +238,7 @@ theorem prEvent_wire_le_reduce_add_collision
           rw [hdr] at hdec
           have heq := Option.some.inj hdec
           have hmsg : message m = message msg := congrArg Sigma.fst heq
-          have ht : t = s := by simpa using heq
+          have ht : t = s := (by simpa using heq).2
           subst t
           have hr2 : r = raw := ((sig.decode_eq_some_iff _ _).mp hdr).trans
             ((sig.decode_eq_some_iff _ _).mp hd).symm
