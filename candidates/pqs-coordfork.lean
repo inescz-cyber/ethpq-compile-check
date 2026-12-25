@@ -180,7 +180,7 @@ private theorem ecount_queryTable (τ : (ι → S) → Resp) (c : ι → S) :
 
 private theorem interp_queryInl (τ : (ι → S) → Resp) (n : ℕ) :
     interp τ (liftM ((TableSpec ι S Resp).query (Sum.inl n))) = $[0..n] := by
-  simp [interp, handler]
+  simp [interp, handler, Functor.map_map]
 
 private theorem ecount_queryInl (τ : (ι → S) → Resp) (n : ℕ) :
     ecount τ (liftM ((TableSpec ι S Resp).query (Sum.inl n))) = 0 := by
@@ -207,6 +207,8 @@ private theorem interp_liftProb (τ : (ι → S) → Resp) {α : Type}
             fun i => liftProb (k i) := by
         rw [liftProb_bind]
         congr 1
+        show (liftProb (liftM (unifSpec.query n)) :
+          OracleComp (TableSpec ι S Resp) (Fin (n + 1))) = _
         simp [liftProb]
       rw [hq, interp_bind, interp_queryInl]
       exact bind_congr fun i => ih i
@@ -221,6 +223,8 @@ private theorem ecount_liftProb (τ : (ι → S) → Resp) {α : Type}
             fun i => liftProb (k i) := by
         rw [liftProb_bind]
         congr 1
+        show (liftProb (liftM (unifSpec.query n)) :
+          OracleComp (TableSpec ι S Resp) (Fin (n + 1))) = _
         simp [liftProb]
       rw [hq, ecount_bind, ecount_queryInl, interp_queryInl]
       simp [ih, lintegral_id_map_const]
@@ -271,8 +275,9 @@ private theorem interp_draws (τ : (ι → S) → Resp) (V : (ι → S) → Resp
             omega
           rw [interp_bind, interp_queryTable]
           simp only [pure_bind]
-          rw [interp_bind, ih _ _ hlen, interp_pure]
-          simp [map_eq_bind_pure_comp, Functor.map_map]
+          rw [interp_bind, ih _ _ hlen]
+          simp only [interp_pure]
+          simp [map_eq_bind_pure_comp, Functor.map_map, bind_map_left]
 
 private theorem ecount_draws (τ : (ι → S) → Resp) (V : (ι → S) → Resp → Bool)
     (c₀ : ι → S) (j : ι) :
@@ -351,12 +356,12 @@ private theorem ecount_draws (τ : (ι → S) → Resp) (V : (ι → S) → Resp
             rw [ecount_bind, ih _ _ hlen]
             simp [ecount_pure, lintegral_id_map_const]
           simp only [hstep]
-          rw [ProbComp.drawUntil_cons, map_bind, lintegral_id_evalDist_map_bind]
+          rw [ProbComp.drawUntil_cons, ← map_bind, lintegral_id_evalDist_map_bind]
           refine congrArg (fun f => ∫⁻ r, r ∂𝒟[f <$> $[0..xs.length]]) (funext fun i => ?_)
           rw [ProbComp.lintegral_evalDist_length_cons_map, add_comm]
 
 private theorem draws_support (τ : (ι → S) → Resp) (V : (ι → S) → Resp → Bool)
-    (c₀ : ι → S) (j : ι) (r : ℕ) (pool : List S)
+    (c₀ : ι → S) (j : ι) (r : ℕ) (pool : List S) (hpool : pool.Nodup)
     {pairs : List (S × Resp)} (h : pairs ∈ support (interp τ (draws V c₀ j r pool))) :
     (pairs.map Prod.fst).Nodup ∧
     (∀ p ∈ pairs, p.2 = τ (Function.update c₀ j p.1) ∧ p.1 ∈ pool) ∧
@@ -371,7 +376,7 @@ private theorem draws_support (τ : (ι → S) → Resp) (V : (ι → S) → Res
   refine ⟨?_, ?_, ?_⟩
   · simpa using ProbComp.nodup_of_mem_support_drawUntil
       (fun y => V (Function.update c₀ j y) (τ (Function.update c₀ j y)))
-      pool.length r pool rfl d hd
+      pool.length r pool rfl hpool d hd
   · intro p hp
     obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hp
     exact ⟨rfl, ProbComp.mem_of_mem_support_drawUntil
@@ -389,7 +394,320 @@ private theorem countP_altPool_eq_hitSet (τ : (ι → S) → Resp)
     (altPool c₀ j).countP (fun y =>
         V (Function.update c₀ j y) (τ (Function.update c₀ j y))) =
       (hitSet (fun c => V c (τ c)) c₀ j).card := by
-  simp [altPool, hitSet, List.countP_eq_length_filter]
+  exact countP_altPool (fun c => V c (τ c)) c₀ j
+
+
+private theorem ecount_coordSeq (τ : (ι → S) → Resp) (V : (ι → S) → Resp → Bool)
+    (k : ℕ) (c₀ : ι → S) :
+    ∀ (L : List ι) (acc : ι → List (S × Resp)),
+      ecount τ (coordSeq V k c₀ L acc) =
+        (L.map fun j => ecount τ (draws V c₀ j (k - 1) (altPool c₀ j))).sum := by
+  intro L
+  induction L with
+  | nil => intro acc; simp [coordSeq, ecount_pure]
+  | cons j js ih =>
+      intro acc
+      rw [coordSeq, ecount_bind]
+      simp only [ih, List.map_cons, List.sum_cons]
+      rw [lintegral_id_map_const]
+
+private theorem support_coordSeq (τ : (ι → S) → Resp) (V : (ι → S) → Resp → Bool)
+    (k : ℕ) (c₀ : ι → S) :
+    ∀ (L : List ι) (acc : ι → List (S × Resp))
+      {d : ι → List (S × Resp)},
+      d ∈ support (interp τ (coordSeq V k c₀ L acc)) →
+      (∀ j ∈ L, d j ∈ support (interp τ (draws V c₀ j (k - 1) (altPool c₀ j)))) ∧
+      (∀ j ∉ L, d j = acc j) := by
+  intro L
+  induction L with
+  | nil =>
+      intro acc d hd
+      simp only [coordSeq, interp_pure, support_pure, Set.mem_singleton_iff] at hd
+      subst hd
+      exact ⟨fun j hj => absurd hj (List.not_mem_nil j), fun j _ => rfl⟩
+  | cons j js ih =>
+      intro acc d hd
+      rw [coordSeq, interp_bind, mem_support_bind_iff] at hd
+      obtain ⟨pairs, hpairs, hd⟩ := hd
+      obtain ⟨hjs, hnot⟩ := ih (Function.update acc j pairs) hd
+      constructor
+      · intro j' hj'
+        rcases List.mem_cons.mp hj' with rfl | hj'
+        · by_cases hjj : j ∈ js
+          · exact hjs j hjj
+          · have : d j = pairs := by
+              have h := hnot j hjj
+              rwa [Function.update_self] at h
+            rw [this]
+            exact hpairs
+        · exact hjs j' hj'
+      · intro j' hj'
+        have hj'j : j' ≠ j := fun h => hj' (h ▸ List.mem_cons_self j js)
+        have hj'js : j' ∉ js := fun h => hj' (List.mem_cons_of_mem j h)
+        have h := hnot j' hj'js
+        rwa [Function.update_of_ne hj'j] at h
+
+private theorem transcriptsAns_good (τ : (ι → S) → Resp)
+    (V : (ι → S) → Resp → Bool) (k : ℕ) (c₀ : ι → S)
+    (hacc : V c₀ (τ c₀) = true) {d : ι → List (S × Resp)}
+    (hd : d ∈ support (interp τ
+      (coordSeq V k c₀ Finset.univ.toList (fun _ => []))))
+    (hsucc : ∀ j, ((d j).filter fun p =>
+      V (Function.update c₀ j p.1) p.2).length = k - 1) :
+    CoordinateWise.IsCoordSpecialSoundTranscripts V k
+      (transcriptsAns V c₀ (τ c₀) d) := by
+  classical
+  set R : ι → Finset S := fun j =>
+    (((d j).filter fun p => V (Function.update c₀ j p.1) p.2).map Prod.fst).toFinset
+    with hR
+  have hdj : ∀ j, d j ∈ support (interp τ (draws V c₀ j (k - 1) (altPool c₀ j))) :=
+    fun j => (support_coordSeq τ V k c₀ Finset.univ.toList (fun _ => []) hd).1 j
+      (Finset.mem_toList.mpr (Finset.mem_univ j))
+  have hRcard : ∀ j, (R j).card = k - 1 := by
+    intro j
+    obtain ⟨hnodup, hresp, -⟩ := draws_support τ V c₀ j (k - 1) (altPool c₀ j) (nodup_altPool c₀ j) (hdj j)
+    have hfiltermap : ((d j).filter fun p =>
+          V (Function.update c₀ j p.1) p.2).map Prod.fst =
+        ((d j).map Prod.fst).filter (fun y =>
+          V (Function.update c₀ j y) (τ (Function.update c₀ j y))) := by
+      rw [List.filter_map]
+      refine List.filter_congr fun p hp => ?_
+      simp only [Function.comp_apply]
+      rw [(hresp p hp).1]
+    have hnodup' : (((d j).filter fun p =>
+        V (Function.update c₀ j p.1) p.2).map Prod.fst).Nodup := by
+      rw [hfiltermap]
+      exact hnodup.filter _
+    rw [hR]
+    simp only []
+    rw [List.toFinset_card_of_nodup hnodup', List.length_map, hsucc j]
+  have hRnot : ∀ j, c₀ j ∉ R j := by
+    intro j hj
+    obtain ⟨-, hresp, -⟩ := draws_support τ V c₀ j (k - 1) (altPool c₀ j) (nodup_altPool c₀ j) (hdj j)
+    simp only [hR, List.mem_toFinset, List.mem_map, List.mem_filter] at hj
+    obtain ⟨p, ⟨hp, -⟩, hp1⟩ := hj
+    have hmem := (hresp p hp).2
+    rw [mem_altPool] at hmem
+    exact hmem hp1.symm
+  have himage : (transcriptsAns V c₀ (τ c₀) d).image Prod.fst =
+      CoordinateWise.coordFamily c₀ R := by
+    ext c
+    simp only [transcriptsAns, Finset.mem_image, Finset.mem_insert,
+      Finset.mem_biUnion, Finset.mem_univ, List.mem_toFinset, List.mem_map,
+      List.mem_filter, true_and, CoordinateWise.mem_coordFamily]
+    constructor
+    · rintro ⟨p, hp, rfl⟩
+      rcases hp with rfl | ⟨j, p, ⟨hp, haccp⟩, rfl⟩
+      · exact Or.inl rfl
+      · refine Or.inr ⟨j, p.1, ?_, rfl⟩
+        simp only [hR, List.mem_toFinset, List.mem_map, List.mem_filter]
+        exact ⟨p, ⟨hp, haccp⟩, rfl⟩
+    · rintro (rfl | ⟨j, u, hu, rfl⟩)
+      · exact ⟨(c₀, τ c₀), Or.inl rfl, rfl⟩
+      · simp only [hR, List.mem_toFinset, List.mem_map, List.mem_filter] at hu
+        obtain ⟨p, ⟨hp, haccp⟩, rfl⟩ := hu
+        exact ⟨(Function.update c₀ j p.1, p.2),
+          Or.inr ⟨j, p, ⟨hp, haccp⟩, rfl⟩, rfl⟩
+  constructor
+  · intro p hp
+    simp only [transcriptsAns, Finset.mem_insert, Finset.mem_biUnion,
+      Finset.mem_univ, List.mem_toFinset, List.mem_map, List.mem_filter,
+      true_and] at hp
+    rcases hp with rfl | ⟨j, q, ⟨-, haccq⟩, rfl⟩
+    · exact hacc
+    · exact haccq
+  · rw [himage]
+    exact CoordinateWise.isCoordSpecialSound_coordFamily hRnot hRcard
+
+
+private theorem goodSet_iff (τ : (ι → S) → Resp) (V : (ι → S) → Resp → Bool)
+    (k : ℕ) (c₀ : ι → S) (hacc : V c₀ (τ c₀) = true) :
+    c₀ ∈ goodSet k (fun c => V c (τ c)) ↔
+      ∀ j, k - 1 ≤ (hitSet (fun c => V c (τ c)) c₀ j).card := by
+  simp only [goodSet, Finset.mem_filter, Finset.mem_univ, true_and]
+  constructor
+  · intro h j
+    have hcol := h.2 j
+    have hcard := card_hitSet_succ (ρ := fun c => V c (τ c)) hacc j
+    omega
+  · intro h
+    refine ⟨hacc, fun j => ?_⟩
+    have hcard := card_hitSet_succ (ρ := fun c => V c (τ c)) hacc j
+    have hj := h j
+    omega
+
+private theorem program_interp_eq
+    (σ : SigmaProtocol ProbComp Stmt Wit Commit PrvState (ι → S) Resp rel)
+    (k : ℕ) (ext : Stmt → Commit → Finset ((ι → S) × Resp) → ProbComp Wit)
+    (x : Stmt) (pc : Commit) (τ : (ι → S) → Resp) :
+    interp τ (program σ k ext x pc) =
+      ($ᵗ (ι → S)) >>= fun c₀ =>
+        if σ.verify x pc c₀ (τ c₀) then
+          interp τ (coordSeq (σ.verify x pc) k c₀ Finset.univ.toList (fun _ => [])) >>=
+            fun d =>
+              if ∀ j, ((d j).filter fun p =>
+                  σ.verify x pc (Function.update c₀ j p.1) p.2).length = k - 1 then
+                some <$> ext x pc (transcriptsAns (σ.verify x pc) c₀ (τ c₀) d)
+              else pure none
+        else pure none := by
+  rw [program, interp_bind, interp_liftProb]
+  refine bind_congr fun c₀ => ?_
+  rw [interp_bind, interp_queryTable]
+  simp only [pure_bind]
+  by_cases hacc : σ.verify x pc c₀ (τ c₀) = true
+  · rw [if_pos hacc, if_pos hacc, interp_bind]
+    refine bind_congr fun d => ?_
+    by_cases hsucc : ∀ j, ((d j).filter fun p =>
+        σ.verify x pc (Function.update c₀ j p.1) p.2).length = k - 1
+    · rw [if_pos hsucc, if_pos hsucc, interp_map, interp_liftProb]
+    · rw [if_neg hsucc, if_neg hsucc, interp_pure]
+  · have hacc' : ¬ (σ.verify x pc c₀ (τ c₀) = true) := hacc
+    rw [if_neg hacc', if_neg hacc', interp_pure]
+
+private theorem prEvent_program_fixed
+    (σ : SigmaProtocol ProbComp Stmt Wit Commit PrvState (ι → S) Resp rel)
+    (k : ℕ) (ext : Stmt → Commit → Finset ((ι → S) × Resp) → ProbComp Wit)
+    (x : Stmt) (hss : σ.CoordSpeciallySoundAt k ext x) (pc : Commit)
+    (τ : (ι → S) → Resp) :
+    Pr{let r ← interp τ (program σ k ext x pc)}[Extracted rel x r] =
+      ((goodSet k (fun c => σ.verify x pc c (τ c))).card : ℝ≥0∞) /
+        Fintype.card (ι → S) := by
+  classical
+  let _ : MeasurableSpace (ι → S) := ⊤
+  let _ : DiscreteMeasurableSpace (ι → S) := ⟨fun _ => trivial⟩
+  have hrest : ∀ c₀ : ι → S,
+      Pr{let r ← (if σ.verify x pc c₀ (τ c₀) then
+          interp τ (coordSeq (σ.verify x pc) k c₀ Finset.univ.toList (fun _ => [])) >>=
+            fun d =>
+              if ∀ j, ((d j).filter fun p =>
+                  σ.verify x pc (Function.update c₀ j p.1) p.2).length = k - 1 then
+                some <$> ext x pc (transcriptsAns (σ.verify x pc) c₀ (τ c₀) d)
+              else pure none
+        else pure none)}[Extracted rel x r] =
+        if c₀ ∈ goodSet k (fun c => σ.verify x pc c (τ c)) then 1 else 0 := by
+    intro c₀
+    by_cases hacc : σ.verify x pc c₀ (τ c₀) = true
+    · rw [if_pos hacc]
+      by_cases hgood : c₀ ∈ goodSet k (fun c => σ.verify x pc c (τ c))
+      · rw [if_pos hgood]
+        refine prEvent_eq_one_of_forall_mem_support _ _ fun r hr => ?_
+        rw [mem_support_bind_iff] at hr
+        obtain ⟨d, hd, hr⟩ := hr
+        have hsucc : ∀ j, ((d j).filter fun p =>
+            σ.verify x pc (Function.update c₀ j p.1) p.2).length = k - 1 := by
+          intro j
+          have hdj := (support_coordSeq τ (σ.verify x pc) k c₀
+            Finset.univ.toList (fun _ => []) hd).1 j
+            (Finset.mem_toList.mpr (Finset.mem_univ j))
+          obtain ⟨-, -, hfilter⟩ := draws_support τ (σ.verify x pc) c₀ j
+            (k - 1) (altPool c₀ j) (nodup_altPool c₀ j) hdj
+          rw [hfilter, countP_altPool]
+          have hge := (goodSet_iff τ (σ.verify x pc) k c₀ hacc).mp hgood j
+          omega
+        rw [if_pos hsucc, support_map] at hr
+        obtain ⟨w, hw, rfl⟩ := hr
+        exact ⟨w, rfl, hss pc _ (transcriptsAns_good τ (σ.verify x pc) k c₀
+          hacc hd hsucc) w hw⟩
+      · rw [if_neg hgood]
+        refine prEvent_eq_zero_of_forall_mem_support _ _ fun r hr => ?_
+        rw [mem_support_bind_iff] at hr
+        obtain ⟨d, hd, hr⟩ := hr
+        have hnotsucc : ¬ ∀ j, ((d j).filter fun p =>
+            σ.verify x pc (Function.update c₀ j p.1) p.2).length = k - 1 := by
+          intro hsucc
+          apply hgood
+          rw [goodSet_iff τ (σ.verify x pc) k c₀ hacc]
+          intro j
+          have hdj := (support_coordSeq τ (σ.verify x pc) k c₀
+            Finset.univ.toList (fun _ => []) hd).1 j
+            (Finset.mem_toList.mpr (Finset.mem_univ j))
+          obtain ⟨-, -, hfilter⟩ := draws_support τ (σ.verify x pc) c₀ j
+            (k - 1) (altPool c₀ j) (nodup_altPool c₀ j) hdj
+          rw [hsucc j, countP_altPool] at hfilter
+          omega
+        rw [if_neg hnotsucc, support_pure, Set.mem_singleton_iff] at hr
+        subst hr
+        simp [Extracted]
+    · have hgood : c₀ ∉ goodSet k (fun c => σ.verify x pc c (τ c)) := by
+        simp only [goodSet, Finset.mem_filter, Finset.mem_univ, true_and]
+        exact fun h => hacc h.1
+      rw [if_neg hacc, if_neg hgood]
+      refine prEvent_eq_zero_of_forall_mem_support _ _ fun r hr => ?_
+      rw [support_pure, Set.mem_singleton_iff] at hr
+      subst hr
+      simp [Extracted]
+  rw [program_interp_eq, prEvent_bind_eq_lintegral_of_discrete]
+  simp only [hrest]
+  have hunif := SampleableType.prEvent_uniformSample
+    (p := fun c₀ : ι → S => c₀ ∈ goodSet k (fun c => σ.verify x pc c (τ c)))
+  rw [prEvent_bind_eq_lintegral_of_discrete] at hunif
+  rw [← hunif]
+  refine lintegral_congr fun c₀ => ?_
+  by_cases hgood : c₀ ∈ goodSet k (fun c => σ.verify x pc c (τ c)) <;>
+    simp [hgood, Extracted]
+
+private theorem ecount_program_fixed
+    (σ : SigmaProtocol ProbComp Stmt Wit Commit PrvState (ι → S) Resp rel)
+    (k : ℕ) (ext : Stmt → Commit → Finset ((ι → S) × Resp) → ProbComp Wit)
+    (x : Stmt) (pc : Commit) (τ : (ι → S) → Resp) :
+    ecount τ (program σ k ext x pc) =
+      ∫⁻ c₀, (if σ.verify x pc c₀ (τ c₀) then
+          1 + ∑ j, ecount τ (draws (σ.verify x pc) c₀ j (k - 1) (altPool c₀ j))
+        else 1) ∂𝒟[$ᵗ (ι → S)] := by
+  rw [program, ecount_bind, ecount_liftProb, interp_liftProb, zero_add]
+  refine congrArg (fun f => ∫⁻ r, r ∂𝒟[f <$> $ᵗ (ι → S)]) (funext fun c₀ => ?_)
+  rw [ecount_bind, ecount_queryTable, interp_queryTable]
+  simp only [map_pure, Function.comp_apply]
+  rw [show (∫⁻ r, r ∂𝒟[(pure (ecount τ
+        (if σ.verify x pc c₀ (τ c₀) then
+          coordSeq (σ.verify x pc) k c₀ Finset.univ.toList (fun _ => []) >>= fun d =>
+            if ∀ j, ((d j).filter fun p =>
+                σ.verify x pc (Function.update c₀ j p.1) p.2).length = k - 1 then
+              some <$> liftProb (ext x pc (transcriptsAns (σ.verify x pc) c₀ (τ c₀) d))
+            else pure none
+        else pure none)) : ProbComp ℝ≥0∞)]) =
+      ecount τ (if σ.verify x pc c₀ (τ c₀) then
+          coordSeq (σ.verify x pc) k c₀ Finset.univ.toList (fun _ => []) >>= fun d =>
+            if ∀ j, ((d j).filter fun p =>
+                σ.verify x pc (Function.update c₀ j p.1) p.2).length = k - 1 then
+              some <$> liftProb (ext x pc (transcriptsAns (σ.verify x pc) c₀ (τ c₀) d))
+            else pure none
+        else pure none) from by simp]
+  by_cases hacc : σ.verify x pc c₀ (τ c₀) = true
+  · rw [if_pos hacc, if_pos hacc, ecount_bind, ecount_coordSeq]
+    have hsum : (Finset.univ.toList.map fun j =>
+        ecount τ (draws (σ.verify x pc) c₀ j (k - 1) (altPool c₀ j))).sum =
+        ∑ j, ecount τ (draws (σ.verify x pc) c₀ j (k - 1) (altPool c₀ j)) := by
+      simp
+    rw [hsum]
+    have hzero : ∫⁻ r, r ∂𝒟[(fun d => ecount τ
+        (if ∀ j, ((d j).filter fun p =>
+            σ.verify x pc (Function.update c₀ j p.1) p.2).length = k - 1 then
+          some <$> liftProb (ext x pc (transcriptsAns (σ.verify x pc) c₀ (τ c₀) d))
+        else pure none)) <$>
+        interp τ (coordSeq (σ.verify x pc) k c₀ Finset.univ.toList (fun _ => []))] = 0 := by
+      have : (fun d => ecount τ
+          (if ∀ j, ((d j).filter fun p =>
+              σ.verify x pc (Function.update c₀ j p.1) p.2).length = k - 1 then
+            some <$> liftProb (ext x pc (transcriptsAns (σ.verify x pc) c₀ (τ c₀) d))
+          else pure none)) = fun _ => 0 := by
+        funext d
+        by_cases hsucc : ∀ j, ((d j).filter fun p =>
+            σ.verify x pc (Function.update c₀ j p.1) p.2).length = k - 1
+        · rw [if_pos hsucc, ecount_map, ecount_liftProb]
+        · rw [if_neg hsucc, ecount_pure]
+      rw [this, lintegral_id_map_const]
+    rw [hzero, add_zero]
+  · rw [if_neg hacc, if_neg hacc, ecount_pure, add_zero]
+
+private theorem ecount_draws_negHypergeom (τ : (ι → S) → Resp)
+    (V : (ι → S) → Resp → Bool) (k : ℕ) (c₀ : ι → S) (j : ι) :
+    ecount τ (draws V c₀ j (k - 1) (altPool c₀ j)) =
+      NegHypergeom.expectedDraws (Fintype.card S - 1)
+        (hitSet (fun c => V c (τ c)) c₀ j).card (k - 1) := by
+  rw [ecount_draws τ V c₀ j (altPool c₀ j).length (k - 1) (altPool c₀ j) rfl,
+    ProbComp.lintegral_evalDist_length_drawUntil _ _ _ _ rfl, length_altPool,
+    countP_altPool]
 
 
 theorem result : True := trivial
