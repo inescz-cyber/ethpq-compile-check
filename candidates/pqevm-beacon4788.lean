@@ -79,7 +79,6 @@ private theorem specExact (hfork : .shapella ≤ fork) (hglam : fork < .glamster
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
-  evm_stepG [CODE, CODE_NUMBER]
   refine SpecG.seq h1 ?_
   refine SpecG.consequence (stopG (by evm_code [CODE, CODE_NUMBER])
     (by evm_code [CODE, CODE_NUMBER])) (fun _ h => h) ?_
@@ -117,7 +116,6 @@ private theorem stuckExact (hfork : .shapella ≤ fork) (hglam : fork < .glamste
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
   rw [hcaller, equal_SYSTEM_ADDRESS_self]
-  evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
@@ -184,7 +182,7 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
               (inputWord message.calldata)
               (decide (U256.toBeBytes (setKey message.blockEnv.number) ∉
                 substate.accessedStorageKeys.getD message.currentTarget ∅))) 2344)
-          hfork hglam hcaller hstatic hacc hbound rfl (by omega))
+          hfork hglam hcaller hstatic hpure hacc hbound rfl (by omega))
         (start.addGas _) within hrun hok
       have hgasEq := hh.2.2.2.1
       simp only [addGas] at hgasEq
