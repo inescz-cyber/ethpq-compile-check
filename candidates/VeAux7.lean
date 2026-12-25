@@ -42,12 +42,12 @@ theorem assemble_eq :
       .ok (some (Vector.replicate 32 0)) := rfl
   have hxmss : published LeanXmssClaim.key
       (List.map (fun (pk, message, _) ↦ (pk, message))
-        (sortDedup (fun (pk, message, _) ↦ LeanXmssClaim.key (pk, message)) []))
+        (sortDedup (fun (pk, message, _) ↦ LeanXmssClaim.key (pk, message)) ([] : List (LeanXmss.PublicKey × HashSig.Message × LeanXmss.Signature))))
       (List.map (·.1.xmss) [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)])
       (Option.map (·.xmss) (none : Option AggregateClaims)) = .ok [] := rfl
   have hsphincs : published LeanSphincsClaim.key
       (List.map (fun (pk, message, _) ↦ (pk, message))
-        (sortDedup (fun (pk, message, _) ↦ LeanSphincsClaim.key (pk, message)) []))
+        (sortDedup (fun (pk, message, _) ↦ LeanSphincsClaim.key (pk, message)) ([] : List (Sphincs.PublicKey × HashSig.Message × Sphincs.Signature))))
       (List.map (·.1.sphincs) [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)])
       (Option.map (·.sphincs) (none : Option AggregateClaims)) = .ok [] := rfl
   unfold assemble
