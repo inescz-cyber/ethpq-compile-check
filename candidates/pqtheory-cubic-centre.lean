@@ -139,23 +139,25 @@ theorem card_agreeSet_eq (a b c : F) :
     rw [← card_fiber a b c x]
     apply Finset.card_nbij' (fun p : F × F => p.2) (fun y : F => (x, y))
     · intro p hp
-      simp only [agreeSet, Finset.mem_filter, Finset.mem_univ, true_and]
-        at hp ⊢
+      rw [Finset.mem_filter] at hp
       obtain ⟨hp1, hp2⟩ := hp
-      rw [← hp2]; exact hp1
+      rw [agreeSet, Finset.mem_filter] at hp1
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      rw [← hp2]; exact hp1.2
     · intro y hy
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hy ⊢
-      exact ⟨hy, rfl⟩
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hy
+      rw [Finset.mem_filter, agreeSet, Finset.mem_filter]
+      exact ⟨⟨Finset.mem_univ _, hy⟩, rfl⟩
     · intro p hp
-      simp only [Finset.mem_filter] at hp
-      exact Prod.ext_iff.mpr ⟨hp.2.symm, rfl⟩
+      have hp2 := (Finset.mem_filter.mp hp).2
+      exact Prod.ext_iff.mpr ⟨hp2.symm, rfl⟩
     · intro y _
       rfl
   have hsum : (agreeSet a b c).card
       = ∑ x : F, (if x ^ 3 = b then
           (if a * x + c = 0 then Fintype.card F else 0) else 1) := by
     rw [Finset.card_eq_sum_card_fiberwise
-      (f := fun p : F × F => p.1) (s₂ := Finset.univ)
+      (f := fun p : F × F => p.1) (t := Finset.univ)
       (fun p _ => Finset.mem_univ p.1)]
     exact Finset.sum_congr rfl fun x _ => hfiber x
   rw [hsum]
@@ -270,12 +272,14 @@ theorem roots_card_ne_two (b : F) : (roots b).card ≠ 2 := by
     rintro rfl
     simp at hs3
     rw [← hs3] at ht3
-    exact hst (pow_eq_zero ht3).symm
+    simp only [pow_eq_zero_iff (show (3 : ℕ) ≠ 0 by norm_num)] at ht3
+    exact hst ht3.symm
   have ht0 : t ≠ 0 := by
     rintro rfl
     simp at ht3
     rw [← ht3] at hs3
-    exact hst (pow_eq_zero hs3)
+    simp only [pow_eq_zero_iff (show (3 : ℕ) ≠ 0 by norm_num)] at hs3
+    exact hst hs3
   have hb0 : b ≠ 0 := by
     rw [← hs3]; exact pow_ne_zero 3 hs0
   set w : F := t ^ 2 / s with hw
