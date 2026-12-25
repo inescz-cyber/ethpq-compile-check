@@ -46,13 +46,21 @@ theorem freshPoint_some (iv publicInput : Digest256) :
     prefix_steps keccakF1600 (s := ⟨⟨keccakF1600 (seedInput iv publicInput), [],
       none⟩, proofBytes, [], {}⟩) (rest := []) rfl (by rw [List.append_nil])
   refine ⟨bus.bytecodePoint, ?_, hbuslen⟩
+  have hrun : Compile.run (m := Id) keccakF1600 (do
+        let (layout, logInverseRate) ← readAnnouncedSizes guestBytecode
+        commitStack layout.stackLog logInverseRate layout.stackLanes
+        let _ ← readOod layout.stackLog
+        let bus ← verifyBusBalance layout
+        return bus.bytecodePoint)
+      ⟨⟨keccakF1600 (seedInput iv publicInput), [], none⟩, proofBytes, [], {}⟩ =
+      some (bus.bytecodePoint, s4) := by
+    refine Eq.trans (run_bind_some _ hrun1) ?_
+    refine Eq.trans (run_bind_some _ hrun2) ?_
+    refine Eq.trans (run_bind_some _ hrun3) ?_
+    refine Eq.trans (run_bind_some _ hrun4) ?_
+    rfl
   unfold freshPoint
-  show Option.map Prod.fst (Compile.run (m := Id) keccakF1600 _ _) = _
-  refine congrArg (Option.map Prod.fst) ?_
-  refine Eq.trans (run_bind_some _ hrun1) ?_
-  refine Eq.trans (run_bind_some _ hrun2) ?_
-  refine Eq.trans (run_bind_some _ hrun3) ?_
-  refine Eq.trans (run_bind_some _ hrun4) ?_
+  rw [hrun]
   rfl
 #eval IO.eprintln "STAGE announced_isSome"
 set_option maxHeartbeats 20000 in
@@ -71,7 +79,8 @@ theorem run_readScalar_empty (π : KeccakState → Id KeccakState)
     {s : VerifierProgramState} (hproof : s.proof = []) :
     Compile.run π VerifierProgram.readScalar s = none := by
   unfold VerifierProgram.readScalar Compile.run
-  simp [hproof, takeScalar, takeWord, takeBytes]
+  simp only [hproof, takeScalar, takeWord, takeBytes, List.take_nil, List.length_nil, List.drop_nil]
+  rfl
 
 #eval IO.eprintln "STAGE tablePhase_none"
 set_option maxHeartbeats 20000 in
@@ -102,11 +111,11 @@ theorem verifyDeferred_false (iv publicInput : Digest256) (claim : BytecodeClaim
     verifyDeferred guestBytecode iv publicInput claim proofBytes = false := by
   obtain ⟨bus, s1, s2, s3, s4, hrun1, hrun2, ⟨ood, hrun3⟩, hrun4, hbuslen,
     hproof4, hground4⟩ :=
-    prefix_steps keccakF1600 (s := ⟨⟨keccakF1600 (seedInput iv publicInput), [],
+    prefix_steps keccakF1600 (s := ⟨⟨Id.run (keccakF1600 (seedInput iv publicInput)), [],
       none⟩, proofBytes, [], {}⟩) (rest := []) rfl (by rw [List.append_nil])
   have hnone : Compile.run (m := Id) keccakF1600
       (verifyExecution (claimedBytecodeValue claim) guestBytecode publicInput)
-      ⟨⟨keccakF1600 (seedInput iv publicInput), [], none⟩, proofBytes, [], {}⟩ =
+      ⟨⟨Id.run (keccakF1600 (seedInput iv publicInput)), [], none⟩, proofBytes, [], {}⟩ =
       none := by
     unfold verifyExecution
     refine Eq.trans (run_bind_some _ hrun1) ?_
@@ -116,7 +125,8 @@ theorem verifyDeferred_false (iv publicInput : Digest256) (claim : BytecodeClaim
     apply run_bind_none
     exact tablePhase_none keccakF1600 layout0 layout0_tableLogHeights bus hproof4
   unfold verifyDeferred verifyDeferredWith Compile.runProof
-  simp [hnone]
+  rw [hnone]
+  rfl
 
 
 /-! ## Assemble accepts the child; two `NodeRelation` components fail -/
