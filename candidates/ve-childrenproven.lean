@@ -10,60 +10,48 @@ open LeanVM.Protocol.Compile LeanVM.Protocol.Verifier LeanVM.Node LeanVM.Aggrega
 
 /-! ## Field arithmetic facts (characteristic two, limbwise) -/
 
-#eval IO.eprintln "STAGE E_ext"
 theorem E_ext {x y : E} (h0 : x.c0 = y.c0) (h1 : x.c1 = y.c1) (h2 : x.c2 = y.c2) :
     x = y := by
   cases x; cases y; simp_all
 
-#eval IO.eprintln "STAGE K_add_self"
 theorem K_add_self (a : K) : a + a = 0 := by
   show (⟨a.lane ^^^ a.lane⟩ : K) = 0
   rw [UInt64.xor_self]
   rfl
 
-#eval IO.eprintln "STAGE K_add_comm"
 theorem K_add_comm (a b : K) : a + b = b + a := by
   show (⟨a.lane ^^^ b.lane⟩ : K) = ⟨b.lane ^^^ a.lane⟩
   rw [UInt64.xor_comm]
 
-#eval IO.eprintln "STAGE K_add_assoc"
 theorem K_add_assoc (a b c : K) : a + b + c = a + (b + c) := by
   show (⟨(a.lane ^^^ b.lane) ^^^ c.lane⟩ : K) = ⟨a.lane ^^^ (b.lane ^^^ c.lane)⟩
   rw [UInt64.xor_assoc]
 
-#eval IO.eprintln "STAGE K_zero_add"
 theorem K_zero_add (a : K) : (0 : K) + a = a := by
   cases a
   show (⟨(0 : UInt64) ^^^ _⟩ : K) = _
   simp
 
-#eval IO.eprintln "STAGE K_add_zero"
 theorem K_add_zero (a : K) : a + (0 : K) = a := by
   cases a
   show (⟨_ ^^^ (0 : UInt64)⟩ : K) = _
   simp
 
-#eval IO.eprintln "STAGE E_add_self"
 theorem E_add_self (x : E) : x + x = 0 :=
   E_ext (K_add_self _) (K_add_self _) (K_add_self _)
 
-#eval IO.eprintln "STAGE E_add_comm"
 theorem E_add_comm (x y : E) : x + y = y + x :=
   E_ext (K_add_comm _ _) (K_add_comm _ _) (K_add_comm _ _)
 
-#eval IO.eprintln "STAGE E_add_assoc"
 theorem E_add_assoc (x y z : E) : x + y + z = x + (y + z) :=
   E_ext (K_add_assoc _ _ _) (K_add_assoc _ _ _) (K_add_assoc _ _ _)
 
-#eval IO.eprintln "STAGE E_zero_add"
 theorem E_zero_add (x : E) : (0 : E) + x = x :=
   E_ext (K_zero_add _) (K_zero_add _) (K_zero_add _)
 
-#eval IO.eprintln "STAGE E_add_zero"
 theorem E_add_zero (x : E) : x + (0 : E) = x :=
   E_ext (K_add_zero _) (K_add_zero _) (K_add_zero _)
 
-#eval IO.eprintln "STAGE clmul_zero_left"
 theorem clmul_zero_left (n : Nat) (bhi blo hi lo : UInt64) :
     K.clmul n 0 bhi blo hi lo = (hi, lo) := by
   induction n generalizing bhi blo hi lo with
@@ -72,7 +60,6 @@ theorem clmul_zero_left (n : Nat) (bhi blo hi lo : UInt64) :
     unfold K.clmul
     simp [ih]
 
-#eval IO.eprintln "STAGE clmul_zero_right"
 theorem clmul_zero_right (n : Nat) (a hi lo : UInt64) :
     K.clmul n a 0 0 hi lo = (hi, lo) := by
   induction n generalizing a hi lo with
@@ -81,21 +68,18 @@ theorem clmul_zero_right (n : Nat) (a hi lo : UInt64) :
     unfold K.clmul
     simp [ih]
 
-#eval IO.eprintln "STAGE K_zero_mul"
 theorem K_zero_mul (a : K) : (0 : K) * a = 0 := by
   show K.mul 0 a = 0
   unfold K.mul
   rw [show (0 : K).lane = 0 from rfl, clmul_zero_left]
   rfl
 
-#eval IO.eprintln "STAGE K_mul_zero"
 theorem K_mul_zero (a : K) : a * (0 : K) = 0 := by
   show K.mul a 0 = 0
   unfold K.mul
   rw [show (0 : K).lane = 0 from rfl, clmul_zero_right]
   rfl
 
-#eval IO.eprintln "STAGE K_one_mul"
 theorem K_one_mul (a : K) : (1 : K) * a = a := by
   cases a with
   | ofLane lane =>
@@ -110,28 +94,24 @@ theorem K_one_mul (a : K) : (1 : K) * a = a := by
     unfold K.reduce K.tailLow K.tailHigh
     simp
 
-#eval IO.eprintln "STAGE E_zero_mul"
 theorem E_zero_mul (x : E) : (0 : E) * x = 0 := by
   show E.mul 0 x = 0
   apply E_ext <;> simp [E.mul, show (0 : E).c0 = (0 : K) from rfl,
     show (0 : E).c1 = (0 : K) from rfl, show (0 : E).c2 = (0 : K) from rfl,
     K_zero_mul, K_add_zero, K_zero_add]
 
-#eval IO.eprintln "STAGE E_mul_zero"
 theorem E_mul_zero (x : E) : x * (0 : E) = 0 := by
   show E.mul x 0 = 0
   apply E_ext <;> simp [E.mul, show (0 : E).c0 = (0 : K) from rfl,
     show (0 : E).c1 = (0 : K) from rfl, show (0 : E).c2 = (0 : K) from rfl,
     K_mul_zero, K_add_zero, K_zero_add]
 
-#eval IO.eprintln "STAGE E_one_mul"
 theorem E_one_mul (x : E) : (1 : E) * x = x := by
   show E.mul 1 x = x
   apply E_ext <;> simp [E.mul, show (1 : E).c0 = (1 : K) from rfl,
     show (1 : E).c1 = (0 : K) from rfl, show (1 : E).c2 = (0 : K) from rfl,
     K_one_mul, K_zero_mul, K_add_zero, K_zero_add]
 
-#eval IO.eprintln "STAGE foldl_add_zeros"
 theorem foldl_add_zeros (l : List E) (acc : E) (h : ∀ x ∈ l, x = 0) :
     l.foldl (· + ·) acc = acc := by
   induction l generalizing acc with
@@ -141,11 +121,9 @@ theorem foldl_add_zeros (l : List E) (acc : E) (h : ∀ x ∈ l, x = 0) :
     rw [h x (by simp), E_add_zero]
     exact ih acc (fun y hy => h y (List.mem_cons_of_mem x hy))
 
-#eval IO.eprintln "STAGE sumE_replicate_zero"
 theorem sumE_replicate_zero (k : Nat) : sumE (List.replicate k (0 : E)) = 0 :=
   foldl_add_zeros _ _ (by simp)
 
-#eval IO.eprintln "STAGE foldl_mul_ones"
 theorem foldl_mul_ones (l : List E) (h : ∀ x ∈ l, x = 1) :
     l.foldl (· * ·) 1 = 1 := by
   induction l with
@@ -155,11 +133,9 @@ theorem foldl_mul_ones (l : List E) (h : ∀ x ∈ l, x = 1) :
     rw [h x (by simp), E_one_mul]
     exact ih (fun y hy => h y (List.mem_cons_of_mem x hy))
 
-#eval IO.eprintln "STAGE prodE_replicate_one"
 theorem prodE_replicate_one (k : Nat) : prodE (List.replicate k (1 : E)) = 1 :=
   foldl_mul_ones _ (by simp)
 
-#eval IO.eprintln "STAGE prodE_replicate_zero_succ"
 theorem prodE_replicate_zero_succ (k : Nat) :
     prodE (List.replicate (k + 1) (0 : E)) = 0 := by
   show prodE (0 :: List.replicate k 0) = 0
@@ -173,7 +149,6 @@ theorem prodE_replicate_zero_succ (k : Nat) :
     rw [E_zero_mul]
     exact ih
 
-#eval IO.eprintln "STAGE foldr_poly_zeros"
 theorem foldr_poly_zeros (c : E) (k : Nat) :
     (List.replicate k (0 : E)).foldr (fun coeff acc => acc * c + coeff) 0 = 0 := by
   induction k with
@@ -181,18 +156,15 @@ theorem foldr_poly_zeros (c : E) (k : Nat) :
   | succ k ih =>
     simp only [List.replicate_succ, List.foldr_cons, ih, E_zero_mul, E_add_zero]
 
-#eval IO.eprintln "STAGE polyEval_cons_zeros"
 theorem polyEval_cons_zeros (a c : E) (k : Nat) :
     polyEval (a :: List.replicate k 0) c = a := by
   unfold polyEval
   simp only [List.foldr_cons, foldr_poly_zeros, E_zero_mul, E_zero_add]
 
-#eval IO.eprintln "STAGE polyEval_001"
 theorem polyEval_001 (c : E) : polyEval [0, 0, 1] c = c * c := by
   unfold polyEval
   simp [E_zero_mul, E_zero_add, E_add_zero, E_one_mul]
 
-#eval IO.eprintln "STAGE foldPairs_replicate"
 theorem foldPairs_replicate (r v : E) (hv : v = 0 ∨ v = 1) (k : Nat) :
     foldPairs r (List.replicate (2 * k) v) = List.replicate k v := by
   induction k with
@@ -208,7 +180,6 @@ theorem foldPairs_replicate (r v : E) (hv : v = 0 ∨ v = 1) (k : Nat) :
     · simp [E_zero_mul, E_add_zero]
     · rw [E_one_mul, E_one_mul, E_add_assoc, E_add_self, E_add_zero]
 
-#eval IO.eprintln "STAGE multilinearEval_replicate"
 theorem multilinearEval_replicate (point : List E) (v : E) (hv : v = 0 ∨ v = 1) :
     multilinearEval (List.replicate (2 ^ point.length) v) point = v := by
   induction point with
@@ -228,7 +199,6 @@ theorem multilinearEval_replicate (point : List E) (v : E) (hv : v = 0 ∨ v = 1
 
 /-! ## The concrete layout the announced sizes give -/
 
-#eval IO.eprintln "STAGE sum_map_const_nat"
 theorem sum_map_const_nat {α : Type} (l : List α) (k : Nat) :
     (l.map fun _ => k).sum = l.length * k := by
   induction l with
@@ -237,14 +207,12 @@ theorem sum_map_const_nat {α : Type} (l : List α) (k : Nat) :
     simp only [List.map_cons, List.sum_cons, List.length_cons, ih, Nat.succ_mul]
     omega
 
-#eval IO.eprintln "STAGE replicate_add_nat"
 theorem replicate_add_nat {α : Type} (m n : Nat) (a : α) :
     List.replicate (m + n) a = List.replicate m a ++ List.replicate n a := by
   induction m with
   | zero => simp
   | succ m ih => simp only [Nat.succ_add, List.replicate_succ, ih, List.cons_append]
 
-#eval IO.eprintln "STAGE sum_replicate_nat"
 theorem sum_replicate_nat (n k : Nat) : (List.replicate n k).sum = n * k := by
   induction n with
   | zero => simp
@@ -252,14 +220,12 @@ theorem sum_replicate_nat (n k : Nat) : (List.replicate n k).sum = n * k := by
     rw [List.replicate_succ, List.sum_cons, ih, Nat.succ_mul]
     omega
 
-#eval IO.eprintln "STAGE map_const_replicate"
 theorem map_const_replicate {α : Type} (l : List α) (k : Nat) :
     l.map (fun _ => k) = List.replicate l.length k := by
   induction l with
   | nil => rfl
   | cons a l ih => simp only [List.map_cons, List.length_cons, ih, List.replicate_succ]
 
-#eval IO.eprintln "STAGE bytecodeWords_length"
 theorem bytecodeWords_length (program : LeanIsaProgram) :
     (bytecodeWords program).length = 16 * 2 ^ program.logSize := by
   unfold bytecodeWords
@@ -269,36 +235,29 @@ theorem bytecodeWords_length (program : LeanIsaProgram) :
     16 * 2 ^ program.logSize
   rw [sum_map_const_nat, List.length_finRange]
 
-#eval IO.eprintln "STAGE guestBytecode_length"
 theorem guestBytecode_length : guestBytecode.length = 2 ^ 23 := by
   unfold guestBytecode
   rw [bytecodeWords_length, show Guest.guestProgram.logSize = 19 from rfl]
 
-#eval IO.eprintln "STAGE bytecodeVars_eq"
 theorem bytecodeVars_eq : bytecodeVars = 23 := by
   unfold bytecodeVars
   rw [guestBytecode_length]
   decide
 
-#eval IO.eprintln "STAGE heights0"
 /-- The table log-heights `buildLayout` computes from row counts `0`: the floors. -/
 def heights0 : List Nat :=
   List.zipWith (fun rows floor => max (log2Ceil rows) floor) [0, 0, 0, 0, 0, 0]
     tableLogFloors
 
-#eval IO.eprintln "STAGE layout0"
 /-- The layout `buildLayout` gives the announced sizes: log-memory `1`, every table
 row count `0`, so the table log-heights are the floors. -/
 def layout0 : Layout :=
   (buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0]).getD ⟨0, 0, [], [], [], [], [], 0, 0, []⟩
 
-#eval IO.eprintln "STAGE tables_length"
 theorem tables_length : tables.length = 6 := rfl
 
-#eval IO.eprintln "STAGE log2Strict_pow23"
 theorem log2Strict_pow23 : log2Strict (2 ^ 23) = some 23 := by decide
 
-#eval IO.eprintln "STAGE buildLayout_some_of"
 theorem buildLayout_some_of {bytecode : List K} {logMemory logLength : Nat}
     {rows : List Nat}
     (hlog : log2Strict bytecode.length = some logLength)
@@ -346,7 +305,6 @@ theorem buildLayout_some_of {bytecode : List K} {logMemory logLength : Nat}
             List.zipWith (fun r floor => max (log2Ceil r) floor) rows
               tableLogFloors⟩, rfl, rfl⟩
 
-#eval IO.eprintln "STAGE buildLayout_isSome"
 theorem buildLayout_isSome :
     (buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0]).isSome = true := by
   obtain ⟨layout, h, -⟩ := buildLayout_some_of
@@ -357,7 +315,6 @@ theorem buildLayout_isSome :
   rw [h]
   rfl
 
-#eval IO.eprintln "STAGE buildLayout_eq"
 theorem buildLayout_eq : buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0] = some layout0 := by
   unfold layout0
   cases h : buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0] with
@@ -395,19 +352,15 @@ theorem layout0_fields : layout0 = (⟨1, 23 - busBits, guestBytecode,
   have h' := Option.some.inj h
   subst hfields
   rw [h']
-#eval IO.eprintln "STAGE layout0_logMemory"
 theorem layout0_logMemory : layout0.logMemory = 1 := by
   rw [layout0_fields]
-#eval IO.eprintln "STAGE layout0_logBytecode"
 theorem layout0_logBytecode : layout0.logBytecode = 19 := by
   rw [layout0_fields]
   decide
-#eval IO.eprintln "STAGE layout0_tableLogHeights"
 theorem layout0_tableLogHeights : layout0.tableLogHeights = [0, 0, 0, 0, 0, 9] := by
   rw [layout0_fields]
   rfl
 
-#eval IO.eprintln "STAGE foldl_placed_snd"
 /-- `stackOffsets`' depth is the log-ceiling of the total placed size: the placement
 order is a permutation, so the placed total is the sum of `2 ^ size`. -/
 theorem foldl_placed_snd (sizes order : List Nat) (init : List Nat) (total : Nat) :
@@ -421,7 +374,6 @@ theorem foldl_placed_snd (sizes order : List Nat) (init : List Nat) (total : Nat
     rw [ih]
     omega
 
-#eval IO.eprintln "STAGE map_succ_range_append"
 theorem map_succ_range_append (n : Nat) :
     (List.range n).map Nat.succ ++ [n + 1] =
       1 :: (List.range n).map (Nat.succ ∘ Nat.succ) := by
@@ -435,7 +387,6 @@ theorem map_succ_range_append (n : Nat) :
     simp only [List.append_assoc, List.cons_append, List.nil_append] at h
     exact h
 
-#eval IO.eprintln "STAGE range_succ_map"
 theorem range_succ_map (n : Nat) :
     List.range (n + 1) = 0 :: (List.range n).map Nat.succ := by
   induction n with
@@ -444,7 +395,6 @@ theorem range_succ_map (n : Nat) :
     rw [List.range_succ, ih]
     simp only [List.cons_append, List.nil_append, List.map_cons, List.map_map]
     rw [map_succ_range_append]
-#eval IO.eprintln "STAGE sum_pow_getD_range"
 theorem sum_pow_getD_range (sizes : List Nat) :
     ((List.range sizes.length).map fun i => 2 ^ sizes.getD i 0).sum =
       (sizes.map fun s => 2 ^ s).sum := by
@@ -454,7 +404,6 @@ theorem sum_pow_getD_range (sizes : List Nat) :
     simp only [List.length_cons, range_succ_map, List.map_cons, List.sum_cons,
       List.map_map, Function.comp_def, List.getD_cons_zero, List.getD_cons_succ]
     rw [ih]
-#eval IO.eprintln "STAGE perm_sum_eq"
 theorem perm_sum_eq {l₁ l₂ : List Nat} (h : List.Perm l₁ l₂) : l₁.sum = l₂.sum := by
   induction h with
   | nil => rfl
@@ -462,7 +411,6 @@ theorem perm_sum_eq {l₁ l₂ : List Nat} (h : List.Perm l₁ l₂) : l₁.sum 
   | swap a b l => simp [Nat.add_comm, Nat.add_left_comm]
   | trans _ _ ih₁ ih₂ => rw [ih₁, ih₂]
 
-#eval IO.eprintln "STAGE stackOffsets_snd"
 theorem stackOffsets_snd (sizes : List Nat) :
     (stackOffsets sizes).2 = log2Ceil (sizes.map fun s => 2 ^ s).sum := by
   unfold stackOffsets
@@ -482,7 +430,6 @@ theorem stackOffsets_snd (sizes : List Nat) :
     (fun i => 2 ^ sizes.getD i 0)
   rw [perm_sum_eq hperm, sum_pow_getD_range]
 
-#eval IO.eprintln "STAGE layout0_stackLog"
 theorem layout0_stackLog : layout0.stackLog = 20 := by
   have hsum : (((List.range (columnKappas 1 (23 - busBits) (List.zipWith (fun r floor => max (log2Ceil r) floor) [0, 0, 0, 0, 0, 0] tableLogFloors)).length).filter fun c =>
         (keccakSlot c).isNone ∧ c ∉ keccakVirtualColumns).map
@@ -499,13 +446,11 @@ theorem layout0_stackLog : layout0.stackLog = 20 := by
   rw [hsum]
   decide
 
-#eval IO.eprintln "STAGE layout0_stackLog_window"
 theorem layout0_stackLog_window :
     Whir.minLogStack ≤ layout0.stackLog ∧ layout0.stackLog ≤ Whir.maxLogStack := by
   rw [layout0_stackLog]
   decide
 
-#eval IO.eprintln "STAGE layout0_ladder_ne"
 theorem layout0_ladder_ne :
     ∃ level rest, Whir.ladder layout0.stackLog 1 = some (level :: rest) := by
   rw [layout0_stackLog]
@@ -518,56 +463,46 @@ theorem layout0_ladder_ne :
     | nil => exact absurd h h2
     | cons level rest => exact ⟨level, rest, rfl⟩
 
-#eval IO.eprintln "STAGE depth0"
 /-- The push bus depth of `layout0`: the GKR walk's depth. -/
 def depth0 : Nat := (busLayout [0, layout0.logMemory, layout0.logBytecode] layout0.push).depth
 
-#eval IO.eprintln "STAGE pair_push_length"
 theorem pair_push_length (f : Flushes) (push pull : List Form) :
     (f.pair push pull).push.length = f.push.length + 1 := by
   simp [Flushes.pair]
 
-#eval IO.eprintln "STAGE counted_push_length"
 theorem counted_push_length (f : Flushes) (pre : List Form) (counter : Form)
     (count : Nat) (suffix : List Form) :
     (f.counted pre counter count suffix).push.length = f.push.length + 1 :=
   pair_push_length f _ _
 
-#eval IO.eprintln "STAGE memory_push_length"
 theorem memory_push_length (f : Flushes) (address : Form) (count : Nat)
     (values : List Form) :
     (f.memory address count values).push.length = f.push.length + 1 :=
   pair_push_length f _ _
 
-#eval IO.eprintln "STAGE memoryIfAny_push_length"
 theorem memoryIfAny_push_length (f : Flushes) (flags : List Nat) (address : Form)
     (count : Nat) (values : List Form) :
     (f.memoryIfAny flags address count values).push.length = f.push.length + 1 :=
   pair_push_length f _ _
 
-#eval IO.eprintln "STAGE memoryCols_push_length"
 theorem memoryCols_push_length (f : Flushes) (address : Form) (count : Nat)
     (columns : List Nat) :
     (f.memoryCols address count columns).push.length = f.push.length + 1 :=
   pair_push_length f _ _
 
-#eval IO.eprintln "STAGE bytecode_push_length"
 theorem bytecode_push_length (f : Flushes) (pc count opcode : Nat)
     (operands : List Form) :
     (f.bytecode pc count opcode operands).push.length = f.push.length + 1 :=
   pair_push_length f _ _
 
-#eval IO.eprintln "STAGE stateStep_push_length"
 theorem stateStep_push_length (f : Flushes) (pc fp : Nat) :
     (f.stateStep pc fp).push.length = f.push.length + 1 :=
   pair_push_length f _ _
 
-#eval IO.eprintln "STAGE stateDerived_push_length"
 theorem stateDerived_push_length (f : Flushes) (pc fp : Nat) (npc nfp : Form) :
     (f.stateDerived pc fp npc nfp).push.length = f.push.length + 1 :=
   pair_push_length f _ _
 
-#eval IO.eprintln "STAGE foldl_push_length"
 theorem foldl_push_length {α : Type} (step : Flushes → α → Flushes)
     (h : ∀ f a, (step f a).push.length = f.push.length + 1)
     (l : List α) (f : Flushes) :
@@ -579,30 +514,25 @@ theorem foldl_push_length {α : Type} (step : Flushes → α → Flushes)
     rw [ih, h]
     omega
 
-#eval IO.eprintln "STAGE flushesArith_push_length"
 theorem flushesArith_push_length (opcode : Nat) (multiply : Bool) :
     (flushesArith opcode multiply).push.length = 5 := by
   unfold flushesArith
   simp [stateStep_push_length, bytecode_push_length, memoryCols_push_length,
     memory_push_length]
 
-#eval IO.eprintln "STAGE flushesSet_push_length"
 theorem flushesSet_push_length : flushesSet.push.length = 3 := by
   unfold flushesSet
   simp [stateStep_push_length, bytecode_push_length, memoryCols_push_length]
 
-#eval IO.eprintln "STAGE flushesDeref_push_length"
 theorem flushesDeref_push_length : flushesDeref.push.length = 5 := by
   unfold flushesDeref
   simp [stateStep_push_length, bytecode_push_length, memoryCols_push_length,
     memory_push_length]
 
-#eval IO.eprintln "STAGE flushesJump_push_length"
 theorem flushesJump_push_length : flushesJump.push.length = 5 := by
   unfold flushesJump
   simp [stateDerived_push_length, bytecode_push_length, memoryCols_push_length]
 
-#eval IO.eprintln "STAGE flushesKeccak_push_length"
 theorem flushesKeccak_push_length : flushesKeccak.push.length = 32 := by
   unfold flushesKeccak
   simp [stateStep_push_length, bytecode_push_length,
@@ -610,10 +540,8 @@ theorem flushesKeccak_push_length : flushesKeccak.push.length = 32 := by
     foldl_push_length _ (fun f k => memory_push_length f _ _ _)]
   decide
 
-#eval IO.eprintln "STAGE heights0_eq"
 theorem heights0_eq : heights0 = [0, 0, 0, 0, 0, 9] := rfl
 
-#eval IO.eprintln "STAGE layout0_push_logRows"
 theorem layout0_push_logRows :
     layout0.push.map BusBlock.logRows =
       List.replicate 23 0 ++ List.replicate 32 9 := by
@@ -637,20 +565,16 @@ theorem depth0_eq : depth0 = 20 := by
 
 /-! ## Running verifier programs (any permutation, in `Id`) -/
 
-#eval IO.eprintln "STAGE absorb_ground"
 theorem absorb_ground (π : KeccakState → Id KeccakState) (sp : Sponge) (x : E) (tag : Nat) :
     (absorb π sp x tag).ground = sp.ground := by
   unfold absorb duplex
   by_cases h : sp.pending.length = rateScalars <;> simp [h] <;> rfl
 
-#eval IO.eprintln "STAGE squeeze_ground"
 theorem squeeze_ground (π : KeccakState → Id KeccakState) (sp : Sponge) :
     (squeeze π sp).2.ground = none := by
   unfold squeeze duplex
   cases sp.ground <;> simp <;> rfl
 
-#eval IO.eprintln "STAGE run_bind_eq"
-set_option maxHeartbeats 20000 in
 theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
     (p : VerifierProgram α) (f : α → VerifierProgram β) (s : VerifierProgramState) :
     (match Compile.run π p s with
@@ -737,33 +661,28 @@ theorem run_bind_eq {α β : Type} (π : KeccakState → Id KeccakState)
         simp only [Id, Bind.bind, Functor.map, pure]
         exact ih _ _
 
-#eval IO.eprintln "STAGE run_bind_some"
 theorem run_bind_some {α β : Type} (π : KeccakState → Id KeccakState)
     {p : VerifierProgram α} {f : α → VerifierProgram β} {s s' : VerifierProgramState}
     {a : α} (h : Compile.run π p s = some (a, s')) :
     Compile.run π (p.bind f) s = Compile.run π (f a) s' := by
   rw [← run_bind_eq π p f s, h]
 
-#eval IO.eprintln "STAGE run_bind_some_bind"
 theorem run_bind_some_bind {α β : Type} (π : KeccakState → Id KeccakState)
     {p : VerifierProgram α} {f : α → VerifierProgram β} {s s' : VerifierProgramState}
     {a : α} (h : Compile.run π p s = some (a, s')) :
     Compile.run π (Bind.bind p f) s = Compile.run π (f a) s' :=
   run_bind_some π h
 
-#eval IO.eprintln "STAGE run_bind_none"
 theorem run_bind_none {α β : Type} (π : KeccakState → Id KeccakState)
     {p : VerifierProgram α} {f : α → VerifierProgram β} {s : VerifierProgramState}
     (h : Compile.run π p s = none) :
     Compile.run π (p.bind f) s = none := by
   rw [← run_bind_eq π p f s, h]
 
-#eval IO.eprintln "STAGE run_ret"
 theorem run_ret (π : KeccakState → Id KeccakState) {α : Type} (a : α)
     (s : VerifierProgramState) :
     Compile.run π (VerifierProgram.ret a) s = some (a, s) := rfl
 
-#eval IO.eprintln "STAGE run_require"
 theorem run_require (π : KeccakState → Id KeccakState) {c : Prop} [Decidable c]
     (hc : c) (s : VerifierProgramState) :
     Compile.run π (VerifierProgram.require c) s = some ((), s) := by
@@ -771,28 +690,21 @@ theorem run_require (π : KeccakState → Id KeccakState) {c : Prop} [Decidable 
   rw [if_pos hc]
   rfl
 
-#eval IO.eprintln "STAGE enc1"
 /-- A scalar's bytes: `1`, and `k` zero scalars / one scalars. -/
 def enc1 : Bytes := 1 :: List.replicate 23 0
-#eval IO.eprintln "STAGE zeroScalars"
 def zeroScalars (k : Nat) : Bytes := List.replicate (24 * k) 0
-#eval IO.eprintln "STAGE oneScalars"
 def oneScalars : Nat → Bytes
   | 0 => []
   | k + 1 => enc1 ++ oneScalars k
 
-#eval IO.eprintln "STAGE enc1_length"
 theorem enc1_length : enc1.length = 24 := rfl
-#eval IO.eprintln "STAGE zeroScalars_length"
 theorem zeroScalars_length (k : Nat) : (zeroScalars k).length = 24 * k := by
   simp [zeroScalars]
-#eval IO.eprintln "STAGE oneScalars_length"
 theorem oneScalars_length (k : Nat) : (oneScalars k).length = 24 * k := by
   induction k with
   | zero => rfl
   | succ k ih => simp [oneScalars, enc1_length, ih]; omega
 
-#eval IO.eprintln "STAGE takeScalar_append"
 theorem takeScalar_append {bytes rest : Bytes} {x : E}
     (hlen : bytes.length = 24) (h : takeScalar bytes = some (x, [])) :
     takeScalar (bytes ++ rest) = some (x, rest) := by
@@ -809,16 +721,13 @@ theorem takeScalar_append {bytes rest : Bytes} {x : E}
   exact h
 
 
-#eval IO.eprintln "STAGE takeScalar_enc1"
 theorem takeScalar_enc1 (rest : Bytes) : takeScalar (enc1 ++ rest) = some (1, rest) :=
   takeScalar_append enc1_length (by rfl)
 
-#eval IO.eprintln "STAGE takeScalar_zero"
 theorem takeScalar_zero (rest : Bytes) :
     takeScalar (zeroScalars 1 ++ rest) = some (0, rest) :=
   takeScalar_append (by simp [zeroScalars]) (by rfl)
 
-#eval IO.eprintln "STAGE run_readScalar_of_take"
 theorem run_readScalar_of_take (π : KeccakState → Id KeccakState)
     {s : VerifierProgramState} {x : E} {rest : Bytes}
     (hground : s.sponge.ground = none) (htake : takeScalar s.proof = some (x, rest)) :
@@ -828,7 +737,6 @@ theorem run_readScalar_of_take (π : KeccakState → Id KeccakState)
   simp only [htake, hground]
   exact ⟨_, rfl, rfl, by rw [absorb_ground]; exact hground⟩
 
-#eval IO.eprintln "STAGE run_readScalars_zero"
 theorem run_readScalars_zero (π : KeccakState → Id KeccakState) (k : Nat)
     {s : VerifierProgramState} {rest : Bytes}
     (hground : s.sponge.ground = none) (hproof : s.proof = zeroScalars k ++ rest) :
@@ -855,7 +763,6 @@ theorem run_readScalars_zero (π : KeccakState → Id KeccakState) (k : Nat)
     rw [run_bind_some π hrun1, run_bind_some π hrun2]
     rfl
 
-#eval IO.eprintln "STAGE run_readScalars_one"
 theorem run_readScalars_one (π : KeccakState → Id KeccakState) (k : Nat)
     {s : VerifierProgramState} {rest : Bytes}
     (hground : s.sponge.ground = none) (hproof : s.proof = oneScalars k ++ rest) :
@@ -879,14 +786,12 @@ theorem run_readScalars_one (π : KeccakState → Id KeccakState) (k : Nat)
     rw [run_bind_some π hrun1, run_bind_some π hrun2]
     rfl
 
-#eval IO.eprintln "STAGE run_sample"
 theorem run_sample (π : KeccakState → Id KeccakState) (s : VerifierProgramState) :
     ∃ c s', Compile.run π VerifierProgram.sampleChallenge s = some (c, s') ∧
       s'.proof = s.proof ∧ s'.sponge.ground = none := by
   unfold VerifierProgram.sampleChallenge Compile.run
   exact ⟨_, _, rfl, rfl, squeeze_ground π s.sponge⟩
 
-#eval IO.eprintln "STAGE run_sampleChallenges"
 theorem run_sampleChallenges (π : KeccakState → Id KeccakState) (k : Nat)
     (s : VerifierProgramState) (hground : s.sponge.ground = none) :
     ∃ cs s', Compile.run π (VerifierProgram.sampleChallenges k) s = some (cs, s') ∧
@@ -904,14 +809,12 @@ theorem run_sampleChallenges (π : KeccakState → Id KeccakState) (k : Nat)
     rfl
 
 
-#eval IO.eprintln "STAGE takeDigest_zero"
 theorem takeDigest_zero (rest : Bytes) :
     takeDigest (List.replicate 32 0 ++ rest) = some (Vector.replicate 4 0, rest) := by
   unfold takeDigest takeBytes
   simp [List.take_append_of_le_length, List.drop_append_of_le_length, littleEndianLane]
   decide
 
-#eval IO.eprintln "STAGE run_commit_zero"
 theorem run_commit_zero (π : KeccakState → Id KeccakState) (height width row : Nat)
     {s : VerifierProgramState} {rest : Bytes}
     (hground : s.sponge.ground = none)
@@ -927,8 +830,6 @@ theorem run_commit_zero (π : KeccakState → Id KeccakState) (height width row 
 
 /-! ## Sumchecks on zero messages -/
 
-#eval IO.eprintln "STAGE run_sumcheck_eq_zeros"
-set_option maxHeartbeats 20000 in
 theorem run_sumcheck_eq_zeros (π : KeccakState → Id KeccakState)
     (eqs : List E) (k : Nat) (claim : E)
     {s : VerifierProgramState} {rest : Bytes}
@@ -973,8 +874,6 @@ theorem run_sumcheck_eq_zeros (π : KeccakState → Id KeccakState)
       polyEval_cons_zeros, run_bind_some π hrun3]
     rfl
 
-#eval IO.eprintln "STAGE run_sumcheck_plain_zero"
-set_option maxHeartbeats 20000 in
 theorem run_sumcheck_plain_zero (π : KeccakState → Id KeccakState)
     (n count : Nat) (hcount : 2 ≤ count)
     {s : VerifierProgramState} {rest : Bytes}
@@ -1031,12 +930,10 @@ theorem run_sumcheck_plain_zero (π : KeccakState → Id KeccakState)
 
 /-! ## The GKR walk on the invariant values `[0, 0, 1]` -/
 
-#eval IO.eprintln "STAGE stepBytes"
 def stepBytes (step pointLength : Nat) : Bytes :=
   zeroScalars (pointLength * 2 ^ step) ++ zeroScalars (2 ^ step) ++
     zeroScalars (2 ^ step) ++ oneScalars (2 ^ step)
 
-#eval IO.eprintln "STAGE gkrBytes"
 def gkrBytes : Nat → Nat → Bytes
   | 0, _ => []
   | 1, p => stepBytes 1 p ++ gkrBytes 0 (p + 1)
@@ -1044,12 +941,9 @@ def gkrBytes : Nat → Nat → Bytes
     if n % 2 = 1 then stepBytes 1 p ++ gkrBytes (n + 1) (p + 1)
     else stepBytes 2 p ++ gkrBytes n (p + 2)
 
-#eval IO.eprintln "STAGE gkrBytes_length_20"
 theorem gkrBytes_length_20 : (gkrBytes 20 0).length = 11520 := by
   decide +kernel
 
-#eval IO.eprintln "STAGE run_gkrStep"
-set_option maxHeartbeats 20000 in
 theorem run_gkrStep (π : KeccakState → Id KeccakState) (step : Nat)
     (point : List E) {s : VerifierProgramState} {rest : Bytes}
     (hground : s.sponge.ground = none)
@@ -1119,8 +1013,6 @@ theorem run_gkrStep (π : KeccakState → Id KeccakState) (step : Nat)
   rfl
 
 
-#eval IO.eprintln "STAGE run_gkrLayers"
-set_option maxHeartbeats 20000 in
 theorem run_gkrLayers (π : KeccakState → Id KeccakState) :
     ∀ (depth : Nat) (point : List E) (s : VerifierProgramState) (rest : Bytes),
       s.sponge.ground = none →
@@ -1193,7 +1085,6 @@ theorem run_gkrLayers (π : KeccakState → Id KeccakState) :
 
 /-! ## The child proof prefix: 506 scalars and a zero root -/
 
-#eval IO.eprintln "STAGE proofBytes"
 /-- The prefix bytes: announced sizes `[1, 0, 0, 0, 0, 0, 0, 1]`, the zero stack
 root, the out-of-domain value `0`, the GKR roots `shared = 0`, `count = 1`, the
 GKR walk at `layout0`'s push depth, five zero memory/final scalars, and the
@@ -1203,19 +1094,14 @@ def proofBytes : Bytes :=
   enc1 ++ zeroScalars 6 ++ enc1 ++ List.replicate 32 0 ++ zeroScalars 2 ++ enc1 ++
     gkrBytes depth0 0 ++ zeroScalars 15
 
-#eval IO.eprintln "STAGE proofBytes_length"
-set_option maxHeartbeats 20000 in
 theorem proofBytes_length : proofBytes.length = 12176 := by
   unfold proofBytes
   rw [depth0_eq]
   simp [enc1_length, zeroScalars_length, gkrBytes_length_20, List.length_append]
 
 
-#eval IO.eprintln "STAGE encVal"
 def encVal (v : E) : Bytes := if v = 0 then zeroScalars 1 else enc1
 
-#eval IO.eprintln "STAGE run_readScalars_encVal"
-set_option maxHeartbeats 20000 in
 theorem run_readScalars_encVal (π : KeccakState → Id KeccakState)
     (values : List E) (hvalues : ∀ v ∈ values, v = 0 ∨ v = 1)
     {s : VerifierProgramState} {rest : Bytes}
@@ -1249,8 +1135,6 @@ theorem run_readScalars_encVal (π : KeccakState → Id KeccakState)
     rw [run_bind_some π hrun1, run_bind_some π hrun2]
     rfl
 
-#eval IO.eprintln "STAGE run_readAnnounced"
-set_option maxHeartbeats 20000 in
 theorem run_readAnnounced (π : KeccakState → Id KeccakState)
     {s : VerifierProgramState} {rest : Bytes}
     (hground : s.sponge.ground = none)
@@ -1298,8 +1182,6 @@ theorem run_readAnnounced (π : KeccakState → Id KeccakState)
   refine Eq.trans (run_bind_some π (run_ret π layout0 s1)) ?_
   refine Eq.trans (run_bind_some π (run_require π layout0_stackLog_window s1)) ?_
   rfl
-#eval IO.eprintln "STAGE run_commitStack"
-set_option maxHeartbeats 20000 in
 theorem run_commitStack (π : KeccakState → Id KeccakState)
     {s : VerifierProgramState} {rest : Bytes}
     (hground : s.sponge.ground = none)
@@ -1315,8 +1197,6 @@ theorem run_commitStack (π : KeccakState → Id KeccakState)
       some ((), s') ∧ s'.proof = rest ∧ s'.sponge.ground = none
   exact run_commit_zero π _ _ _ hground hproof
 
-#eval IO.eprintln "STAGE run_readOod"
-set_option maxHeartbeats 20000 in
 theorem run_readOod (π : KeccakState → Id KeccakState)
     {s : VerifierProgramState} {rest : Bytes}
     (hground : s.sponge.ground = none)
@@ -1356,8 +1236,6 @@ theorem run_verifyGkr (π : KeccakState → Id KeccakState) (depth : Nat)
   refine Eq.trans (run_bind_some π hrun2) ?_
   refine Eq.trans (run_bind_some π hrun3) ?_
   rfl
-#eval IO.eprintln "STAGE run_bytecodeShare"
-set_option maxHeartbeats 20000 in
 theorem run_bytecodeShare (π : KeccakState → Id KeccakState)
     (weights bytecodeLow : List E)
     {s : VerifierProgramState} {rest : Bytes}
@@ -1460,4 +1338,228 @@ theorem run_verifyBus (π : KeccakState → Id KeccakState) (layout : Layout)
 
 /-! ## The prefix succeeds; the full deferring verifier then runs out of proof -/
 
+theorem prefix_steps (π : KeccakState → Id KeccakState)
+    {s : VerifierProgramState} {rest : Bytes}
+    (hground : s.sponge.ground = none)
+    (hproof : s.proof = proofBytes ++ rest) :
+    ∃ bus s1 s2 s3 s4,
+      Compile.run π (readAnnouncedSizes guestBytecode) s = some ((layout0, 1), s1) ∧
+      Compile.run π (commitStack layout0.stackLog 1 layout0.stackLanes) s1 =
+        some ((), s2) ∧
+      (∃ ood, Compile.run π (readOod layout0.stackLog) s2 = some (ood, s3)) ∧
+      Compile.run π (verifyBusBalance layout0) s3 = some (bus, s4) ∧
+      bus.bytecodePoint.length = 23 ∧ s4.proof = rest ∧
+      s4.sponge.ground = none := by
+  have hz2 : ∀ X : Bytes, zeroScalars 2 ++ X = zeroScalars 1 ++ (zeroScalars 1 ++ X) := by
+    intro X
+    unfold zeroScalars
+    rw [show 24 * 2 = 24 * 1 + 24 * 1 by omega, replicate_add_nat, List.append_assoc]
+  obtain ⟨s1, hrun1, hproof1, hground1⟩ := run_readAnnounced π (rest := List.replicate 32 0 ++ zeroScalars 2 ++ enc1 ++ gkrBytes depth0 0 ++ zeroScalars 15 ++ rest) hground
+    (by rw [hproof]; simp [proofBytes, List.append_assoc])
+  obtain ⟨s2, hrun2, hproof2, hground2⟩ := run_commitStack π (rest := zeroScalars 2 ++ enc1 ++ gkrBytes depth0 0 ++ zeroScalars 15 ++ rest) hground1
+    (by rw [hproof1]; simp [List.append_assoc])
+  obtain ⟨ood, s3, hrun3, hproof3, hground3⟩ := run_readOod π (rest := zeroScalars 1 ++ enc1 ++ gkrBytes depth0 0 ++ zeroScalars 15 ++ rest) hground2
+    (by rw [hproof2, hz2]; simp [List.append_assoc])
+  obtain ⟨bus, s4, hrun4, hbuslen, hproof4, hground4⟩ := run_verifyBus π layout0 rfl layout0_logBytecode (rest := rest) hground3
+    (by rw [hproof3]; simp [List.append_assoc])
+  exact ⟨bus, s1, s2, s3, s4, hrun1, hrun2, ⟨ood, hrun3⟩, hrun4, hbuslen,
+    hproof4, hground4⟩
+
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 100000 in
+theorem freshPoint_some (iv publicInput : Digest256) :
+    ∃ point, freshPoint iv publicInput proofBytes = some point ∧
+      point.length = 23 := by
+  obtain ⟨bus, s1, s2, s3, s4, hrun1, hrun2, ⟨ood, hrun3⟩, hrun4, hbuslen,
+    hproof4, hground4⟩ :=
+    prefix_steps keccakF1600 (s := ⟨⟨keccakF1600 (seedInput iv publicInput), [],
+      none⟩, proofBytes, [], {}⟩) (rest := []) rfl (by simp)
+  refine ⟨bus.bytecodePoint, ?_, hbuslen⟩
+  unfold freshPoint
+  show Option.map (·.1) (Id.run (Compile.run (m := Id) keccakF1600
+    ((readAnnouncedSizes guestBytecode).bind fun result =>
+      (commitStack result.1.stackLog result.2 result.1.stackLanes).bind fun _ =>
+        (readOod result.1.stackLog).bind fun _ =>
+          (verifyBusBalance result.1).bind fun bus =>
+            VerifierProgram.ret bus.bytecodePoint)
+    ⟨⟨keccakF1600 (seedInput iv publicInput), [], none⟩, proofBytes, [], {}⟩)) =
+      some bus.bytecodePoint
+  rw [run_bind_some _ hrun1, run_bind_some _ hrun2, run_bind_some _ hrun3,
+    run_bind_some _ hrun4]
+  rfl
+
+theorem announced_isSome :
+    (announcedLayoutAndRate guestBytecode proofBytes).isSome = true := by
+  obtain ⟨bus, s1, s2, s3, s4, hrun1, -, -, -, -, -, -⟩ :=
+    prefix_steps (fun _ => (default : Id KeccakState))
+      (s := ⟨⟨default, [], none⟩, proofBytes, [], {}⟩) (rest := []) rfl (by simp)
+  unfold announcedLayoutAndRate Compile.runPure
+  rw [hrun1]
+  rfl
+
+set_option maxRecDepth 100000 in
+theorem run_readScalar_empty (π : KeccakState → Id KeccakState)
+    {s : VerifierProgramState} (hproof : s.proof = []) :
+    Compile.run π VerifierProgram.readScalar s = none := by
+  unfold VerifierProgram.readScalar Compile.run
+  rw [hproof]
+  rfl
+
+set_option maxRecDepth 100000 in
+theorem tablePhase_none (π : KeccakState → Id KeccakState) (bus : BusResult)
+    {s : VerifierProgramState} (hproof : s.proof = []) :
+    Compile.run π (tablePhase layout0 bus) s = none := by
+  obtain ⟨xi, s1, hrun1, hproof1, -⟩ := run_sample π s
+  show Compile.run π (VerifierProgram.sampleChallenge.bind fun xi =>
+    tableSumcheck layout0.tableLogHeights bus.forms
+      (List.take ((List.map Table.nConstraints tables).sum)
+        (powers xi ((List.map Table.nConstraints tables).sum + nTrees)))
+      (List.drop ((List.map Table.nConstraints tables).sum)
+        (powers xi ((List.map Table.nConstraints tables).sum + nTrees)))
+      bus.point
+      (dot (List.drop ((List.map Table.nConstraints tables).sum)
+        (powers xi ((List.map Table.nConstraints tables).sum + nTrees))) bus.totals)) s = none
+  rw [run_bind_some π hrun1]
+  show Compile.run π (tableSumcheck layout0.tableLogHeights bus.forms _ _ bus.point _) s1 =
+    none
+  unfold tableSumcheck
+  show Compile.run π ((sumcheck _ 4 (List.replicate 9 none)).bind fun _ => _) s1 = none
+  apply run_bind_none π
+  show Compile.run π ((sumcheckRoundPoly 4 _ none).bind fun _ => _) s1 = none
+  apply run_bind_none π
+  show Compile.run π (VerifierProgram.readScalar.bind fun _ => _) s1 = none
+  apply run_bind_none π
+  exact run_readScalar_empty π (by rw [hproof1, hproof])
+
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 100000 in
+theorem verifyDeferred_false (iv publicInput : Digest256) (claim : BytecodeClaim) :
+    verifyDeferred guestBytecode iv publicInput claim proofBytes = false := by
+  obtain ⟨bus, s1, s2, s3, s4, hrun1, hrun2, ⟨ood, hrun3⟩, hrun4, hbuslen,
+    hproof4, hground4⟩ :=
+    prefix_steps keccakF1600 (s := ⟨⟨keccakF1600 (seedInput iv publicInput), [],
+      none⟩, proofBytes, [], {}⟩) (rest := []) rfl (by simp)
+  have hnone : Compile.run (m := Id) keccakF1600
+      (verifyExecution (claimedBytecodeValue claim) guestBytecode publicInput)
+      ⟨⟨keccakF1600 (seedInput iv publicInput), [], none⟩, proofBytes, [], {}⟩ =
+      none := by
+    show Compile.run (m := Id) keccakF1600
+      ((readAnnouncedSizes guestBytecode).bind fun result =>
+        (commitStack result.1.stackLog result.2 result.1.stackLanes).bind fun _ =>
+          (readOod result.1.stackLog).bind fun ood =>
+            (verifyBusBalance result.1).bind fun bus =>
+              (tablePhase result.1 bus).bind fun evaluations => _)
+      ⟨⟨keccakF1600 (seedInput iv publicInput), [], none⟩, proofBytes, [], {}⟩ =
+      none
+    rw [run_bind_some _ hrun1, run_bind_some _ hrun2, run_bind_some _ hrun3,
+      run_bind_some _ hrun4]
+    apply run_bind_none
+    exact tablePhase_none keccakF1600 bus hproof4
+  unfold verifyDeferred verifyDeferredWith Compile.runProof
+  simp [hnone]
+
+
+/-! ## Assemble accepts the child; two `NodeRelation` components fail -/
+
+def childClaims : AggregateClaims := ⟨[], [], some (Vector.replicate 32 0)⟩
+def childProof : AggregateProof := ⟨honestClaim (List.replicate 24 0), proofBytes⟩
+def iv0 : Digest256 := deployedIv Guest.guestProgram
+def childStatement : NodeStatement :=
+  ⟨childClaims.nodeClaims, honestClaim (List.replicate 24 0)⟩
+def point23 : List E :=
+  (freshPoint iv0 (statementDigest iv0 childStatement) proofBytes).getD []
+
+theorem freshPoint_eq : freshPoint iv0 (statementDigest iv0 childStatement) proofBytes =
+    some point23 ∧ point23.length = 23 := by
+  obtain ⟨point, hpoint, hlen⟩ := freshPoint_some iv0 (statementDigest iv0 childStatement)
+  unfold point23
+  rw [hpoint]
+  exact ⟨rfl, hlen⟩
+
+def childW : Child := ⟨childStatement, honestClaim point23, proofBytes⟩
+def batchResult : BatchingHints × BytecodeClaim :=
+  Guest.Batch.prove bytecodeVars (guestBytecode.map ofK)
+    [⟨statementDigest iv0 childStatement, honestClaim point23,
+      childStatement.deferredClaim⟩]
+def claimsOut : AggregateClaims := childClaims
+def statementOut : NodeStatement := ⟨claimsOut.nodeClaims, batchResult.2⟩
+def witnessOut : NodeWitness := ⟨[childW], [], [], none, batchResult.1⟩
+
+theorem child_eq :
+    child (deployedIv Guest.guestProgram) childClaims childProof = some childW := by
+  unfold child
+  show (do
+      let statement : NodeStatement := childStatement
+      let point ← freshPoint iv0 (statementDigest iv0 childStatement) proofBytes
+      pure ⟨statement, honestClaim point, proofBytes⟩) = some childW
+  rw [freshPoint_eq.1]
+  rfl
+
+theorem assemble_eq :
+    assemble [(childClaims, childProof)] [] [] none .all 1 =
+      .ok (claimsOut, statementOut, witnessOut) := by
+  unfold assemble
+  simp [publishedDaRoot, published, sortDedup, AggregateClaims.Sorted,
+    StrictlySorted, nodeWeight, nodeBudget, Guest.Batch.maxRecursions,
+    child_eq, announced_isSome, childClaims, childProof, honestClaim, iv0]
+  simp only [claimsOut, statementOut, witnessOut, batchResult, childW, childStatement]
+  rfl
+
+theorem childrenProven_not : ¬ ChildrenProven guestBytecode iv0 witnessOut := by
+  intro h
+  have hchild := h childW (by simp [witnessOut])
+  unfold childW at hchild
+  rw [verifyDeferred_false] at hchild
+  exact Bool.false_ne_true hchild
+
+theorem deferredClaimBatched_not :
+    ¬ DeferredClaimBatched guestBytecode iv0 statementOut witnessOut := by
+  intro h
+  unfold DeferredClaimBatched at h
+  rw [if_neg (by simp [witnessOut])] at h
+  have hbatch : Guest.Batch.batch (Nat.log2 guestBytecode.length)
+      (witnessOut.childClaims iv0) witnessOut.batchingHints = none := by
+    unfold Guest.Batch.batch Guest.Batch.batchWith
+    rw [if_neg]
+    intro hgate
+    have hmem : (⟨statementDigest iv0 childStatement, honestClaim point23,
+        honestClaim (List.replicate 24 0)⟩ : ChildClaims) ∈
+        witnessOut.childClaims iv0 := by
+      simp [witnessOut, NodeWitness.childClaims, childW, childStatement]
+    have hlen := (hgate.2.2 _ hmem).2
+    rw [guestBytecode_length] at hlen
+    exact absurd hlen (by decide +kernel)
+  rw [hbatch] at h
+  exact Option.noConfusion h
+
 end Aux
+
+namespace Contribution
+
+open LeanVM LeanVM.Parameters LeanVM.Protocol LeanVM.Protocol.Verifier
+open LeanVM.Node LeanVM.Aggregate
+
+theorem result :
+    ∃ (cc : AggregateClaims) (cp : AggregateProof)
+        (cl : AggregateClaims) (st : NodeStatement)
+        (wi : NodeWitness),
+      assemble [(cc, cp)] [] [] none .all 1 =
+          .ok (cl, st, wi) ∧
+        wi.children.length = 1 ∧
+        cp.deferredClaim.bytecodePoint.length = 24 ∧
+        cp.proof.length = 12176 ∧
+        (∀ c ∈ wi.children, c.freshClaim.bytecodePoint.length = 23) ∧
+        ¬ ChildrenProven guestBytecode (deployedIv Guest.guestProgram) wi ∧
+        ¬ DeferredClaimBatched guestBytecode (deployedIv Guest.guestProgram)
+          st wi := by
+  refine ⟨Aux.childClaims, Aux.childProof, Aux.claimsOut, Aux.statementOut,
+    Aux.witnessOut, Aux.assemble_eq, rfl, rfl, Aux.proofBytes_length, ?_,
+    Aux.childrenProven_not, Aux.deferredClaimBatched_not⟩
+  intro c hc
+  simp [Aux.witnessOut] at hc
+  rw [← hc]
+  exact Aux.freshPoint_eq.2
+
+end Contribution
+
+#print axioms Contribution.result
