@@ -33,13 +33,13 @@ private theorem avg_le_of_per_coin {Ω : Type} [Fintype Ω]
   calc (∑ ω, p ω) / (Fintype.card Ω : ENNReal)
       ≤ (∑ ω, (n ω : ENNReal) * (Yc : ENNReal)⁻¹) /
           (Fintype.card Ω : ENNReal) := by
-        gcongr
-        exact Finset.sum_le_sum fun ω _ => h ω
+        gcongr with ω
+        exact h ω
     _ = ((∑ ω, n ω : ℕ) : ENNReal) /
           ((Fintype.card Ω : ENNReal) * (Yc : ENNReal)) := by
         rw [← Finset.sum_mul]
         push_cast
-        rw [div_eq_inv_mul, div_eq_inv_mul, mul_inv]
+        rw [ENNReal.div_eq_inv_mul, ENNReal.div_eq_inv_mul, mul_inv]
         ring
 
 /-- The coin-dependent average numerator is at most the uniform-budget
@@ -52,14 +52,12 @@ private theorem avg_rhs_le_uniform {Ω : Type} [Fintype Ω] [Nonempty Ω]
   have hsum : (∑ ω, n ω) ≤ Fintype.card Ω * Q := by
     calc (∑ ω, n ω) ≤ ∑ _ω : Ω, Q :=
           Finset.sum_le_sum fun ω _ => h ω
-      _ = Fintype.card Ω * Q := by
-          rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+      _ = Fintype.card Ω * Q := by simp
   calc ((∑ ω, n ω : ℕ) : ENNReal) /
           ((Fintype.card Ω : ENNReal) * (Yc : ENNReal))
       ≤ ((Fintype.card Ω * Q : ℕ) : ENNReal) /
           ((Fintype.card Ω : ENNReal) * (Yc : ENNReal)) := by
         gcongr
-        exact_mod_cast hsum
     _ = (Q : ENNReal) / (Yc : ENNReal) := by
         push_cast
         exact ENNReal.mul_div_mul_left _ _
@@ -98,9 +96,7 @@ theorem result :
         (Ω : Type) [Fintype Ω] [Nonempty Ω]
         (𝒜 : Ω → MerkleTreeExtractability.Adversary Query Y s) (qb : Ω → ℕ)
         (_h : ∀ ω, (𝒜 ω).IsTwoPhaseTotalQueryBound (qb ω)),
-      (∑ ω, Pr{let z ← MerkleTreeExtractability.extractabilityExperiment
-            model addressKey (𝒜 ω)}[
-          MerkleTreeExtractability.OpeningExtractionFailure z]) /
+      (∑ ω, Pr{let z ← MerkleTreeExtractability.extractabilityExperiment model addressKey (𝒜 ω)}[MerkleTreeExtractability.OpeningExtractionFailure z]) /
           (Fintype.card Ω : ENNReal) ≤
         ((∑ ω, MerkleTreeExtractability.extractabilityROMErrorNumerator
             s (qb ω) : ℕ) : ENNReal) /
@@ -113,17 +109,10 @@ theorem result :
             ENNReal) / (Fintype.card Y : ENNReal)) ∧
       (∀ (𝒜₀ : MerkleTreeExtractability.Adversary Query Y s) (qb₀ : ℕ),
         𝒜₀.IsTwoPhaseTotalQueryBound qb₀ →
-        (∑ _ω : Unit, Pr{let z ←
-            MerkleTreeExtractability.extractabilityExperiment
-              model addressKey 𝒜₀}[
-            MerkleTreeExtractability.OpeningExtractionFailure z]) /
+        (∑ _ω : Unit, Pr{let z ← MerkleTreeExtractability.extractabilityExperiment model addressKey 𝒜₀}[MerkleTreeExtractability.OpeningExtractionFailure z]) /
             (Fintype.card Unit : ENNReal) =
-          Pr{let z ← MerkleTreeExtractability.extractabilityExperiment
-              model addressKey 𝒜₀}[
-            MerkleTreeExtractability.OpeningExtractionFailure z] ∧
-        Pr{let z ← MerkleTreeExtractability.extractabilityExperiment
-              model addressKey 𝒜₀}[
-            MerkleTreeExtractability.OpeningExtractionFailure z] ≤
+          Pr{let z ← MerkleTreeExtractability.extractabilityExperiment model addressKey 𝒜₀}[MerkleTreeExtractability.OpeningExtractionFailure z] ∧
+        Pr{let z ← MerkleTreeExtractability.extractabilityExperiment model addressKey 𝒜₀}[MerkleTreeExtractability.OpeningExtractionFailure z] ≤
           (MerkleTreeExtractability.extractabilityROMErrorNumerator s qb₀ :
             ENNReal) / (Fintype.card Y : ENNReal))) ∧
     (∀ (s : BinaryTree.Skeleton) (a b : ℕ), a ≤ b →
@@ -139,9 +128,7 @@ theorem result :
         (𝒜 : Ω → MerkleTreeExtractability.Adversary
           (AddressedMerkleTree.NodeQuery Address Y) Y s) (qb : Ω → ℕ)
         (_h : ∀ ω, (𝒜 ω).IsTwoPhaseTotalQueryBound (qb ω)),
-      (∑ ω, Pr{let z ← AddressedMerkleTree.Extractability.experiment
-            addressKey (𝒜 ω)}[
-          MerkleTreeExtractability.OpeningExtractionFailure z]) /
+      (∑ ω, Pr{let z ← AddressedMerkleTree.Extractability.experiment addressKey (𝒜 ω)}[MerkleTreeExtractability.OpeningExtractionFailure z]) /
           (Fintype.card Ω : ENNReal) ≤
         min
           (((∑ ω, MerkleTreeExtractability.extractabilityROMErrorNumerator
@@ -174,7 +161,7 @@ theorem result :
       · simp
       · have hbound := MerkleTreeExtractability.extractability_rom_bound
           model addressKey 𝒜₀ qb₀ h₀
-        rwa [div_eq_inv_mul, mul_comm] at hbound ⊢
+        exact hbound.trans_eq (by rw [ENNReal.div_eq_inv_mul, mul_comm])
   · intro Address Y _ _ _ _ s addressKey hsL hsd hY Ω _ _ 𝒜 qb h
     apply le_min
     · refine avg_le_of_per_coin (Yc := 2 ^ 128) fun ω => ?_
