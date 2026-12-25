@@ -41,15 +41,15 @@ theorem assemble_eq :
       (Option.map (·.daCommitment) (none : Option AggregateClaims)) =
       .ok (some (Vector.replicate 32 0)) := rfl
   have hxmss : published LeanXmssClaim.key
-      (List.map (fun (pk, message, _) ↦ (pk, message))
-        (sortDedup (fun (pk, message, _) ↦ LeanXmssClaim.key (pk, message)) ([] : List (LeanXmss.PublicKey × HashSig.Message × LeanXmss.Signature))))
+      (List.map (fun (pk : LeanXmss.PublicKey, message : HashSig.Message, _ : LeanXmss.Signature) ↦ (pk, message))
+        (sortDedup (fun (pk : LeanXmss.PublicKey, message : HashSig.Message, _ : LeanXmss.Signature) ↦ LeanXmssClaim.key (pk, message)) []))
       (List.map (·.1.xmss) [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)])
-      (Option.map (·.xmss) (none : Option AggregateClaims)) = .ok [] := by decide
+      (Option.map (·.xmss) (none : Option AggregateClaims)) = .ok [] := rfl
   have hsphincs : published LeanSphincsClaim.key
-      (List.map (fun (pk, message, _) ↦ (pk, message))
-        (sortDedup (fun (pk, message, _) ↦ LeanSphincsClaim.key (pk, message)) ([] : List (Sphincs.PublicKey × HashSig.Message × Sphincs.Signature))))
+      (List.map (fun (pk : Sphincs.PublicKey, message : HashSig.Message, _ : Sphincs.Signature) ↦ (pk, message))
+        (sortDedup (fun (pk : Sphincs.PublicKey, message : HashSig.Message, _ : Sphincs.Signature) ↦ LeanSphincsClaim.key (pk, message)) []))
       (List.map (·.1.sphincs) [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)])
-      (Option.map (·.sphincs) (none : Option AggregateClaims)) = .ok [] := by decide
+      (Option.map (·.sphincs) (none : Option AggregateClaims)) = .ok [] := rfl
   unfold assemble
   dsimp only []
   simp only [hda, hvalB, hannB, hread, hsorted, hxmss, hsphincs,
