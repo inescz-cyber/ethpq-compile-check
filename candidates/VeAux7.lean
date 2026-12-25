@@ -31,7 +31,6 @@ theorem assemble_eq :
   have hda : publishedDaRoot [(childClaims, childProof)] none
       (Option.map (·.daCommitment) (none : Option AggregateClaims)) = .ok (some (Vector.replicate 32 0)) := rfl
   unfold assemble
-  dsimp only
   simp only [hda, hvalB, hannB, hread, hsorted,
     published, sortDedup, AggregateClaims.Sorted, StrictlySorted,
     Guest.Batch.maxRecursions, nodeWeight, nodeBudget,
