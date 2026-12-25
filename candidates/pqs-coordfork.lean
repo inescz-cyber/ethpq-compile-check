@@ -408,8 +408,7 @@ private theorem ecount_draws (τ : (ι → S) → Resp) (V : (ι → S) → Resp
       | succ r =>
           obtain ⟨x, xs, rfl⟩ : ∃ x xs, pool = x :: xs := by
             cases pool with
-            | nil => simp only [List.length_nil, Nat.add_eq_zero_iff,
-                OfNat.ofNat_ne_zero, and_false] at hpool
+            | nil => exact (Nat.succ_ne_zero n hpool.symm).elim
             | cons x xs => exact ⟨x, xs, rfl⟩
           rw [draws_cons_eq, ecount_bind, ecount_liftProb, interp_liftProb,
             zero_add]
@@ -958,8 +957,7 @@ private theorem ecount_draws_all_accept (τ : (ι → S) → Resp)
       | succ r =>
           obtain ⟨x, xs, rfl⟩ : ∃ x xs, pool = x :: xs := by
             cases pool with
-            | nil => simp only [List.length_nil, Nat.add_eq_zero_iff,
-                OfNat.ofNat_ne_zero, and_false] at hpool
+            | nil => exact (Nat.succ_ne_zero n hpool.symm).elim
             | cons x xs => exact ⟨x, xs, rfl⟩
           rw [draws_cons_eq, ecount_bind, ecount_liftProb, interp_liftProb,
             zero_add]
