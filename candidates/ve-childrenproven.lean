@@ -140,6 +140,20 @@ theorem verifyExecution_none (π : KeccakState → Id KeccakState)
   apply run_bind_none π
   exact tablePhase_none π layout0 layout0_tableLogHeights bus hproof4
 
+#eval IO.eprintln "STAGE runProof_false_of_none"
+set_option maxHeartbeats 20000 in
+theorem runProof_false_of_none (publicInput : Digest256) (claim : BytecodeClaim)
+    (seed : KeccakState)
+    (hnone : Compile.run (m := Id) keccakF1600
+      (verifyExecution (claimedBytecodeValue claim) guestBytecode publicInput)
+      ⟨⟨seed, [], none⟩, proofBytes, [], {}⟩ = none) :
+    Id.run (Compile.runProof (m := Id) keccakF1600
+      (verifyExecution (claimedBytecodeValue claim) guestBytecode publicInput)
+      seed proofBytes) = false := by
+  unfold Compile.runProof
+  dsimp only [Bind.bind, Id, pure, Id.run]
+  rw [hnone]
+
 #eval IO.eprintln "STAGE verifyDeferred_false_of_none"
 set_option maxHeartbeats 20000 in
 theorem verifyDeferred_false_of_none (iv publicInput : Digest256)
@@ -149,23 +163,11 @@ theorem verifyDeferred_false_of_none (iv publicInput : Digest256)
       ⟨⟨keccakF1600 (seedInput iv publicInput), [], none⟩, proofBytes, [], {}⟩ =
       none) :
     verifyDeferred guestBytecode iv publicInput claim proofBytes = false := by
-  have hgen : ∀ seed : KeccakState,
-      Compile.run (m := Id) keccakF1600
-          (verifyExecution (claimedBytecodeValue claim) guestBytecode publicInput)
-          ⟨⟨seed, [], none⟩, proofBytes, [], {}⟩ = none →
-        Id.run (Compile.runProof (m := Id) keccakF1600
-          (verifyExecution (claimedBytecodeValue claim) guestBytecode publicInput)
-          seed proofBytes) = false := by
-    intro seed hseed
-    unfold Compile.runProof
-    dsimp only [Bind.bind, Id, pure, Id.run]
-    rw [hseed]
   simp only [verifyDeferred, verifyDeferredWith]
   show Id.run (Compile.runProof (m := Id) keccakF1600
       (verifyExecution (claimedBytecodeValue claim) guestBytecode publicInput)
       (keccakF1600 (seedInput iv publicInput)) proofBytes) = false
-  exact hgen _ hnone
-
+  exact runProof_false_of_none publicInput claim _ hnone
 #eval IO.eprintln "STAGE verifyDeferred_false"
 set_option maxHeartbeats 20000 in
 set_option maxRecDepth 100000 in
