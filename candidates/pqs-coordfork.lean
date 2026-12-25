@@ -264,6 +264,20 @@ private theorem probe_final (τ : (ι → S) → Resp) {α : Type} (n : ℕ)
   rw [h1, h2, map_bind]
   refine bind_congr fun i => ih i
 
+
+private theorem probe_fst_map (τ : (ι → S) → Resp) {α : Type}
+    (mx : ProbComp α) : Prod.fst <$> ((fun a => (a, τ)) <$> mx) = mx := by
+  rw [Functor.map_map]
+  rfl
+
+private theorem probe_map_id {α : Type} (mx : ProbComp α) :
+    (fun a => a) <$> mx = mx := by
+  exact map_id mx
+
+private theorem probe_interp_def (τ : (ι → S) → Resp) {α : Type}
+    (oa : OracleComp (TableSpec ι S Resp) α) :
+    Prod.fst <$> (simulateQ handler oa).run τ = interp τ oa := rfl
+
 private theorem interp_bind (τ : (ι → S) → Resp) {α β : Type}
     (oa : OracleComp (TableSpec ι S Resp) α)
     (ob : α → OracleComp (TableSpec ι S Resp) β) :
@@ -1124,6 +1138,9 @@ theorem result [Nonempty S]
     simp only [map_pure, evalDist_pure, lintegral_dirac]
     exact ecount_program_const_reject σ k ext x pc resp hrej
 
+#print axioms probe_fst_map
+#print axioms probe_map_id
+#print axioms probe_interp_def
 #print axioms probe_h2
 #print axioms probe_final
 #print axioms probe_inl_case2
