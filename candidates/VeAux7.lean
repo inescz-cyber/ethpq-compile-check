@@ -37,6 +37,7 @@ theorem assemble_eq :
     unfold nodeWeight nodeBudget
     omega
   unfold assemble
+  dsimp only
   simp only [publishedDaRoot, published, sortDedup, AggregateClaims.Sorted,
     StrictlySorted, Guest.Batch.maxRecursions,
     child_eq, hval, hann, hread, hsorted, hweight,
