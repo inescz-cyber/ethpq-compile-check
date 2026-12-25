@@ -60,6 +60,14 @@ theorem freshPoint_some (iv publicInput : Digest256) :
     refine Eq.trans (run_bind_some _ hrun4) ?_
     rfl
   unfold freshPoint
+  show Option.map Prod.fst (Compile.run (m := Id) keccakF1600 (do
+        let (layout, logInverseRate) ← readAnnouncedSizes guestBytecode
+        commitStack layout.stackLog logInverseRate layout.stackLanes
+        let _ ← readOod layout.stackLog
+        let bus ← verifyBusBalance layout
+        return bus.bytecodePoint)
+      ⟨⟨keccakF1600 (seedInput iv publicInput), [], none⟩, proofBytes, [], {}⟩) =
+      some bus.bytecodePoint
   rw [hrun]
   rfl
 #eval IO.eprintln "STAGE announced_isSome"
@@ -125,8 +133,13 @@ theorem verifyDeferred_false (iv publicInput : Digest256) (claim : BytecodeClaim
     apply run_bind_none
     exact tablePhase_none keccakF1600 layout0 layout0_tableLogHeights bus hproof4
   unfold verifyDeferred verifyDeferredWith Compile.runProof
+  show (match Compile.run (m := Id) keccakF1600
+        (verifyExecution (claimedBytecodeValue claim) guestBytecode publicInput)
+        ⟨⟨Id.run (keccakF1600 (seedInput iv publicInput)), [], none⟩, proofBytes,
+          [], {}⟩ with
+      | some (_, s) => s.proof.isEmpty
+      | none => false) = false
   rw [hnone]
-  rfl
 
 
 /-! ## Assemble accepts the child; two `NodeRelation` components fail -/
