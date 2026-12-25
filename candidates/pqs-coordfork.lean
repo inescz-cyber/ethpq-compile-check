@@ -489,29 +489,19 @@ private theorem ecount_draws (τ : (ι → S) → Resp) (V : (ι → S) → Resp
                           ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt))))
                       then r else r + 1)
                     ((x :: xs).eraseIdx i)] from funext hstep,
-            ProbComp.drawUntil_cons, ← map_bind, lintegral_id_evalDist_map_bind]
-          have hfun : (fun i => 1 + ∫⁻ m, (m : ℝ≥0∞) ∂𝒟[List.length <$>
-                  ProbComp.drawUntil
-                    (fun y => V (Function.update c₀ j y) (τ (Function.update c₀ j y)))
-                    (if V (Function.update c₀ j
-                        ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt)))
-                        (τ (Function.update c₀ j
-                          ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt))))
-                      then r else r + 1)
-                    ((x :: xs).eraseIdx i)]) =
-              fun i => ∫⁻ r, r ∂𝒟[(fun m : ℕ => (m : ℝ≥0∞)) <$>
-                ((fun y => y :: ·) ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt)) <$>
-                  ProbComp.drawUntil
-                    (fun y => V (Function.update c₀ j y) (τ (Function.update c₀ j y)))
-                    (if V (Function.update c₀ j
-                        ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt)))
-                        (τ (Function.update c₀ j
-                          ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt))))
-                      then r else r + 1)
-                    ((x :: xs).eraseIdx i))] := by
-            funext i
-            rw [ProbComp.lintegral_evalDist_length_cons_map, add_comm]
-          rw [hfun]
+            ProbComp.drawUntil_cons, map_bind]
+          let _ : MeasurableSpace (Fin (xs.length + 1)) := ⊤
+          let _ : DiscreteMeasurableSpace (Fin (xs.length + 1)) :=
+            ⟨fun _ => trivial⟩
+          rw [map_eq_bind_clean_prob,
+            lintegral_evalDist_bind_of_discrete _ _
+              (g := fun n : ℝ≥0∞ => n) measurable_id,
+            lintegral_evalDist_bind_of_discrete _ _
+              (g := fun m : ℕ => (m : ℝ≥0∞)) Measurable.of_discrete]
+          refine lintegral_congr fun i => ?_
+          simp only [Function.comp_apply, evalDist_pure,
+            MeasureTheory.lintegral_dirac]
+          rw [ProbComp.lintegral_evalDist_length_cons_map, add_comm]
 
 private theorem draws_support (τ : (ι → S) → Resp) (V : (ι → S) → Resp → Bool)
     (c₀ : ι → S) (j : ι) (r : ℕ) (pool : List S) (hpool : pool.Nodup)
