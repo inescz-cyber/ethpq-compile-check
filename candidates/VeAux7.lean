@@ -25,11 +25,10 @@ theorem assemble_eq :
     subst hp
     exact announced_isSome
   unfold assemble
-  simp only [publishedDaRoot, published, sortDedup, AggregateClaims.Sorted,
+  simp [publishedDaRoot, published, sortDedup, AggregateClaims.Sorted,
     StrictlySorted, Guest.Batch.maxRecursions, nodeWeight, nodeBudget,
-    child_eq, hval, hann, List.mapM_cons, List.mapM_nil,
+    child_eq, hval, hann,
     claimsOut, statementOut, witnessOut, batchResult, childW, childStatement,
     childClaims]
-  rfl
 
 end Aux
