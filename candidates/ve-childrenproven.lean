@@ -160,8 +160,10 @@ theorem verifyDeferred_false_of_none (iv publicInput : Digest256)
     unfold Compile.runProof
     dsimp only [Bind.bind, Id, pure, Id.run]
     rw [hseed]
-  unfold verifyDeferred verifyDeferredWith
-  dsimp only [Bind.bind, Id, pure, Id.run]
+  simp only [verifyDeferred, verifyDeferredWith]
+  show Id.run (Compile.runProof (m := Id) keccakF1600
+      (verifyExecution (claimedBytecodeValue claim) guestBytecode publicInput)
+      (keccakF1600 (seedInput iv publicInput)) proofBytes) = false
   exact hgen _ hnone
 
 #eval IO.eprintln "STAGE verifyDeferred_false"
