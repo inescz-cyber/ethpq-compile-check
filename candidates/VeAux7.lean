@@ -20,20 +20,20 @@ theorem assemble_eq :
     honestClaim_value _
   have hann1 : (announcedLayoutAndRate guestBytecode childProof.proof).isSome = true :=
     announced_isSome
-  have hvalB : [(childClaims, childProof)].all (fun p ↦
+  have hvalB : [(⟨[], [], some (Vector.replicate 32 0)⟩, childProof)].all (fun p ↦
       p.2.deferredClaim.bytecodeValue =
         multilinearEval (guestBytecode.map ofK) p.2.deferredClaim.bytecodePoint) = true := by
     simp only [List.all_cons, List.all_nil, Bool.and_true, decide_eq_true_eq]
     exact honestClaim_value _
-  have hannB : [(childClaims, childProof)].all (fun p ↦
+  have hannB : [(⟨[], [], some (Vector.replicate 32 0)⟩, childProof)].all (fun p ↦
       (announcedLayoutAndRate guestBytecode p.2.proof).isSome) = true := by
     simp only [List.all_cons, List.all_nil, Bool.and_true]
     exact announced_isSome
   have hread : List.mapM (fun x ↦ child (deployedIv Guest.guestProgram) x.fst x.snd)
-      [(childClaims, childProof)] = some [childW] := by
+      [(⟨[], [], some (Vector.replicate 32 0)⟩, childProof)] = some [childW] := by
     simp [child_eq]
-  have hsorted : [(childClaims, childProof)].all (·.1.Sorted) = true := rfl
-  have hda : publishedDaRoot [(childClaims, childProof)] none
+  have hsorted : [(⟨[], [], some (Vector.replicate 32 0)⟩, childProof)].all (·.1.Sorted) = true := rfl
+  have hda : publishedDaRoot [(⟨[], [], some (Vector.replicate 32 0)⟩, childProof)] none
       (Option.map (·.daCommitment) (none : Option AggregateClaims)) =
       .ok (some (Vector.replicate 32 0)) := rfl
   unfold assemble
