@@ -134,6 +134,14 @@ private theorem map_id_clean_prob {α : Type} (mx : ProbComp α) :
   rw [map_eq_bind_clean_prob]
   exact bind_pure mx
 
+
+private theorem probe_map_refl {α β : Type} (f : α → β) (mx : ProbComp α) :
+    f <$> mx = f <$> mx := rfl
+private theorem probe_bind_refl {α β : Type} (mx : ProbComp α)
+    (k : α → ProbComp β) : mx >>= k = mx >>= k := rfl
+private theorem probe_map_def {α β : Type} (f : α → β) (mx : ProbComp α) :
+    f <$> mx = mx >>= fun a => pure (f a) := rfl
+
 private theorem interp_pure (τ : (ι → S) → Resp) {α : Type} (a : α) :
     interp τ (pure a : OracleComp (TableSpec ι S Resp) α) = pure a := by
   simp [interp]
@@ -1034,6 +1042,9 @@ theorem result [Nonempty S]
 
 
 
+#print axioms probe_map_refl
+#print axioms probe_bind_refl
+#print axioms probe_map_def
 #print axioms map_eq_bind_clean
 #print axioms map_eq_bind_clean_prob
 #print axioms map_map_clean
