@@ -18,7 +18,7 @@ private theorem alt_sum_powerset {α : Type*} [DecidableEq α] (V : Finset α) :
     have hcard : 0 < V.card :=
       Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hV)
     have hprod : ((-1 : ℤ) + 1) ^ V.card = 0 := by
-      rw [show ((-1 : ℤ) + 1) = 0 by norm_num, zero_pow (Nat.pos_iff.mp hcard).ne']
+      rw [show ((-1 : ℤ) + 1) = 0 by norm_num, zero_pow (by omega : V.card ≠ 0)]
     rw [hprod] at h
     exact h.symm
 
@@ -34,7 +34,7 @@ private theorem card_antidiagonalTuple (n T : ℕ) :
       rw [Finset.mem_finsuppAntidiag]
       constructor
       · show ∑ i, (Finsupp.equivFunOnFinite.symm x) i = T
-        simpa [Finsupp.equivFunOnFinite] using hx
+        exact hx
       · intro i _
         exact Finset.mem_univ i
     · intro x _ y _ hxy
@@ -303,10 +303,11 @@ of such codewords, grouped by the digit profile
 The honest codeword itself is counted, so the count is at least 1 and the
 number of distinct forgeries is the count minus one. -/
 theorem result :
-    ∀ z : Fin Sphincs.chainCount → ℕ,
+    Sphincs.chainCount = 64 ∧ Sphincs.targetSum = 128 ∧
+    ∀ z : Fin 64 → ℕ,
       (∀ i, z i ≤ HashSig.chainLength - 1) →
-      ∑ i, z i = Sphincs.targetSum →
-      (((Finset.Nat.antidiagonalTuple Sphincs.chainCount Sphincs.targetSum).filter
+      ∑ i, z i = 128 →
+      (((Finset.Nat.antidiagonalTuple 64 128).filter
           (fun x => ∀ i, x i ≤ min (HashSig.chainLength - 1) (z i + 1))).card : ℤ) =
         ∑ j₀ ∈ Finset.range
             ((Finset.univ.filter (fun i => z i = 0)).card + 1),
@@ -324,9 +325,9 @@ theorem result :
                   (if 2 * j₀ + 3 * j₁ + 4 * j₂ + 4 * j₃ ≤ 128 then
                     ((191 - (2 * j₀ + 3 * j₁ + 4 * j₂ + 4 * j₃)).choose 63 : ℤ)
                   else 0) ∧
-      1 ≤ ((Finset.Nat.antidiagonalTuple Sphincs.chainCount
-          Sphincs.targetSum).filter
+      1 ≤ ((Finset.Nat.antidiagonalTuple 64 128).filter
           (fun x => ∀ i, x i ≤ min (HashSig.chainLength - 1) (z i + 1))).card := by
+  refine ⟨rfl, rfl, ?_⟩
   intro z hdig hsum
   have hchain : HashSig.chainLength - 1 = 3 := rfl
   have hcount : Sphincs.chainCount = 64 := rfl
@@ -359,8 +360,7 @@ theorem result :
   have hie := capped_count_ie (n := 64)
     (fun i => min (HashSig.chainLength - 1) (z i + 1)) 128
   constructor
-  · -- chainCount/targetSum are definitionally 64/128, so `hie` applies
-    refine hie.trans ?_
+  · refine hie.trans ?_
     -- term depends only on class intersection sizes
     have hterm : ∀ S : Finset (Fin 64),
         (-1 : ℤ) ^ S.card *
@@ -435,22 +435,26 @@ theorem result :
           intro i hi
           simp only [hA, Finset.mem_inter, Finset.mem_filter,
             Finset.mem_univ, true_and] at hi
-          rw [hchain, hi.2])
+          rw [hchain, hi.2]
+          decide)
         have hc1 := hclass 1 3 (by
           intro i hi
           simp only [hA, Finset.mem_inter, Finset.mem_filter,
             Finset.mem_univ, true_and] at hi
-          rw [hchain, hi.2])
+          rw [hchain, hi.2]
+          decide)
         have hc2 := hclass 2 4 (by
           intro i hi
           simp only [hA, Finset.mem_inter, Finset.mem_filter,
             Finset.mem_univ, true_and] at hi
-          rw [hchain, hi.2])
+          rw [hchain, hi.2]
+          decide)
         have hc3 := hclass 3 4 (by
           intro i hi
           simp only [hA, Finset.mem_inter, Finset.mem_filter,
             Finset.mem_univ, true_and] at hi
-          rw [hchain, hi.2])
+          rw [hchain, hi.2]
+          decide)
         conv_lhs => rw [hSsplit]
         rw [Finset.sum_union hd0, Finset.sum_union hd1,
           Finset.sum_union hd23, hc0, hc1, hc2, hc3]
