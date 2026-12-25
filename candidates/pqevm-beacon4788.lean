@@ -92,22 +92,19 @@ private theorem specExact (hfork : .shapella ≤ fork) (hglam : fork < .glamster
     rw [hword, ← hc]
   evm_stepG [CODE, CODE_NUMBER]
   change SpecG fork (At CODE message 81 _ _ _ _ _ _) _
-  refine SpecG.seq h1 ?_
-  refine SpecG.consequence (stopG (by evm_code [CODE, CODE_NUMBER])
-    (by evm_code [CODE, CODE_NUMBER])) (fun _ h => h) ?_
-  rintro evm ⟨-, herr, hout, -, hst, -⟩
-  refine ⟨state, substate, ?_, ?_⟩
-  · exact halted_gas (by omega) ⟨herr, hout, hst⟩
-  · refine ⟨fun s => ?_, fun o k h => by rw [hst, ho1 o k (.inl h)],
-      fun o => by rw [hst, ha1], fun cd => by rw [hst, hcode1]⟩
-    unfold storageOf
-    rw [hst]
-    by_cases h : s = setKey message.blockEnv.number
-    · subst h
-      simp only [eq_self, ite_true]
-      exact hs1
-    · simp only [h, ite_false]
-      exact ho1 _ _ (.inr fun e => h (U256.toBeBytes_inj e))
+  refine SpecG.consequence (SpecG.seq h1 (stopG (by evm_code [CODE, CODE_NUMBER])
+    (by evm_code [CODE, CODE_NUMBER]))) (fun _ h => h) ?_
+  intro evm hh
+  refine ⟨s1, _, halted_gas (by rw [hcost]; omega) hh, ?_⟩
+  refine ⟨fun s => ?_, fun o k h => ho1 o k (.inl h),
+      fun o => ha1, fun cd => hcode1⟩
+  unfold storageOf
+  by_cases h : s = setKey message.blockEnv.number
+  · subst h
+    simp only [eq_self, ite_true]
+    exact hs1
+  · simp only [h, ite_false]
+    exact ho1 _ _ (.inr fun e => h (U256.toBeBytes_inj e))
 private theorem stuckExact (hfork : .shapella ≤ fork) (hglam : fork < .glamsterdam)
     (hcaller : message.caller = SYSTEM_ADDRESS) (hstatic : message.isStatic = false)
     (hpure : message.txEnv.pure = false)
