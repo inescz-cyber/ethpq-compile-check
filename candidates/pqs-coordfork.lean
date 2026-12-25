@@ -171,7 +171,9 @@ private theorem run_eq_map_interp (τ : (ι → S) → Resp) {α : Type}
             rfl
           rw [hrun, interp, hrun, map_bind, map_map_clean_prob]
           refine bind_congr fun i => ?_
-          rw [ih i, map_map_clean_prob]
+          rw [ih i, map_map_clean_prob,
+    show ((fun a => (a, τ)) ∘ Prod.fst) ∘ (fun a => (a, τ)) =
+        fun a => (a, τ) from funext fun a => rfl]
       | inr c =>
           have hrun : (simulateQ handler
                 (liftM ((TableSpec ι S Resp).query (Sum.inr c)) >>= k)).run τ
@@ -181,7 +183,9 @@ private theorem run_eq_map_interp (τ : (ι → S) → Resp) {α : Type}
                 (fun p => (simulateQ handler (k p.1)).run p.2) = _
             rw [pure_bind]
           rw [hrun, ih (τ c), interp, hrun, ih (τ c), map_map_clean_prob,
-            map_map_clean_prob]
+            map_map_clean_prob,
+            show ((fun a => (a, τ)) ∘ Prod.fst) ∘ (fun a => (a, τ)) =
+                fun a => (a, τ) from funext fun a => rfl]
 
 
 
@@ -201,7 +205,9 @@ private theorem probe_run_inl (τ : (ι → S) → Resp) {α : Type} (n : ℕ)
     rw [bind_map_left]
   rw [hrun, interp, hrun, map_bind, map_map_clean_prob]
   refine bind_congr fun i => ?_
-  rw [ih i, map_map_clean_prob]
+  rw [ih i, map_map_clean_prob,
+    show ((fun a => (a, τ)) ∘ Prod.fst) ∘ (fun a => (a, τ)) =
+        fun a => (a, τ) from funext fun a => rfl]
 
 private theorem probe_run_inr (τ : (ι → S) → Resp) {α : Type} (c : ι → S)
     (k : Resp → OracleComp (TableSpec ι S Resp) α)
@@ -218,7 +224,9 @@ private theorem probe_run_inr (τ : (ι → S) → Resp) {α : Type} (c : ι →
         (fun p => (simulateQ handler (k p.1)).run p.2) = _
     rw [pure_bind]
   rw [hrun, ih (τ c), interp, hrun, ih (τ c), map_map_clean_prob,
-    map_map_clean_prob]
+    map_map_clean_prob,
+    show ((fun a => (a, τ)) ∘ Prod.fst) ∘ (fun a => (a, τ)) =
+        fun a => (a, τ) from funext fun a => rfl]
 
 private theorem probe_run_cases (τ : (ι → S) → Resp) {α : Type}
     (t : ℕ ⊕ (ι → S)) (k : (TableSpec ι S Resp).Range t →
