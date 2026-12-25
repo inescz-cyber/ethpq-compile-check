@@ -1287,23 +1287,17 @@ theorem run_readAnnounced (π : KeccakState → Id KeccakState)
   rw [show (2 + tables.length) = [1, 0, 0, 0, 0, 0, 0, 1].length from rfl]
   refine Eq.trans (run_bind_some π hrun1) ?_
   refine Eq.trans (run_bind_some π (run_require π (by decide) s1)) ?_
-  show Compile.run π ((VerifierProgram.require (1 ≤ 1 ∧ 1 ≤ 4)).bind
-    fun _ => (Verifier.liftOption (buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0])).bind
+  refine Eq.trans (run_bind_some π (run_require π (by decide) s1)) ?_
+  show Compile.run π ((Verifier.liftOption (buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0])).bind
       fun layout =>
         (VerifierProgram.require
           (Whir.minLogStack ≤ layout.stackLog ∧
             layout.stackLog ≤ Whir.maxLogStack)).bind
           fun _ => VerifierProgram.ret (layout, 1)) s1 = _
-  rw [run_bind_some π (run_require π (by decide) s1), buildLayout_eq]
-  show Compile.run π ((VerifierProgram.ret layout0).bind
-    fun layout =>
-      (VerifierProgram.require
-        (Whir.minLogStack ≤ layout.stackLog ∧ layout.stackLog ≤ Whir.maxLogStack)).bind
-        fun _ => VerifierProgram.ret (layout, 1)) s1 = _
-  rw [run_bind_some π (run_ret π layout0 s1),
-    run_bind_some π (run_require π layout0_stackLog_window s1)]
+  rw [buildLayout_eq]
+  refine Eq.trans (run_bind_some π (run_ret π layout0 s1)) ?_
+  refine Eq.trans (run_bind_some π (run_require π layout0_stackLog_window s1)) ?_
   rfl
-
 #eval IO.eprintln "STAGE run_commitStack"
 set_option maxHeartbeats 20000 in
 theorem run_commitStack (π : KeccakState → Id KeccakState)
