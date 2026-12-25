@@ -28,6 +28,16 @@ theorem assemble_eq :
       (announcedLayoutAndRate guestBytecode p.2.proof).isSome) = true := by
     simp only [List.all_cons, List.all_nil, Bool.and_true]
     exact announced_isSome
+  have hxmss : published LeanXmssClaim.key
+      (List.map (fun (pk, message, _) ↦ (pk, message))
+        (sortDedup (fun (pk, message, _) ↦ LeanXmssClaim.key (pk, message)) []))
+      (List.map (·.1.xmss) [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)])
+      (Option.map (·.xmss) (none : Option AggregateClaims)) = .ok [] := rfl
+  have hsphincs : published LeanSphincsClaim.key
+      (List.map (fun (pk, message, _) ↦ (pk, message))
+        (sortDedup (fun (pk, message, _) ↦ LeanSphincsClaim.key (pk, message)) []))
+      (List.map (·.1.sphincs) [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)])
+      (Option.map (·.sphincs) (none : Option AggregateClaims)) = .ok [] := rfl
   have hread : List.mapM (fun x ↦ child (deployedIv Guest.guestProgram) x.fst x.snd)
       [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)] = some [childW] :=
 by
@@ -43,16 +53,6 @@ by
   have hda : publishedDaRoot [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)] none
       (Option.map (·.daCommitment) (none : Option AggregateClaims)) =
       .ok (some (Vector.replicate 32 0)) := rfl
-  have hxmss : published LeanXmssClaim.key
-      (List.map (fun (pk, message, _) ↦ (pk, message))
-        (sortDedup (fun (pk, message, _) ↦ LeanXmssClaim.key (pk, message)) []))
-      (List.map (·.1.xmss) [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)])
-      (Option.map (·.xmss) (none : Option AggregateClaims)) = .ok [] := rfl
-  have hsphincs : published LeanSphincsClaim.key
-      (List.map (fun (pk, message, _) ↦ (pk, message))
-        (sortDedup (fun (pk, message, _) ↦ LeanSphincsClaim.key (pk, message)) []))
-      (List.map (·.1.sphincs) [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)])
-      (Option.map (·.sphincs) (none : Option AggregateClaims)) = .ok [] := rfl
   unfold assemble
   dsimp only []
   simp only [hda, hvalB, hannB, hread, hsorted, hxmss, hsphincs,
