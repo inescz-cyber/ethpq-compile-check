@@ -304,6 +304,9 @@ private theorem liftProb_query_bind_clean {α : Type} (n : ℕ)
   (liftProb_bind _ _).trans
     (congrArg (· >>= fun i => liftProb (k i)) (liftProb_query n))
 
+#check @liftProb_query_bind_clean
+#print axioms liftProb_query_bind_clean
+
 private theorem interp_liftProb (τ : (ι → S) → Resp) {α : Type}
     (mx : ProbComp α) : interp τ (liftProb mx) = mx := by
   induction mx using OracleComp.inductionOn generalizing τ with
