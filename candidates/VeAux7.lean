@@ -15,7 +15,9 @@ theorem assemble_eq :
     intro p hp
     simp only [List.mem_singleton] at hp
     subst hp
-    rfl
+    exact (fun point : List E => (rfl :
+      (honestClaim point).bytecodeValue =
+        multilinearEval (guestBytecode.map ofK) point)) _
   have hann : ∀ p ∈ [(childClaims, childProof)],
       (announcedLayoutAndRate guestBytecode p.2.proof).isSome = true := by
     intro p hp
