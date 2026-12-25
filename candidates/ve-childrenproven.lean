@@ -1222,7 +1222,7 @@ theorem run_readScalars_encVal (π : KeccakState → Id KeccakState)
     refine ⟨s, rfl, ?_, hground⟩
     simpa using hproof
   | cons v values ih =>
-    have hv := hvalues v (List.mem_cons_self v values)
+    have hv := hvalues v List.mem_cons_self
     have hsplit : (v :: values).flatMap encVal ++ rest =
         encVal v ++ (values.flatMap encVal ++ rest) := by
       simp [List.append_assoc]
@@ -1231,7 +1231,7 @@ theorem run_readScalars_encVal (π : KeccakState → Id KeccakState)
         rw [hproof, hsplit]
         rcases hv with rfl | rfl
         · simp [encVal, takeScalar_zero]
-        · have h10 : (1 : E) ≠ 0 := by intro h; have h0 := congrArg E.c0 h; simp at h0
+        · have h10 : (1 : E) ≠ 0 := by intro h; have h0 := congrArg E.c0 h; exact (by decide : (1 : K) ≠ 0) h0
           simp [encVal, h10, takeScalar_enc1])
     obtain ⟨s2, hrun2, hproof2, hground2⟩ :=
       ih (fun w hw => hvalues w (List.mem_cons_of_mem v hw)) hground1 hproof1
@@ -1268,8 +1268,8 @@ theorem run_readAnnounced (π : KeccakState → Id KeccakState)
             kToNat ((announced.getLastD 0).limb 0) ≤ 4)).bind
           fun _ => (Verifier.liftOption (buildLayout guestBytecode
             (kToNat ((announced.headD 0).limb 0))
-            (List.map (fun value => kToNat (value.limb 0))
-              (List.take tables.length (List.drop 1 announced))))).bind
+            (((announced.drop 1).take tables.length).map
+              fun value => kToNat (value.limb 0)))).bind
             fun layout => (VerifierProgram.require
               (Whir.minLogStack ≤ layout.stackLog ∧
                 layout.stackLog ≤ Whir.maxLogStack)).bind
