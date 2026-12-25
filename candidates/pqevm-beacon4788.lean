@@ -92,7 +92,6 @@ private theorem specExact (hfork : .shapella ≤ fork) (hglam : fork < .glamster
     rw [hword, ← hc]
   evm_stepG [CODE, CODE_NUMBER]
   change SpecG fork (At CODE message 81 _ _ _ _ _ _) _
-  rw [hcost]
   refine SpecG.seq h1 ?_
   refine SpecG.consequence (stopG (by evm_code [CODE, CODE_NUMBER])
     (by evm_code [CODE, CODE_NUMBER])) (fun _ h => h) ?_
