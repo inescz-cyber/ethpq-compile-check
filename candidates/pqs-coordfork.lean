@@ -304,17 +304,22 @@ private theorem liftProb_bind_query_clean {α : Type} (n : ℕ)
   (liftProb_bind _ _).trans
     (congrArg (· >>= fun i => liftProb (k i)) (liftProb_query n))
 
+private theorem interp_liftProb_query (τ : (ι → S) → Resp) (n : ℕ) :
+    interp τ (liftProb (liftM (unifSpec.query n))) = $[0..n] := by
+  rw [liftProb_query, interp_queryInl]
+
+private theorem ecount_liftProb_query (τ : (ι → S) → Resp) (n : ℕ) :
+    ecount τ (liftProb (liftM (unifSpec.query n))) = 0 := by
+  rw [liftProb_query, ecount_queryInl]
+
 private theorem interp_liftProb (τ : (ι → S) → Resp) {α : Type}
     (mx : ProbComp α) : interp τ (liftProb mx) = mx :=
   OracleComp.inductionOn
     (C := fun mx => ∀ τ : (ι → S) → Resp, interp τ (liftProb mx) = mx)
     (fun a τ => by rw [liftProb_pure, interp_pure])
     (fun n k ih τ => by
-      have h1 : interp τ (liftProb (liftM (unifSpec.query n) >>= k))
-          = interp τ (liftM ((TableSpec ι S Resp).query (Sum.inl n)) >>=
-              fun i => liftProb (k i)) :=
-        congrArg (interp τ) (liftProb_bind_query_clean n k)
-      rw [h1, interp_bind, interp_queryInl, uniformFin_eq_query]
+      rw [liftProb_bind, interp_bind, interp_liftProb_query,
+        uniformFin_eq_query]
       exact bind_congr fun i => ih i τ)
     mx τ
 
@@ -324,11 +329,8 @@ private theorem ecount_liftProb (τ : (ι → S) → Resp) {α : Type}
     (C := fun mx => ∀ τ : (ι → S) → Resp, ecount τ (liftProb mx) = 0)
     (fun a τ => by rw [liftProb_pure, ecount_pure])
     (fun n k ih τ => by
-      have h1 : ecount τ (liftProb (liftM (unifSpec.query n) >>= k))
-          = ecount τ (liftM ((TableSpec ι S Resp).query (Sum.inl n)) >>=
-              fun i => liftProb (k i)) :=
-        congrArg (ecount τ) (liftProb_bind_query_clean n k)
-      rw [h1, ecount_bind, ecount_queryInl, interp_queryInl,
+      rw [liftProb_bind, ecount_bind, ecount_liftProb_query,
+        interp_liftProb_query,
         show (fun i => ecount τ (liftProb (k i))) = fun _ => (0 : ℝ≥0∞) from
           funext fun i => ih i τ,
         lintegral_id_map_const, add_zero])
@@ -1132,6 +1134,8 @@ theorem result [Nonempty S]
 #print axioms liftProb_bind
 #print axioms liftProb_query
 #print axioms uniformFin_eq_query
+#print axioms interp_liftProb_query
+#print axioms ecount_liftProb_query
 #print axioms interp_liftProb
 #print axioms ecount_liftProb
 #print axioms draws_cons_eq
