@@ -9,39 +9,33 @@ theorem mapM_singleton_some {α β : Type} (f : α → Option β) (a : α) (b : 
     (h : f a = some b) : [a].mapM f = some [b] := by
   simp [h]
 
-#eval IO.eprintln "STAGE assemble_eq manual"
+#eval IO.eprintln "STAGE assemble_eq exact"
 theorem assemble_eq :
     assemble [(childClaims, childProof)] [] [] none .all 1 =
       .ok (claimsOut, statementOut, witnessOut) := by
-  have hval : ∀ p ∈ [(childClaims, childProof)],
+  have hvalB : [(childClaims, childProof)].all (fun p ↦
       p.2.deferredClaim.bytecodeValue =
-        multilinearEval (guestBytecode.map ofK) p.2.deferredClaim.bytecodePoint := by
-    intro p hp
-    simp only [List.mem_singleton] at hp
-    subst hp
+        multilinearEval (guestBytecode.map ofK) p.2.deferredClaim.bytecodePoint) = true := by
+    simp only [List.all_cons, List.all_nil, Bool.and_true]
     exact (fun point : List E => (rfl :
       (honestClaim point).bytecodeValue =
         multilinearEval (guestBytecode.map ofK) point)) _
-  have hann : ∀ p ∈ [(childClaims, childProof)],
-      (announcedLayoutAndRate guestBytecode p.2.proof).isSome = true := by
-    intro p hp
-    simp only [List.mem_singleton] at hp
-    subst hp
+  have hannB : [(childClaims, childProof)].all (fun p ↦
+      (announcedLayoutAndRate guestBytecode p.2.proof).isSome) = true := by
+    simp only [List.all_cons, List.all_nil, Bool.and_true]
     exact announced_isSome
-  have hread : [(childClaims, childProof)].mapM
-      (fun (claims, proof) ↦ child (deployedIv Guest.guestProgram) claims proof) =
-      some [childW] :=
+  have hread : List.mapM (fun x ↦ child (deployedIv Guest.guestProgram) x.fst x.snd)
+      [(childClaims, childProof)] = some [childW] :=
     mapM_singleton_some _ _ _ child_eq
   have hsorted : [(childClaims, childProof)].all (·.1.Sorted) = true := rfl
-  have hweight : nodeWeight 1 0 0 0 0 ≤ nodeBudget := by
-    unfold nodeWeight nodeBudget
-    omega
+  have hda : publishedDaRoot [(childClaims, childProof)] none
+      (Option.map (·.daCommitment) none) = .ok (some (Vector.replicate 32 0)) := rfl
   unfold assemble
   dsimp only
-  simp only [publishedDaRoot, published, sortDedup, AggregateClaims.Sorted,
-    StrictlySorted, Guest.Batch.maxRecursions,
-    child_eq, hval, hann, hread, hsorted, hweight,
-    List.all_nil, Bool.true_and, Bool.and_true, if_true, ite_true,
+  simp only [hda, hvalB, hannB, hread, hsorted,
+    published, sortDedup, AggregateClaims.Sorted, StrictlySorted,
+    Guest.Batch.maxRecursions, nodeWeight, nodeBudget,
+    List.all_nil, Bool.true_and, Bool.and_true,
     claimsOut, statementOut, witnessOut, batchResult, childW, childStatement,
     childClaims]
   rfl
