@@ -171,8 +171,7 @@ private theorem run_eq_map_interp (τ : (ι → S) → Resp) {α : Type}
             rfl
           rw [hrun, interp, hrun, map_bind, map_map_clean_prob]
           refine bind_congr fun i => ?_
-          rw [ih i]
-          simp only [map_map_clean_prob, Function.comp_def]
+          rw [ih i, map_map_clean_prob]
       | inr c =>
           have hrun : (simulateQ handler
                 (liftM ((TableSpec ι S Resp).query (Sum.inr c)) >>= k)).run τ
@@ -181,22 +180,23 @@ private theorem run_eq_map_interp (τ : (ι → S) → Resp) {α : Type}
             show (pure (τ c, τ) : ProbComp (Resp × ((ι → S) → Resp))) >>=
                 (fun p => (simulateQ handler (k p.1)).run p.2) = _
             rw [pure_bind]
-          rw [hrun, ih (τ c), interp, hrun, ih (τ c)]
-          simp only [map_map_clean_prob, Function.comp_def]
+          rw [hrun, ih (τ c), interp, hrun, ih (τ c), map_map_clean_prob,
+            map_map_clean_prob]
 
 
 private theorem interp_bind (τ : (ι → S) → Resp) {α β : Type}
     (oa : OracleComp (TableSpec ι S Resp) α)
     (ob : α → OracleComp (TableSpec ι S Resp) β) :
     interp τ (oa >>= ob) = interp τ oa >>= fun a => interp τ (ob a) := by
-  rw [interp, simulateQ_bind, StateT.run_bind, run_eq_map_interp]
-  simp [map_bind, bind_map_left, interp, run_eq_map_interp, map_map_clean_prob]
+  rw [interp, simulateQ_bind, StateT.run_bind, run_eq_map_interp,
+    bind_map_left, map_bind]
 
 private theorem interp_map (τ : (ι → S) → Resp) {α β : Type} (f : α → β)
     (oa : OracleComp (TableSpec ι S Resp) α) :
     interp τ (f <$> oa) = f <$> interp τ oa := by
-  rw [map_eq_bind_clean, interp_bind]
-  simp [interp_pure, map_eq_bind_clean_prob]
+  rw [map_eq_bind_clean, interp_bind, map_eq_bind_clean_prob]
+  refine bind_congr fun a => ?_
+  rw [interp_pure]
 
 private theorem ecount_pure (τ : (ι → S) → Resp) {α : Type} (a : α) :
     ecount τ (pure a : OracleComp (TableSpec ι S Resp) α) = 0 := by
@@ -213,18 +213,24 @@ private theorem ecount_bind (τ : (ι → S) → Resp) {α β : Type}
 
 private theorem lintegral_id_map_const {α : Type} (mx : ProbComp α) (c : ℝ≥0∞) :
     ∫⁻ r, r ∂𝒟[(fun _ => c) <$> mx] = c := by
-  rw [_root_.evalDist_map_const, evalDist_apply_univ_eq_one, one_smul]
-  simp
+  rw [_root_.evalDist_map_const, evalDist_apply_univ_eq_one, one_smul,
+    MeasureTheory.lintegral_dirac]
 
 private theorem ecount_map (τ : (ι → S) → Resp) {α β : Type} (f : α → β)
     (oa : OracleComp (TableSpec ι S Resp) α) :
     ecount τ (f <$> oa) = ecount τ oa := by
-  rw [map_eq_bind_clean, ecount_bind]
-  simp [ecount_pure, lintegral_id_map_const]
+  rw [map_eq_bind_clean, ecount_bind,
+    show (fun a => ecount τ ((pure ∘ f) a)) = fun _ => (0 : ℝ≥0∞) from
+      funext fun a => ecount_pure τ (f a),
+    lintegral_id_map_const, add_zero]
 
 private theorem interp_queryTable (τ : (ι → S) → Resp) (c : ι → S) :
     interp τ (queryTable c) = pure (τ c) := by
-  simp [interp, queryTable, handler]
+  show Prod.fst <$> (simulateQ handler (queryTable c)).run τ = pure (τ c)
+  rw [queryTable, simulateQ_spec_query]
+  show Prod.fst <$> (pure (τ c, τ) : ProbComp (Resp × ((ι → S) → Resp)))
+      = pure (τ c)
+  rw [map_pure]
 
 private theorem ecount_queryTable (τ : (ι → S) → Resp) (c : ι → S) :
     ecount τ (queryTable c) = 1 := by
@@ -233,7 +239,12 @@ private theorem ecount_queryTable (τ : (ι → S) → Resp) (c : ι → S) :
 
 private theorem interp_queryInl (τ : (ι → S) → Resp) (n : ℕ) :
     interp τ (liftM ((TableSpec ι S Resp).query (Sum.inl n))) = $[0..n] := by
-  simp [interp, handler, map_map_clean_prob]
+  show Prod.fst <$> (simulateQ handler
+      (liftM ((TableSpec ι S Resp).query (Sum.inl n)))).run τ = $[0..n]
+  rw [simulateQ_spec_query]
+  show Prod.fst <$> ((fun i => (i, τ)) <$> $[0..n]) = $[0..n]
+  rw [map_map_clean_prob]
+  exact map_id_clean_prob _
 
 private theorem ecount_queryInl (τ : (ι → S) → Resp) (n : ℕ) :
     ecount τ (liftM ((TableSpec ι S Resp).query (Sum.inl n))) = 0 := by
@@ -280,7 +291,7 @@ private theorem ecount_liftProb (τ : (ι → S) → Resp) {α : Type}
           OracleComp (TableSpec ι S Resp) (Fin (n + 1))) = _
         simp [liftProb]
       rw [hq, ecount_bind, ecount_queryInl, interp_queryInl]
-      simp [ih, lintegral_id_map_const]
+      simp only [ih, lintegral_id_map_const, add_zero]
 
 
 private theorem draws_cons_eq (V : (ι → S) → Resp → Bool) (c₀ : ι → S) (j : ι)
