@@ -110,11 +110,11 @@ theorem verifyDeferred_false (iv publicInput : Digest256) (claim : BytecodeClaim
     verifyDeferred guestBytecode iv publicInput claim proofBytes = false := by
   obtain ⟨bus, s1, s2, s3, s4, hrun1, hrun2, ⟨ood, hrun3⟩, hrun4, hbuslen,
     hproof4, hground4⟩ :=
-    prefix_steps keccakF1600 (s := ⟨⟨Id.run (keccakF1600 (seedInput iv publicInput)), [],
+    prefix_steps keccakF1600 (s := ⟨⟨keccakF1600 (seedInput iv publicInput), [],
       none⟩, proofBytes, [], {}⟩) (rest := []) rfl (by rw [List.append_nil])
   have hnone : Compile.run (m := Id) keccakF1600
       (verifyExecution (claimedBytecodeValue claim) guestBytecode publicInput)
-      ⟨⟨Id.run (keccakF1600 (seedInput iv publicInput)), [], none⟩, proofBytes, [], {}⟩ =
+      ⟨⟨keccakF1600 (seedInput iv publicInput), [], none⟩, proofBytes, [], {}⟩ =
       none := by
     unfold verifyExecution
     refine Eq.trans (run_bind_some _ hrun1) ?_
