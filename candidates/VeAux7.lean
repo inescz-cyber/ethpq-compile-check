@@ -15,9 +15,8 @@ theorem mapM_singleton_some {α β : Type} (f : α → Option β) (a : α) (b : 
   simp [h]
 
 theorem sortDedup_nil {α : Type} (key : α → List UInt8) :
-    sortDedup key [] = [] := by
-  unfold sortDedup
-  rw [List.mergeSort_nil]
+    sortDedup key [] = [] :=
+  rfl
 
 #eval IO.eprintln "STAGE sortDedup_nil done"
 theorem published_none_empty {α : Type} [DecidableEq α] (key : α → List UInt8) :
