@@ -109,7 +109,8 @@ private theorem run_eq_map_interp (τ : (ι → S) → Resp) {α : Type}
     (oa : OracleComp (TableSpec ι S Resp) α) :
     (simulateQ handler oa).run τ = (fun a => (a, τ)) <$> interp τ oa := by
   induction oa using OracleComp.inductionOn with
-  | pure a => simp [interp]
+  | pure a => simp only [interp, simulateQ_pure, StateT.run_pure, map_pure,
+      Functor.map_map, Function.comp_def]
   | query_bind t k ih =>
       cases t with
       | inl n =>
@@ -117,20 +118,24 @@ private theorem run_eq_map_interp (τ : (ι → S) → Resp) {α : Type}
                 (liftM ((TableSpec ι S Resp).query (Sum.inl n)) >>= k)).run τ
               = $[0..n] >>= fun i => (simulateQ handler (k i)).run τ := by
             rw [simulateQ_bind, simulateQ_spec_query, StateT.run_bind]
-            simp [handler, bind_map_left]
-          rw [hrun]
-          simp only [ih]
-          rw [interp, hrun]
-          simp [map_bind, bind_map_left, Functor.map_map, ih]
+            show ((fun i => (i, τ)) <$> $[0..n]) >>=
+                (fun p => (simulateQ handler (k p.1)).run p.2) = _
+            rw [bind_map_left]
+            rfl
+          rw [hrun, interp, hrun, map_bind, Functor.map_map]
+          refine bind_congr fun i => ?_
+          rw [ih i]
+          simp only [Functor.map_map, Function.comp_def]
       | inr c =>
           have hrun : (simulateQ handler
                 (liftM ((TableSpec ι S Resp).query (Sum.inr c)) >>= k)).run τ
               = (simulateQ handler (k (τ c))).run τ := by
             rw [simulateQ_bind, simulateQ_spec_query, StateT.run_bind]
-            simp [handler]
-          rw [hrun, ih]
-          rw [interp, hrun, ih]
-          simp [Functor.map_map]
+            show (pure (τ c, τ) : ProbComp (Resp × ((ι → S) → Resp))) >>=
+                (fun p => (simulateQ handler (k p.1)).run p.2) = _
+            rw [pure_bind]
+          rw [hrun, ih (τ c), interp, hrun, ih (τ c)]
+          simp only [Functor.map_map, Function.comp_def]
 
 private theorem interp_bind (τ : (ι → S) → Resp) {α β : Type}
     (oa : OracleComp (TableSpec ι S Resp) α)
@@ -992,13 +997,6 @@ theorem result [Nonempty S]
     simp only [map_pure, evalDist_pure, lintegral_dirac]
     exact ecount_program_const_reject σ k ext x pc resp hrej
 
-#print axioms OracleComp.inductionOn
-#print axioms simulateQ_bind
-#print axioms simulateQ_spec_query
-#print axioms StateT.run_bind
-#print axioms bind_map_left
-#print axioms expectedSimulatedQueryCount_bind
-#print axioms expectedSimulatedQueryCount_query
 #print axioms result
 
 
