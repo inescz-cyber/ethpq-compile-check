@@ -10,10 +10,6 @@ theorem honestClaim_value (point : List E) :
       multilinearEval (guestBytecode.map ofK) point :=
   rfl
 
-theorem mapM_singleton_some {α β : Type} (f : α → Option β) (a : α) (b : β)
-    (h : f a = some b) : [a].mapM f = some [b] := by
-  simp [h]
-
 set_option maxHeartbeats 1600000 in
 theorem assemble_eq :
     assemble [(childClaims, childProof)] [] [] none .all 1 =
@@ -34,7 +30,12 @@ theorem assemble_eq :
     exact announced_isSome
   have hread : List.mapM (fun x ↦ child (deployedIv Guest.guestProgram) x.fst x.snd)
       [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)] = some [childW] :=
-    mapM_singleton_some _ _ _ child_eq
+by
+    simp only [List.mapM_cons, List.mapM_nil]
+    rw [show (fun x ↦ child (deployedIv Guest.guestProgram) x.fst x.snd)
+        ((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof) =
+        some childW from child_eq]
+    rfl
   have hsorted : [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)].all (fun x ↦ x.fst.Sorted) = true := rfl
   have hda : publishedDaRoot [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)] none
       (Option.map (·.daCommitment) (none : Option AggregateClaims)) =
