@@ -1259,22 +1259,7 @@ theorem run_readAnnounced (π : KeccakState → Id KeccakState)
       (by intro v hv; simp at hv; rcases hv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp)
       hground (by rw [hproof, hbytes])
   refine ⟨s1, ?_, hproof1, hground1⟩
-  show Compile.run π ((VerifierProgram.readScalars (2 + tables.length)).bind
-    fun announced =>
-      (VerifierProgram.require
-        ((announced.all fun value => decide (value.limb 1 = 0 ∧ value.limb 2 = 0)) = true)).bind
-        fun _ => (VerifierProgram.require
-          (1 ≤ kToNat ((announced.getLastD 0).limb 0) ∧
-            kToNat ((announced.getLastD 0).limb 0) ≤ 4)).bind
-          fun _ => (Verifier.liftOption (buildLayout guestBytecode
-            (kToNat ((announced.headD 0).limb 0))
-            (((announced.drop 1).take tables.length).map
-              fun value => kToNat (value.limb 0)))).bind
-            fun layout => (VerifierProgram.require
-              (Whir.minLogStack ≤ layout.stackLog ∧
-                layout.stackLog ≤ Whir.maxLogStack)).bind
-              fun _ => VerifierProgram.ret
-                (layout, kToNat ((announced.getLastD 0).limb 0))) s = _
+  unfold readAnnouncedSizes
   rw [show (2 + tables.length) = [1, 0, 0, 0, 0, 0, 0, 1].length from rfl,
     run_bind_some π hrun1,
     run_bind_some π (run_require π (by decide) s1)]
