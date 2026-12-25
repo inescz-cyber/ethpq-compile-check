@@ -1,5 +1,6 @@
 import Statement.LeanSphincs
 import Mathlib.Tactic
+import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 
 namespace Contribution
 
@@ -32,20 +33,19 @@ private theorem card_antidiagonalTuple (n T : ℕ) :
       rw [Finset.Nat.mem_antidiagonalTuple] at hx
       rw [Finset.mem_finsuppAntidiag]
       constructor
-      · intro i _
-        exact Finset.mem_univ i
       · rw [Finsupp.sum_fintype]
         · simpa using hx
         · intro i
           simp
+      · intro i _
+        exact Finset.mem_univ i
     · intro x _ y _ hxy
-      have := congrArg Finsupp.equivFunOnFinite hxy
-      simpa [Finsupp.equivFunOnFinite] using this
+      exact Finsupp.equivFunOnFinite.symm.injective hxy
     · intro f hf
       refine ⟨fun i => f i, ?_, ?_⟩
       · rw [Finset.Nat.mem_antidiagonalTuple]
         rw [Finset.mem_finsuppAntidiag] at hf
-        rw [← hf.2, Finsupp.sum_fintype]
+        rw [← hf.1, Finsupp.sum_fintype]
         · simp
         · intro i
           simp
@@ -79,7 +79,7 @@ private theorem card_antidiagonalTuple_exceed {n : ℕ} (cap : Fin n → ℕ)
           exact hx.2 i hi
         · simp only [hd, hi, if_false]
           exact Nat.zero_le _
-      rw [Finset.sum_tsub_distrib (fun i _ => hpoint i), hx.1, hdsum]
+      rw [Finset.sum_tsub_distrib Finset.univ (fun i _ => hpoint i), hx.1, hdsum]
     · intro x hx y hy hxy
       rw [Finset.mem_filter] at hx hy
       funext i
@@ -144,7 +144,8 @@ private theorem capped_count_ie {n : ℕ} (cap : Fin n → ℕ) (T : ℕ) :
     · have hv : viol x ≠ ∅ := by
         push_neg at hcap
         obtain ⟨i, hi⟩ := hcap
-        rw [hviol, Finset.nonempty_iff_ne_empty]
+        show Finset.univ.filter (fun i => cap i < x i) ≠ ∅
+        rw [Finset.nonempty_iff_ne_empty]
         exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩
       simp [hcap, hv]
   rw [hcard]
@@ -168,7 +169,7 @@ private theorem capped_count_ie {n : ℕ} (cap : Fin n → ℕ) (T : ℕ) :
         _ = ∑ S ∈ (viol x).powerset, (-1 : ℤ) ^ S.card := by
             rw [Finset.sum_ite_mem,
               Finset.inter_eq_right.mpr
-                (Finset.powerset_mono (Finset.subset_univ _))]
+                (Finset.powerset_mono.mpr (Finset.subset_univ _))]
     rw [Finset.sum_congr rfl (fun x _ => step1 x), Finset.sum_comm]
     apply Finset.sum_congr rfl
     intro S _
@@ -336,8 +337,9 @@ theorem result :
     with hA
   have hz3 : ∀ i, z i ≤ 3 := by
     intro i
-    have := hdig i
-    omega
+    have h := hdig i
+    rw [hchain] at h
+    exact h
   have hcap : ∀ i, min (HashSig.chainLength - 1) (z i + 1) =
       min 3 (z i + 1) := by intro i; rw [hchain]
   have hpart : (Finset.univ : Finset (Fin 64)) =
@@ -362,8 +364,8 @@ theorem result :
           Sphincs.targetSum).filter
           (fun x => ∀ i, x i ≤ min (HashSig.chainLength - 1) (z i + 1))).card : ℤ) =
         (((Finset.Nat.antidiagonalTuple 64 128).filter
-          (fun x => ∀ i, x i ≤ min (HashSig.chainLength - 1) (z i + 1))).card : ℤ) := by
-      rw [hcount, htarget]
+          (fun x => ∀ i, x i ≤ min (HashSig.chainLength - 1) (z i + 1))).card : ℤ) :=
+      rfl
     rw [hgoal, hie]
     -- term depends only on class intersection sizes
     have hterm : ∀ S : Finset (Fin 64),
@@ -695,8 +697,7 @@ theorem result :
     refine ⟨z, ?_⟩
     rw [Finset.mem_filter, Finset.Nat.mem_antidiagonalTuple]
     constructor
-    · rw [htarget] at hsum ⊢
-      exact hsum
+    · exact hsum
     · intro i
       have hi := hz3 i
       rw [hchain]
