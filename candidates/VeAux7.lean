@@ -32,7 +32,10 @@ theorem assemble_eq :
       [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)] = some [childW] :=
 by
     rw [List.mapM_cons, List.mapM_nil]
-    exact Option.bind_eq_some.mpr ⟨childW, child_eq, rfl⟩
+    cases h : (fun x ↦ child (deployedIv Guest.guestProgram) x.fst x.snd)
+        ((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof) with
+    | none => rw [h] at child_eq; cases child_eq
+    | some b => rw [h]; cases child_eq; rfl
   have hsorted : [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)].all (fun x ↦ x.fst.Sorted) = true := rfl
   have hda : publishedDaRoot [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)] none
       (Option.map (·.daCommitment) (none : Option AggregateClaims)) =
