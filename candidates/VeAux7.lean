@@ -38,7 +38,7 @@ by
     cases h : (fun x ↦ child (deployedIv Guest.guestProgram) x.fst x.snd)
         ((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof) with
     | none => rw [h] at hchild; cases hchild
-    | some b => simp only [h, Option.bind_some, Option.map_some, Option.pure_def]; cases hchild; rfl
+    | some b => simp only [h, Option.pure_def]; exact congrArg (fun b ↦ [b]) (Option.some.inj (h.symm.trans hchild))
   have hsorted : [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)].all (fun x ↦ x.fst.Sorted) = true := rfl
   have hda : publishedDaRoot [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)] none
       (Option.map (·.daCommitment) (none : Option AggregateClaims)) =
