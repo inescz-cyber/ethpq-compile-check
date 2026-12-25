@@ -354,7 +354,7 @@ elif [ "$CANDIDATE" = "pqevm-beacon4788" ]; then
   git -C .compile-out/beacon4788 checkout -q e01e59681bcd8bafc31f57d379922995829e2a2c
   cp "candidates/${CANDIDATE}.lean" .compile-out/beacon4788/Candidate.lean
   grep -q "message.calldata" .compile-out/beacon4788/EthLib/Execution/Proofs/Blocks/SystemCall/BeaconRoots.lean && echo "EthLib e01e calldata OK" | tee -a "$LOG" || echo "EthLib rev switch FAILED" | tee -a "$LOG"
-  (cd .compile-out/beacon4788 && lake exe cache get >>../../"$LOG" 2>&1; timeout 2400 lake build EthLib.Execution.Proofs.Blocks.SystemCall.BeaconRoots EthLib.Execution.Proofs.Evm.Logic.LessGas EthLib.Execution.Proofs.Evm.Instructions.Storage >>../../"$LOG" 2>&1)
+  (cd .compile-out/beacon4788 && lake exe cache get >>../../"$LOG" 2>&1; timeout 2400 lake build EthLib.Execution.Proofs.Blocks.SystemCall.BeaconRoots EthLib.Execution.Proofs.Evm.Logic.LessGas EthLib.Execution.Proofs.Evm.Instructions.Storage EthLib.Execution.Proofs.Blocks.SystemCall.HistoryStorage >>../../"$LOG" 2>&1)
   CODE=$?
   echo "--- ethlib-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
