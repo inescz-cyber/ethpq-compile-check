@@ -11,14 +11,14 @@ This is the inclusion-exclusion indicator. -/
 private theorem alt_sum_powerset {α : Type*} [DecidableEq α] (V : Finset α) :
     ∑ S ∈ V.powerset, (-1 : ℤ) ^ S.card = if V = ∅ then 1 else 0 := by
   have h := Finset.prod_add (fun _ : α => (-1 : ℤ)) (fun _ : α => (1 : ℤ)) V
-  simp only [Finset.prod_const, Finset.prod_const_one, mul_one] at h
+  simp only [Finset.prod_const, Finset.prod_const_one, mul_one, one_pow] at h
   by_cases hV : V = ∅
   · simp [hV]
   · rw [if_neg hV]
-    have hprod : ∏ _x ∈ V, ((-1 : ℤ) + 1) = 0 := by
-      apply Finset.prod_eq_zero (s := V)
-      · exact Finset.nonempty_iff_ne_empty.mpr hV |>.some_mem
-      · norm_num
+    have hcard : 0 < V.card :=
+      Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hV)
+    have hprod : ((-1 : ℤ) + 1) ^ V.card = 0 := by
+      rw [show ((-1 : ℤ) + 1) = 0 by norm_num, zero_pow (Nat.pos_iff.mp hcard).ne']
     rw [hprod] at h
     exact h.symm
 
@@ -33,10 +33,8 @@ private theorem card_antidiagonalTuple (n T : ℕ) :
       rw [Finset.Nat.mem_antidiagonalTuple] at hx
       rw [Finset.mem_finsuppAntidiag]
       constructor
-      · rw [Finsupp.sum_fintype]
-        · simpa using hx
-        · intro i
-          simp
+      · show ∑ i, (Finsupp.equivFunOnFinite.symm x) i = T
+        simpa [Finsupp.equivFunOnFinite] using hx
       · intro i _
         exact Finset.mem_univ i
     · intro x _ y _ hxy
@@ -45,10 +43,7 @@ private theorem card_antidiagonalTuple (n T : ℕ) :
       refine ⟨fun i => f i, ?_, ?_⟩
       · rw [Finset.Nat.mem_antidiagonalTuple]
         rw [Finset.mem_finsuppAntidiag] at hf
-        rw [← hf.1, Finsupp.sum_fintype]
-        · simp
-        · intro i
-          simp
+        rw [← hf.1]
       · ext i
         simp [Finsupp.equivFunOnFinite]
   rw [hbij, Finset.card_finsuppAntidiag_nat_eq_choose]
@@ -137,7 +132,8 @@ private theorem capped_count_ie {n : ℕ} (cap : Fin n → ℕ) (T : ℕ) :
     rw [alt_sum_powerset]
     by_cases hcap : ∀ i, x i ≤ cap i
     · have hv : viol x = ∅ := by
-        rw [hviol, Finset.filter_false_of_mem]
+        show Finset.univ.filter (fun i => cap i < x i) = ∅
+        rw [Finset.filter_false_of_mem]
         intro i _ hi
         exact absurd (hcap i) (not_le.mpr hi)
       simp [hcap, hv]
@@ -145,8 +141,8 @@ private theorem capped_count_ie {n : ℕ} (cap : Fin n → ℕ) (T : ℕ) :
         push_neg at hcap
         obtain ⟨i, hi⟩ := hcap
         show Finset.univ.filter (fun i => cap i < x i) ≠ ∅
-        rw [Finset.nonempty_iff_ne_empty]
-        exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩
+        exact Finset.nonempty_iff_ne_empty.mp
+          ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩
       simp [hcap, hv]
   rw [hcard]
   have hswap : ∑ x ∈ A, ∑ S ∈ (viol x).powerset, (-1 : ℤ) ^ S.card =
@@ -206,7 +202,8 @@ private theorem sum_powerset_union {α : Type*} [DecidableEq α]
     (A B : Finset α) (hdisj : Disjoint A B) (F : Finset α → ℤ) :
     ∑ S ∈ (A ∪ B).powerset, F S =
       ∑ S₀ ∈ A.powerset, ∑ S₁ ∈ B.powerset, F (S₀ ∪ S₁) := by
-  rw [Finset.sum_product']
+  symm
+  rw [← Finset.sum_product']
   apply Finset.sum_bij (fun p _ => p.1 ∪ p.2)
   · intro p hp
     rw [Finset.mem_product, Finset.mem_powerset, Finset.mem_powerset] at hp
@@ -277,17 +274,20 @@ private theorem sum_powerset_card {α : Type*} [DecidableEq α]
     (f := fun S => H S.card)]
   · apply Finset.sum_congr rfl
     intro j _
-    rw [Finset.sum_const, nsmul_eq_mul]
-    congr 1
-    · have : (A.powerset.filter (fun S => S.card = j)) =
-          Finset.powersetCard j A := by
-        ext S
-        simp [Finset.mem_powersetCard, Finset.mem_powerset]
-      rw [this, Finset.card_powersetCard]
-    · apply Finset.sum_congr rfl
-      intro S hS
-      rw [Finset.mem_filter] at hS
-      rw [hS.2]
+    calc ∑ S ∈ A.powerset.filter (fun S => S.card = j), H S.card
+        = ∑ _S ∈ A.powerset.filter (fun S => S.card = j), H j := by
+          apply Finset.sum_congr rfl
+          intro S hS
+          rw [Finset.mem_filter] at hS
+          rw [hS.2]
+      _ = (A.card.choose j : ℤ) * H j := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+          congr 1
+          have hset : (A.powerset.filter (fun S => S.card = j)) =
+              Finset.powersetCard j A := by
+            ext S
+            simp [Finset.mem_powersetCard, Finset.mem_powerset]
+          rw [hset, Finset.card_powersetCard]
   · intro S hS
     rw [Finset.mem_powerset] at hS
     rw [Finset.mem_range]
@@ -346,7 +346,7 @@ theorem result :
       A 0 ∪ (A 1 ∪ (A 2 ∪ A 3)) := by
     ext i
     simp only [hA, Finset.mem_univ, Finset.mem_union, Finset.mem_filter,
-      true_and]
+      true_and, true_iff]
     have hi := hz3 i
     omega
   have hdisj : ∀ a b : ℕ, a ≠ b → Disjoint (A a) (A b) := by
@@ -359,14 +359,8 @@ theorem result :
   have hie := capped_count_ie (n := 64)
     (fun i => min (HashSig.chainLength - 1) (z i + 1)) 128
   constructor
-  · -- transport the goal to the 64/128 shape of `hie`
-    have hgoal : (((Finset.Nat.antidiagonalTuple Sphincs.chainCount
-          Sphincs.targetSum).filter
-          (fun x => ∀ i, x i ≤ min (HashSig.chainLength - 1) (z i + 1))).card : ℤ) =
-        (((Finset.Nat.antidiagonalTuple 64 128).filter
-          (fun x => ∀ i, x i ≤ min (HashSig.chainLength - 1) (z i + 1))).card : ℤ) :=
-      rfl
-    rw [hgoal, hie]
+  · -- chainCount/targetSum are definitionally 64/128, so `hie` applies
+    refine hie.trans ?_
     -- term depends only on class intersection sizes
     have hterm : ∀ S : Finset (Fin 64),
         (-1 : ℤ) ^ S.card *
