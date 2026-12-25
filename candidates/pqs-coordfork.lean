@@ -397,14 +397,16 @@ private theorem ecount_draws (τ : (ι → S) → Resp) (V : (ι → S) → Resp
   | zero =>
       intro r pool hpool
       obtain rfl : pool = [] := List.length_eq_zero_iff.mp hpool
-      cases r <;> rw [draws, ecount_pure, ProbComp.drawUntil_nil, map_pure,
-        evalDist_pure, MeasureTheory.lintegral_dirac]
+      cases r <;> simp only [draws, ecount_pure, ProbComp.drawUntil_nil,
+        map_pure, evalDist_pure, MeasureTheory.lintegral_dirac, List.length_nil,
+        Nat.cast_zero]
   | succ n ih =>
       intro r pool hpool
       cases r with
       | zero =>
-          rw [draws, ecount_pure, ProbComp.drawUntil_zero, map_pure,
-            evalDist_pure, MeasureTheory.lintegral_dirac]
+          simp only [draws, ecount_pure, ProbComp.drawUntil_zero, map_pure,
+            evalDist_pure, MeasureTheory.lintegral_dirac, List.length_nil,
+            Nat.cast_zero]
       | succ r =>
           obtain ⟨x, xs, rfl⟩ : ∃ x xs, pool = x :: xs := by
             cases pool with
