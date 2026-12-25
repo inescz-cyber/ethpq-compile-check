@@ -1072,6 +1072,8 @@ theorem result [Nonempty S]
     simp only [map_pure, evalDist_pure, lintegral_dirac]
     exact ecount_program_const_reject σ k ext x pc resp hrej
 
+#print axioms Functor.map_map
+#print axioms interp.eq_def
 #print axioms probe_inl_case
 #print axioms probe_inr_case
 #print axioms probe_cases
