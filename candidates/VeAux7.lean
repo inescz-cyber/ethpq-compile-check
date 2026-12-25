@@ -32,6 +32,7 @@ theorem assemble_eq :
       [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)] = some [childW] :=
 by
     simp only [List.mapM_cons, List.mapM_nil]
+    dsimp only []
     rw [show (fun x ↦ child (deployedIv Guest.guestProgram) x.fst x.snd)
         ((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof) =
         some childW from child_eq]
