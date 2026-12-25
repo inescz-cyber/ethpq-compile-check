@@ -40,8 +40,8 @@ private theorem avg_le_of_per_coin {Ω : Type} [Fintype Ω]
         rw [← Finset.sum_mul]
         push_cast
         rw [ENNReal.div_eq_inv_mul, ENNReal.div_eq_inv_mul,
-          ENNReal.mul_inv (Or.inr ENNReal.natCast_ne_top)
-            (Or.inl ENNReal.natCast_ne_top)]
+          ENNReal.mul_inv (Or.inr (ENNReal.natCast_ne_top Yc))
+            (Or.inl (ENNReal.natCast_ne_top (Fintype.card Ω)))]
         ring
 
 /-- The coin-dependent average numerator is at most the uniform-budget
@@ -136,7 +136,7 @@ theorem result :
           (((∑ ω, MerkleTreeExtractability.extractabilityROMErrorNumerator
               s (qb ω) : ℕ) : ENNReal) /
             ((Fintype.card Ω : ENNReal) * ((2 ^ 128 : ℕ) : ENNReal)))
-          (((∑ ω, max (2047 * qb ω) ((qb ω).choose 2) + 20470 : ℕ) :
+          (((∑ ω, (max (2047 * qb ω) ((qb ω).choose 2) + 20470) : ℕ) :
               ENNReal) /
             ((Fintype.card Ω : ENNReal) * ((2 ^ 128 : ℕ) : ENNReal)))) ∧
     MerkleTreeExtractability.extractabilityROMErrorNumerator
