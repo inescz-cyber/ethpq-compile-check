@@ -997,6 +997,14 @@ theorem result [Nonempty S]
     simp only [map_pure, evalDist_pure, lintegral_dirac]
     exact ecount_program_const_reject σ k ext x pc resp hrej
 
+#print axioms handler
+#print axioms charged
+#print axioms liftProb
+#print axioms queryTable
+#print axioms interp
+#print axioms draws
+#print axioms coordSeq
+#print axioms program
 #print axioms run_eq_map_interp
 #print axioms simulateQ_pure
 #print axioms map_bind
