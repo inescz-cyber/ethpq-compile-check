@@ -465,9 +465,14 @@ elif [ "$CANDIDATE" = "ve-childrenproven-probe" ]; then
     echo "--- security-build exit=$CODE $(date +%s)" | tee -a "$LOG"
   fi
   if [ $CODE -eq 0 ]; then
-    export LEAN_PATH="$PWD/$UP/Security/.lake/build/lib/lean:$PWD/$UP/Spec/.lake/build/lib/lean:$PWD/$UP:${LEAN_PATH:-}"
+    export LEAN_PATH="$PWD/.compile-out:$PWD/$UP/Security/.lake/build/lib/lean:$PWD/$UP/Spec/.lake/build/lib/lean:$PWD/$UP:${LEAN_PATH:-}"
+    if [ -f candidates/VeAux.lean ]; then
+      echo "--- VeAux start $(date +%s)" | tee -a "$LOG"
+      timeout 1200 lake env lean --trust=0 -R candidates -o .compile-out/VeAux.olean candidates/VeAux.lean >>"$LOG" 2>&1; CODE=$?
+      echo "--- VeAux exit=$CODE $(date +%s)" | tee -a "$LOG"
+    fi
     echo "--- candidate start $(date +%s)" | tee -a "$LOG"
-    timeout 1200 lake env lean --trust=0 "candidates/${CANDIDATE}.lean" >>"$LOG" 2>&1; CODE=$?
+    if [ $CODE -eq 0 ]; then timeout 1200 lake env lean --trust=0 "candidates/${CANDIDATE}.lean" >>"$LOG" 2>&1; CODE=$?; fi
     echo "--- candidate exit=$CODE $(date +%s)" | tee -a "$LOG"
   fi
 elif [ "$CANDIDATE" = "ve-childrenproven" ]; then
