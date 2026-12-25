@@ -170,7 +170,6 @@ theorem assemble_eq :
   simp [publishedDaRoot, published, sortDedup, AggregateClaims.Sorted,
     StrictlySorted, nodeWeight, nodeBudget, Guest.Batch.maxRecursions,
     child_eq, announced_isSome, childClaims, childProof, honestClaim, iv0]
-  simp only [claimsOut, statementOut, witnessOut, batchResult, childW, childStatement]
   rfl
 
 #eval IO.eprintln "STAGE childrenProven_not"
@@ -232,3 +231,5 @@ theorem result :
   exact Aux.freshPoint_eq.2
 
 end Contribution
+
+#print axioms Contribution.result
