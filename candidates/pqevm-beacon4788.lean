@@ -97,7 +97,7 @@ private theorem specExact (hfork : .shapella ≤ fork) (hglam : fork < .glamster
   intro evm hh
   refine ⟨s1, _, halted_gas (by rw [hcost]; omega) hh, ?_⟩
   refine ⟨fun s => ?_, fun o k h => ho1 o k (.inl h),
-      fun o => ha1, fun cd => hcode1⟩
+      fun o => ha1 o, fun cd => hcode1 cd⟩
   unfold storageOf
   by_cases h : s = setKey message.blockEnv.number
   · subst h
