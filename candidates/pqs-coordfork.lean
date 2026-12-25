@@ -103,44 +103,49 @@ private noncomputable def program
 
 
 /-- Clean map/bind equation for OracleComp: the generic
-`map_eq_bind_clean_prob` for ProbComp depends on `sorryAx` through the
-upstream LawfulFunctor instance, so we prove the definitional equation
-directly. -/
+`map_eq_bind_pure_comp` for ProbComp depends on `sorryAx` through the
+upstream LawfulFunctor instance, so we prove the equation by induction. -/
 private theorem map_eq_bind_clean {spec : OracleSpec (ℕ ⊕ (ι → S))}
     {α β : Type} (f : α → β) (mx : OracleComp spec α) :
-    f <$> mx = mx >>= pure ∘ f := rfl
+    f <$> mx = mx >>= pure ∘ f := by
+  induction mx using OracleComp.inductionOn with
+  | pure a => simp only [map_pure, pure_bind, Function.comp_apply]
+  | query_bind t k ih =>
+      rw [map_bind, bind_assoc]
+      exact bind_congr fun i => ih i
 
 private theorem map_eq_bind_clean_prob {α β : Type} (f : α → β)
-    (mx : ProbComp α) : f <$> mx = mx >>= pure ∘ f := rfl
+    (mx : ProbComp α) : f <$> mx = mx >>= pure ∘ f := by
+  induction mx using OracleComp.inductionOn with
+  | pure a => simp only [map_pure, pure_bind, Function.comp_apply]
+  | query_bind t k ih =>
+      rw [map_bind, bind_assoc]
+      exact bind_congr fun i => ih i
 
 private theorem map_map_clean {spec : OracleSpec (ℕ ⊕ (ι → S))}
     {α β γ : Type} (f : β → γ) (g : α → β) (mx : OracleComp spec α) :
     f <$> g <$> mx = (f ∘ g) <$> mx := by
-  rw [map_eq_bind_clean, map_eq_bind_clean, map_eq_bind_clean, bind_assoc]
-  refine bind_congr fun a => ?_
-  rw [pure_bind]
-  rfl
+  induction mx using OracleComp.inductionOn with
+  | pure a => simp only [map_pure, Function.comp_apply]
+  | query_bind t k ih =>
+      rw [map_bind, map_bind, map_bind]
+      exact bind_congr fun i => ih i
 
 private theorem map_map_clean_prob {α β γ : Type} (f : β → γ) (g : α → β)
     (mx : ProbComp α) : f <$> g <$> mx = (f ∘ g) <$> mx := by
-  rw [map_eq_bind_clean_prob, map_eq_bind_clean_prob,
-    map_eq_bind_clean_prob, bind_assoc]
-  refine bind_congr fun a => ?_
-  rw [pure_bind]
-  rfl
+  induction mx using OracleComp.inductionOn with
+  | pure a => simp only [map_pure, Function.comp_apply]
+  | query_bind t k ih =>
+      rw [map_bind, map_bind, map_bind]
+      exact bind_congr fun i => ih i
 
 private theorem map_id_clean_prob {α : Type} (mx : ProbComp α) :
     (fun a => a) <$> mx = mx := by
-  rw [map_eq_bind_clean_prob]
-  exact bind_pure mx
-
-
-private theorem probe_map_refl {α β : Type} (f : α → β) (mx : ProbComp α) :
-    f <$> mx = f <$> mx := rfl
-private theorem probe_bind_refl {α β : Type} (mx : ProbComp α)
-    (k : α → ProbComp β) : mx >>= k = mx >>= k := rfl
-private theorem probe_map_def {α β : Type} (f : α → β) (mx : ProbComp α) :
-    f <$> mx = mx >>= fun a => pure (f a) := rfl
+  induction mx using OracleComp.inductionOn with
+  | pure a => simp only [map_pure]
+  | query_bind t k ih =>
+      rw [map_bind]
+      exact bind_congr fun i => ih i
 
 private theorem interp_pure (τ : (ι → S) → Resp) {α : Type} (a : α) :
     interp τ (pure a : OracleComp (TableSpec ι S Resp) α) = pure a := by
@@ -1042,9 +1047,6 @@ theorem result [Nonempty S]
 
 
 
-#print axioms probe_map_refl
-#print axioms probe_bind_refl
-#print axioms probe_map_def
 #print axioms map_eq_bind_clean
 #print axioms map_eq_bind_clean_prob
 #print axioms map_map_clean
