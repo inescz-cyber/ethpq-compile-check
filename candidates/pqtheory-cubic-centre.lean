@@ -151,7 +151,7 @@ theorem card_agreeSet_eq (a b c : F) :
         true_and] at hy
       simp only [Finset.mem_coe, Finset.mem_filter, agreeSet,
         Finset.mem_univ, true_and]
-      exact ⟨hy, rfl⟩
+      exact ⟨hy, trivial⟩
     · intro p hp
       have hp2 := (Finset.mem_filter.mp hp).2
       exact Prod.ext_iff.mpr ⟨hp2.symm, rfl⟩
