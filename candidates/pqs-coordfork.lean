@@ -306,7 +306,7 @@ private theorem liftProb_query_bind_clean {α : Type} (n : ℕ)
 
 private theorem interp_liftProb (τ : (ι → S) → Resp) {α : Type}
     (mx : ProbComp α) : interp τ (liftProb mx) = mx := by
-  induction mx using OracleComp.inductionOn with
+  induction mx using OracleComp.inductionOn generalizing τ with
   | pure a => rw [liftProb_pure, interp_pure]
   | query_bind n k ih =>
       rw [liftProb_query_bind_clean, interp_bind, interp_queryInl, uniformFin_eq_query]
@@ -314,7 +314,7 @@ private theorem interp_liftProb (τ : (ι → S) → Resp) {α : Type}
 
 private theorem ecount_liftProb (τ : (ι → S) → Resp) {α : Type}
     (mx : ProbComp α) : ecount τ (liftProb mx) = 0 := by
-  induction mx using OracleComp.inductionOn with
+  induction mx using OracleComp.inductionOn generalizing τ with
   | pure a => rw [liftProb_pure, ecount_pure]
   | query_bind n k ih =>
       rw [liftProb_query_bind_clean, ecount_bind, ecount_queryInl, interp_queryInl,
@@ -1122,7 +1122,6 @@ theorem result [Nonempty S]
 #print axioms liftProb_bind
 #print axioms liftProb_query
 #print axioms uniformFin_eq_query
-#print axioms liftProb_query_bind_clean
 #print axioms interp_liftProb
 #print axioms ecount_liftProb
 #print axioms draws_cons_eq
