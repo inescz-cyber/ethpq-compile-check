@@ -238,7 +238,9 @@ theorem prEvent_wire_le_reduce_add_collision
           rw [hdr] at hdec
           have heq := Option.some.inj hdec
           have hmsg : message m = message msg := congrArg Sigma.fst heq
-          have ht : t = s := (by simpa using heq).2
+          have ht : t = s := by
+            have hpair : message m = message msg ∧ t = s := by simpa using heq
+            exact hpair.2
           subst t
           have hr2 : r = raw := ((sig.decode_eq_some_iff _ _).mp hdr).trans
             ((sig.decode_eq_some_iff _ _).mp hd).symm
