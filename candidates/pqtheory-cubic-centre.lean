@@ -155,7 +155,7 @@ theorem card_agreeSet_eq (a b c : F) :
       = ∑ x : F, (if x ^ 3 = b then
           (if a * x + c = 0 then Fintype.card F else 0) else 1) := by
     rw [Finset.card_eq_sum_card_fiberwise
-      (f := fun p : F × F => p.1) (t := Finset.univ)
+      (f := fun p : F × F => p.1) (s₂ := Finset.univ)
       (fun p _ => Finset.mem_univ p.1)]
     exact Finset.sum_congr rfl fun x _ => hfiber x
   rw [hsum]
@@ -171,25 +171,24 @@ theorem card_agreeSet_eq (a b c : F) :
       · rw [if_pos hr, if_pos hres,
           if_pos (mem_roots.mpr hr),
           if_pos (mem_resonant.mpr ⟨hr, hres⟩)]
-        simp
       · rw [if_pos hr, if_neg hres,
           if_pos (mem_roots.mpr hr),
           if_neg (fun h => hres (mem_resonant.mp h).2)]
-        simp
     · rw [if_neg hr, if_neg (fun h => hr (mem_roots.mp h)),
         if_neg (fun h => hr (mem_resonant.mp h).1)]
       simp
   rw [Finset.sum_congr rfl (fun x _ => hsplit x), Finset.sum_add_distrib]
   congr 1
   · -- Non-root indicator sums to `q - r`.
-    have hsub := Finset.sum_subset (s := Finset.univ \ roots b)
-      (t := Finset.univ)
+    have hsub := Finset.sum_subset (s₁ := Finset.univ \ roots b)
+      (s₂ := Finset.univ)
       (f := fun x : F => if x ∈ roots b then 0 else 1)
       Finset.sdiff_subset
       (fun x _ hx => by
-        simp only [Finset.mem_sdiff, Finset.mem_univ, true_and,
-          not_not] at hx
-        rw [if_pos hx])
+        have hxr : x ∈ roots b := by
+          by_contra h
+          exact hx (Finset.mem_sdiff.mpr ⟨Finset.mem_univ x, h⟩)
+        rw [if_pos hxr])
     have hdiff : (∑ x ∈ Finset.univ \ roots b,
           if x ∈ roots b then 0 else 1)
         = ∑ _x ∈ Finset.univ \ roots b, 1 :=
@@ -199,8 +198,8 @@ theorem card_agreeSet_eq (a b c : F) :
     rw [← hsub, hdiff, Finset.sum_const, smul_eq_mul, mul_one,
       Finset.card_sdiff (Finset.subset_univ _), Finset.card_univ]
   · -- Resonant term sums to `t * q`.
-    have hsub := Finset.sum_subset (s := resonant a b c)
-      (t := Finset.univ)
+    have hsub := Finset.sum_subset (s₁ := resonant a b c)
+      (s₂ := Finset.univ)
       (f := fun x : F => if x ∈ resonant a b c then Fintype.card F else 0)
       (Finset.subset_univ _)
       (fun x _ hx => by rw [if_neg hx])
@@ -262,7 +261,7 @@ theorem roots_card_le_three (b : F) : (roots b).card ≤ 3 := by
 /-- Two distinct cube roots force a third: the count is never two. -/
 theorem roots_card_ne_two (b : F) : (roots b).card ≠ 2 := by
   intro hcard
-  obtain ⟨s, hs, t, ht, hst⟩ :=
+  obtain ⟨s, t, hs, ht, hst⟩ :=
     Finset.one_lt_card_iff.mp (by omega : 1 < (roots b).card)
   have hs3 : s ^ 3 = b := mem_roots.mp hs
   have ht3 : t ^ 3 = b := mem_roots.mp ht
@@ -428,8 +427,10 @@ theorem t5_cubic_linear_centre_exact_frontier :
               ≤ 1 * Fintype.card F :=
                 Nat.mul_le_mul_right _ ht1
             _ = Fintype.card F := one_mul _
+        have hd : Fintype.card F - (roots b).card ≤ Fintype.card F :=
+          Nat.sub_le _ _
         omega
-      · rcases hr with hr | hr | hr <;> omega
+      · rcases hr with hr | hr | hr <;> rw [hagr, htr, hr] <;> simp <;> omega
     · constructor
       · intro heq
         rcases hdich with ht1 | ⟨ha, hc, htr⟩
@@ -440,16 +441,18 @@ theorem t5_cubic_linear_centre_exact_frontier :
                 ≤ 1 * Fintype.card F :=
                   Nat.mul_le_mul_right _ ht1
               _ = Fintype.card F := one_mul _
+          have hd : Fintype.card F - (roots b).card ≤ Fintype.card F :=
+            Nat.sub_le _ _
           omega
         · refine ⟨ha, hc, ?_⟩
           rcases hr with hr | hr | hr
-          · omega
-          · omega
+          · rw [hagr, htr, hr] at heq; simp at heq; omega
+          · rw [hagr, htr, hr] at heq; simp at heq; omega
           · exact hr
       · rintro ⟨ha, hc, hr3⟩
         have htr : (resonant a b c).card = (roots b).card := by
           rw [ha, hc, resonant_eq_roots_of_zero]
-        omega
+        rw [hagr, htr, hr3]; omega
   · -- Attained levels.
     have hroots0 : (roots (0 : F)).card = 1 := by
       have : roots (0 : F) = {0} := by
@@ -460,7 +463,7 @@ theorem t5_cubic_linear_centre_exact_frontier :
     · show (agreeSet 0 0 0).card = 2 * Fintype.card F - 1
       have hagr := card_agreeSet_eq (0 : F) 0 0
       rw [resonant_eq_roots_of_zero, hroots0] at hagr
-      omega
+      simp at hagr; omega
     · show (agreeSet 0 0 1).card = Fintype.card F - 1
       have hagr := card_agreeSet_eq (0 : F) 0 1
       rw [resonant_eq_empty_of_zero_ne one_ne_zero, hroots0] at hagr
@@ -498,20 +501,20 @@ theorem t5_cubic_linear_centre_exact_frontier :
                 ≤ 1 * Fintype.card F :=
                   Nat.mul_le_mul_right _ ht1
               _ = Fintype.card F := one_mul _
+          have hd : Fintype.card F - (roots b).card ≤ Fintype.card F :=
+            Nat.sub_le _ _
           omega
         · rcases hr with hr | hr | hr
-          · omega
-          · omega
+          · rw [hagr, htr, hr] at heq; simp at heq; omega
+          · rw [hagr, htr, hr] at heq; simp at heq; omega
           · exact hr
       · rintro ⟨b, hb⟩
         refine ⟨0, b, 0, ?_⟩
         show (agreeSet 0 b 0).card = 4 * Fintype.card F - 3
         have hagr := card_agreeSet_eq (0 : F) b 0
         rw [resonant_eq_roots_of_zero] at hagr
-        have hrq : (roots b).card ≤ Fintype.card F := by
-          have := Finset.card_le_card (Finset.subset_univ (roots b))
-          rwa [Finset.card_univ] at this
-        omega
+        have hb' : (roots b).card = 3 := hb
+        rw [hagr, hb']; omega
 
 end CubicLinearCentreFrontier
 
