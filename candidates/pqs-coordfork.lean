@@ -296,7 +296,7 @@ private theorem liftProb_query (n : ℕ) :
 private theorem uniformFin_eq_query (n : ℕ) :
     ($[0..n] : ProbComp (Fin (n + 1))) = liftM (unifSpec.query n) := rfl
 
-private theorem liftProb_query_bind {α : Type} (n : ℕ)
+theorem liftProb_query_bind {α : Type} (n : ℕ)
     (k : Fin (n + 1) → ProbComp α) :
     liftProb (liftM (unifSpec.query n) >>= k)
       = liftM ((TableSpec ι S Resp).query (Sum.inl n)) >>=
@@ -1084,6 +1084,8 @@ theorem result [Nonempty S]
   · intro resp hrej
     simp only [map_pure, evalDist_pure, lintegral_dirac]
     exact ecount_program_const_reject σ k ext x pc resp hrej
+
+
 
 
 
