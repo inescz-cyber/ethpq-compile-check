@@ -39,12 +39,10 @@ private theorem avg_le_of_per_coin {Ω : Type} [Fintype Ω]
           ((Fintype.card Ω : ENNReal) * (Yc : ENNReal)) := by
         rw [← Finset.sum_mul]
         push_cast
-        rw [show ((∑ i, (n i : ENNReal)) * (Yc : ENNReal)⁻¹) /
-              (Fintype.card Ω : ENNReal) =
-            ((∑ i, (n i : ENNReal)) / (Yc : ENNReal)) /
-              (Fintype.card Ω : ENNReal) by
-            rw [ENNReal.div_eq_inv_mul, ENNReal.div_eq_inv_mul, ENNReal.div_eq_inv_mul]]
-        rw [div_div, mul_comm (Yc : ENNReal)]
+        rw [ENNReal.div_eq_inv_mul, ENNReal.div_eq_inv_mul,
+          ENNReal.mul_inv (Or.inr ENNReal.natCast_ne_top)
+            (Or.inl ENNReal.natCast_ne_top)]
+        ring
 
 /-- The coin-dependent average numerator is at most the uniform-budget
 numerator at any common budget cap `Q`, by monotonicity. -/
@@ -177,7 +175,7 @@ theorem result :
       rwa [hY] at hbound
     · refine avg_le_of_per_coin (Ω := Ω) (Yc := 2 ^ 128)
         (p := fun ω => Pr{let z ← AddressedMerkleTree.Extractability.experiment addressKey (𝒜 ω)}[MerkleTreeExtractability.OpeningExtractionFailure z])
-        (n := fun ω => MerkleTreeExtractability.extractabilityROMErrorNumerator s (qb ω))
+        (n := fun ω => max (2047 * qb ω) ((qb ω).choose 2) + 20470)
         fun ω => ?_
       have hbound := AddressedMerkleTree.Extractability.rom_bound_coarse
         addressKey (𝒜 ω) (qb ω) (h ω)
