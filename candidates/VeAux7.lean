@@ -14,15 +14,6 @@ theorem mapM_singleton_some {α β : Type} (f : α → Option β) (a : α) (b : 
     (h : f a = some b) : [a].mapM f = some [b] := by
   simp [h]
 
-theorem sortDedup_nil {α : Type} (key : α → List UInt8) :
-    sortDedup key [] = [] := by
-  simp [sortDedup]
-
-theorem published_none_empty {α : Type} [DecidableEq α] (key : α → List UInt8) :
-    published key [] [[]] none = .ok [] := by
-  unfold published
-  simp [sortDedup_nil]
-
 #eval IO.eprintln "STAGE assemble_eq dsimp-simp"
 set_option maxHeartbeats 1600000 in
 theorem assemble_eq :
@@ -49,23 +40,9 @@ theorem assemble_eq :
   have hda : publishedDaRoot [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)] none
       (Option.map (·.daCommitment) (none : Option AggregateClaims)) =
       .ok (some (Vector.replicate 32 0)) := rfl
-  have hxmss : published LeanXmssClaim.key
-      (List.map (fun ((pk, message, _) : LeanXmss.PublicKey × HashSig.Message × LeanXmss.Signature) ↦ (pk, message))
-        (sortDedup (fun ((pk, message, _) : LeanXmss.PublicKey × HashSig.Message × LeanXmss.Signature) ↦ LeanXmssClaim.key (pk, message)) []))
-      (List.map (·.1.xmss) [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)])
-      (Option.map (·.xmss) (none : Option AggregateClaims)) = .ok [] := by
-    simp only [sortDedup_nil, List.map_nil, Option.map_none]
-    exact published_none_empty _
-  have hsphincs : published LeanSphincsClaim.key
-      (List.map (fun ((pk, message, _) : Sphincs.PublicKey × HashSig.Message × Sphincs.Signature) ↦ (pk, message))
-        (sortDedup (fun ((pk, message, _) : Sphincs.PublicKey × HashSig.Message × Sphincs.Signature) ↦ LeanSphincsClaim.key (pk, message)) []))
-      (List.map (·.1.sphincs) [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)])
-      (Option.map (·.sphincs) (none : Option AggregateClaims)) = .ok [] := by
-    simp only [sortDedup_nil, List.map_nil, Option.map_none]
-    exact published_none_empty _
   unfold assemble
   dsimp only []
-  simp only [hda, hvalB, hannB, hread, hsorted, hxmss, hsphincs,
+  simp only [hda, hvalB, hannB, hread, hsorted,
     published, sortDedup, AggregateClaims.Sorted, StrictlySorted,
     Guest.Batch.maxRecursions, nodeWeight, nodeBudget,
     List.all_nil, Bool.true_and, Bool.and_true,
