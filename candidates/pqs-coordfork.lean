@@ -659,7 +659,7 @@ private theorem ecount_program_fixed
     ecount τ (program σ k ext x pc) =
       ∫⁻ n, n ∂𝒟[(fun c₀ => if σ.verify x pc c₀ (τ c₀) then
           1 + (∑ j, ecount τ (draws (σ.verify x pc) c₀ j (k - 1) (altPool c₀ j)))
-        else 1) <$> $ᵗ (ι → S)] := by
+        else 1) <$> ($ᵗ (ι → S))] := by
   rw [program, ecount_bind, ecount_liftProb, interp_liftProb, zero_add]
   refine congrArg (fun f => ∫⁻ r, r ∂𝒟[f <$> $ᵗ (ι → S)]) (funext fun c₀ => ?_)
   rw [ecount_bind, ecount_queryTable, interp_queryTable]
@@ -726,9 +726,10 @@ private theorem cost_coordExtractOp_eq
   let _ : MeasurableSpace ((ι → S) → Resp) := ⊤
   let _ : DiscreteMeasurableSpace ((ι → S) → Resp) := ⟨fun _ => trivial⟩
   have hmap : ∫⁻ n, n ∂𝒟[(fun τ => ecount τ (program σ k ext x pc)) <$> P] =
-      ∫⁻ τ, ecount τ (program σ k ext x pc) ∂𝒟[P] :=
-    lintegral_evalDist_map_of_discrete P
-      (f := fun τ => ecount τ (program σ k ext x pc)) (g := fun n : ℝ≥0∞ => n)
+      ∫⁻ τ, ecount τ (program σ k ext x pc) ∂𝒟[P] := by
+    rw [map_eq_bind_pure_comp, lintegral_id_evalDist_map_bind]
+    refine lintegral_congr fun τ => ?_
+    simp
   rw [hmap]
   let _ : MeasurableSpace (Option (((ι → S) → Resp) × Finset (ι → S)) × ℕ) := ⊤
   let _ : DiscreteMeasurableSpace (Option (((ι → S) → Resp) × Finset (ι → S)) × ℕ) :=
@@ -754,7 +755,8 @@ private theorem cost_coordExtractOp_eq
         (x := coordForkOpT (σ.verify x pc) k P),
       evalDist_bind_of_discrete, evalDist_bind_of_discrete]
     exact congrArg (Measure.bind _) (funext fun r => (hbranch r).trans rfl)
-  rw [hlaw, coordForkOpT, map_bind, lintegral_id_evalDist_map_bind]
+  rw [hlaw, coordForkOpT, map_bind,
+    lintegral_evalDist_bind_of_discrete _ _ Measurable.of_discrete]
   refine lintegral_congr fun τ => ?_
   have hinner : (∫⁻ n, (n : ℝ≥0∞) ∂𝒟[Prod.snd <$>
         (coordForkOp (fun c => σ.verify x pc c (τ c)) k >>= fun r =>
@@ -785,9 +787,11 @@ private theorem success_program_averaged
   classical
   let _ : MeasurableSpace ((ι → S) → Resp) := ⊤
   let _ : DiscreteMeasurableSpace ((ι → S) → Resp) := ⟨fun _ => trivial⟩
-  show Pr{let r ← P >>= fun τ => interp τ (program σ k ext x pc)}[Extracted rel x r] =
-      forkSuccOf k (acceptTable (σ.verify x pc) P)
-  rw [prEvent_bind_eq_lintegral_of_discrete, forkSuccOf, acceptTable,
+  have hpr : Pr{let τ ← P; let r ← interp τ (program σ k ext x pc)}[Extracted rel x r] =
+      ∫⁻ τ, Pr{let r ← interp τ (program σ k ext x pc)}[Extracted rel x r] ∂𝒟[P] :=
+    prEvent_bind_eq_lintegral_of_discrete P
+      (fun τ => interp τ (program σ k ext x pc)) (Extracted rel x)
+  rw [hpr, forkSuccOf, acceptTable,
     lintegral_evalDist_map_of_discrete P
       (f := fun τ c => σ.verify x pc c (τ c))
       (g := fun ρ => ((goodSet k ρ).card : ℝ≥0∞) / Fintype.card (ι → S))]
@@ -962,8 +966,7 @@ theorem result [Nonempty S]
               (pure (fun _ => resp) : ProbComp ((ι → S) → Resp))] = 1) := by
   refine ⟨program σ k ext x pc, fun P => ⟨?_, ?_, ?_, ?_, ?_, ?_⟩⟩
   · exact success_program_averaged σ k ext x hss pc P
-  · have hsucc : Pr{let τ ← P;
-        let r ← Prod.fst <$> (simulateQ handler (program σ k ext x pc)).run τ}[Extracted rel x r] =
+  · have hsucc : Pr{let τ ← P; let r ← Prod.fst <$> (simulateQ handler (program σ k ext x pc)).run τ}[Extracted rel x r] =
         forkSuccOf k (acceptTable (σ.verify x pc) P) :=
       success_program_averaged σ k ext x hss pc P
     rw [hsucc]
