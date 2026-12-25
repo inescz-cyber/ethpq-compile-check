@@ -323,6 +323,24 @@ private theorem ecount_liftProb (τ : (ι → S) → Resp) {α : Type}
         lintegral_id_map_const, add_zero]
 
 
+
+private theorem probe_liftProb_induction {α : Type} (mx : ProbComp α) : True := by
+  induction mx using OracleComp.inductionOn with
+  | pure a => trivial
+  | query_bind n k ih => trivial
+
+private theorem probe_interp_liftProb_step (τ : (ι → S) → Resp) {α : Type}
+    (n : ℕ) (k : Fin (n + 1) → ProbComp α)
+    (ih : ∀ i, interp τ (liftProb (k i)) = k i) :
+    interp τ (liftProb (liftM (unifSpec.query n) >>= k)) =
+      liftM (unifSpec.query n) >>= k := by
+  have hq : liftProb (liftM (unifSpec.query n) >>= k)
+      = liftM ((TableSpec ι S Resp).query (Sum.inl n)) >>=
+        fun i => liftProb (k i) := by
+    rw [liftProb_bind, liftProb_query]
+  rw [hq, interp_bind, interp_queryInl, uniformFin_eq_query]
+  exact bind_congr fun i => ih i
+
 private theorem draws_cons_eq (V : (ι → S) → Resp → Bool) (c₀ : ι → S) (j : ι)
     (r : ℕ) (x : S) (xs : List S) :
     draws V c₀ j (r + 1) (x :: xs) =
@@ -1117,6 +1135,8 @@ theorem result [Nonempty S]
 #print axioms liftProb_bind
 #print axioms liftProb_query
 #print axioms uniformFin_eq_query
+#print axioms probe_liftProb_induction
+#print axioms probe_interp_liftProb_step
 #print axioms interp_liftProb
 #print axioms ecount_liftProb
 #print axioms draws_cons_eq
