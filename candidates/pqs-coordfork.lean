@@ -217,7 +217,7 @@ private theorem interp_map (τ : (ι → S) → Resp) {α β : Type} (f : α →
     interp τ (f <$> oa) = f <$> interp τ oa := by
   rw [map_eq_bind_clean, interp_bind, map_eq_bind_clean_prob]
   refine bind_congr fun a => ?_
-  rw [interp_pure]
+  simp only [Function.comp_apply, interp_pure]
 
 private theorem ecount_pure (τ : (ι → S) → Resp) {α : Type} (a : α) :
     ecount τ (pure a : OracleComp (TableSpec ι S Resp) α) = 0 := by
@@ -290,7 +290,7 @@ private theorem liftProb_bind {α β : Type} (mx : ProbComp α)
 private theorem interp_liftProb (τ : (ι → S) → Resp) {α : Type}
     (mx : ProbComp α) : interp τ (liftProb mx) = mx := by
   induction mx using OracleComp.inductionOn with
-  | pure a => simp [liftProb_pure, interp_pure]
+  | pure a => rw [liftProb_pure, interp_pure]
   | query_bind n k ih =>
       have hq : liftProb (liftM (unifSpec.query n) >>= k)
           = liftM ((TableSpec ι S Resp).query (Sum.inl n)) >>=
@@ -299,14 +299,14 @@ private theorem interp_liftProb (τ : (ι → S) → Resp) {α : Type}
         congr 1
         show (liftProb (liftM (unifSpec.query n)) :
           OracleComp (TableSpec ι S Resp) (Fin (n + 1))) = _
-        simp [liftProb]
+        rw [liftProb, simulateQ_spec_query]
       rw [hq, interp_bind, interp_queryInl]
       exact bind_congr fun i => ih i
 
 private theorem ecount_liftProb (τ : (ι → S) → Resp) {α : Type}
     (mx : ProbComp α) : ecount τ (liftProb mx) = 0 := by
   induction mx using OracleComp.inductionOn with
-  | pure a => simp [liftProb_pure, ecount_pure]
+  | pure a => rw [liftProb_pure, ecount_pure]
   | query_bind n k ih =>
       have hq : liftProb (liftM (unifSpec.query n) >>= k)
           = liftM ((TableSpec ι S Resp).query (Sum.inl n)) >>=
@@ -315,7 +315,7 @@ private theorem ecount_liftProb (τ : (ι → S) → Resp) {α : Type}
         congr 1
         show (liftProb (liftM (unifSpec.query n)) :
           OracleComp (TableSpec ι S Resp) (Fin (n + 1))) = _
-        simp [liftProb]
+        rw [liftProb, simulateQ_spec_query]
       rw [hq, ecount_bind, ecount_queryInl, interp_queryInl]
       simp only [ih, lintegral_id_map_const, add_zero]
 
