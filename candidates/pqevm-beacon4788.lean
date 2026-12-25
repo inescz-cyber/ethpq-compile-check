@@ -73,7 +73,8 @@ private theorem specExact (hfork : .shapella ≤ fork) (hglam : fork < .glamster
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
-  evm_stepG [CODE, CODE_NUMBER]
+  refine SpecG.seq (push0G hfork (by evm_code [CODE, CODE_NUMBER])
+    (by evm_code [CODE, CODE_NUMBER]) (by omega) (by simp [STACK_LIMIT])) ?_
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
@@ -119,7 +120,8 @@ private theorem stuckExact (hfork : .shapella ≤ fork) (hglam : fork < .glamste
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
-  evm_stepG [CODE, CODE_NUMBER]
+  refine Triple.seq (push0G hfork (by evm_code [CODE, CODE_NUMBER])
+    (by evm_code [CODE, CODE_NUMBER]) (by omega) (by simp [STACK_LIMIT])) ?_
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
