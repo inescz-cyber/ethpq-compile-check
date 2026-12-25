@@ -208,8 +208,9 @@ private theorem interp_bind (τ : (ι → S) → Resp) {α β : Type}
     (oa : OracleComp (TableSpec ι S Resp) α)
     (ob : α → OracleComp (TableSpec ι S Resp) β) :
     interp τ (oa >>= ob) = interp τ oa >>= fun a => interp τ (ob a) := by
-  rw [interp, simulateQ_bind, StateT.run_bind, run_eq_map_interp,
+  rw [interp_unfold, simulateQ_bind, StateT.run_bind, run_eq_map_interp,
     bind_map_left, map_bind]
+  exact bind_congr fun a => (interp_unfold τ (ob a)).symm
 
 private theorem interp_map (τ : (ι → S) → Resp) {α β : Type} (f : α → β)
     (oa : OracleComp (TableSpec ι S Resp) α) :
@@ -1094,6 +1095,9 @@ theorem result [Nonempty S]
 #print axioms interp_map
 #print axioms ecount_pure
 #print axioms ecount_bind
+#print axioms _root_.evalDist_map_const
+#print axioms evalDist_apply_univ_eq_one
+#print axioms MeasureTheory.lintegral_dirac
 #print axioms lintegral_id_map_const
 #print axioms ecount_map
 #print axioms interp_queryTable
