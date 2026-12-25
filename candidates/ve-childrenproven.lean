@@ -123,7 +123,14 @@ theorem verifyDeferred_false (iv publicInput : Digest256) (claim : BytecodeClaim
     refine Eq.trans (run_bind_some _ hrun4) ?_
     apply run_bind_none
     exact tablePhase_none keccakF1600 layout0 layout0_tableLogHeights bus hproof4
-  simp only [verifyDeferred, verifyDeferredWith, Compile.runProof, hnone]
+  simp only [verifyDeferred, verifyDeferredWith, Compile.runProof]
+  show (match Compile.run (m := Id) keccakF1600
+        (verifyExecution (claimedBytecodeValue claim) guestBytecode publicInput)
+        ⟨⟨Id.run (keccakF1600 (seedInput iv publicInput)), [], none⟩, proofBytes,
+          [], {}⟩ with
+      | some (_, s) => s.proof.isEmpty
+      | none => false) = false
+  rw [hnone]
 
 /-! ## Assemble accepts the child; two `NodeRelation` components fail -/
 
