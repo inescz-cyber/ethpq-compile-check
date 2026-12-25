@@ -1337,6 +1337,7 @@ theorem run_readOod (π : KeccakState → Id KeccakState)
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000 in
 theorem run_verifyGkr (π : KeccakState → Id KeccakState)
     {s : VerifierProgramState} {rest : Bytes}
     (hground : s.sponge.ground = none)
