@@ -16,6 +16,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "wave3-keccak-rounditer" ] && CANDIDATE="pqs-shortwalk" # pqs shortwalk alias
 [ "$CANDIDATE" = "wave3-keccak-sponge" ] && CANDIDATE="pqtheory-cubic-centre" # pqtheory cubic centre alias
 [ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="pqs-merkle-rand" # pqs merkle rand alias
+[ "$CANDIDATE" = "neg-2058-poseidon" ] && CANDIDATE="pqs-coordfork" # pqs coordfork alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
@@ -138,6 +139,14 @@ elif [ "$CANDIDATE" = "pqs-slhdsa-wire" ]; then
   timeout 3600 lake build HashSig.SLHDSA.Security.Wire HashSig.SLHDSA.Concrete.Prehash >>"$LOG" 2>&1
   CODE=$?
   echo "--- slhdsa-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
+elif [ "$CANDIDATE" = "pqs-coordfork" ]; then
+  echo "=== build VCVio.CryptoFoundations.CoordinateFork.Extraction VCVio.OracleComp.QueryTracking.ExpectedQueryCount" | tee -a "$LOG"
+  timeout 3600 lake build VCVio.CryptoFoundations.CoordinateFork.Extraction VCVio.OracleComp.QueryTracking.ExpectedQueryCount >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- coordfork-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
     run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
