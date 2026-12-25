@@ -1274,7 +1274,7 @@ theorem run_readAnnounced (π : KeccakState → Id KeccakState)
               (Whir.minLogStack ≤ layout.stackLog ∧
                 layout.stackLog ≤ Whir.maxLogStack)).bind
               fun _ => VerifierProgram.ret
-                (layout, kToNat ((announced.getLastD 0).limb 0)))) s = _
+                (layout, kToNat ((announced.getLastD 0).limb 0))) s = _
   rw [show (2 + tables.length) = [1, 0, 0, 0, 0, 0, 0, 1].length from rfl,
     run_bind_some π hrun1,
     run_bind_some π (run_require π (by decide) s1)]
