@@ -82,12 +82,11 @@ theorem assemble_general (claims : AggregateClaims) (proof : AggregateProof)
   rw [if_neg (by simp)]
   unfold iv0 at hchild hbatch
   rw [hchild]
-  simp only [List.map_cons, List.map_nil]
   rw [hbatch]
 
 #eval IO.eprintln "STAGE assemble_of"
 set_option maxHeartbeats 400000 in
-set_option maxRecDepth 100000 in
+set_option maxRecDepth 1000000 in
 theorem assemble_of (hints : BatchingHints) (deferred : BytecodeClaim)
     (hbatch : Guest.Batch.prove bytecodeVars (guestBytecode.map ofK)
       [⟨statementDigest iv0 childW.statement, childW.freshClaim,
@@ -113,7 +112,6 @@ theorem assemble_eq :
         childW.statement.deferredClaim⟩] <;> rfl)
 #eval IO.eprintln "STAGE childrenProven_not_of"
 set_option maxHeartbeats 20000 in
-set_option maxHeartbeats 20000 in
 theorem childrenProven_not_of (hints : BatchingHints) :
     ¬ ChildrenProven guestBytecode iv0 ⟨[childW], [], [], none, hints⟩ := by
   intro h
@@ -123,11 +121,11 @@ theorem childrenProven_not_of (hints : BatchingHints) :
   exact Bool.false_ne_true hchild
 
 #eval IO.eprintln "STAGE childrenProven_not"
+set_option maxHeartbeats 20000 in
 theorem childrenProven_not : ¬ ChildrenProven guestBytecode iv0 ⟨[childW], [], [], none, batchResult.1⟩ :=
   childrenProven_not_of batchResult.1
 
 #eval IO.eprintln "STAGE deferredClaimBatched_not_of"
-set_option maxHeartbeats 20000 in
 set_option maxHeartbeats 20000 in
 theorem deferredClaimBatched_not_of (hints : BatchingHints)
     (statement : NodeStatement) :
@@ -154,6 +152,7 @@ theorem deferredClaimBatched_not_of (hints : BatchingHints)
 
 #eval IO.eprintln "STAGE deferredClaimBatched_not"
 set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000 in
 theorem deferredClaimBatched_not :
     ¬ DeferredClaimBatched guestBytecode iv0
       ⟨(⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims).nodeClaims,
@@ -173,8 +172,7 @@ theorem childProof_proof_length : childProof.proof.length = 12176 :=
   proofBytes_length
 #eval IO.eprintln "STAGE witness_fresh_length_of"
 set_option maxHeartbeats 400000 in
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000 in
+set_option maxRecDepth 1000000 in
 theorem witness_fresh_length_of (hints : BatchingHints) :
     ∀ c ∈ (⟨[childW], [], [], none, hints⟩ : NodeWitness).children,
       c.freshClaim.bytecodePoint.length = 23 := by
@@ -184,6 +182,7 @@ theorem witness_fresh_length_of (hints : BatchingHints) :
   exact freshPoint_eq.2
 
 #eval IO.eprintln "STAGE witness_fresh_length"
+set_option maxHeartbeats 20000 in
 theorem witness_fresh_length :
     ∀ c ∈ (⟨[childW], [], [], none, batchResult.1⟩ : NodeWitness).children,
       c.freshClaim.bytecodePoint.length = 23 :=
