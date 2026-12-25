@@ -1,38 +1,135 @@
-import VeAux7
+import VeAux2
 
 namespace Aux
 
 open LeanVM LeanVM.Parameters LeanVM.Semantics LeanVM.Protocol LeanVM.Protocol.KeccakHash
 open LeanVM.Protocol.Compile LeanVM.Protocol.Verifier LeanVM.Node LeanVM.Aggregate
 
-#eval IO.eprintln "STAGE childrenProven_not"
-theorem childrenProven_not : ¬ ChildrenProven guestBytecode iv0 witnessOut := by
+#eval IO.eprintln "STAGE childClaims"
+def childClaims : AggregateClaims := ⟨[], [], some (Vector.replicate 32 0)⟩
+#eval IO.eprintln "STAGE childProof"
+def childProof : AggregateProof := ⟨honestClaim (List.replicate 24 0), proofBytes⟩
+#eval IO.eprintln "STAGE iv0"
+def iv0 : Digest256 := deployedIv Guest.guestProgram
+#eval IO.eprintln "STAGE childStatement"
+def childStatement : NodeStatement :=
+  ⟨childClaims.nodeClaims, honestClaim (List.replicate 24 0)⟩
+#eval IO.eprintln "STAGE point23"
+def point23 : List E :=
+  (freshPoint iv0 (statementDigest iv0 childStatement) proofBytes).getD []
+
+#eval IO.eprintln "STAGE freshPoint_eq"
+set_option maxHeartbeats 20000 in
+theorem freshPoint_eq : freshPoint iv0 (statementDigest iv0 childStatement) proofBytes =
+    some point23 ∧ point23.length = 23 := by
+  obtain ⟨point, hpoint, hlen⟩ := freshPoint_some iv0 (statementDigest iv0 childStatement)
+  unfold point23
+  rw [hpoint]
+  exact ⟨rfl, hlen⟩
+
+#eval IO.eprintln "STAGE childW"
+def childW : Child := ⟨childStatement, honestClaim point23, proofBytes⟩
+#eval IO.eprintln "STAGE batchResult"
+def batchResult : BatchingHints × BytecodeClaim :=
+  Guest.Batch.prove bytecodeVars (guestBytecode.map ofK)
+    [⟨statementDigest iv0 childStatement, honestClaim point23,
+      childStatement.deferredClaim⟩]
+#eval IO.eprintln "STAGE claimsOut"
+def claimsOut : AggregateClaims := childClaims
+#eval IO.eprintln "STAGE statementOut"
+def statementOut : NodeStatement := ⟨claimsOut.nodeClaims, batchResult.2⟩
+#eval IO.eprintln "STAGE witnessOut"
+def witnessOut : NodeWitness := ⟨[childW], [], [], none, batchResult.1⟩
+
+#eval IO.eprintln "STAGE child_eq"
+set_option maxHeartbeats 20000 in
+theorem child_eq :
+    child (deployedIv Guest.guestProgram) childClaims childProof = some childW := by
+  unfold child
+  show (do
+      let statement : NodeStatement := childStatement
+      let point ← freshPoint iv0 (statementDigest iv0 childStatement) proofBytes
+      pure ⟨statement, honestClaim point, proofBytes⟩) = some childW
+  rw [freshPoint_eq.1]
+  rfl
+
+#eval IO.eprintln "STAGE sortDedup_nil"
+theorem sortDedup_nil {α : Type} (key : α → List UInt8) :
+    sortDedup key [] = [] := by simp [sortDedup]
+
+#eval IO.eprintln "STAGE assemble_of"
+set_option maxHeartbeats 20000 in
+theorem assemble_of (hints : BatchingHints) (deferred : BytecodeClaim)
+    (hbatch : Guest.Batch.prove bytecodeVars (guestBytecode.map ofK)
+      [⟨statementDigest iv0 childStatement, honestClaim point23,
+        childStatement.deferredClaim⟩] = (hints, deferred)) :
+    assemble [(childClaims, childProof)] [] [] none .all 1 =
+      .ok (claimsOut, ⟨claimsOut.nodeClaims, deferred⟩,
+        ⟨[childW], [], [], none, hints⟩) := by
+  unfold assemble
+  simp [publishedDaRoot, published, sortDedup_nil, AggregateClaims.Sorted,
+    StrictlySorted, nodeWeight, nodeBudget, Guest.Batch.maxRecursions,
+    child_eq, announced_isSome, childClaims, childProof, hbatch,
+    claimsOut, childW, childStatement, iv0]
+
+#eval IO.eprintln "STAGE assemble_eq"
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000 in
+theorem assemble_eq :
+    assemble [(childClaims, childProof)] [] [] none .all 1 =
+      .ok (claimsOut, statementOut, witnessOut) :=
+  assemble_of batchResult.1 batchResult.2 (by
+    unfold batchResult
+    cases Guest.Batch.prove bytecodeVars (guestBytecode.map ofK)
+      [⟨statementDigest iv0 childStatement, honestClaim point23,
+        childStatement.deferredClaim⟩] <;> rfl)
+
+#eval IO.eprintln "STAGE childrenProven_not_of"
+set_option maxHeartbeats 20000 in
+set_option maxHeartbeats 20000 in
+theorem childrenProven_not_of (hints : BatchingHints) :
+    ¬ ChildrenProven guestBytecode iv0 ⟨[childW], [], [], none, hints⟩ := by
   intro h
-  have hchild := h childW (by simp [witnessOut])
+  have hchild := h childW (by simp)
   unfold childW at hchild
   rw [verifyDeferred_false] at hchild
   exact Bool.false_ne_true hchild
 
-#eval IO.eprintln "STAGE deferredClaimBatched_not"
-theorem deferredClaimBatched_not :
-    ¬ DeferredClaimBatched guestBytecode iv0 statementOut witnessOut := by
+#eval IO.eprintln "STAGE childrenProven_not"
+theorem childrenProven_not : ¬ ChildrenProven guestBytecode iv0 witnessOut :=
+  childrenProven_not_of batchResult.1
+
+#eval IO.eprintln "STAGE deferredClaimBatched_not_of"
+set_option maxHeartbeats 20000 in
+set_option maxHeartbeats 20000 in
+theorem deferredClaimBatched_not_of (hints : BatchingHints)
+    (statement : NodeStatement) :
+    ¬ DeferredClaimBatched guestBytecode iv0 statement
+      ⟨[childW], [], [], none, hints⟩ := by
   intro h
   unfold DeferredClaimBatched at h
-  rw [if_neg (by simp [witnessOut])] at h
+  rw [if_neg (by simp)] at h
   have hbatch : Guest.Batch.batch (Nat.log2 guestBytecode.length)
-      (witnessOut.childClaims iv0) witnessOut.batchingHints = none := by
+      ((⟨[childW], [], [], none, hints⟩ : NodeWitness).childClaims iv0)
+      hints = none := by
     unfold Guest.Batch.batch Guest.Batch.batchWith
-    rw [if_neg]
+    refine Eq.trans (if_neg ?_) rfl
     intro hgate
     have hmem : (⟨statementDigest iv0 childStatement, honestClaim point23,
         honestClaim (List.replicate 24 0)⟩ : ChildClaims) ∈
-        witnessOut.childClaims iv0 := by
-      simp [witnessOut, NodeWitness.childClaims, childW, childStatement]
+        (⟨[childW], [], [], none, hints⟩ : NodeWitness).childClaims iv0 := by
+      simp [NodeWitness.childClaims, childW, childStatement]
     have hlen := (hgate.2.2 _ hmem).2
     rw [guestBytecode_length] at hlen
     exact absurd hlen (by decide +kernel)
   rw [hbatch] at h
-  exact Option.noConfusion h
+  exact absurd h (by simp)
+
+#eval IO.eprintln "STAGE deferredClaimBatched_not"
+set_option maxRecDepth 100000 in
+theorem deferredClaimBatched_not :
+    ¬ DeferredClaimBatched guestBytecode iv0 statementOut witnessOut :=
+  deferredClaimBatched_not_of batchResult.1 statementOut
 
 end Aux
 
@@ -42,6 +139,8 @@ open LeanVM LeanVM.Parameters LeanVM.Protocol LeanVM.Protocol.Verifier
 open LeanVM.Node LeanVM.Aggregate
 
 #eval IO.eprintln "STAGE result"
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000 in
 theorem result :
     ∃ (cc : AggregateClaims) (cp : AggregateProof)
         (cl : AggregateClaims) (st : NodeStatement)
@@ -60,9 +159,7 @@ theorem result :
     Aux.childrenProven_not, Aux.deferredClaimBatched_not⟩
   intro c hc
   simp [Aux.witnessOut] at hc
-  rw [← hc]
+  rw [hc]
   exact Aux.freshPoint_eq.2
 
 end Contribution
-
-#print axioms Contribution.result
