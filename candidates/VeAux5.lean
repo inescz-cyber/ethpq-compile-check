@@ -9,19 +9,13 @@ set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 100000 in
 theorem verifyDeferred_false (iv publicInput : Digest256) (claim : BytecodeClaim) :
     verifyDeferred guestBytecode iv publicInput claim proofBytes = false := by
-  have hgen : ∀ seed : KeccakState,
-      Compile.run (m := Id) keccakF1600
-          (verifyExecution (claimedBytecodeValue claim) guestBytecode publicInput)
-          ⟨⟨seed, [], none⟩, proofBytes, [], {}⟩ = none →
-        Id.run (Compile.runProof (m := Id) keccakF1600
-          (verifyExecution (claimedBytecodeValue claim) guestBytecode publicInput)
-          seed proofBytes) = false := by
-    intro seed hseed
-    unfold Compile.runProof
-    dsimp only [Bind.bind, Id, pure, Id.run]
-    rw [hseed]
-  unfold verifyDeferred verifyDeferredWith
-  dsimp only [Bind.bind, Id, pure, Id.run]
-  exact hgen _ (verifyExecution_none iv publicInput claim)
+  have h1 : verifyDeferred guestBytecode iv publicInput claim proofBytes =
+      Id.run (Compile.runProof (m := Id) keccakF1600
+        (verifyExecution (claimedBytecodeValue claim) guestBytecode publicInput)
+        (keccakF1600 (seedInput iv publicInput)) proofBytes) := rfl
+  rw [h1]
+  unfold Compile.runProof
+  rw [verifyExecution_none iv publicInput claim]
+  rfl
 
 end Aux
