@@ -992,17 +992,13 @@ theorem result [Nonempty S]
     simp only [map_pure, evalDist_pure, lintegral_dirac]
     exact ecount_program_const_reject σ k ext x pc resp hrej
 
-#print axioms interp_pure
-#print axioms run_eq_map_interp
-#print axioms interp_bind
-#print axioms ecount_bind
-#print axioms interp_draws
-#print axioms ecount_draws
-#print axioms draws_support
-#print axioms support_coordSeq
-#print axioms transcriptsAns_good
-#print axioms goodSet_iff
-#print axioms program_interp_eq
+#print axioms OracleComp.inductionOn
+#print axioms simulateQ_bind
+#print axioms simulateQ_spec_query
+#print axioms StateT.run_bind
+#print axioms bind_map_left
+#print axioms expectedSimulatedQueryCount_bind
+#print axioms expectedSimulatedQueryCount_query
 #print axioms result
 
 
