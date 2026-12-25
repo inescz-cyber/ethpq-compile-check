@@ -55,7 +55,7 @@ theorem child_eq :
 
 #eval IO.eprintln "STAGE sortDedup_nil"
 theorem sortDedup_nil {α : Type} (key : α → List UInt8) :
-    sortDedup key [] = [] := by simp [sortDedup]
+    sortDedup key [] = [] := by unfold sortDedup; simp
 
 #eval IO.eprintln "STAGE assemble_of"
 set_option maxHeartbeats 20000 in
@@ -69,8 +69,9 @@ theorem assemble_of (hints : BatchingHints) (deferred : BytecodeClaim)
   unfold assemble
   simp [publishedDaRoot, published, sortDedup_nil, AggregateClaims.Sorted,
     StrictlySorted, nodeWeight, nodeBudget, Guest.Batch.maxRecursions,
-    child_eq, announced_isSome, childClaims, childProof, hbatch,
-    claimsOut, childW, childStatement, iv0]
+    announced_isSome, childClaims, childProof, honestClaim, claimsOut,
+    childW, childStatement]
+  simp [child_eq, hbatch, honestClaim, iv0]
 
 #eval IO.eprintln "STAGE assemble_eq"
 set_option maxRecDepth 100000 in
@@ -131,6 +132,26 @@ theorem deferredClaimBatched_not :
     ¬ DeferredClaimBatched guestBytecode iv0 statementOut witnessOut :=
   deferredClaimBatched_not_of batchResult.1 statementOut
 
+#eval IO.eprintln "STAGE witness_children_length"
+set_option maxHeartbeats 20000 in
+theorem witness_children_length : witnessOut.children.length = 1 := rfl
+#eval IO.eprintln "STAGE childProof_point_length"
+set_option maxHeartbeats 20000 in
+theorem childProof_point_length :
+    childProof.deferredClaim.bytecodePoint.length = 24 := rfl
+#eval IO.eprintln "STAGE childProof_proof_length"
+set_option maxHeartbeats 20000 in
+theorem childProof_proof_length : childProof.proof.length = 12176 :=
+  proofBytes_length
+#eval IO.eprintln "STAGE witness_fresh_length"
+set_option maxHeartbeats 20000 in
+theorem witness_fresh_length :
+    ∀ c ∈ witnessOut.children, c.freshClaim.bytecodePoint.length = 23 := by
+  intro c hc
+  simp only [witnessOut, List.mem_cons, List.not_mem_nil, or_false] at hc
+  rw [hc]
+  exact freshPoint_eq.2
+
 end Aux
 
 namespace Contribution
@@ -153,13 +174,11 @@ theorem result :
         (∀ c ∈ wi.children, c.freshClaim.bytecodePoint.length = 23) ∧
         ¬ ChildrenProven guestBytecode (deployedIv Guest.guestProgram) wi ∧
         ¬ DeferredClaimBatched guestBytecode (deployedIv Guest.guestProgram)
-          st wi := by
-  refine ⟨Aux.childClaims, Aux.childProof, Aux.claimsOut, Aux.statementOut,
-    Aux.witnessOut, Aux.assemble_eq, rfl, rfl, Aux.proofBytes_length, ?_,
-    Aux.childrenProven_not, Aux.deferredClaimBatched_not⟩
-  intro c hc
-  simp [Aux.witnessOut] at hc
-  rw [hc]
-  exact Aux.freshPoint_eq.2
+          st wi :=
+  ⟨Aux.childClaims, Aux.childProof, Aux.claimsOut, Aux.statementOut,
+    Aux.witnessOut, Aux.assemble_eq, Aux.witness_children_length,
+    Aux.childProof_point_length, Aux.childProof_proof_length,
+    Aux.witness_fresh_length, Aux.childrenProven_not,
+    Aux.deferredClaimBatched_not⟩
 
 end Contribution
