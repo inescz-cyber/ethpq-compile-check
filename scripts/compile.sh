@@ -512,6 +512,13 @@ elif [ "$CANDIDATE" = "ve-childrenproven" ]; then
       LEAN_NUM_THREADS=1 timeout 1200 lake env lean --trust=0 -R candidates -o .compile-out/VeAux2.olean candidates/VeAux2.lean >>"$LOG" 2>&1; CODE=$?
       echo "--- VeAux2 exit=$CODE $(date +%s)" | tee -a "$LOG"
     fi
+    for M in VeAux3 VeAux4; do
+      if [ $CODE -eq 0 ] && [ -f candidates/$M.lean ]; then
+        echo "--- $M start $(date +%s)" | tee -a "$LOG"
+        LEAN_NUM_THREADS=1 timeout 1200 lake env lean --trust=0 -R candidates -o .compile-out/$M.olean candidates/$M.lean >>"$LOG" 2>&1; CODE=$?
+        echo "--- $M exit=$CODE $(date +%s)" | tee -a "$LOG"
+      fi
+    done
     free -m | head -3
     echo "--- candidate start $(date +%s)" | tee -a "$LOG"
     LEAN_NUM_THREADS=1 timeout 2400 lake env lean --trust=0 "candidates/${CANDIDATE}.lean" 2>&1 | tee -a "$LOG"; CODE=${PIPESTATUS[0]}
