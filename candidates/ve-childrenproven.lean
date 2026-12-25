@@ -103,8 +103,45 @@ theorem tablePhase_none (π : KeccakState → Id KeccakState) (layout : Layout)
   show Compile.run π (VerifierProgram.readScalar.bind fun _ => _) s1 = none
   apply run_bind_none π
   exact run_readScalar_empty π (by rw [hproof1, hproof])
+#eval IO.eprintln "STAGE verifyExecution_none"
+set_option maxHeartbeats 20000 in
+theorem verifyExecution_none (π : KeccakState → Id KeccakState)
+    (publicInput : Digest256) (claim : BytecodeClaim)
+    {s s1 s2 s3 s4 : VerifierProgramState} {bus : BusResult} {ood : StackClaim}
+    (hrun1 : Compile.run π (readAnnouncedSizes guestBytecode) s =
+      some ((layout0, 1), s1))
+    (hrun2 : Compile.run π (commitStack layout0.stackLog 1 layout0.stackLanes) s1 =
+      some ((), s2))
+    (hrun3 : Compile.run π (readOod layout0.stackLog) s2 = some (ood, s3))
+    (hrun4 : Compile.run π (verifyBusBalance layout0) s3 = some (bus, s4))
+    (hproof4 : s4.proof = []) :
+    Compile.run π
+      (verifyExecution (claimedBytecodeValue claim) guestBytecode publicInput) s =
+      none := by
+  show Compile.run π (do
+        let (layout, logInverseRate) ← readAnnouncedSizes guestBytecode
+        commitStack layout.stackLog logInverseRate layout.stackLanes
+        let ood ← readOod layout.stackLog
+        let bus ← verifyBusBalance layout
+        let evaluations ← tablePhase layout bus
+        let claims := bus.claims ++ tableColumnClaims evaluations
+        let publicClaims ← publicInputPhase layout publicInput
+        let claims := claims ++ publicClaims
+        let (opening, slices) ← keccakPhase layout evaluations
+        let (target, weight) ← ringSwitch opening slices
+        verifyStackedOpening layout.stackLog logInverseRate
+          (ringSwitchClaim layout target weight :: claims.filterMap (·.onStack layout) ++ [ood])
+        claimedBytecodeValue claim layout.bytecode bus.bytecodePoint bus.bytecodeValue) s =
+      none
+  refine Eq.trans (run_bind_some π hrun1) ?_
+  refine Eq.trans (run_bind_some π hrun2) ?_
+  refine Eq.trans (run_bind_some π hrun3) ?_
+  refine Eq.trans (run_bind_some π hrun4) ?_
+  apply run_bind_none π
+  exact tablePhase_none π layout0 layout0_tableLogHeights bus hproof4
+
 #eval IO.eprintln "STAGE verifyDeferred_false"
-set_option maxHeartbeats 400000 in
+set_option maxHeartbeats 20000 in
 set_option maxRecDepth 100000 in
 theorem verifyDeferred_false (iv publicInput : Digest256) (claim : BytecodeClaim) :
     verifyDeferred guestBytecode iv publicInput claim proofBytes = false := by
@@ -112,32 +149,7 @@ theorem verifyDeferred_false (iv publicInput : Digest256) (claim : BytecodeClaim
     hproof4, hground4⟩ :=
     prefix_steps keccakF1600 (s := ⟨⟨keccakF1600 (seedInput iv publicInput), [],
       none⟩, proofBytes, [], {}⟩) (rest := []) rfl (by rw [List.append_nil])
-  have hnone : Compile.run (m := Id) keccakF1600
-      (verifyExecution (claimedBytecodeValue claim) guestBytecode publicInput)
-      ⟨⟨keccakF1600 (seedInput iv publicInput), [], none⟩, proofBytes, [], {}⟩ =
-      none := by
-    show Compile.run (m := Id) keccakF1600 (do
-          let (layout, logInverseRate) ← readAnnouncedSizes guestBytecode
-          commitStack layout.stackLog logInverseRate layout.stackLanes
-          let ood ← readOod layout.stackLog
-          let bus ← verifyBusBalance layout
-          let evaluations ← tablePhase layout bus
-          let claims := bus.claims ++ tableColumnClaims evaluations
-          let publicClaims ← publicInputPhase layout publicInput
-          let claims := claims ++ publicClaims
-          let (opening, slices) ← keccakPhase layout evaluations
-          let (target, weight) ← ringSwitch opening slices
-          verifyStackedOpening layout.stackLog logInverseRate
-            (ringSwitchClaim layout target weight :: claims.filterMap (·.onStack layout) ++ [ood])
-          claimedBytecodeValue claim layout.bytecode bus.bytecodePoint bus.bytecodeValue)
-        ⟨⟨keccakF1600 (seedInput iv publicInput), [], none⟩, proofBytes, [], {}⟩ =
-        none
-    refine Eq.trans (run_bind_some _ hrun1) ?_
-    refine Eq.trans (run_bind_some _ hrun2) ?_
-    refine Eq.trans (run_bind_some _ hrun3) ?_
-    refine Eq.trans (run_bind_some _ hrun4) ?_
-    apply run_bind_none
-    exact tablePhase_none keccakF1600 layout0 layout0_tableLogHeights bus hproof4
+  have hnone := verifyExecution_none keccakF1600 publicInput claim hrun1 hrun2 hrun3 hrun4 hproof4
   have hgen : ∀ seed : KeccakState,
       Compile.run (m := Id) keccakF1600
           (verifyExecution (claimedBytecodeValue claim) guestBytecode publicInput)
