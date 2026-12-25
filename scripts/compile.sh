@@ -14,8 +14,8 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "go-keccak-rmfe" ] && CANDIDATE="keccak-selector-multiblock"
 [ "$CANDIDATE" = "neg-2090-ssz-empty-layers" ] && CANDIDATE="pqs-drawuntil-support" # pqs drawuntil reserve alias
 [ "$CANDIDATE" = "wave3-keccak-rounditer" ] && CANDIDATE="pqs-shortwalk" # pqs shortwalk alias
-[ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="ve-childrenproven" # ve-childrenproven temp alias
 [ "$CANDIDATE" = "wave3-keccak-sponge" ] && CANDIDATE="pqtheory-cubic-centre" # pqtheory cubic centre alias
+[ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="ve-childrenproven" # ve-childrenproven temp alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
