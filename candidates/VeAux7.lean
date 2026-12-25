@@ -1,3 +1,58 @@
 import VeAux6
-#print List.mergeSort
-#check @List.length_mergeSort
+
+namespace Aux
+
+open LeanVM LeanVM.Parameters LeanVM.Semantics LeanVM.Protocol LeanVM.Protocol.KeccakHash
+open LeanVM.Protocol.Compile LeanVM.Protocol.Verifier LeanVM.Node LeanVM.Aggregate
+
+theorem honestClaim_value (point : List E) :
+    (honestClaim point).bytecodeValue =
+      multilinearEval (guestBytecode.map ofK) point :=
+  rfl
+
+set_option maxHeartbeats 1600000 in
+theorem assemble_eq :
+    assemble [(childClaims, childProof)] [] [] none .all 1 =
+      .ok (claimsOut, statementOut, witnessOut) := by
+  have hval1 : childProof.deferredClaim.bytecodeValue =
+      multilinearEval (guestBytecode.map ofK) childProof.deferredClaim.bytecodePoint :=
+    honestClaim_value _
+  have hann1 : (announcedLayoutAndRate guestBytecode childProof.proof).isSome = true :=
+    announced_isSome
+  have hvalB : [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)].all (fun p ↦
+      p.2.deferredClaim.bytecodeValue =
+        multilinearEval (guestBytecode.map ofK) p.2.deferredClaim.bytecodePoint) = true := by
+    simp only [List.all_cons, List.all_nil, Bool.and_true, decide_eq_true_eq]
+    exact honestClaim_value _
+  have hannB : [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)].all (fun p ↦
+      (announcedLayoutAndRate guestBytecode p.2.proof).isSome) = true := by
+    simp only [List.all_cons, List.all_nil, Bool.and_true]
+    exact announced_isSome
+  have hread : List.mapM (fun x ↦ child (deployedIv Guest.guestProgram) x.fst x.snd)
+      [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)] = some [childW] := by
+    simp only [List.mapM_cons, List.mapM_nil, child_eq, Option.bind_some,
+      Option.map_some, Option.pure_def]
+  have hsorted : [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)].all (fun x ↦ x.fst.Sorted) = true := rfl
+  have hda : publishedDaRoot [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)] none
+      (Option.map (·.daCommitment) (none : Option AggregateClaims)) =
+      .ok (some (Vector.replicate 32 0)) := rfl
+  have hxmss : published LeanXmssClaim.key
+      (List.map (fun (pk, message, _) ↦ (pk, message))
+        (sortDedup (fun (pk, message, _) ↦ LeanXmssClaim.key (pk, message)) []))
+      (List.map (·.1.xmss) [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)])
+      (Option.map (·.xmss) (none : Option AggregateClaims)) = .ok [] := rfl
+  have hsphincs : published LeanSphincsClaim.key
+      (List.map (fun (pk, message, _) ↦ (pk, message))
+        (sortDedup (fun (pk, message, _) ↦ LeanSphincsClaim.key (pk, message)) []))
+      (List.map (·.1.sphincs) [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)])
+      (Option.map (·.sphincs) (none : Option AggregateClaims)) = .ok [] := rfl
+  unfold assemble
+  dsimp only []
+  simp only [hda, hvalB, hannB, hread, hsorted, hxmss, hsphincs,
+    published, sortDedup, AggregateClaims.Sorted, StrictlySorted,
+    Guest.Batch.maxRecursions, nodeWeight, nodeBudget,
+    List.all_nil, Bool.true_and, Bool.and_true,
+    claimsOut, statementOut, witnessOut, batchResult, childW, childStatement,
+    childClaims]
+
+end Aux
