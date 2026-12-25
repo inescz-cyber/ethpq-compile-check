@@ -1190,6 +1190,10 @@ theorem result [Nonempty S]
 #print axioms prEvent_program_fixed
 #print axioms ecount_program_fixed
 #print axioms ecount_draws_negHypergeom
+#print axioms lintegral_evalDist_bind_of_discrete
+#print axioms evalDist_bind_of_discrete
+#print axioms lintegral_cost_coordForkOpAt
+#print axioms ProbComp.lintegral_evalDist_length_drawUntil
 #print axioms cost_coordExtractOp_eq
 #print axioms success_program_averaged
 #print axioms ecount_draws_all_accept
