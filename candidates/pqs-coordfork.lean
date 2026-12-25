@@ -937,9 +937,7 @@ private theorem ecount_draws_all_accept (τ : (ι → S) → Resp)
   | succ n ih =>
       intro r pool hpool hr
       cases r with
-      | zero =>
-          rw [draws, ecount_pure, ProbComp.drawUntil_zero, map_pure,
-            evalDist_pure, MeasureTheory.lintegral_dirac]
+      | zero => rw [draws, ecount_pure, Nat.cast_zero]
       | succ r =>
           obtain ⟨x, xs, rfl⟩ : ∃ x xs, pool = x :: xs := by
             cases pool with
