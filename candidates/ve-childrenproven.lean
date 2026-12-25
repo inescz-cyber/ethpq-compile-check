@@ -744,6 +744,13 @@ theorem run_bind_some {α β : Type} (π : KeccakState → Id KeccakState)
     Compile.run π (p.bind f) s = Compile.run π (f a) s' := by
   rw [← run_bind_eq π p f s, h]
 
+#eval IO.eprintln "STAGE run_bind_some_bind"
+theorem run_bind_some_bind {α β : Type} (π : KeccakState → Id KeccakState)
+    {p : VerifierProgram α} {f : α → VerifierProgram β} {s s' : VerifierProgramState}
+    {a : α} (h : Compile.run π p s = some (a, s')) :
+    Compile.run π (Bind.bind p f) s = Compile.run π (f a) s' :=
+  run_bind_some π h
+
 #eval IO.eprintln "STAGE run_bind_none"
 theorem run_bind_none {α β : Type} (π : KeccakState → Id KeccakState)
     {p : VerifierProgram α} {f : α → VerifierProgram β} {s : VerifierProgramState}
@@ -1261,8 +1268,8 @@ theorem run_readAnnounced (π : KeccakState → Id KeccakState)
   refine ⟨s1, ?_, hproof1, hground1⟩
   unfold readAnnouncedSizes
   rw [show (2 + tables.length) = [1, 0, 0, 0, 0, 0, 0, 1].length from rfl,
-    run_bind_some π hrun1,
-    run_bind_some π (run_require π (by decide) s1)]
+    run_bind_some_bind π hrun1,
+    run_bind_some_bind π (run_require π (by decide) s1)]
   show Compile.run π ((VerifierProgram.require (1 ≤ 1 ∧ 1 ≤ 4)).bind
     fun _ => (Verifier.liftOption (buildLayout guestBytecode 1 [0, 0, 0, 0, 0, 0])).bind
       fun layout =>
