@@ -14,14 +14,6 @@ theorem mapM_singleton_some {α β : Type} (f : α → Option β) (a : α) (b : 
     (h : f a = some b) : [a].mapM f = some [b] := by
   simp [h]
 
-theorem sortDedup_nil {α : Type} (key : α → List UInt8) :
-    sortDedup key [] = [] :=
-  rfl
-
-theorem published_none_empty {α : Type} [DecidableEq α] (key : α → List UInt8) :
-    published key [] [[]] none = .ok [] :=
-  rfl
-
 #eval IO.eprintln "STAGE assemble_eq dsimp-simp"
 set_option maxHeartbeats 1600000 in
 theorem assemble_eq :
@@ -48,11 +40,19 @@ theorem assemble_eq :
   have hda : publishedDaRoot [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)] none
       (Option.map (·.daCommitment) (none : Option AggregateClaims)) =
       .ok (some (Vector.replicate 32 0)) := rfl
-  have hxmss : published LeanXmssClaim.key [] [[]] none = .ok [] := published_none_empty _
-  have hsphincs : published LeanSphincsClaim.key [] [[]] none = .ok [] := published_none_empty _
+  have hxmss : published LeanXmssClaim.key
+      (List.map (fun (pk, message, _) ↦ (pk, message))
+        (sortDedup (fun (pk, message, _) ↦ LeanXmssClaim.key (pk, message)) ([] : List (LeanXmss.PublicKey × HashSig.Message × LeanXmss.Signature))))
+      (List.map (·.1.xmss) [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)])
+      (Option.map (·.xmss) (none : Option AggregateClaims)) = .ok [] := rfl
+  have hsphincs : published LeanSphincsClaim.key
+      (List.map (fun (pk, message, _) ↦ (pk, message))
+        (sortDedup (fun (pk, message, _) ↦ LeanSphincsClaim.key (pk, message)) ([] : List (Sphincs.PublicKey × HashSig.Message × Sphincs.Signature))))
+      (List.map (·.1.sphincs) [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)])
+      (Option.map (·.sphincs) (none : Option AggregateClaims)) = .ok [] := rfl
   unfold assemble
   dsimp only []
-  simp only [sortDedup_nil, List.map_nil, hda, hvalB, hannB, hread, hsorted, hxmss, hsphincs,
+  simp only [hda, hvalB, hannB, hread, hsorted, hxmss, hsphincs,
     published, sortDedup, AggregateClaims.Sorted, StrictlySorted,
     Guest.Batch.maxRecursions, nodeWeight, nodeBudget,
     List.all_nil, Bool.true_and, Bool.and_true,
