@@ -171,12 +171,12 @@ theorem card_agreeSet_eq (a b c : F) :
       · rw [if_pos hr, if_pos hres,
           if_pos (mem_roots.mpr hr),
           if_pos (mem_resonant.mpr ⟨hr, hres⟩)]
+        simp
       · rw [if_pos hr, if_neg hres,
           if_pos (mem_roots.mpr hr),
           if_neg (fun h => hres (mem_resonant.mp h).2)]
     · rw [if_neg hr, if_neg (fun h => hr (mem_roots.mp h)),
         if_neg (fun h => hr (mem_resonant.mp h).1)]
-      simp
   rw [Finset.sum_congr rfl (fun x _ => hsplit x), Finset.sum_add_distrib]
   congr 1
   · -- Non-root indicator sums to `q - r`.
@@ -196,7 +196,8 @@ theorem card_agreeSet_eq (a b c : F) :
         simp only [Finset.mem_sdiff, Finset.mem_univ, true_and] at hx
         rw [if_neg hx]
     rw [← hsub, hdiff, Finset.sum_const, smul_eq_mul, mul_one,
-      Finset.card_sdiff (Finset.subset_univ _), Finset.card_univ]
+      Finset.card_sdiff, Finset.card_univ]
+    simp
   · -- Resonant term sums to `t * q`.
     have hsub := Finset.sum_subset (s₁ := resonant a b c)
       (s₂ := Finset.univ)
@@ -269,12 +270,12 @@ theorem roots_card_ne_two (b : F) : (roots b).card ≠ 2 := by
     rintro rfl
     simp at hs3
     rw [← hs3] at ht3
-    exact hst (by simpa using ht3.symm)
+    exact hst (pow_eq_zero ht3).symm
   have ht0 : t ≠ 0 := by
     rintro rfl
     simp at ht3
     rw [← ht3] at hs3
-    exact hst (by simpa using hs3)
+    exact hst (pow_eq_zero hs3)
   have hb0 : b ≠ 0 := by
     rw [← hs3]; exact pow_ne_zero 3 hs0
   set w : F := t ^ 2 / s with hw
@@ -290,15 +291,18 @@ theorem roots_card_ne_two (b : F) : (roots b).card ≠ 2 := by
       linear_combination this
     have hfact : (t - s) * (t + s) = 0 := by linear_combination hsq
     rcases mul_eq_zero.mp hfact with h1 | h1
-    · exact hst (by linear_combination h1)
+    · exact hst (by linear_combination -h1)
     · have hts : t = -s := by linear_combination h1
       by_cases h2 : (2 : F) = 0
       · apply hst
         rw [hts]
-        linear_combination -s * h2
+        linear_combination s * h2
       · apply hb0
-        have : (2 : F) * b = 0 := by
-          rw [← hs3, ← ht3, hts]; ring
+        have hbb : b = -b := by
+          calc b = t ^ 3 := ht3.symm
+            _ = -s ^ 3 := by rw [hts]; ring
+            _ = -b := by rw [hs3]
+        have : (2 : F) * b = 0 := by linear_combination hbb
         rcases mul_eq_zero.mp this with h1 | h1
         · exact absurd h1 h2
         · exact h1
@@ -319,9 +323,9 @@ theorem roots_card_ne_two (b : F) : (roots b).card ≠ 2 := by
     · exact ht
     · exact mem_roots.mpr hw3
   have hcard3 : ({s, t, w} : Finset F).card = 3 := by
-    rw [Finset.card_insert_of_notMem, Finset.card_pair hst]
+    rw [Finset.card_insert_of_notMem, Finset.card_pair (Ne.symm hwt)]
     simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
-    exact ⟨hws, hwt⟩
+    exact ⟨hst, Ne.symm hws⟩
   have := Finset.card_le_card hsub
   omega
 
@@ -430,7 +434,7 @@ theorem t5_cubic_linear_centre_exact_frontier :
         have hd : Fintype.card F - (roots b).card ≤ Fintype.card F :=
           Nat.sub_le _ _
         omega
-      · rcases hr with hr | hr | hr <;> rw [hagr, htr, hr] <;> simp <;> omega
+      · rcases hr with hr | hr | hr <;> rw [hagr, htr, hr] <;> omega
     · constructor
       · intro heq
         rcases hdich with ht1 | ⟨ha, hc, htr⟩
@@ -514,6 +518,9 @@ theorem t5_cubic_linear_centre_exact_frontier :
         have hagr := card_agreeSet_eq (0 : F) b 0
         rw [resonant_eq_roots_of_zero] at hagr
         have hb' : (roots b).card = 3 := hb
+        have hrq : (roots b).card ≤ Fintype.card F := by
+          have := Finset.card_le_card (Finset.subset_univ (roots b))
+          rwa [Finset.card_univ] at this
         rw [hagr, hb']; omega
 
 end CubicLinearCentreFrontier
