@@ -341,6 +341,24 @@ private theorem probe_interp_liftProb_step (τ : (ι → S) → Resp) {α : Type
   rw [hq, interp_bind, interp_queryInl, uniformFin_eq_query]
   exact bind_congr fun i => ih i
 
+
+private theorem probe_hq {α : Type} (n : ℕ) (k : Fin (n + 1) → ProbComp α) :
+    liftProb (liftM (unifSpec.query n) >>= k)
+      = liftM ((TableSpec ι S Resp).query (Sum.inl n)) >>=
+        fun i => liftProb (k i) := by
+  rw [liftProb_bind, liftProb_query]
+
+private theorem probe_interp_step_final (τ : (ι → S) → Resp) {α : Type}
+    (n : ℕ) (k : Fin (n + 1) → ProbComp α)
+    (ih : ∀ i, interp τ (liftProb (k i)) = k i)
+    (hq : liftProb (liftM (unifSpec.query n) >>= k)
+      = liftM ((TableSpec ι S Resp).query (Sum.inl n)) >>=
+        fun i => liftProb (k i)) :
+    interp τ (liftProb (liftM (unifSpec.query n) >>= k)) =
+      liftM (unifSpec.query n) >>= k := by
+  rw [hq, interp_bind, interp_queryInl, uniformFin_eq_query]
+  exact bind_congr fun i => ih i
+
 private theorem draws_cons_eq (V : (ι → S) → Resp → Bool) (c₀ : ι → S) (j : ι)
     (r : ℕ) (x : S) (xs : List S) :
     draws V c₀ j (r + 1) (x :: xs) =
@@ -1135,6 +1153,8 @@ theorem result [Nonempty S]
 #print axioms liftProb_bind
 #print axioms liftProb_query
 #print axioms uniformFin_eq_query
+#print axioms probe_hq
+#print axioms probe_interp_step_final
 #print axioms probe_liftProb_induction
 #print axioms probe_interp_liftProb_step
 #print axioms interp_liftProb
