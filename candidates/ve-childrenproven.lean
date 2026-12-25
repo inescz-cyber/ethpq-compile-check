@@ -142,18 +142,13 @@ theorem verifyExecution_none (π : KeccakState → Id KeccakState)
 
 #eval IO.eprintln "STAGE runProof_false_of_none"
 set_option maxHeartbeats 20000 in
-theorem runProof_false_of_none (publicInput : Digest256) (claim : BytecodeClaim)
-    (seed : KeccakState)
-    (hnone : Compile.run (m := Id) keccakF1600
-      (verifyExecution (claimedBytecodeValue claim) guestBytecode publicInput)
-      ⟨⟨seed, [], none⟩, proofBytes, [], {}⟩ = none) :
-    Id.run (Compile.runProof (m := Id) keccakF1600
-      (verifyExecution (claimedBytecodeValue claim) guestBytecode publicInput)
-      seed proofBytes) = false := by
+theorem runProof_false_of_none (π : KeccakState → Id KeccakState)
+    (program : VerifierProgram Unit) (seed : KeccakState) (proof : Proof)
+    (hnone : Compile.run π program ⟨⟨seed, [], none⟩, proof, [], {}⟩ = none) :
+    Id.run (Compile.runProof π program seed proof) = false := by
   unfold Compile.runProof
   dsimp only [Bind.bind, Id, pure, Id.run]
   rw [hnone]
-
 #eval IO.eprintln "STAGE verifyDeferred_false_of_none"
 set_option maxHeartbeats 20000 in
 theorem verifyDeferred_false_of_none (iv publicInput : Digest256)
@@ -167,7 +162,7 @@ theorem verifyDeferred_false_of_none (iv publicInput : Digest256)
   show Id.run (Compile.runProof (m := Id) keccakF1600
       (verifyExecution (claimedBytecodeValue claim) guestBytecode publicInput)
       (keccakF1600 (seedInput iv publicInput)) proofBytes) = false
-  exact runProof_false_of_none publicInput claim _ hnone
+  exact runProof_false_of_none keccakF1600 _ _ proofBytes hnone
 #eval IO.eprintln "STAGE verifyDeferred_false"
 set_option maxHeartbeats 20000 in
 set_option maxRecDepth 100000 in
