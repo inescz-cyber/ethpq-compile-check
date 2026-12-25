@@ -32,12 +32,12 @@ theorem assemble_eq :
       (List.map (fun ((pk, message, _) : LeanXmss.PublicKey × HashSig.Message × LeanXmss.Signature) ↦ (pk, message))
         (sortDedup (fun ((pk, message, _) : LeanXmss.PublicKey × HashSig.Message × LeanXmss.Signature) ↦ LeanXmssClaim.key (pk, message)) []))
       (List.map (·.1.xmss) [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)])
-      (Option.map (·.xmss) (none : Option AggregateClaims)) = .ok [] := rfl
+      (Option.map (·.xmss) (none : Option AggregateClaims)) = .ok [] := by decide +kernel
   have hsphincs : published LeanSphincsClaim.key
       (List.map (fun ((pk, message, _) : Sphincs.PublicKey × HashSig.Message × Sphincs.Signature) ↦ (pk, message))
         (sortDedup (fun ((pk, message, _) : Sphincs.PublicKey × HashSig.Message × Sphincs.Signature) ↦ LeanSphincsClaim.key (pk, message)) []))
       (List.map (·.1.sphincs) [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)])
-      (Option.map (·.sphincs) (none : Option AggregateClaims)) = .ok [] := rfl
+      (Option.map (·.sphincs) (none : Option AggregateClaims)) = .ok [] := by decide +kernel
   have hread : List.mapM (fun x ↦ child (deployedIv Guest.guestProgram) x.fst x.snd)
       [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)] = some [childW] :=
 by
