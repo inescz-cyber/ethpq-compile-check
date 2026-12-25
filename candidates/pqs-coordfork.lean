@@ -137,6 +137,34 @@ private theorem run_eq_map_interp (τ : (ι → S) → Resp) {α : Type}
           rw [hrun, ih (τ c), interp, hrun, ih (τ c)]
           simp only [Functor.map_map, Function.comp_def]
 
+
+private theorem probe_induction {α : Type}
+    (oa : OracleComp (TableSpec ι S Resp) α) : True := by
+  induction oa using OracleComp.inductionOn with
+  | pure a => trivial
+  | query_bind t k ih => trivial
+
+private theorem probe_hrun_inl (τ : (ι → S) → Resp) {α : Type} (n : ℕ)
+    (k : Fin (n + 1) → OracleComp (TableSpec ι S Resp) α) :
+    (simulateQ handler
+          (liftM ((TableSpec ι S Resp).query (Sum.inl n)) >>= k)).run τ
+        = $[0..n] >>= fun i => (simulateQ handler (k i)).run τ := by
+  rw [simulateQ_bind, simulateQ_spec_query, StateT.run_bind]
+  show ((fun i => (i, τ)) <$> $[0..n]) >>=
+      (fun p => (simulateQ handler (k p.1)).run p.2) = _
+  rw [bind_map_left]
+  rfl
+
+private theorem probe_hrun_inr (τ : (ι → S) → Resp) {α : Type} (c : ι → S)
+    (k : Resp → OracleComp (TableSpec ι S Resp) α) :
+    (simulateQ handler
+          (liftM ((TableSpec ι S Resp).query (Sum.inr c)) >>= k)).run τ
+        = (simulateQ handler (k (τ c))).run τ := by
+  rw [simulateQ_bind, simulateQ_spec_query, StateT.run_bind]
+  show (pure (τ c, τ) : ProbComp (Resp × ((ι → S) → Resp))) >>=
+      (fun p => (simulateQ handler (k p.1)).run p.2) = _
+  rw [pure_bind]
+
 private theorem interp_bind (τ : (ι → S) → Resp) {α β : Type}
     (oa : OracleComp (TableSpec ι S Resp) α)
     (ob : α → OracleComp (TableSpec ι S Resp) β) :
@@ -997,6 +1025,9 @@ theorem result [Nonempty S]
     simp only [map_pure, evalDist_pure, lintegral_dirac]
     exact ecount_program_const_reject σ k ext x pc resp hrej
 
+#print axioms probe_induction
+#print axioms probe_hrun_inl
+#print axioms probe_hrun_inr
 #print axioms handler
 #print axioms charged
 #print axioms liftProb
