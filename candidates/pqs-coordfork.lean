@@ -873,7 +873,8 @@ private theorem cost_coordExtractOp_eq
     rw [map_eq_bind_clean_prob,
       lintegral_evalDist_bind_of_discrete _ _ (g := fun n : ℝ≥0∞ => n) measurable_id]
     refine lintegral_congr fun τ => ?_
-    simp
+    simp only [Function.comp_apply, evalDist_pure,
+      MeasureTheory.lintegral_dirac]
   rw [hmap]
   let _ : MeasurableSpace (Option (((ι → S) → Resp) × Finset (ι → S)) × ℕ) := ⊤
   let _ : DiscreteMeasurableSpace (Option (((ι → S) → Resp) × Finset (ι → S)) × ℕ) :=
@@ -887,7 +888,7 @@ private theorem cost_coordExtractOp_eq
         = 𝒟[(pure r.2 : ProbComp ℕ)] := by
     intro r
     match hr : r.1 with
-    | none => simp
+    | none => rw [map_pure]
     | some p =>
         rw [show (Prod.snd <$> ((fun w => (some w, r.2)) <$> ext x pc (transcripts p.1 p.2)))
             = ((fun _ => r.2) <$> ext x pc (transcripts p.1 p.2) : ProbComp ℕ) from
@@ -898,7 +899,8 @@ private theorem cost_coordExtractOp_eq
     rw [coordExtractOp, map_bind, map_eq_bind_clean_prob (f := Prod.snd)
         (mx := coordForkOpT (σ.verify x pc) k P),
       evalDist_bind_of_discrete, evalDist_bind_of_discrete]
-    exact congrArg (Measure.bind _) (funext fun r => (hbranch r).trans rfl)
+    exact congrArg (Measure.bind _) (funext fun r => by
+      rw [hbranch r, map_pure])
   rw [hlaw, coordForkOpT, map_bind,
     lintegral_evalDist_bind_of_discrete _ _ Measurable.of_discrete]
   refine lintegral_congr fun τ => ?_
@@ -910,7 +912,7 @@ private theorem cost_coordExtractOp_eq
     rw [map_bind, map_eq_bind_clean_prob]
     refine congrArg (fun mx => ∫⁻ n : ℕ, (n : ℝ≥0∞) ∂𝒟[mx])
       (bind_congr fun r => ?_)
-    simp
+    simp only [Function.comp_apply, map_pure]
   let _ : MeasurableSpace (ι → S) := ⊤
   let _ : DiscreteMeasurableSpace (ι → S) := ⟨fun _ => trivial⟩
   rw [hinner, coordForkOp, map_bind,
@@ -1190,10 +1192,6 @@ theorem result [Nonempty S]
 #print axioms prEvent_program_fixed
 #print axioms ecount_program_fixed
 #print axioms ecount_draws_negHypergeom
-#print axioms lintegral_evalDist_bind_of_discrete
-#print axioms evalDist_bind_of_discrete
-#print axioms lintegral_cost_coordForkOpAt
-#print axioms ProbComp.lintegral_evalDist_length_drawUntil
 #print axioms cost_coordExtractOp_eq
 #print axioms success_program_averaged
 #print axioms ecount_draws_all_accept
