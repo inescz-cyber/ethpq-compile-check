@@ -160,7 +160,7 @@ private theorem ecount_bind (τ : (ι → S) → Resp) {α β : Type}
 
 private theorem lintegral_id_map_const {α : Type} (mx : ProbComp α) (c : ℝ≥0∞) :
     ∫⁻ r, r ∂𝒟[(fun _ => c) <$> mx] = c := by
-  rw [evalDist_map_const, evalDist_apply_univ_eq_one, one_smul]
+  rw [_root_.evalDist_map_const, evalDist_apply_univ_eq_one, one_smul]
   simp
 
 private theorem ecount_map (τ : (ι → S) → Resp) {α β : Type} (f : α → β)
@@ -374,7 +374,7 @@ private theorem draws_support (τ : (ι → S) → Resp) (V : (ι → S) → Res
     (fun y => V (Function.update c₀ j y) (τ (Function.update c₀ j y)))
     pool.length r pool rfl d hd
   refine ⟨?_, ?_, ?_⟩
-  · simpa using ProbComp.nodup_of_mem_support_drawUntil
+  · simpa [Function.comp_def] using ProbComp.nodup_of_mem_support_drawUntil
       (fun y => V (Function.update c₀ j y) (τ (Function.update c₀ j y)))
       pool.length r pool rfl hpool d hd
   · intro p hp
@@ -424,7 +424,7 @@ private theorem support_coordSeq (τ : (ι → S) → Resp) (V : (ι → S) → 
       intro acc d hd
       simp only [coordSeq, interp_pure, support_pure, Set.mem_singleton_iff] at hd
       subst hd
-      exact ⟨fun j hj => absurd hj (List.not_mem_nil j), fun j _ => rfl⟩
+      exact ⟨fun j hj => absurd hj (by simp), fun j _ => rfl⟩
   | cons j js ih =>
       intro acc d hd
       rw [coordSeq, interp_bind, mem_support_bind_iff] at hd
@@ -433,7 +433,7 @@ private theorem support_coordSeq (τ : (ι → S) → Resp) (V : (ι → S) → 
       constructor
       · intro j' hj'
         by_cases hj'j : j' = j
-        · subst hj'j
+        · rw [hj'j]
           by_cases hjj : j ∈ js
           · exact hjs j hjj
           · have : d j = pairs := by
@@ -471,7 +471,7 @@ private theorem transcriptsAns_good (τ : (ι → S) → Resp)
           V (Function.update c₀ j p.1) p.2).map Prod.fst =
         ((d j).map Prod.fst).filter (fun y =>
           V (Function.update c₀ j y) (τ (Function.update c₀ j y))) := by
-      rw [← List.filter_map]
+      rw [List.filter_map]
       congr 1
       refine List.filter_congr fun p hp => ?_
       simp only [Function.comp_apply]
@@ -647,7 +647,7 @@ private theorem prEvent_program_fixed
     (fun c₀ => pure c₀)
     (fun c₀ => c₀ ∈ goodSet k (fun c => σ.verify x pc c (τ c)))
   simp only [bind_pure] at hbind
-  rw [← hunif, ← hbind]
+  rw [← hunif, hbind]
   refine lintegral_congr fun c₀ => ?_
   by_cases hgood : c₀ ∈ goodSet k (fun c => σ.verify x pc c (τ c)) <;>
     simp [hgood]
@@ -657,9 +657,9 @@ private theorem ecount_program_fixed
     (k : ℕ) (ext : Stmt → Commit → Finset ((ι → S) × Resp) → ProbComp Wit)
     (x : Stmt) (pc : Commit) (τ : (ι → S) → Resp) :
     ecount τ (program σ k ext x pc) =
-      ∫⁻ c₀, (if σ.verify x pc c₀ (τ c₀) then
+      ∫⁻ c₀, ((if σ.verify x pc c₀ (τ c₀) then
           1 + (∑ j, ecount τ (draws (σ.verify x pc) c₀ j (k - 1) (altPool c₀ j)))
-        else 1) ∂𝒟[$ᵗ (ι → S)] := by
+        else 1) : ℝ≥0∞) ∂𝒟[$ᵗ (ι → S)] := by
   rw [program, ecount_bind, ecount_liftProb, interp_liftProb, zero_add]
   refine congrArg (fun f => ∫⁻ r, r ∂𝒟[f <$> $ᵗ (ι → S)]) (funext fun c₀ => ?_)
   rw [ecount_bind, ecount_queryTable, interp_queryTable]
@@ -721,8 +721,12 @@ private theorem cost_coordExtractOp_eq
     (k : ℕ) (ext : Stmt → Commit → Finset ((ι → S) × Resp) → ProbComp Wit)
     (x : Stmt) (pc : Commit) (P : ProbComp ((ι → S) → Resp)) :
     ∫⁻ n, (n : ℝ≥0∞) ∂𝒟[Prod.snd <$> σ.coordExtractOp k ext x pc P] =
-      ∫⁻ τ, ecount τ (program σ k ext x pc) ∂𝒟[P] := by
+      ∫⁻ n, n ∂𝒟[(fun τ => ecount τ (program σ k ext x pc)) <$> P] := by
   classical
+  let _ : MeasurableSpace ((ι → S) → Resp) := ⊤
+  let _ : DiscreteMeasurableSpace ((ι → S) → Resp) := ⟨fun _ => trivial⟩
+  rw [lintegral_evalDist_map_of_discrete P
+    (f := fun τ => ecount τ (program σ k ext x pc)) (g := fun n : ℝ≥0∞ => n)]
   let _ : MeasurableSpace (Option (((ι → S) → Resp) × Finset (ι → S)) × ℕ) := ⊤
   let _ : DiscreteMeasurableSpace (Option (((ι → S) → Resp) × Finset (ι → S)) × ℕ) :=
     ⟨fun _ => trivial⟩
@@ -740,7 +744,7 @@ private theorem cost_coordExtractOp_eq
         rw [show (Prod.snd <$> ((fun w => (some w, r.2)) <$> ext x pc (transcripts p.1 p.2)))
             = ((fun _ => r.2) <$> ext x pc (transcripts p.1 p.2) : ProbComp ℕ) from
               Functor.map_map .. ,
-          evalDist_map_const, evalDist_apply_univ_eq_one, one_smul, evalDist_pure]
+          _root_.evalDist_map_const, evalDist_apply_univ_eq_one, one_smul, evalDist_pure]
   have hlaw : 𝒟[Prod.snd <$> σ.coordExtractOp k ext x pc P]
       = 𝒟[Prod.snd <$> coordForkOpT (σ.verify x pc) k P] := by
     rw [coordExtractOp, map_bind, map_eq_bind_pure_comp (f := Prod.snd)
@@ -773,12 +777,12 @@ private theorem success_program_averaged
     (k : ℕ) (ext : Stmt → Commit → Finset ((ι → S) × Resp) → ProbComp Wit)
     (x : Stmt) (hss : σ.CoordSpeciallySoundAt k ext x) (pc : Commit)
     (P : ProbComp ((ι → S) → Resp)) :
-    ∫⁻ τ, Pr{let r ← interp τ (program σ k ext x pc)}[Extracted rel x r] ∂𝒟[P] =
+    Pr{let τ ← P; let r ← interp τ (program σ k ext x pc)}[Extracted rel x r] =
       forkSuccOf k (acceptTable (σ.verify x pc) P) := by
   classical
   let _ : MeasurableSpace ((ι → S) → Resp) := ⊤
   let _ : DiscreteMeasurableSpace ((ι → S) → Resp) := ⟨fun _ => trivial⟩
-  rw [forkSuccOf, acceptTable,
+  rw [prEvent_bind_eq_lintegral_of_discrete, forkSuccOf, acceptTable,
     lintegral_evalDist_map_of_discrete P
       (f := fun τ c => σ.verify x pc c (τ c))
       (g := fun ρ => ((goodSet k ρ).card : ℝ≥0∞) / Fintype.card (ι → S))]
@@ -869,7 +873,7 @@ private theorem ecount_program_const_accept
   rw [ecount_program_fixed]
   have hconst : (fun c₀ : ι → S =>
         if σ.verify x pc c₀ ((fun _ => resp) c₀) then
-          1 + (∑ j, ecount (fun _ => resp))
+          1 + (∑ j, ecount (fun _ => resp)
             (draws (σ.verify x pc) c₀ j (k - 1) (altPool c₀ j)))
         else 1) =
       fun _ => 1 + Fintype.card ι * (k - 1 : ℕ) := by
@@ -898,7 +902,7 @@ private theorem ecount_program_const_reject
   rw [ecount_program_fixed]
   have hconst : (fun c₀ : ι → S =>
         if σ.verify x pc c₀ ((fun _ => resp) c₀) then
-          1 + (∑ j, ecount (fun _ => resp))
+          1 + (∑ j, ecount (fun _ => resp)
             (draws (σ.verify x pc) c₀ j (k - 1) (altPool c₀ j)))
         else 1) = fun _ => 1 := by
     funext c₀
@@ -936,25 +940,23 @@ theorem result [Nonempty S]
     (x : Stmt) (hss : σ.CoordSpeciallySoundAt k ext x) (pc : Commit) :
     ∃ oa : OracleComp (unifSpec + ((ι → S) →ₒ Resp)) (Option Wit),
       ∀ P : ProbComp ((ι → S) → Resp),
-        (∫⁻ τ, Pr{let r ← Prod.fst <$> (simulateQ handler oa).run τ}
-            [Extracted rel x r] ∂𝒟[P] =
+        (Pr{let τ ← P; let r ← Prod.fst <$> (simulateQ handler oa).run τ}[Extracted rel x r] =
           forkSuccOf k (acceptTable (σ.verify x pc) P)) ∧
         (acceptRatio (acceptTable (σ.verify x pc) P)
             - (Fintype.card ι : ℝ≥0∞) * (k - 1 : ℕ) / Fintype.card S ≤
-          ∫⁻ τ, Pr{let r ← Prod.fst <$> (simulateQ handler oa).run τ}
-            [Extracted rel x r] ∂𝒟[P]) ∧
-        (∫⁻ τ, expectedSimulatedQueryCount handler charged oa τ ∂𝒟[P] =
+          Pr{let τ ← P; let r ← Prod.fst <$> (simulateQ handler oa).run τ}[Extracted rel x r]) ∧
+        (∫⁻ n, n ∂𝒟[(fun τ => expectedSimulatedQueryCount handler charged oa τ) <$> P] =
           ∫⁻ n, (n : ℝ≥0∞) ∂𝒟[Prod.snd <$> σ.coordExtractOp k ext x pc P]) ∧
-        (∫⁻ τ, expectedSimulatedQueryCount handler charged oa τ ∂𝒟[P] ≤
+        (∫⁻ n, n ∂𝒟[(fun τ => expectedSimulatedQueryCount handler charged oa τ) <$> P] ≤
           1 + Fintype.card ι * (k - 1 : ℕ)) ∧
         (∀ resp : Resp, (∀ c, σ.verify x pc c resp = true) →
           2 ≤ k → k ≤ Fintype.card S →
-          ∫⁻ τ, expectedSimulatedQueryCount handler charged oa τ
-              ∂𝒟[(pure (fun _ => resp) : ProbComp ((ι → S) → Resp))] =
+          ∫⁻ n, n ∂𝒟[(fun τ => expectedSimulatedQueryCount handler charged oa τ) <$>
+              (pure (fun _ => resp) : ProbComp ((ι → S) → Resp))] =
             1 + Fintype.card ι * (k - 1 : ℕ)) ∧
         (∀ resp : Resp, (∀ c, σ.verify x pc c resp = false) →
-          ∫⁻ τ, expectedSimulatedQueryCount handler charged oa τ
-              ∂𝒟[(pure (fun _ => resp) : ProbComp ((ι → S) → Resp))] = 1) := by
+          ∫⁻ n, n ∂𝒟[(fun τ => expectedSimulatedQueryCount handler charged oa τ) <$>
+              (pure (fun _ => resp) : ProbComp ((ι → S) → Resp))] = 1) := by
   refine ⟨program σ k ext x pc, fun P => ⟨?_, ?_, ?_, ?_, ?_, ?_⟩⟩
   · exact success_program_averaged σ k ext x hss pc P
   · rw [success_program_averaged σ k ext x hss pc P]
