@@ -1462,5 +1462,48 @@ def childStatement : NodeStatement :=
 def point23 : List E :=
   (freshPoint iv0 (statementDigest iv0 childStatement) proofBytes).getD []
 
+theorem freshPoint_eq : freshPoint iv0 (statementDigest iv0 childStatement) proofBytes =
+    some point23 ∧ point23.length = 23 := by
+  obtain ⟨point, hpoint, hlen⟩ := freshPoint_some iv0 (statementDigest iv0 childStatement)
+  unfold point23
+  rw [hpoint]
+  exact ⟨rfl, hlen⟩
+
+def childW : Child := ⟨childStatement, honestClaim point23, proofBytes⟩
+def batchResult : BatchingHints × BytecodeClaim :=
+  Guest.Batch.prove bytecodeVars (guestBytecode.map ofK)
+    [⟨statementDigest iv0 childStatement, honestClaim point23,
+      childStatement.deferredClaim⟩]
+def claimsOut : AggregateClaims := childClaims
+def statementOut : NodeStatement := ⟨claimsOut.nodeClaims, batchResult.2⟩
+def witnessOut : NodeWitness := ⟨[childW], [], [], none, batchResult.1⟩
+
+theorem child_eq :
+    child (deployedIv Guest.guestProgram) childClaims childProof = some childW := by
+  unfold child
+  show (do
+      let statement : NodeStatement := childStatement
+      let point ← freshPoint iv0 (statementDigest iv0 childStatement) proofBytes
+      pure ⟨statement, honestClaim point, proofBytes⟩) = some childW
+  rw [freshPoint_eq.1]
+  rfl
+
+theorem assemble_eq :
+    assemble [(childClaims, childProof)] [] [] none .all 1 =
+      .ok (claimsOut, statementOut, witnessOut) := by
+  unfold assemble
+  simp [publishedDaRoot, published, sortDedup, AggregateClaims.Sorted,
+    StrictlySorted, nodeWeight, nodeBudget, Guest.Batch.maxRecursions,
+    child_eq, announced_isSome, childClaims, childProof, honestClaim, iv0]
+  simp only [claimsOut, statementOut, witnessOut, batchResult, childW, childStatement]
+  rfl
+
+theorem childrenProven_not : ¬ ChildrenProven guestBytecode iv0 witnessOut := by
+  intro h
+  have hchild := h childW (by simp [witnessOut])
+  unfold childW at hchild
+  rw [verifyDeferred_false] at hchild
+  exact Bool.false_ne_true hchild
+
 
 end Aux
