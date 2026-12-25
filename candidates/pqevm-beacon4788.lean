@@ -80,6 +80,18 @@ private theorem specExact (hfork : .shapella ≤ fork) (hglam : fork < .glamster
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
+  have hcost : sstoreTotalCost fork
+        (state.getStorageOriginal message.currentTarget
+          (U256.toBeBytes (setKey message.blockEnv.number)))
+        (state.getStorage message.currentTarget
+          (U256.toBeBytes (setKey message.blockEnv.number)))
+        (loadWord message.calldata 0 32)
+        (decide (U256.toBeBytes (setKey message.blockEnv.number) ∉
+          substate.accessedStorageKeys.getD message.currentTarget ∅)) = c := by
+    have hword : loadWord message.calldata 0 32 = inputWord message.calldata := rfl
+    rw [hword, ← hc]
+  change SpecG fork (At CODE message 81 _ _ _ _ _ _) _
+  rw [hcost]
   refine SpecG.seq h1 ?_
   refine SpecG.consequence (stopG (by evm_code [CODE, CODE_NUMBER])
     (by evm_code [CODE, CODE_NUMBER])) (fun _ h => h) ?_
@@ -127,6 +139,7 @@ private theorem stuckExact (hfork : .shapella ≤ fork) (hglam : fork < .glamste
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
+  change HoareG fork (At CODE message 81 _ _ _ _ _ _) Stuck
   exact sstore_low_stuck hist (by evm_code [CODE, CODE_NUMBER])
     (by evm_code [CODE, CODE_NUMBER]) (by simp only [CALL_STIPEND]; omega)
 theorem result {fork : Fork} {message : Message fork} {gas : Nat}
