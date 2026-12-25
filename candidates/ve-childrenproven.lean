@@ -1434,20 +1434,13 @@ theorem run_verifyBus (π : KeccakState → Id KeccakState) (layout : Layout)
     let pushLayout := busLayout [0, layout.logMemory, layout.logBytecode] layout.push
     let pullLayout := busLayout [0, layout.logMemory, layout.logBytecode] layout.pull
     let countLayout := busLayout [] layout.count
-    let forms1 := (accumulateSide forms0 0 layout.push pushLayout
-      (fp (gpow 0) 1 1) weights beta point ([0, 0, 1].getD 0 0)).1
-    let total0 := (accumulateSide forms0 0 layout.push pushLayout
-      (fp (gpow 0) 1 1) weights beta point ([0, 0, 1].getD 0 0)).2
-    let forms2 := (accumulateSide forms1 1 layout.pull pullLayout
+    let (forms1, total0) := accumulateSide forms0 0 layout.push pushLayout
+      (fp (gpow 0) 1 1) weights beta point ([0, 0, 1].getD 0 0)
+    let (forms2, total1) := accumulateSide forms1 1 layout.pull pullLayout
       (fp (gpow (2 ^ layout.logBytecode - 1)) 0 0) weights beta point
-      ([0, 0, 1].getD 1 0)).1
-    let total1 := (accumulateSide forms1 1 layout.pull pullLayout
-      (fp (gpow (2 ^ layout.logBytecode - 1)) 0 0) weights beta point
-      ([0, 0, 1].getD 1 0)).2
-    let forms3 := (accumulateSide forms2 2 layout.count countLayout [] [1] 0 point
-      ([0, 0, 1].getD 2 0)).1
-    let total2 := (accumulateSide forms2 2 layout.count countLayout [] [1] 0 point
-      ([0, 0, 1].getD 2 0)).2
+      ([0, 0, 1].getD 1 0)
+    let (forms3, total2) := accumulateSide forms2 2 layout.count countLayout [] [1] 0 point
+      ([0, 0, 1].getD 2 0)
     refine ⟨⟨claims, point.take 19 ++ slotPoint, 0, point, forms3,
       [total0, total1, total2]⟩, ?_, ?_⟩
     · unfold verifyBusBalance
