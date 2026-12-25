@@ -10,6 +10,25 @@ theorem honestClaim_value (point : List E) :
       multilinearEval (guestBytecode.map ofK) point :=
   rfl
 
+theorem sortDedup_nil {α : Type} (key : α → List UInt8) :
+    sortDedup key [] = [] := by
+  show (let rec dedup : List α → List α
+      | a :: b :: rest => if key a = key b then dedup (a :: rest) else a :: dedup (b :: rest)
+      | rest => rest
+    dedup ([].mergeSort fun a b ↦ decide (key a ≤ key b))) = []
+  rw [List.mergeSort_nil]
+
+theorem published_none_empty {α : Type} [DecidableEq α] (key : α → List UInt8) :
+    published key [] [[]] none = .ok [] := by
+  show (let covered := sortDedup key ([] ++ [[]].flatten)
+    match (none : Option (List α)) with
+    | none => .ok covered
+    | some wanted =>
+      if wanted.all (covered.contains ·) then .ok (covered.filter (wanted.contains ·))
+      else .error (.invalidInput "a requested claim is not covered by the inputs")) = .ok []
+  simp only [List.nil_append, List.flatten_cons, List.flatten_nil, List.append_nil,
+    sortDedup_nil]
+
 set_option maxHeartbeats 1600000 in
 theorem assemble_eq :
     assemble [(childClaims, childProof)] [] [] none .all 1 =
@@ -32,12 +51,16 @@ theorem assemble_eq :
       (List.map (fun ((pk, message, _) : LeanXmss.PublicKey × HashSig.Message × LeanXmss.Signature) ↦ (pk, message))
         (sortDedup (fun ((pk, message, _) : LeanXmss.PublicKey × HashSig.Message × LeanXmss.Signature) ↦ LeanXmssClaim.key (pk, message)) []))
       (List.map (·.1.xmss) [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)])
-      (Option.map (·.xmss) (none : Option AggregateClaims)) = .ok [] := by decide +kernel
+      (Option.map (·.xmss) (none : Option AggregateClaims)) = .ok [] := by
+    simp only [sortDedup_nil, List.map_nil, Option.map_none]
+    exact published_none_empty _
   have hsphincs : published LeanSphincsClaim.key
       (List.map (fun ((pk, message, _) : Sphincs.PublicKey × HashSig.Message × Sphincs.Signature) ↦ (pk, message))
         (sortDedup (fun ((pk, message, _) : Sphincs.PublicKey × HashSig.Message × Sphincs.Signature) ↦ LeanSphincsClaim.key (pk, message)) []))
       (List.map (·.1.sphincs) [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)])
-      (Option.map (·.sphincs) (none : Option AggregateClaims)) = .ok [] := by decide +kernel
+      (Option.map (·.sphincs) (none : Option AggregateClaims)) = .ok [] := by
+    simp only [sortDedup_nil, List.map_nil, Option.map_none]
+    exact published_none_empty _
   have hread : List.mapM (fun x ↦ child (deployedIv Guest.guestProgram) x.fst x.snd)
       [((⟨[], [], some (Vector.replicate 32 0)⟩ : AggregateClaims), childProof)] = some [childW] :=
 by
