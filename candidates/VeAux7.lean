@@ -20,9 +20,30 @@ theorem assemble_eq :
     honestClaim_value _
   have hann1 : (announcedLayoutAndRate guestBytecode childProof.proof).isSome = true :=
     announced_isSome
+  have hvalB : [(childClaims, childProof)].all (fun p ↦
+      p.2.deferredClaim.bytecodeValue =
+        multilinearEval (guestBytecode.map ofK) p.2.deferredClaim.bytecodePoint) = true := by
+    simp only [List.all_cons, List.all_nil, Bool.and_true, decide_eq_true_eq]
+    exact honestClaim_value _
+  have hannB : [(childClaims, childProof)].all (fun p ↦
+      (announcedLayoutAndRate guestBytecode p.2.proof).isSome) = true := by
+    simp only [List.all_cons, List.all_nil, Bool.and_true]
+    exact announced_isSome
+  have hread : List.mapM (fun x ↦ child (deployedIv Guest.guestProgram) x.fst x.snd)
+      [(childClaims, childProof)] = some [childW] := by
+    simp [child_eq]
+  have hsorted : [(childClaims, childProof)].all (·.1.Sorted) = true := rfl
+  have hda : publishedDaRoot [(childClaims, childProof)] none
+      (Option.map (·.daCommitment) (none : Option AggregateClaims)) =
+      .ok (some (Vector.replicate 32 0)) := rfl
   unfold assemble
-  dsimp only
-  trace_state
-  sorry
+  simp only []
+  simp only [hda, hvalB, hannB, hread, hsorted,
+    published, sortDedup, AggregateClaims.Sorted, StrictlySorted,
+    Guest.Batch.maxRecursions, nodeWeight, nodeBudget,
+    List.all_nil, Bool.true_and, Bool.and_true,
+    claimsOut, statementOut, witnessOut, batchResult, childW, childStatement,
+    childClaims]
+  rfl
 
 end Aux
