@@ -234,8 +234,13 @@ private theorem ecount_bind (τ : (ι → S) → Resp) {α β : Type}
 
 private theorem lintegral_id_map_const {α : Type} (mx : ProbComp α) (c : ℝ≥0∞) :
     ∫⁻ r, r ∂𝒟[(fun _ => c) <$> mx] = c := by
-  rw [_root_.evalDist_map_const, evalDist_apply_univ_eq_one, one_smul,
-    MeasureTheory.lintegral_dirac]
+  let _ : MeasurableSpace α := ⊤
+  let _ : DiscreteMeasurableSpace α := ⟨fun _ => trivial⟩
+  rw [map_eq_bind_clean_prob,
+    lintegral_evalDist_bind_of_discrete _ _ (g := fun n : ℝ≥0∞ => n)
+      measurable_id]
+  simp only [Function.comp_apply, evalDist_pure, MeasureTheory.lintegral_dirac]
+  rw [MeasureTheory.lintegral_const, evalDist_apply_univ_eq_one, mul_one]
 
 private theorem ecount_map (τ : (ι → S) → Resp) {α β : Type} (f : α → β)
     (oa : OracleComp (TableSpec ι S Resp) α) :
@@ -1095,9 +1100,6 @@ theorem result [Nonempty S]
 #print axioms interp_map
 #print axioms ecount_pure
 #print axioms ecount_bind
-#print axioms _root_.evalDist_map_const
-#print axioms evalDist_apply_univ_eq_one
-#print axioms MeasureTheory.lintegral_dirac
 #print axioms lintegral_id_map_const
 #print axioms ecount_map
 #print axioms interp_queryTable
