@@ -15,7 +15,8 @@ def digestList (alg : Algorithm) (msg : List Byte) : List Byte :=
 
 theorem digestList_length (alg : Algorithm) (msg : List Byte) :
     (digestList alg msg).length = alg.outputLength := by
-  rw [digestList, ByteArray.length_toList, Algorithm.digestRaw_size]
+  unfold digestList ByteArray.toList
+  simp [Algorithm.digestRaw_size]
 
 private theorem append_inj_of_length_eq {α : Type*} {l₁ l₂ r₁ r₂ : List α}
     (hlen : l₁.length = l₂.length) (h : l₁ ++ r₁ = l₂ ++ r₂) :
@@ -167,13 +168,14 @@ variable {ιh : Type} {hs : OracleSpec ιh} {M E PK WPK SK S WS : Type}
 and probability space as its strong forgery: the returned pair verifies,
 its raw signature was returned by the signing oracle for a different
 request, and the two requests have the same encoded message. -/
-open scoped Classical in
 noncomputable def wireCollisionExperiment
     (alg : SignatureAlg (OracleComp (unifSpec + hs)) M PK SK S)
     (message : E → M) (pk : CanonicalEncoding PK WPK)
     (sig : CanonicalEncoding S WS)
     (adv : StrongUnforgeableAdversary (Wire.scheme alg message pk sig)) :
-    OracleComp (unifSpec + hs) Bool := do
+    OracleComp (unifSpec + hs) Bool := by
+  classical
+  exact do
   let (key, sk) ← alg.keygen
   let ((msg, raw), log) ←
     (Wire.scheme alg message pk sig).runWithSigningOracle (pk.encode key) sk
@@ -207,8 +209,8 @@ theorem prEvent_wire_le_reduce_add_collision
       Pr{let z ← (simulateQ so
         (strongUnforgeableExperiment (Wire.reduce alg message pk sig adv))).run
         state}[z.1 = true] +
-      Pr{let z ← (simulateQ so
-          (wireCollisionExperiment alg message pk sig adv)).run state}[z.1 = true] := by
+      (Pr{let z ← (simulateQ so
+          (wireCollisionExperiment alg message pk sig adv)).run state}[z.1 = true]) := by
   classical
   rw [Wire.strongUnforgeableExperiment_reduce]
   simp only [strongUnforgeableExperiment, wireCollisionExperiment, Wire.scheme, simulateQ_bind,
@@ -314,6 +316,7 @@ pure + pre-hash wire interface with hash budget `qh` and signing budget
 collision-reuse advantage. The collision characterisation shows the extra
 term is exactly a same-context, same-algorithm digest collision; the
 sharpness witness shows it cannot be dropped. -/
+set_option maxHeartbeats 1600000 in
 theorem result :
     (∀ (set : FipsParameterSet)
       (optRand : PublicKeyCore (shakeCore set.validatedParams) →
