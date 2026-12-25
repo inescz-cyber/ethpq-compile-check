@@ -320,6 +320,20 @@ private theorem term_grouped (z : Fin 64 → ℕ) (hz3 : ∀ i, z i ≤ 3)
     intro i hi hj
     simp only [hA, Finset.mem_filter, Finset.mem_univ, true_and] at hi hj
     exact hab (hi.symm.trans hj)
+  show (-1 : ℤ) ^ S.card *
+        (if ∑ i ∈ S, (min (HashSig.chainLength - 1) (z i + 1) + 1) ≤ 128 then
+          ((64 + (128 - ∑ i ∈ S,
+              (min (HashSig.chainLength - 1) (z i + 1) + 1)) - 1).choose
+            (128 - ∑ i ∈ S,
+              (min (HashSig.chainLength - 1) (z i + 1) + 1)) : ℤ)
+        else 0) =
+      (-1 : ℤ) ^ ((S ∩ A 0).card + (S ∩ A 1).card + (S ∩ A 2).card +
+          (S ∩ A 3).card) *
+        (if 2 * (S ∩ A 0).card + 3 * (S ∩ A 1).card +
+            4 * (S ∩ A 2).card + 4 * (S ∩ A 3).card ≤ 128 then
+          ((191 - (2 * (S ∩ A 0).card + 3 * (S ∩ A 1).card +
+              4 * (S ∩ A 2).card + 4 * (S ∩ A 3).card)).choose 63 : ℤ)
+        else 0)
   have hSsplit : S = (S ∩ A 0) ∪ ((S ∩ A 1) ∪ ((S ∩ A 2) ∪ (S ∩ A 3))) := by
     ext i
     simp only [Finset.mem_union, Finset.mem_inter]
@@ -484,8 +498,9 @@ private theorem grouped_ie (z : Fin 64 → ℕ) (hz3 : ∀ i, z i ≤ 3) :
       G (S ∩ A 0).card (S ∩ A 1).card (S ∩ A 2).card (S ∩ A 3).card := by
     intro S
     rfl
-  rw [Finset.sum_congr rfl (fun S _ => htermG S), hpart,
-    sum_powerset_union (A 0) (A 1 ∪ (A 2 ∪ A 3)) hdA0]
+  rw [Finset.sum_congr rfl (fun S _ => htermG S)]
+  conv_lhs => rw [hpart]
+  rw [sum_powerset_union (A 0) (A 1 ∪ (A 2 ∪ A 3)) hdA0]
   -- intersections of a split subset with each class
   have hinter : ∀ (S₀ S₁ S₂ S₃ : Finset (Fin 64)),
       S₀ ⊆ A 0 → S₁ ⊆ A 1 → S₂ ⊆ A 2 → S₃ ⊆ A 3 →
