@@ -5,6 +5,11 @@ namespace Aux
 open LeanVM LeanVM.Parameters LeanVM.Semantics LeanVM.Protocol LeanVM.Protocol.KeccakHash
 open LeanVM.Protocol.Compile LeanVM.Protocol.Verifier LeanVM.Node LeanVM.Aggregate
 
+theorem honestClaim_value (point : List E) :
+    (honestClaim point).bytecodeValue =
+      multilinearEval (guestBytecode.map ofK) point :=
+  rfl
+
 #eval IO.eprintln "STAGE assemble_eq dsimp-simp"
 set_option maxHeartbeats 1600000 in
 theorem assemble_eq :
@@ -12,9 +17,7 @@ theorem assemble_eq :
       .ok (claimsOut, statementOut, witnessOut) := by
   have hval1 : childProof.deferredClaim.bytecodeValue =
       multilinearEval (guestBytecode.map ofK) childProof.deferredClaim.bytecodePoint :=
-    (fun point : List E => (rfl :
-      (honestClaim point).bytecodeValue =
-        multilinearEval (guestBytecode.map ofK) point)) _
+    honestClaim_value _
   have hann1 : (announcedLayoutAndRate guestBytecode childProof.proof).isSome = true :=
     announced_isSome
   unfold assemble
