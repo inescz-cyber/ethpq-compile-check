@@ -287,6 +287,12 @@ private theorem liftProb_bind {α β : Type} (mx : ProbComp α)
       liftProb mx >>= fun a => liftProb (f a) := by
   simp [liftProb, simulateQ_bind]
 
+private theorem liftProb_query (n : ℕ) :
+    (liftProb (liftM (unifSpec.query n)) :
+      OracleComp (TableSpec ι S Resp) (Fin (n + 1))) =
+        liftM ((TableSpec ι S Resp).query (Sum.inl n)) := by
+  rw [liftProb, simulateQ_spec_query]
+
 private theorem interp_liftProb (τ : (ι → S) → Resp) {α : Type}
     (mx : ProbComp α) : interp τ (liftProb mx) = mx := by
   induction mx using OracleComp.inductionOn with
@@ -295,11 +301,7 @@ private theorem interp_liftProb (τ : (ι → S) → Resp) {α : Type}
       have hq : liftProb (liftM (unifSpec.query n) >>= k)
           = liftM ((TableSpec ι S Resp).query (Sum.inl n)) >>=
             fun i => liftProb (k i) := by
-        rw [liftProb_bind]
-        congr 1
-        show (liftProb (liftM (unifSpec.query n)) :
-          OracleComp (TableSpec ι S Resp) (Fin (n + 1))) = _
-        rw [liftProb, simulateQ_spec_query]
+        rw [liftProb_bind, liftProb_query]
       rw [hq, interp_bind, interp_queryInl]
       exact bind_congr fun i => ih i
 
@@ -311,11 +313,7 @@ private theorem ecount_liftProb (τ : (ι → S) → Resp) {α : Type}
       have hq : liftProb (liftM (unifSpec.query n) >>= k)
           = liftM ((TableSpec ι S Resp).query (Sum.inl n)) >>=
             fun i => liftProb (k i) := by
-        rw [liftProb_bind]
-        congr 1
-        show (liftProb (liftM (unifSpec.query n)) :
-          OracleComp (TableSpec ι S Resp) (Fin (n + 1))) = _
-        rw [liftProb, simulateQ_spec_query]
+        rw [liftProb_bind, liftProb_query]
       rw [hq, ecount_bind, ecount_queryInl, interp_queryInl]
       simp only [ih, lintegral_id_map_const, add_zero]
 
@@ -1087,6 +1085,8 @@ theorem result [Nonempty S]
 
 
 
+
+
 #print axioms map_eq_bind_clean
 #print axioms map_eq_bind_clean_prob
 #print axioms map_map_clean
@@ -1108,6 +1108,7 @@ theorem result [Nonempty S]
 #print axioms ecount_queryInl
 #print axioms liftProb_pure
 #print axioms liftProb_bind
+#print axioms liftProb_query
 #print axioms interp_liftProb
 #print axioms ecount_liftProb
 #print axioms draws_cons_eq
