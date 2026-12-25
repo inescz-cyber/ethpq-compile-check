@@ -293,6 +293,9 @@ private theorem liftProb_query (n : ℕ) :
         liftM ((TableSpec ι S Resp).query (Sum.inl n)) := by
   rw [liftProb, simulateQ_spec_query]
 
+private theorem uniformFin_eq_query (n : ℕ) :
+    ($[0..n] : ProbComp (Fin (n + 1))) = liftM (unifSpec.query n) := rfl
+
 private theorem interp_liftProb (τ : (ι → S) → Resp) {α : Type}
     (mx : ProbComp α) : interp τ (liftProb mx) = mx := by
   induction mx using OracleComp.inductionOn with
@@ -302,7 +305,7 @@ private theorem interp_liftProb (τ : (ι → S) → Resp) {α : Type}
           = liftM ((TableSpec ι S Resp).query (Sum.inl n)) >>=
             fun i => liftProb (k i) := by
         rw [liftProb_bind, liftProb_query]
-      rw [hq, interp_bind, interp_queryInl]
+      rw [hq, interp_bind, interp_queryInl, uniformFin_eq_query]
       exact bind_congr fun i => ih i
 
 private theorem ecount_liftProb (τ : (ι → S) → Resp) {α : Type}
@@ -314,8 +317,10 @@ private theorem ecount_liftProb (τ : (ι → S) → Resp) {α : Type}
           = liftM ((TableSpec ι S Resp).query (Sum.inl n)) >>=
             fun i => liftProb (k i) := by
         rw [liftProb_bind, liftProb_query]
-      rw [hq, ecount_bind, ecount_queryInl, interp_queryInl]
-      simp only [ih, lintegral_id_map_const, add_zero]
+      rw [hq, ecount_bind, ecount_queryInl, interp_queryInl,
+        show (fun i => ecount τ (liftProb (k i))) = fun _ => (0 : ℝ≥0∞) from
+          funext ih,
+        lintegral_id_map_const, add_zero]
 
 
 private theorem draws_cons_eq (V : (ι → S) → Resp → Bool) (c₀ : ι → S) (j : ι)
@@ -1087,6 +1092,8 @@ theorem result [Nonempty S]
 
 
 
+
+
 #print axioms map_eq_bind_clean
 #print axioms map_eq_bind_clean_prob
 #print axioms map_map_clean
@@ -1109,6 +1116,7 @@ theorem result [Nonempty S]
 #print axioms liftProb_pure
 #print axioms liftProb_bind
 #print axioms liftProb_query
+#print axioms uniformFin_eq_query
 #print axioms interp_liftProb
 #print axioms ecount_liftProb
 #print axioms draws_cons_eq
