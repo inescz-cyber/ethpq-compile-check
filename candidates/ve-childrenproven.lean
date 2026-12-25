@@ -1420,7 +1420,33 @@ theorem run_verifyBus (π : KeccakState → Id KeccakState)
   obtain ⟨bus, hrun, hlen⟩ : ∃ bus,
       Compile.run π (verifyBusBalance layout0) s = some (bus, s7) ∧
         bus.bytecodePoint.length = 23 := by
-    refine ⟨_, ?_, ?_⟩
+    let claims : List ColumnClaim :=
+      (List.zipWith (fun column value => ⟨column, point.take layout0.logMemory, value⟩)
+        [memory0, memory1, memory2] (List.replicate 3 0)) ++
+      [⟨memoryFinalCounters, point.take layout0.logMemory, 0⟩,
+        ⟨bytecodeFinalCounters, point.take 19, 0⟩]
+    let fp := fingerprints weights (List.replicate 3 0)
+      (point.take layout0.logMemory) (point.take 19) 0
+    let forms0 : List (List Form) := tables.map fun _ => [{}, {}, {}]
+    let pushLayout := busLayout [0, layout0.logMemory, layout0.logBytecode] layout0.push
+    let pullLayout := busLayout [0, layout0.logMemory, layout0.logBytecode] layout0.pull
+    let countLayout := busLayout [] layout0.count
+    let forms1 := (accumulateSide forms0 0 layout0.push pushLayout
+      (fp (gpow 0) 1 1) weights beta point ([0, 0, 1].getD 0 0)).1
+    let total0 := (accumulateSide forms0 0 layout0.push pushLayout
+      (fp (gpow 0) 1 1) weights beta point ([0, 0, 1].getD 0 0)).2
+    let forms2 := (accumulateSide forms1 1 layout0.pull pullLayout
+      (fp (gpow (2 ^ layout0.logBytecode - 1)) 0 0) weights beta point
+      ([0, 0, 1].getD 1 0)).1
+    let total1 := (accumulateSide forms1 1 layout0.pull pullLayout
+      (fp (gpow (2 ^ layout0.logBytecode - 1)) 0 0) weights beta point
+      ([0, 0, 1].getD 1 0)).2
+    let forms3 := (accumulateSide forms2 2 layout0.count countLayout [] [1] 0 point
+      ([0, 0, 1].getD 2 0)).1
+    let total2 := (accumulateSide forms2 2 layout0.count countLayout [] [1] 0 point
+      ([0, 0, 1].getD 2 0)).2
+    refine ⟨⟨claims, point.take 19 ++ slotPoint, 0, point, forms3,
+      [total0, total1, total2]⟩, ?_, ?_⟩
     · unfold verifyBusBalance
       refine Eq.trans (run_bind_some π hrun1) ?_
       refine Eq.trans (run_bind_some π hrun2) ?_
