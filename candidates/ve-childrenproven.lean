@@ -5,7 +5,6 @@ namespace Aux
 open LeanVM LeanVM.Parameters LeanVM.Semantics LeanVM.Protocol LeanVM.Protocol.KeccakHash
 open LeanVM.Protocol.Compile LeanVM.Protocol.Verifier LeanVM.Node LeanVM.Aggregate
 
-
 #eval IO.eprintln "STAGE prefix_steps"
 theorem prefix_steps (π : KeccakState → Id KeccakState)
     {s : VerifierProgramState} {rest : Bytes}
@@ -34,10 +33,9 @@ theorem prefix_steps (π : KeccakState → Id KeccakState)
   exact ⟨bus, s1, s2, s3, s4, hrun1, hrun2, ⟨ood, hrun3⟩, hrun4, hbuslen,
     hproof4, hground4⟩
 
-#eval IO.eprintln "STAGE freshPoint_some"
 set_option maxHeartbeats 4000000 in
-#eval IO.eprintln "STAGE freshPoint_some"
 set_option maxRecDepth 100000 in
+#eval IO.eprintln "STAGE freshPoint_some"
 theorem freshPoint_some (iv publicInput : Digest256) :
     ∃ point, freshPoint iv publicInput proofBytes = some point ∧
       point.length = 23 := by
@@ -71,8 +69,8 @@ theorem run_readScalar_empty (π : KeccakState → Id KeccakState)
   unfold VerifierProgram.readScalar Compile.run
   simp [hproof, takeScalar, takeWord, takeBytes]
 
-#eval IO.eprintln "STAGE tablePhase_none"
 set_option maxRecDepth 100000 in
+#eval IO.eprintln "STAGE tablePhase_none"
 theorem tablePhase_none (π : KeccakState → Id KeccakState) (layout : Layout)
     (hheights : layout.tableLogHeights = [0, 0, 0, 0, 0, 9]) (bus : BusResult)
     {s : VerifierProgramState} (hproof : s.proof = []) :
@@ -92,10 +90,9 @@ theorem tablePhase_none (π : KeccakState → Id KeccakState) (layout : Layout)
   show Compile.run π (VerifierProgram.readScalar.bind fun _ => _) s1 = none
   apply run_bind_none π
   exact run_readScalar_empty π (by rw [hproof1, hproof])
-#eval IO.eprintln "STAGE verifyDeferred_false"
 set_option maxHeartbeats 4000000 in
-#eval IO.eprintln "STAGE verifyDeferred_false"
 set_option maxRecDepth 100000 in
+#eval IO.eprintln "STAGE verifyDeferred_false"
 theorem verifyDeferred_false (iv publicInput : Digest256) (claim : BytecodeClaim) :
     verifyDeferred guestBytecode iv publicInput claim proofBytes = false := by
   obtain ⟨bus, s1, s2, s3, s4, hrun1, hrun2, ⟨ood, hrun3⟩, hrun4, hbuslen,
@@ -118,5 +115,6 @@ theorem verifyDeferred_false (iv publicInput : Digest256) (claim : BytecodeClaim
 
 
 /-! ## Assemble accepts the child; two `NodeRelation` components fail -/
+
 
 end Aux
