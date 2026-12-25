@@ -19,13 +19,14 @@ theorem sortDedup_nil {α : Type} (key : α → List UInt8) :
   unfold sortDedup
   rw [List.mergeSort_nil]
 
+#eval IO.eprintln "STAGE sortDedup_nil done"
 theorem published_none_empty {α : Type} [DecidableEq α] (key : α → List UInt8) :
     published key [] [[]] none = .ok [] := by
   unfold published
   simp only [List.nil_append, List.flatten_cons, List.flatten_nil, List.append_nil,
     sortDedup_nil]
 
-#eval IO.eprintln "STAGE assemble_eq dsimp-simp"
+#eval IO.eprintln "STAGE published_none_empty done"
 set_option maxHeartbeats 1600000 in
 theorem assemble_eq :
     assemble [(childClaims, childProof)] [] [] none .all 1 =
