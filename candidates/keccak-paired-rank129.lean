@@ -256,7 +256,7 @@ private lemma chi_lambda_identity {R : Type*} [CommRing R] [CharP R 2]
         Wpair R (x, ax, bx) (y, ay, by_) (z, az, bz) *
           cond (A.bit (bitIndex ax ay az)) 1 0 *
           cond (A.bit (bitIndex bx by_ bz)) 1 0 := by
-  rw [bit_chi, ← xy_1, ← xy_2, cond_chi_char2,
+  rw [bit_chi, xy_1, xy_2, cond_chi_char2,
     lambda_kernel_identity A (x + 1) y z,
     lambda_kernel_identity A (x + 2) y z, Finset.sum_mul_sum]
   refine congrArg _ (Finset.sum_congr rfl fun ax _ ↦
@@ -298,7 +298,7 @@ private lemma lamBool_taps {R : Type*} [CommRing R]
   by_cases h4 : ay = x <;>
   by_cases h5 : d = rhoOff (x + 3 * y) x <;>
   by_cases h6 : d = rhoOff (x + 3 * y) x + 1 <;>
-    simp_all [eq_comm]
+    simp_all
   all_goals
     first
       | exact absurd (h1.symm.trans h2) hne.1
@@ -331,7 +331,7 @@ private lemma upper225 {R : Type*} [CommRing R] :
   refine ⟨fun t ↦ f' (e225 t), fun t ↦ g' (e225 t),
     fun t ↦ h' (e225 t), fun X Y Z ↦ ?_⟩
   rw [Equiv.sum_comp e225 (fun p ↦ f' p X * g' p Y * h' p Z),
-    Fintype.sum_prod_type, Fintype.sum_prod_type,
+    Fintype.sum_prod_type,
     Finset.sum_eq_single (X.1, Y.1)]
   · rw [Fintype.sum_prod_type]
     have hterm : ∀ k1 k2 : Fin 3,
