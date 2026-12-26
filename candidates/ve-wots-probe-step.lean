@@ -6011,7 +6011,6 @@ def wLeafFiCall : Abs :=
 def wLeafEpi : Abs :=
   ⟨[(.rbx, .ptr 0 1208), (.r15, .ptr 0 2240), (.r12, .label "memcpy"),
     (.rsp, .ptr 0 680)], wLeafSlots⟩
-end WotsLeaf
 
 /-! Lane D composition (append inside namespace WotsLeaf, after Abs defs). -/
 
@@ -6142,7 +6141,9 @@ theorem wBaseEval {m₀ : MachineData} {i x t t' : Nat} {m : MachineData}
       .ptr 5 0, .ptr 4 0, .ptr 6 0, .ptr 2 0, .var 5, .var 7, .var 8,
       .var 9, .var 10, .var 6, .var 11, .label "memset", .label "memcpy"]) :
     v.eval ((wGeoD m₀ i x t).env m 0) = v.eval ((wGeoD m₀ i x t').env m 0) := by
-  fin_cases hv <;> simp [wGeoD, wvD, wv', Geo.env]
+  simp only [List.mem_cons, List.mem_singleton] at hv
+  rcases hv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl <;> simp [wGeoD, wvD, wv', Geo.env]
 
 /-- Step exit Abs in geo t transfers to wStepD in geo t+1. -/
 theorem wSatSucc {m₀ : MachineData} {i x t : Nat} {m : MachineData}
@@ -6789,12 +6790,7 @@ theorem wLeafRunD {kw kc ks ku kf : Nat} {C : Int64 → Prop} {m₀ : MachineDat
   · obtain ⟨⟨h1, h2⟩, h3⟩ := h
     exact Run.done (wDoneOf h1 h2 h3 (by simp [wGeoD, wvD, wv'])
       (by rw [low_add 3088 8 hstk]; simp) (by simp [wGeoD, wvD, wv']))
-  · have c800 : cpCost ((lowOf m₀ 3088).toNat + 1208)
-        ((lowOf m₀ 3088).toNat + 2240) 800 =
-        cpCost ((lowOf m₀ 3088).toNat + 1208) (baseOf m₀ 2).toNat 800 := by
-      sorry
-    unfold leafCost
-    rw [← c800]
+  · unfold leafCostD
     have u20 : upCost ((lowOf m₀ 3088).toNat + 2240) 0 20 (baseOf m₀ 6).toNat =
         635 := up20 _ _ _
     have u22 : upCost ((lowOf m₀ 3088).toNat + 2240) 20 22
@@ -6802,6 +6798,8 @@ theorem wLeafRunD {kw kc ks ku kf : Nat} {C : Int64 → Prop} {m₀ : MachineDat
     rw [u20, u22]
     omega
 
+
+end WotsLeaf
 
 #print axioms WotsLeaf.wStepRunD
 #print axioms WotsLeaf.wLeafRunD
