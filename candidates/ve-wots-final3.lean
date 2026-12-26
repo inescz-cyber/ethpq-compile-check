@@ -6105,7 +6105,7 @@ theorem wBaseEval {m₀ : MachineData} {i x t t' : Nat} {m : MachineData}
     v.eval ((wGeoD m₀ i x t).env m 0) = v.eval ((wGeoD m₀ i x t').env m 0) := by
   simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hv
   rcases hv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl <;> simp [wGeoD, wvD, wv', Geo.env, Sym.eval]
+    rfl | rfl | rfl | rfl | rfl <;> simp [wGeoD, wvD, wv', Geo.env, Env.base, Sym.eval]
 
 set_option maxRecDepth 8192 in
 /-- Step exit Abs in geo t transfers to wStepD in geo t+1. -/
@@ -6118,18 +6118,19 @@ theorem wSatSucc {m₀ : MachineData} {i x t : Nat} {m : MachineData}
     rcases hmem with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · have := h.regs .r13 _ rfl
       rw [this]
-      simp [wGeoD, wvD, Geo.env, Sym.eval, addEval]
+      simp [wGeoD, wvD, Geo.env, Env.base, Sym.eval, BinOp.add.apply, addEval]
     · exact h.regs .rbx _ rfl
     · exact h.regs .r12 _ rfl
     · exact h.regs .r14 _ rfl
     · exact h.regs .rsp _ rfl
   · rcases (by simpa [wStepD] using hw :
         w = ⟨0, 768, 8, .var 19⟩ ∨ w ∈ wBaseSlots) with rfl | hw
-    · have := h.slots _ (by simp [wStepNext, wBaseSlots, wSaved, wGotF]) j hj
+    · have := h.slots ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩
+        (by simp [wStepNext]) j hj
       rw [show (wGeoD m₀ i x (t + 1)).base = (wGeoD m₀ i x t).base from rfl,
         this]
       congr 2
-      simp [wGeoD, wvD, Geo.env, Sym.eval, addEval]
+      simp [wGeoD, wvD, Geo.env, Env.base, Sym.eval, BinOp.add.apply, addEval]
     · have hw' : w ∈ wStepNext.slots := by
         simp only [wStepNext, List.mem_cons]
         exact .inr (.inr hw)
@@ -6143,7 +6144,7 @@ theorem wSatSucc {m₀ : MachineData} {i x t : Nat} {m : MachineData}
         List.mem_singleton, List.not_mem_nil, or_false] at hw0
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
       rcases hw0 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-        rfl | rfl | rfl | rfl | rfl | rfl <;> simp
+        rfl | rfl | rfl | rfl <;> simp
 def wStepA2' : Abs := ⟨wStepA2.regs, ⟨0, 768, 8, .var 19⟩ :: wBaseSlots⟩
 def wLeafMid' : Abs := ⟨(wLeafPos 0).regs, wLeafSlots⟩
 
@@ -6218,10 +6219,7 @@ theorem wCkD2b2 : check wShD wWinD wStepD2Mid
 theorem wCkD2c : check wShD wWinD wStepD2Mid ((wCode.drop 470).take (475 - 470))
     wStepD2Call = some (.call "memcpy", 5) := by decide +kernel
 
-#eval wBaseSlots.length
-#eval wBaseSlots
-
-set_option maxHeartbeats 3200000 in
+set_option maxHeartbeats 16000000 in
 theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} :
     WStepRunPropD (kw := kw) (kc := kc) (ks := ks) (kk := kk) C m₀ := by
   intro hw hc hs hk hm₀ hC t i x m ht hi hx hm h0
@@ -6512,7 +6510,7 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
         ((wGeoD m₀ i x t).env m (Host.addrOf (kw + 602)).toBitVec) = true) ↔
         t + 1 ≠ 15 := by
       simp only [SBool.eval, eqEval]
-      simp [wGeoD, wvD, Geo.env, Sym.eval, addEval]
+      simp [wGeoD, wvD, Geo.env, Env.base, Sym.eval, BinOp.add.apply, addEval]
       omega
     simp only [PcOk] at h3
     by_cases ht15 : t + 1 = 15
@@ -6532,7 +6530,7 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
 
 -- Ronde 3: raised from lane D's 800000 while diagnosing the
 -- unsolved-goal error in this proof (see ronde3 report).
-set_option maxHeartbeats 3200000 in
+set_option maxHeartbeats 8000000 in
 set_option maxRecDepth 8192 in
 theorem wLeafRunD {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : MachineData} :
     WLeafRunPropD (kw := kw) (kc := kc) (ks := ks) (kk := kk) (ku := ku) (kf := kf) C m₀ := by
@@ -6640,9 +6638,11 @@ theorem wLeafRunD {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
       (at' 2240 (by omega)))
     (congrArg BitVec.toNat (h1.regs .rdx (.lit 800) rfl)) rfl rfl (by omega)
     (by omega) (by omega)
-    (by have h := h1.regs .rsi (.ptr 0 2240) rfl
-        simpa [wGeoD, wGeoF, Geo.env, Geo.base, Env.base, Sym.eval] using
-          mappedSub (h1.mapped 0 _ _ rfl) (show 2240 + 800 ≤ 3096 by omega))
+    (by have hrsi : reg st.data .rsi =
+            lowOf m₀ 3088 + BitVec.ofNat 64 2240 :=
+          h1.regs .rsi (.ptr 0 2240) rfl
+        rw [hrsi]
+        exact mappedSub (h1.mapped 0 _ _ rfl) (show 2240 + 800 ≤ 3096 by omega))
     (by omega) (by omega) (by omega) (wStack (by omega)) hCc
     wSvL1).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
