@@ -404,6 +404,48 @@ private theorem lintegral_uniform_length_cons {n : ℕ} (y : Fin (n + 1) → S) 
   rw [Function.comp_apply, evalDist_pure, MeasureTheory.lintegral_dirac,
     hf i, ProbComp.lintegral_evalDist_length_cons_map, add_comm]
 
+
+private theorem probe_step (τ : (ι → S) → Resp) (V : (ι → S) → Resp → Bool)
+    (c₀ : ι → S) (j : ι) (n r : ℕ) (x : S) (xs : List S)
+    (hpool : (x :: xs).length = n + 1)
+    (ih : ∀ (r : ℕ) (pool : List S), pool.length = n →
+      ecount τ (draws V c₀ j r pool) =
+        ∫⁻ m, (m : ℝ≥0∞) ∂𝒟[List.length <$>
+          ProbComp.drawUntil
+            (fun y => V (Function.update c₀ j y) (τ (Function.update c₀ j y))) r pool])
+    (i : Fin (xs.length + 1)) :
+    ecount τ (queryTable
+        (Function.update c₀ j ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt))) >>=
+      fun resp =>
+        draws V c₀ j
+          (if V (Function.update c₀ j
+              ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt))) resp
+            then r else r + 1)
+          ((x :: xs).eraseIdx i) >>= fun rest =>
+        pure (((x :: xs)[(i : ℕ)]'(by simpa using i.isLt), resp) :: rest))
+    = 1 + ∫⁻ m, (m : ℝ≥0∞) ∂𝒟[List.length <$>
+        ProbComp.drawUntil
+          (fun y => V (Function.update c₀ j y) (τ (Function.update c₀ j y)))
+          (if V (Function.update c₀ j
+              ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt)))
+              (τ (Function.update c₀ j
+                ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt))))
+            then r else r + 1)
+          ((x :: xs).eraseIdx i)] := by
+  have hi : (i : ℕ) < (x :: xs).length := i.isLt
+  have hlen : ((x :: xs).eraseIdx i).length = n := by
+    rw [List.length_eraseIdx_of_lt hi, List.length_cons] at hpool ⊢
+    omega
+  rw [ecount_bind, ecount_queryTable, interp_queryTable, map_pure,
+    evalDist_pure, MeasureTheory.lintegral_dirac, ecount_bind, ih _ _ hlen,
+    show (fun rest => ecount τ (pure
+        (((x :: xs)[(i : ℕ)]'(by simpa using i.isLt),
+          τ (Function.update c₀ j
+            ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt)))) :: rest))) =
+        fun _ => (0 : ℝ≥0∞) from
+      funext fun rest => ecount_pure τ _,
+    lintegral_id_map_const, add_zero]
+
 private theorem ecount_draws (τ : (ι → S) → Resp) (V : (ι → S) → Resp → Bool)
     (c₀ : ι → S) (j : ι) :
     ∀ (n r : ℕ) (pool : List S), pool.length = n →
@@ -1148,6 +1190,7 @@ theorem result [Nonempty S]
 #print axioms interp_draws
 #print axioms ProbComp.lintegral_evalDist_length_cons_map
 #print axioms lintegral_id_evalDist_map_bind
+#print axioms probe_step
 #print axioms ecount_draws
 #print axioms draws_support
 #print axioms countP_altPool_eq_hitSet
