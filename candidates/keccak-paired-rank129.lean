@@ -853,7 +853,6 @@ private lemma finrank_ker_le (F : Type*) [Field F] :
     · obtain ⟨y, t⟩ := a
       obtain ⟨x, ax, bx⟩ := bp
       rcases hcore with ⟨hδ, hy⟩ | ⟨hδ, hy⟩
-      · dsimp only at hδ hy
         have hax : ax = x + 3 * y := by
           rw [hy]
           have h : ∀ a b : Fin 5, a = b + 3 * (2 * (a - b)) := by decide
@@ -868,9 +867,7 @@ private lemma finrank_ker_le (F : Type*) [Field F] :
         simp only [LinearMap.comp_apply, Submodule.subtype_apply,
           coreParamMap, LinearMap.coe_mk, AddHom.coe_mk,
           Bool.false_eq_true, if_false] at h
-        dsimp only at h
         exact h
-      · dsimp only at hδ hy
         have hax : ax = x + 3 * y + 2 := by
           rw [hy]
           have h : ∀ a b : Fin 5,
@@ -888,7 +885,6 @@ private lemma finrank_ker_le (F : Type*) [Field F] :
         have h := congrFun huv (y, true, x)
         simp only [LinearMap.comp_apply, Submodule.subtype_apply,
           coreParamMap, LinearMap.coe_mk, AddHom.coe_mk, if_true] at h
-        dsimp only at h
         exact h
     · rw [hzero_u a bp hcore, hzero_v a bp hcore]
   calc Module.finrank F (LinearMap.ker (koszulMap F))
