@@ -4992,6 +4992,31 @@ theorem wExact {kc ks kk kh ku kf kw kt : Nat}
     hc hs hk hh hu hf ht
   sorry
 
+/-- SORRY-13 as a standalone lemma: `wCost` is the selected theorem's
+step count (`someCost_eq` plus alignment from `low_toNat`). -/
+theorem wCost_eq : ∀ m, WPre m → wCost m = (fun m => if (_root_.Sphincs.digits (bytesOf m.dmem (reg m .rsi) 20)
+            ((bytesOf m.dmem (reg m .rdx) 1).getD 0 0).toNat
+            (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 8#64) 8).reverse)
+            (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 16#64) 4).reverse)
+            (bytesOf m.dmem (reg m .rcx) 20)
+            (HashSig.bigEndian 4 (reg m .r8).toNat)).sum = _root_.Sphincs.targetSum
+        then (if 8 ∣ (rspOf m).toNat then
+                (if 8 ∣ (reg m .r9).toNat then 1659024 else 1662525)
+              else 2239277) +
+            4 * (40 - (_root_.Sphincs.digits (bytesOf m.dmem (reg m .rsi) 20)
+              ((bytesOf m.dmem (reg m .rdx) 1).getD 0 0).toNat
+              (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 8#64) 8).reverse)
+              (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 16#64) 4).reverse)
+              (bytesOf m.dmem (reg m .rcx) 20)
+              (HashSig.bigEndian 4 (reg m .r8).toNat)).count 15)
+        else 7076) m := by
+  intro m hm
+  have h := low_toNat hm.1.1
+  have h8 : 8 ∣ (lowOf m 3088).toNat ↔ 8 ∣ (rspOf m).toNat := by omega
+  unfold wCost digitsOf
+  rw [someCost_eq]
+  simp only [h8]
+
 /-- Selected theorem: baseline symbols only, corrected constants.
 `A = 7076`; `B` nested on `8 ∣ rsp` then `8 ∣ sig`, plus
 `4 * (40 - count 15)`. The `ht` hypothesis is the price of the
@@ -5052,33 +5077,11 @@ theorem wots_exact {kc ks kk kh ku kf kw kt : Nat}
         (Common.Finalize.code, kf), (Common.Memcpy.code, kc),
         (Common.Memset.code, ks), (Common.KeccakF.code, kk)], Placed f.1 f.2 := by
     intro f hf
-    simp only [List.mem_cons, List.mem_singleton] at hf
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
     rcases hf with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> assumption
   have hR : ∀ m p, WR m p →
       InRange (reg m .rdi) 61 p ∨ InRange (lowOf m 3088) 3088 p :=
     fun m p hp => hp
-  have hN : ∀ m, WPre m → wCost m = (fun m => if (_root_.Sphincs.digits (bytesOf m.dmem (reg m .rsi) 20)
-            ((bytesOf m.dmem (reg m .rdx) 1).getD 0 0).toNat
-            (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 8#64) 8).reverse)
-            (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 16#64) 4).reverse)
-            (bytesOf m.dmem (reg m .rcx) 20)
-            (HashSig.bigEndian 4 (reg m .r8).toNat)).sum = _root_.Sphincs.targetSum
-        then (if 8 ∣ (rspOf m).toNat then
-                (if 8 ∣ (reg m .r9).toNat then 1659024 else 1662525)
-              else 2239277) +
-            4 * (40 - (_root_.Sphincs.digits (bytesOf m.dmem (reg m .rsi) 20)
-              ((bytesOf m.dmem (reg m .rdx) 1).getD 0 0).toNat
-              (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 8#64) 8).reverse)
-              (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 16#64) 4).reverse)
-              (bytesOf m.dmem (reg m .rcx) 20)
-              (HashSig.bigEndian 4 (reg m .r8).toNat)).count 15)
-        else 7076) m := by
-    intro m hm
-    have h := low_toNat hm.1.1
-    have h8 : 8 ∣ (lowOf m 3088).toNat ↔ 8 ∣ (rspOf m).toNat := by omega
-    unfold wCost digitsOf
-    rw [someCost_eq]
-    simp only [h8]
   exact Exact.final (k := kw) (fs := [(wCode, kw), (Common.Hash.code, kh), (Common.Update.code, ku),
         (Common.Finalize.code, kf), (Common.Memcpy.code, kc),
         (Common.Memset.code, ks), (Common.KeccakF.code, kk)]) (P := WPre) (R := WR) (N := wCost)
@@ -5097,7 +5100,7 @@ theorem wots_exact {kc ks kk kh ku kf kw kt : Nat}
               (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 16#64) 4).reverse)
               (bytesOf m.dmem (reg m .rcx) 20)
               (HashSig.bigEndian 4 (reg m .r8).toNat)).count 15)
-        else 7076)) (fun _ => 61) 3088 (wExact hc hs hk hh hu hf hw ht) hfs hR hN m hm
+        else 7076)) (fun _ => 61) 3088 (wExact hc hs hk hh hu hf hw ht) hfs hR wCost_eq m hm
 end WotsLeaf
 
 #print axioms WotsLeaf.wots_exact
