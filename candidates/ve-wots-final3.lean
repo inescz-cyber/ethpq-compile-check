@@ -6142,7 +6142,10 @@ theorem wSatSucc {m₀ : MachineData} {i x t : Nat} {m : MachineData}
       congr 2
       apply wBaseEval
       have hw0 : w ∈ wBaseSlots := hw
-      fin_cases hw0 <;> simp
+      simp only [wBaseSlots, wSaved, wGotF, List.mem_cons, List.mem_append,
+        List.mem_singleton, List.not_mem_nil, or_false] at hw0
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
+      exact hw0.elim (fun h => Or.inl (by rw [h])) (fun hw0 => hw0.elim (fun h => Or.inr (Or.inl (by rw [h]))) (fun hw0 => hw0.elim (fun h => Or.inr (Or.inr (Or.inl (by rw [h])))) (fun hw0 => hw0.elim (fun h => Or.inr (Or.inr (Or.inr (Or.inl (by rw [h]))))) (fun hw0 => hw0.elim (fun h => Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [h])))))) (fun hw0 => hw0.elim (fun h => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [h]))))))) (fun hw0 => hw0.elim (fun h => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [h])))))))) (fun hw0 => hw0.elim (fun h => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [h]))))))))) (fun hw0 => hw0.elim (fun h => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [h])))))))))) (fun hw0 => hw0.elim (fun h => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [h]))))))))))) (fun hw0 => hw0.elim (fun h => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [h])))))))))))) (fun hw0 => hw0.elim (fun h => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [h]))))))))))))) (fun hw0 => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [h])))))))))))))))))))))))))
 def wStepA2' : Abs := ⟨wStepA2.regs, ⟨0, 768, 8, .var 19⟩ :: wBaseSlots⟩
 def wLeafMid' : Abs := ⟨(wLeafPos 0).regs, wLeafSlots⟩
 
@@ -6216,6 +6219,12 @@ theorem wCkD2b2 : check wShD wWinD wStepD2Mid
     some (.cond (.lit false) ".LWotsLeaf_26", 2) := by decide +kernel
 theorem wCkD2c : check wShD wWinD wStepD2Mid ((wCode.drop 470).take (475 - 470))
     wStepD2Call = some (.call "memcpy", 5) := by decide +kernel
+
+
+theorem wStepCostId (a b c : Nat) :
+    (23 + (a + (12 + (5 + (7 + (2 + (5 + (123 + (5 + (4 + (3 + (7 + (2 + (5 + (113 + (5 + (4 + (5 + (b + (2 + (6 + (c + (4 + (323 + (38 + (6005 + (12 + 1)))))))))))))))))))))))) = 156 + (a + 123 + 113 + (b + c + 323 + 6005)) + 1) ∧
+    (23 + (a + (12 + (5 + (7 + (2 + (5 + (123 + (5 + (4 + (3 + (7 + (2 + (5 + (113 + (5 + (4 + (5 + (b + (2 + (6 + (c + (4 + (323 + (38 + (6005 + (12 + 0)))))))))))))))))))))))) = 156 + (a + 123 + 113 + (b + c + 323 + 6005)) + 0) := by
+  omega
 
 set_option maxHeartbeats 8000000 in
 theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} :
@@ -6298,10 +6307,8 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
     generalize stCost ((lowOf m₀ 3088).toNat + 1040) 136 = c
     generalize cpCost ((lowOf m₀ 3088).toNat + 1040) ((lowOf m₀ 3088).toNat + 1408) 62 = d
     by_cases ht15 : t + 1 = 15
-    · rw [if_pos ht15]
-      simp [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm]
-    · rw [if_neg ht15]
-      simp [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm]
+    · rw [if_pos ht15]; exact (wStepCostId a b c).1
+    · rw [if_neg ht15]; exact (wStepCostId a b c).2
   -- a1 + memset344
   refine (seg (by decide +kernel) wCkA1 hm h0).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
@@ -6868,3 +6875,4 @@ end WotsLeaf
 #print axioms WotsLeaf.wCost_eq
 #print axioms WotsLeaf.someCost_eq
 #print axioms WotsLeaf.leafCost_eq
+#print axioms WotsLeaf.wStepCostId
