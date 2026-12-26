@@ -4706,19 +4706,16 @@ def wNone : Abs :=
 def wSome : Abs :=
   ⟨[(.rsp, .ptr 0 680)], wSaved ++ wGotF⟩
 
-/-! ## Lane A probe 7 final decide -/
-def wE0' : Abs :=
-  ⟨[(.rdi, .ptr 0 1208), (.rsi, .ptr 0 2240), (.rdx, .lit 66),
-    (.r15, .ptr 0 1208), (.rsp, .ptr 0 672)],
-   ⟨0, 864, 8, .var 0⟩ :: ⟨0, 872, 8, .ptr 2 0⟩ :: ⟨0, 760, 8, .ptr 3 0⟩ ::
-     ⟨0, 1032, 8, .var 12⟩ :: wSaved ++ wGotE⟩
+/-! ## Lane A probe 8 F0 dump + E2 fix -/
+def allRegs : List Reg64 := [.rax, .rbx, .rcx, .rdx, .rsi, .rdi, .rbp, .rsp,
+  .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
+def comp {α : Type} [Repr α] (a : α) : String := (toString (repr a)).replace "\n" " "
 def wShF' : Shape :=
   { sizes := [3096, 8, 800, 8, 61, 24, 20], ro := [1, 2, 3, 5, 6],
     gots := [("memset", 1), ("memcpy", 3)] }
 def wSome' : Abs :=
   ⟨[(.rsp, .ptr 0 680)], ⟨0, 760, 8, .ptr 5 0⟩ :: wSaved ++ wGotF⟩
-theorem wE0check' : check wShE [(0, 672, 3088)] wIn ((wCode.drop 0).take (44 - 0)) wE0' =
-    some (.call Common.Hash.entryLabel, 43) := by decide +kernel
+#eval IO.println s!"F0go {match go [(0, 680, 3088)] ((wCode.drop 165).take (246 - 165)) (wSome'.toS wShF') 0 with | some (S, x, c) => s!"exit={comp x} steps={c} regs={comp (allRegs.map fun r => (r, S.reg r))} mem={comp S.mem}" | none => "none"}"
 theorem wE2check' : ∀ t, t < 20 → ∃ c : SBool, check wShE [(0, 680, 3088)] (wE2 t)
     ((wCode.drop 46).take (57 - 46)) (wE2 (t + 1)) = some (.cond c ".LWotsLeaf_1", 10)
   | 0, _ => ⟨.lit true, by decide +kernel⟩
@@ -4741,20 +4738,7 @@ theorem wE2check' : ∀ t, t < 20 → ∃ c : SBool, check wShE [(0, 680, 3088)]
   | 17, _ => ⟨.lit true, by decide +kernel⟩
   | 18, _ => ⟨.lit true, by decide +kernel⟩
   | 19, _ => ⟨.lit false, by decide +kernel⟩
-def wSumC : SBool := (.not (.cmp .eq .W64 (.bin .add .W64 (.bin .add .W64 (.bin .add .W64 (.bin .add .W64 (.bin .add .W64 (.bin .add .W64 (.bin .add .W64 (.bin .add .W64 (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2241 1)) (.un (.zext .W8) .W32 (.load 0 2240 1))) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2242 1)) (.un (.zext .W8) .W32 (.load 0 2243 1)))) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2246 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2244 1)) (.un (.zext .W8) .W32 (.load 0 2245 1))))) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2250 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2249 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2247 1)) (.un (.zext .W8) .W32 (.load 0 2248 1)))))) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2255 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2254 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2253 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2251 1)) (.un (.zext .W8) .W32 (.load 0 2252 1))))))) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2261 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2260 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2259 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2258 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2257 1)) (.un (.zext .W8) .W32 (.load 0 2256 1)))))))) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2268 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2267 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2266 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2265 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2264 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2262 1)) (.un (.zext .W8) .W32 (.load 0 2263 1))))))))) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2276 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2275 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2274 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2273 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2272 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2271 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2269 1)) (.un (.zext .W8) .W32 (.load 0 2270 1)))))))))) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2279 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2277 1)) (.un (.zext .W8) .W32 (.load 0 2278 1))))) (.lit 375)))
-theorem wE3check' : check wShE [(0, 680, 3088)] (wE2 20)
-    ((wCode.drop 57).take (165 - 57)) wE3 = some (.cond wSumC ".LWotsLeaf_24", 108) := by
-  decide +kernel
-theorem wE4check' : check wShF' [(0, 680, 3088), (4, 0, 1)] wNone
-    ((wCode.drop 603).take (615 - 603)) wOut = some (.ret (.var 11), 10) := by
-  decide +kernel
-theorem wF0check' : check wShF' [(0, 680, 3088)] wSome'
-    ((wCode.drop 165).take (246 - 165)) (wHead 0) = some (.jump ".LWotsLeaf_4", 81) := by
-  decide +kernel
-#print axioms wE0check'
+  | _ + 20, h => absurd h (by omega)
 #print axioms wE2check'
-#print axioms wE3check'
-#print axioms wE4check'
-#print axioms wF0check'
 
 end WotsLeaf
