@@ -465,11 +465,6 @@ elif [ "$CANDIDATE" = "ve-tablesumcheck-zip" ]; then
   fi
   if [ $CODE -eq 0 ]; then
     export LEAN_PATH="$PWD/$UP:${LEAN_PATH:-}"
-    if [ "$CANDIDATE" = "ve-wots-final4" ]; then
-      echo "--- lake build lean_sig_asm spec modules start $(date +%s)" | tee -a "$LOG"
-      timeout 2400 bash -c "cd $UP/Proofs/lean_sig_asm && lake build NativeRustcX64.Hasher.Hash NativeRustcX64.Mem.Memcpy NativeRustcX64.Mem.Memset NativeRustcX64.KeccakF.Spec" >>"$LOG" 2>&1; CODE=$?
-      echo "--- sigasm-build exit=$CODE $(date +%s)" | tee -a "$LOG"
-    fi
     echo "--- candidate start $(date +%s)" | tee -a "$LOG"
     timeout 900 lake env lean --trust=0 -R "$UP" "candidates/${CANDIDATE}.lean" >>"$LOG" 2>&1; CODE=$?; echo "--- candidate exit=$CODE $(date +%s)" | tee -a "$LOG"
   fi
@@ -638,6 +633,11 @@ elif [ "$CANDIDATE" = "ve-wots-piecewise" ] || [ "$CANDIDATE" = "ve-wots-laneb-g
     echo "--- elf-build exit=$CODE $(date +%s)" | tee -a "$LOG"
   fi
   if [ $CODE -eq 0 ]; then
+    if [ "$CANDIDATE" = "ve-wots-final4" ]; then
+      echo "--- lake build lean_sig_asm spec modules start $(date +%s)" | tee -a "$LOG"
+      timeout 2400 bash -c "cd $UP/Proofs/lean_sig_asm && lake build NativeRustcX64.Hasher.Hash NativeRustcX64.Mem.Memcpy NativeRustcX64.Mem.Memset NativeRustcX64.KeccakF.Spec" >>"$LOG" 2>&1; CODE=$?
+      echo "--- sigasm-build exit=$CODE $(date +%s)" | tee -a "$LOG"
+    fi
     echo "--- candidate start $(date +%s)" | tee -a "$LOG"
     EXTRA=$(find $UP -type d -path "*/.lake/build/lib/lean" | tr '\n' ':')
     echo "--- extra lean path: $EXTRA" | tee -a "$LOG"
