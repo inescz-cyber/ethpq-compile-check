@@ -5544,6 +5544,7 @@ theorem wChainComp {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
       (fun k hk m' hm' => by
         simp only [Nat.zero_add] at hm' ⊢
         have hrun := hstep k m' hk hm'.1 hm'.2
+        rw [if_neg (show ¬ k = 40 by omega)]
         refine Run.mono (fun _ h => h) (fun st h => ⟨⟨h.1.1, h.1.2⟩, ?_⟩) _ _ hrun
         by_cases h1 : k + 1 = 40
         · rw [if_pos h1] at h ⊢; exact h.2
