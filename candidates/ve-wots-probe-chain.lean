@@ -6026,51 +6026,6 @@ def wLeafEpi : Abs :=
 
 /-! Lane D composition (append inside namespace WotsLeaf, after Abs defs). -/
 
-def wWinD : List (Nat × Nat × Nat) := [(0, 0, 3088), (4, 0, 61)]
-
-theorem wWinD_R {m₀ : MachineData} {i x t : Nat}
-    (hnw : (lowOf m₀ 3088).toNat + 3096 ≤ 2 ^ 64)
-    (hout : (reg m₀ .rdi).toNat + 61 ≤ 2 ^ 64)
-    (p : BitVec 64) (hp : Win (wGeoD m₀ i x t).regions wWinD p) : WR m₀ p := by
-  obtain ⟨a, ha, b, n, hb, h1, h2⟩ := hp
-  simp only [wWinD, List.mem_cons, List.mem_singleton] at ha
-  rcases ha with rfl | rfl
-  · refine .inr ?_
-    have hb' : b = lowOf m₀ 3088 ∧ n = 3096 := by
-      have hreg : (wGeoD m₀ i x t).regions[0]? = some (lowOf m₀ 3088, 3096) := rfl
-      rw [hreg] at hb; cases hb; exact ⟨rfl, rfl⟩
-    obtain ⟨rfl, rfl⟩ := hb'
-    rw [inRange_iff (by omega)]
-    omega
-  · refine .inl ?_
-    have hb' : b = reg m₀ .rdi ∧ n = 61 := by
-      have hreg : (wGeoD m₀ i x t).regions[4]? = some (reg m₀ .rdi, 61) := rfl
-      rw [hreg] at hb; cases hb; exact ⟨rfl, rfl⟩
-    obtain ⟨rfl, rfl⟩ := hb'
-    rw [inRange_iff hout]
-    omega
-
-/-- Corrected SORRY-7 interface: last step pays jmp602 (+1), C covers
-callees, post Abs is wStepD in geo t+1 (tail entry when t+1 = 15). -/
-abbrev WStepRunPropD {kw kc ks kk : Nat} (C : Int64 → Prop)
-    (m₀ : MachineData) : Prop :=
-  Placed wCode kw → Placed Common.Memcpy.code kc →
-  Placed Common.Memset.code ks → Placed Common.KeccakF.code kk →
-  WPre m₀ →
-  (∀ pc, AtL [(wCode, kw), (Common.Memcpy.code, kc), (Common.Memset.code, ks),
-    (Common.KeccakF.code, kk)] pc → C pc) →
-  ∀ (t i x : Nat) (m : MachineData), t < 15 → i < 40 → x < 16 →
-    Sat (wGeoD m₀ i x t) wStepD m → Fr m₀ (WR m₀) m →
-    Run (In C m₀ (WR m₀))
-      (fun st => (Sat (wGeoD m₀ i x (t + 1)) wStepD st.data ∧
-          Fr m₀ (WR m₀) st.data) ∧
-        st.pc = Host.addrOf (kw + (if t + 1 = 15 then 247 else 279)))
-      (stepCost (lowOf m₀ 3088).toNat + (if t + 1 = 15 then 1 else 0))
-      ⟨m, Host.addrOf (kw + 279)⟩
-
-/-- Corrected SORRY-8 interface: C covers callees. -/
-/-- Leaf cost with the ACTUAL memcpy800 source (frame 2240, not sig region):
-    lane C2 `leafCost` charges `cpCost (F+1208) S 800`, which is wrong. -/
 def leafCostD (m₀ : MachineData) : Nat :=
   68 + (cpCost ((lowOf m₀ 3088).toNat + 1208) ((lowOf m₀ 3088).toNat + 2240) 800 +
     stCost ((lowOf m₀ 3088).toNat + 2240) 344 +
@@ -6079,759 +6034,7 @@ def leafCostD (m₀ : MachineData) : Nat :=
     upCost ((lowOf m₀ 3088).toNat + 2240) 42 800 ((lowOf m₀ 3088).toNat + 1208) +
     fiCost ((lowOf m₀ 3088).toNat + 296) ((lowOf m₀ 3088).toNat + 2240) 26)
 
-abbrev WLeafRunPropD {kw kc ks kk ku kf : Nat} (C : Int64 → Prop)
-    (m₀ : MachineData) : Prop :=
-  Placed wCode kw → Placed Common.Memcpy.code kc →
-  Placed Common.Memset.code ks → Placed Common.KeccakF.code kk →
-  Placed Common.Update.code ku → Placed Common.Finalize.code kf →
-  WPre m₀ →
-  (∀ pc, AtL [(wCode, kw), (Common.Memcpy.code, kc), (Common.Memset.code, ks),
-    (Common.KeccakF.code, kk), (Common.Update.code, ku),
-    (Common.Finalize.code, kf)] pc → C pc) →
-  ∀ (i x t : Nat) (m : MachineData), i < 40 → x < 16 → t < 15 →
-    Sat (wGeoD m₀ i x t) wLeafD m → Fr m₀ (WR m₀) m →
-    Run (In C m₀ (WR m₀)) (Done (WR m₀) m₀) (leafCostD m₀)
-      ⟨m, Host.addrOf (kw + 618)⟩
-
-/-! ## Segment checks (decide+kernel) -/
-theorem wCkA1 : check wShD wWinD wStepD ((wCode.drop 279).take (303 - 279))
-    wStepA1Call = some (.call "memset", 23) := by decide +kernel
-theorem wCkA2 : check wShD wWinD wStepA2 ((wCode.drop 303).take (315 - 303))
-    wStepB = some (.cond (.lit true) ".LWotsLeaf_8", 12) := by decide +kernel
-theorem wCkB : check wShD wWinD wStepB ((wCode.drop 365).take (371 - 365))
-    wStepC1 = some (.jump ".LWotsLeaf_9", 5) := by decide +kernel
-theorem wCkC1b : check wShD wWinD wStepC1b ((wCode.drop 392).take (397 - 392))
-    wStepC2 = some (.cond (.lit true) ".LWotsLeaf_13", 5) := by decide +kernel
-theorem wCkC2 : check wShD wWinD wStepC2 ((wCode.drop 372).take (377 - 372))
-    wStepD1 = some (.cond (.lit true) ".LWotsLeaf_14", 4) := by decide +kernel
-theorem wCkD1 : check wShD wWinD wStepD1 ((wCode.drop 451).take (455 - 451))
-    wStepD2 = some (.jump ".LWotsLeaf_15", 3) := by decide +kernel
-theorem wCkD2b : check wShD wWinD wStepD2b ((wCode.drop 475).take (480 - 475))
-    wStepD3 = some (.cond (.lit true) ".LWotsLeaf_19", 5) := by decide +kernel
-theorem wCkD3 : check wShD wWinD wStepD3 ((wCode.drop 455).take (460 - 455))
-    wStepE1 = some (.cond (.lit true) ".LWotsLeaf_20", 4) := by decide +kernel
-theorem wCkE1 : check wShD wWinD wStepE1 ((wCode.drop 534).take (540 - 534))
-    wStepE1Call = some (.call "memcpy", 5) := by decide +kernel
-theorem wCkE2a : check wShD wWinD wStepE2 ((wCode.drop 540).take (542 - 540))
-    wStepE2 = some (.cond (.lit false) ".LWotsLeaf_27", 2) := by decide +kernel
-theorem wCkE2b : check wShD wWinD wStepE2 ((wCode.drop 542).take (548 - 542))
-    wStepE2Call = some (.call "memset", 6) := by decide +kernel
-theorem wCkE3 : check wShD wWinD wStepE3 ((wCode.drop 548).take (552 - 548))
-    wStepE3Call = some (.call "memcpy", 4) := by decide +kernel
-theorem wCkE4 : check wShD wWinD wStepE4 ((wCode.drop 552).take (590 - 552))
-    wStepE4Call = some (.call Common.KeccakF.entryLabel, 38) := by decide +kernel
-theorem wCkE5 : check wShD wWinD wStepE5 ((wCode.drop 590).take (602 - 590))
-    wStepNext = some (.cond (.not (.cmp .eq .W64
-      (.bin .add .W64 (.var 19) (.lit 1)) (.lit 15))) ".LWotsLeaf_6", 12) := by
-  decide +kernel
-theorem wCkJmp : check wShD wWinD wStepNext ((wCode.drop 602).take (603 - 602))
-    wTailD = some (.jump ".LWotsLeaf_22", 1) := by decide +kernel
-theorem wCkL1 : check wShD wWinD wLeafD ((wCode.drop 618).take (624 - 618))
-    wLeafL1Call = some (.call "memcpy", 5) := by decide +kernel
-theorem wCkL2 : check wShD wWinD wLeafMid ((wCode.drop 624).take (637 - 624))
-    wLeafL2Call = some (.call "memset", 13) := by decide +kernel
-theorem wCkL3 : check wShD wWinD (wLeafPos 0) ((wCode.drop 637).take (641 - 637))
-    (wLeafUpCall 0 20 (.ptr 6 0)) =
-    some (.call Common.Update.entryLabel, 4) := by decide +kernel
-theorem wCkL4 : check wShD wWinD (wLeafPos 20) ((wCode.drop 641).take (645 - 641))
-    (wLeafUpCall 20 22 (.ptr 0 2008)) =
-    some (.call Common.Update.entryLabel, 4) := by decide +kernel
-theorem wCkL5 : check wShD wWinD (wLeafPos 42) ((wCode.drop 645).take (649 - 645))
-    (wLeafUpCall 42 800 (.ptr 0 1208)) =
-    some (.call Common.Update.entryLabel, 4) := by decide +kernel
-theorem wCkL6 : check wShD wWinD (wLeafPos 26) ((wCode.drop 649).take (652 - 649))
-    wLeafFiCall = some (.call Common.Finalize.entryLabel, 3) := by decide +kernel
-theorem wCkL7 : check wShD wWinD wLeafEpi ((wCode.drop 652).take (679 - 652))
-    wLeafEpi = some (.jump ".LWotsLeaf_25", 27) := by decide +kernel
-theorem wCkEpi : check wShD wWinD wLeafEpi ((wCode.drop 606).take (615 - 606))
-    wOut = some (.ret (.var 11), 8) := by decide +kernel
-
-set_option maxRecDepth 8192 in
-/-- Eval of base-slot syms is unchanged when only var 19 changes. -/
-theorem wBaseEval {m₀ : MachineData} {i x t t' : Nat} {m : MachineData}
-    {v : Sym} (hv : v ∈ [Sym.var 15, .bin .mul .W64 (.lit 5) (.var 15),
-      .ptr 5 0, .ptr 4 0, .ptr 6 0, .ptr 2 0, .var 5, .var 7, .var 8,
-      .var 9, .var 10, .var 6, .var 11, .label "memset", .label "memcpy"]) :
-    v.eval ((wGeoD m₀ i x t).env m 0) = v.eval ((wGeoD m₀ i x t').env m 0) := by
-  simp only [List.mem_cons, List.mem_singleton] at hv
-  rcases hv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl <;> simp [wGeoD, wvD, wv', Geo.env]
-
-/-- Step exit Abs in geo t transfers to wStepD in geo t+1. -/
-theorem wSatSucc {m₀ : MachineData} {i x t : Nat} {m : MachineData}
-    (h : Sat (wGeoD m₀ i x t) wStepNext m) :
-    Sat (wGeoD m₀ i x (t + 1)) wStepD m := by
-  refine ⟨fun r v hr => ?_, fun w hw j hj => ?_, h.mapped⟩
-  · have hmem := mem_of_lookupReg hr
-    simp only [wStepD, wStepRegs, List.mem_cons, List.mem_singleton] at hmem
-    rcases hmem with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · have := h.regs .r13 _ rfl
-      rw [this]
-      simp [wGeoD, wvD, Geo.env, addEval]
-    · exact h.regs .rbx _ rfl
-    · exact h.regs .r12 _ rfl
-    · exact h.regs .r14 _ rfl
-    · exact h.regs .rsp _ rfl
-  · simp only [wStepD, wBaseSlots, List.mem_cons] at hw
-    rcases hw with rfl | hw
-    · have := h.slots _ (by simp [wStepNext]) j hj
-      rw [show (wGeoD m₀ i x (t + 1)).base = (wGeoD m₀ i x t).base from rfl,
-        this]
-      congr 2
-      simp [wGeoD, wvD, Geo.env, addEval]
-    · have hw' : w ∈ wStepNext.slots := by
-        simp only [wStepNext, List.mem_cons]
-        exact .inr (.inr hw)
-      have := h.slots w hw' j hj
-      rw [show (wGeoD m₀ i x (t + 1)).base = (wGeoD m₀ i x t).base from rfl,
-        this]
-      congr 2
-      apply wBaseEval
-      have hw0 : w ∈ wBaseSlots := hw
-      simp only [wBaseSlots, wSaved, wGotF, List.mem_cons, List.mem_append,
-        List.mem_singleton] at hw0
-      simp only [List.mem_cons, List.mem_singleton]
-      rcases hw0 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-        rfl | rfl | rfl | rfl | rfl | rfl <;> simp
-def wStepA2' : Abs := ⟨wStepA2.regs, ⟨0, 768, 8, .var 19⟩ :: wBaseSlots⟩
-def wLeafMid' : Abs := ⟨(wLeafPos 0).regs, wLeafSlots⟩
-
-theorem wSvA1 : (survive [(0, 1208, 1552)] wStepA1Call wStepA2' &&
-    winOk wShD [(0, 1208, 1552)] && slotsIn wShD wStepA1Call) = true := by
-  decide +kernel
-theorem wSvC1 : (survive [(0, 1428, 1450)] wStepC1Call wStepC1b &&
-    winOk wShD [(0, 1428, 1450)] && slotsIn wShD wStepC1Call) = true := by
-  decide +kernel
-theorem wSvD2 : (survive [(0, 1450, 1470)] wStepD2Call wStepD2b &&
-    winOk wShD [(0, 1450, 1470)] && slotsIn wShD wStepD2Call) = true := by
-  decide +kernel
-theorem wSvE1 : (survive [(0, 2008, 2208)] wStepE1Call wStepE2 &&
-    winOk wShD [(0, 2008, 2208)] && slotsIn wShD wStepE1Call) = true := by
-  decide +kernel
-theorem wSvE2 : (survive [(0, 1040, 1176)] wStepE2Call wStepE3 &&
-    winOk wShD [(0, 1040, 1176)] && slotsIn wShD wStepE2Call) = true := by
-  decide +kernel
-theorem wSvE3 : (survive [(0, 1040, 1102)] wStepE3Call wStepE4 &&
-    winOk wShD [(0, 1040, 1102)] && slotsIn wShD wStepE3Call) = true := by
-  decide +kernel
-theorem wSvE4 : (survive [(0, 384, 672), (0, 2008, 2208)] wStepE4Call wStepE5 &&
-    winOk wShD [(0, 384, 672), (0, 2008, 2208)] &&
-    slotsIn wShD wStepE4Call) = true := by decide +kernel
-theorem wSvL1 : (survive [(0, 1208, 2008)] wLeafL1Call wLeafMid &&
-    winOk wShD [(0, 1208, 2008)] && slotsIn wShD wLeafL1Call) = true := by
-  decide +kernel
-theorem wSvL2 : (survive [(0, 2240, 2584)] wLeafL2Call wLeafMid' &&
-    winOk wShD [(0, 2240, 2584)] && slotsIn wShD wLeafL2Call) = true := by
-  decide +kernel
-theorem wSvL3 : (survive [(0, 272, 672), (0, 2240, 2584)]
-    (wLeafUpCall 0 20 (.ptr 6 0)) wLeafMid' &&
-    winOk wShD [(0, 272, 672), (0, 2240, 2584)] &&
-    slotsIn wShD (wLeafUpCall 0 20 (.ptr 6 0))) = true := by decide +kernel
-theorem wSvL4 : (survive [(0, 272, 672), (0, 2240, 2584)]
-    (wLeafUpCall 20 22 (.ptr 0 2008)) wLeafMid' &&
-    winOk wShD [(0, 272, 672), (0, 2240, 2584)] &&
-    slotsIn wShD (wLeafUpCall 20 22 (.ptr 0 2008))) = true := by decide +kernel
-theorem wSvL5 : (survive [(0, 272, 672), (0, 2240, 2584)]
-    (wLeafUpCall 42 800 (.ptr 0 1208)) wLeafMid' &&
-    winOk wShD [(0, 272, 672), (0, 2240, 2584)] &&
-    slotsIn wShD (wLeafUpCall 42 800 (.ptr 0 1208))) = true := by decide +kernel
-theorem wSvL6 : (survive [(0, 0, 672), (0, 2208, 2240)] wLeafFiCall wLeafEpi &&
-    winOk wShD [(0, 0, 672), (0, 2208, 2240)] &&
-    slotsIn wShD wLeafFiCall) = true := by decide +kernel
-
-
-def wStepC1Mid : Abs :=
-  ⟨[(.rbx, .lit 22), (.rsi, .lit 42), (.rbp, .ptr 0 882), (.r13, .lit 22),
-    (.r15, .lit 20), (.r12, .label "memcpy"), (.r14, .ptr 0 1408),
-    (.rsp, .ptr 0 680)],
-   ⟨0, 1544, 8, .lit 20⟩ :: ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ ::
-     wBaseSlots⟩
-def wStepD2Mid : Abs :=
-  ⟨[(.rbx, .lit 20), (.rsi, .lit 62), (.rbp, .ptr 0 1176), (.r13, .lit 20),
-    (.r15, .lit 42), (.r12, .label "memcpy"), (.r14, .ptr 0 1408),
-    (.rsp, .ptr 0 680)],
-   ⟨0, 1544, 8, .lit 42⟩ :: ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ ::
-     wBaseSlots⟩
-theorem wCkC1a : check wShD wWinD wStepC1 ((wCode.drop 377).take (385 - 377))
-    wStepC1Mid = some (.cond (.lit false) ".LWotsLeaf_26", 7) := by decide +kernel
-theorem wCkC1b2 : check wShD wWinD wStepC1Mid
-    ((wCode.drop 385).take (387 - 385)) wStepC1Mid =
-    some (.cond (.lit false) ".LWotsLeaf_26", 2) := by decide +kernel
-theorem wCkC1c : check wShD wWinD wStepC1Mid ((wCode.drop 387).take (392 - 387))
-    wStepC1Call = some (.call "memcpy", 5) := by decide +kernel
-theorem wCkD2a : check wShD wWinD wStepD2 ((wCode.drop 460).take (468 - 460))
-    wStepD2Mid = some (.cond (.lit false) ".LWotsLeaf_26", 7) := by decide +kernel
-theorem wCkD2b2 : check wShD wWinD wStepD2Mid
-    ((wCode.drop 468).take (470 - 468)) wStepD2Mid =
-    some (.cond (.lit false) ".LWotsLeaf_26", 2) := by decide +kernel
-theorem wCkD2c : check wShD wWinD wStepD2Mid ((wCode.drop 470).take (475 - 470))
-    wStepD2Call = some (.call "memcpy", 5) := by decide +kernel
-
-set_option maxHeartbeats 800000 in
-theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} :
-    WStepRunPropD (kw := kw) (kc := kc) (ks := ks) (kk := kk) C m₀ := by
-  intro hw hc hs hk hm₀ hC t i x m ht hi hx hm h0
-  obtain ⟨ec, es, ek⟩ := entries hc hs hk
-  have hG := wGeoD_ok hm₀ hi hx ht
-  have hCw : ∀ pc, At wCode kw pc → C pc := fun pc h => hC pc ⟨_, .head _, h⟩
-  have hCc : ∀ pc, At Common.Memcpy.code kc pc → C pc :=
-    fun pc h => hC pc ⟨_, .tail _ (.head _), h⟩
-  have hCs : ∀ pc, At Common.Memset.code ks pc → C pc :=
-    fun pc h => hC pc ⟨_, .tail _ (.tail _ (.head _)), h⟩
-  have hCk : ∀ pc, At Common.KeccakF.code kk pc → C pc :=
-    fun pc h => hC pc ⟨_, .tail _ (.tail _ (.tail _ (.head _))), h⟩
-  obtain ⟨⟨hstk, hrc, hout⟩, hseed, hkey, hmsg, hsig, -, -, -, -, -, -, -,
-    hrcb, -, hgot⟩ := hm₀
-  have hB := low_toNat hstk
-  have hnw := low_noWrap hstk
-  unfold NoWrap at hnw
-  have at' : ∀ j, j ≤ 3088 → (lowOf m₀ 3088 + BitVec.ofNat 64 j).toNat =
-      (lowOf m₀ 3088).toNat + j := fun j hj => toNat_add_ofNat _ _ (by omega)
-  have hW : ∀ p, Win (wGeoD m₀ i x t).regions wWinD p → WR m₀ p :=
-    wWinD_R hnw hout.2.1
-  have wStack : ∀ {lo hi : Nat}, hi ≤ 3088 → ∀ p,
-      Win (wGeoD m₀ i x t).regions [(0, lo, hi)] p → WR m₀ p := by
-    intro lo hi hhi p hp
-    refine .inr ?_
-    have h := winLow (n := 3088) (by omega)
-      (by simp [Nat.ble_eq, hhi]) p hp
-    exact h
-  -- segment wrapper
-  have seg : ∀ {a b c : Nat} {A A' : Abs} {e : Exit} {m : MachineData},
-      (a.ble b && b.ble wCode.length) = true →
-      check wShD wWinD A ((wCode.drop a).take (b - a)) A' = some (e, c) →
-      Sat (wGeoD m₀ i x t) A m → Fr m₀ (WR m₀) m →
-      Run (In C m₀ (WR m₀)) (fun st => (Sat (wGeoD m₀ i x t) A' st.data ∧
-        Fr m₀ (WR m₀) st.data) ∧
-        PcOk ((wGeoD m₀ i x t).env m (Host.addrOf (kw + b)).toBitVec) e
-          (Host.addrOf (kw + b)) st) c ⟨m, Host.addrOf (kw + a)⟩ :=
-    fun {a b c A A' e m} hj hck hm h0 =>
-      segF (i := a) (j := b) _ hG hw hj hck hm h0
-        (fun _ _ => rfl) hCw hW
-  -- PcOk resolvers
-  have pcT : ∀ {st : MachineState} {l : String} {j : Nat} {e : Env}
-      {next : Int64}, PcOk e (.cond (.lit true) l) next st →
-      Labels.label l = Host.addrOf (kw + j) → st.pc = Host.addrOf (kw + j) := by
-    intro st l j e next h hl
-    simp only [PcOk] at h
-    rw [hl] at h
-    exact h
-  have pcF : ∀ {st : MachineState} {l : String} {e : Env} {next : Int64},
-      PcOk e (.cond (.lit false) l) next st → st.pc = next := by
-    intro st l e next h
-    simp only [PcOk] at h
-    exact h
-  have pcJ : ∀ {st : MachineState} {l : String} {j : Nat} {e : Env}
-      {next : Int64}, PcOk e (.jump l) next st →
-      Labels.label l = Host.addrOf (kw + j) → st.pc = Host.addrOf (kw + j) := by
-    intro st l j e next h hl
-    simp only [PcOk] at h
-    rw [hl] at h
-    exact h
-  refine Run.cast (a := 23 + (stCost ((lowOf m₀ 3088).toNat + 1208) 344 + (12 + (5 + (7 + (2 + (5 +
-    (cpCost ((lowOf m₀ 3088).toNat + 1428) ((lowOf m₀ 3088).toNat + 882) 22 + (5 + (4 + (3 + (7 + (2 + (5 +
-    (cpCost ((lowOf m₀ 3088).toNat + 1450) ((lowOf m₀ 3088).toNat + 1176) 20 + (5 + (4 + (5 +
-    (cpCost ((lowOf m₀ 3088).toNat + 2008) ((lowOf m₀ 3088).toNat + 1208) 200 + (2 + (6 +
-    (stCost ((lowOf m₀ 3088).toNat + 1040) 136 + (4 +
-    (cpCost ((lowOf m₀ 3088).toNat + 1040) ((lowOf m₀ 3088).toNat + 1408) 62 + (38 + (6005 + (12 +
-    (if t + 1 = 15 then 1 else 0)))))))))))))))))))))))))))) ?_ ?_
-  · have c22 : cpCost ((lowOf m₀ 3088).toNat + 1428) ((lowOf m₀ 3088).toNat + 882) 22 = 123 := by
-      rw [cpSmall (by decide) (by decide)]
-    have c20 : cpCost ((lowOf m₀ 3088).toNat + 1450) ((lowOf m₀ 3088).toNat + 1176) 20 = 113 := by
-      rw [cpSmall (by decide) (by decide)]
-    have c62 : cpCost ((lowOf m₀ 3088).toNat + 1040) ((lowOf m₀ 3088).toNat + 1408) 62 = 323 := by
-      rw [cpSmall (by decide) (by decide)]
-    unfold stepCost
-    rw [c22, c20, c62]
-    by_cases ht15 : t + 1 = 15
-    · rw [if_pos ht15, if_pos ht15]; omega
-    · rw [if_neg ht15, if_neg ht15]; omega
-  -- a1 + memset344
-  refine (seg (by decide +kernel) wCkA1 hm h0).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  refine (callSt 672 (A' := wStepA2') (B := lowOf m₀ 3088) (N := 3096)
-    (wl := 1208) (hi := 1552) (n := 344) (r := 0) (lo := 1208)
-    (d := (lowOf m₀ 3088).toNat + 1208) es hG h3 h1 h2 rfl (by omega)
-    (h1.regs .rsp (.ptr 0 672) rfl)
-    ((congrArg BitVec.toNat (h1.regs .rdi (.ptr 0 1208) rfl)).trans
-      (at' 1208 (by omega)))
-    (congrArg BitVec.toNat (h1.regs .rdx (.lit 344) rfl)) rfl rfl (by omega)
-    (by omega) (by omega) (by omega) (wStack (by omega)) hCs
-    wSvA1).seq _ (fun st' h => ?_) rfl
-  have hfill : Fill st.data 344 st'.data := by
-    have := h.2
-    rw [show (reg st.data .rdx).toNat = 344 from
-      congrArg BitVec.toNat (h1.regs .rdx (.lit 344) rfl)] at this
-    exact this
-  have hfd : reg st.data .rdi = lowOf m₀ 3088 + BitVec.ofNat 64 1208 :=
-    h1.regs .rdi (.ptr 0 1208) rfl
-  have hfs : reg st.data .rsi = 0 := h1.regs .rsi _ rfl
-  obtain ⟨⟨⟨h1, h2⟩, h3⟩, -⟩ := h
-  have h1 : Sat (wGeoD m₀ i x t) wStepA2 st'.data := h1.add fun j hj => by
-    have hj : j < 8 := hj
-    have := hfill hfs (336 + j) (by omega)
-    rw [hfd, addr_add, show 1208 + (336 + j) = 1544 + j from by omega] at this
-    exact this.trans (congrArg some (byteOf_zero j).symm)
-  obtain ⟨m, pc⟩ := st'
-  cases h3
-  -- a2 + b
-  refine (seg (by decide +kernel) wCkA2 h1 h2).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  obtain ⟨m, pc⟩ := st
-  have h3 := pcT h3 (hw.label (j := 365) rfl)
-  subst h3
-  refine (seg (by decide +kernel) wCkB h1 h2).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  obtain ⟨m, pc⟩ := st
-  have h3 := pcJ h3 (hw.label (j := 377) rfl)
-  subst h3
-  -- c1 split + memcpy22
-  refine (seg (by decide +kernel) wCkC1a h1 h2).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  obtain ⟨m, pc⟩ := st
-  have h3 := pcF h3
-  subst h3
-  refine (seg (by decide +kernel) wCkC1b2 h1 h2).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  obtain ⟨m, pc⟩ := st
-  have h3 := pcF h3
-  subst h3
-  refine (seg (by decide +kernel) wCkC1c h1 h2).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  refine (callCp' 672 (A' := wStepC1b) (B := lowOf m₀ 3088) (N := 3096)
-    (d := (lowOf m₀ 3088).toNat + 1428) (s := (lowOf m₀ 3088).toNat + 882)
-    (n := 22) (r := 0) (lo := 1428) (wl := 1428) (hi := 1450) ec hG h3 h1 h2
-    rfl (by omega) (by omega) (h1.regs .rsp (.ptr 0 672) rfl)
-    ((congrArg BitVec.toNat (h1.regs .rdi (.ptr 0 1428) rfl)).trans
-      (at' 1428 (by omega)))
-    ((congrArg BitVec.toNat (h1.regs .rsi (.ptr 0 882) rfl)).trans
-      (at' 882 (by omega)))
-    (congrArg BitVec.toNat (h1.regs .rdx (.lit 22) rfl)) rfl rfl (by omega)
-    (by omega) (by omega)
-    (by rw [h1.regs .rsi (.ptr 0 882) rfl]
-        exact mappedSub (h1.mapped 0 _ _ rfl) (by omega))
-    (by omega) (by omega) (by omega) (wStack (by omega)) hCc
-    wSvC1).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  obtain ⟨m, pc⟩ := st
-  cases h3
-  -- c1b + c2 + d1
-  refine (seg (by decide +kernel) wCkC1b h1 h2).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  obtain ⟨m, pc⟩ := st
-  have h3 := pcT h3 (hw.label (j := 372) rfl)
-  subst h3
-  refine (seg (by decide +kernel) wCkC2 h1 h2).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  obtain ⟨m, pc⟩ := st
-  have h3 := pcT h3 (hw.label (j := 451) rfl)
-  subst h3
-  refine (seg (by decide +kernel) wCkD1 h1 h2).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  obtain ⟨m, pc⟩ := st
-  have h3 := pcJ h3 (hw.label (j := 460) rfl)
-  subst h3
-  -- d2 split + memcpy20
-  refine (seg (by decide +kernel) wCkD2a h1 h2).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  obtain ⟨m, pc⟩ := st
-  have h3 := pcF h3
-  subst h3
-  refine (seg (by decide +kernel) wCkD2b2 h1 h2).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  obtain ⟨m, pc⟩ := st
-  have h3 := pcF h3
-  subst h3
-  refine (seg (by decide +kernel) wCkD2c h1 h2).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  refine (callCp' 672 (A' := wStepD2b) (B := lowOf m₀ 3088) (N := 3096)
-    (d := (lowOf m₀ 3088).toNat + 1450) (s := (lowOf m₀ 3088).toNat + 1176)
-    (n := 20) (r := 0) (lo := 1450) (wl := 1450) (hi := 1470) ec hG h3 h1 h2
-    rfl (by omega) (by omega) (h1.regs .rsp (.ptr 0 672) rfl)
-    ((congrArg BitVec.toNat (h1.regs .rdi (.ptr 0 1450) rfl)).trans
-      (at' 1450 (by omega)))
-    ((congrArg BitVec.toNat (h1.regs .rsi (.ptr 0 1176) rfl)).trans
-      (at' 1176 (by omega)))
-    (congrArg BitVec.toNat (h1.regs .rdx (.lit 20) rfl)) rfl rfl (by omega)
-    (by omega) (by omega)
-    (by rw [h1.regs .rsi (.ptr 0 1176) rfl]
-        exact mappedSub (h1.mapped 0 _ _ rfl) (by omega))
-    (by omega) (by omega) (by omega) (wStack (by omega)) hCc
-    wSvD2).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  obtain ⟨m, pc⟩ := st
-  cases h3
-  -- d2b + d3
-  refine (seg (by decide +kernel) wCkD2b h1 h2).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  obtain ⟨m, pc⟩ := st
-  have h3 := pcT h3 (hw.label (j := 455) rfl)
-  subst h3
-  refine (seg (by decide +kernel) wCkD3 h1 h2).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  obtain ⟨m, pc⟩ := st
-  have h3 := pcT h3 (hw.label (j := 534) rfl)
-  subst h3
-  -- e1 + memcpy200
-  refine (seg (by decide +kernel) wCkE1 h1 h2).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  refine (callCp' 672 (A' := wStepE2) (B := lowOf m₀ 3088) (N := 3096)
-    (d := (lowOf m₀ 3088).toNat + 2008) (s := (lowOf m₀ 3088).toNat + 1208)
-    (n := 200) (r := 0) (lo := 2008) (wl := 2008) (hi := 2208) ec hG h3 h1 h2
-    rfl (by omega) (by omega) (h1.regs .rsp (.ptr 0 672) rfl)
-    ((congrArg BitVec.toNat (h1.regs .rdi (.ptr 0 2008) rfl)).trans
-      (at' 2008 (by omega)))
-    ((congrArg BitVec.toNat (h1.regs .rsi (.ptr 0 1208) rfl)).trans
-      (at' 1208 (by omega)))
-    (congrArg BitVec.toNat (h1.regs .rdx (.lit 200) rfl)) rfl rfl (by omega)
-    (by omega) (by omega)
-    (by rw [h1.regs .rsi (.ptr 0 1208) rfl]
-        exact mappedSub (h1.mapped 0 _ _ rfl) (by omega))
-    (by omega) (by omega) (by omega) (wStack (by omega)) hCc
-    wSvE1).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  obtain ⟨m, pc⟩ := st
-  cases h3
-  -- e2a + e2b + memset136
-  refine (seg (by decide +kernel) wCkE2a h1 h2).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  obtain ⟨m, pc⟩ := st
-  have h3 := pcF h3
-  subst h3
-  refine (seg (by decide +kernel) wCkE2b h1 h2).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  refine (callSt 672 (A' := wStepE3) (B := lowOf m₀ 3088) (N := 3096)
-    (wl := 1040) (hi := 1176) (n := 136) (r := 0) (lo := 1040)
-    (d := (lowOf m₀ 3088).toNat + 1040) es hG h3 h1 h2 rfl (by omega)
-    (h1.regs .rsp (.ptr 0 672) rfl)
-    ((congrArg BitVec.toNat (h1.regs .rdi (.ptr 0 1040) rfl)).trans
-      (at' 1040 (by omega)))
-    (congrArg BitVec.toNat (h1.regs .rdx (.lit 136) rfl)) rfl rfl (by omega)
-    (by omega) (by omega) (by omega) (wStack (by omega)) hCs
-    wSvE2).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨⟨h1, h2⟩, h3⟩, -⟩ := h
-  obtain ⟨m, pc⟩ := st
-  cases h3
-  -- e3 + memcpy62
-  refine (seg (by decide +kernel) wCkE3 h1 h2).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  refine (callCp' 672 (A' := wStepE4) (B := lowOf m₀ 3088) (N := 3096)
-    (d := (lowOf m₀ 3088).toNat + 1040) (s := (lowOf m₀ 3088).toNat + 1408)
-    (n := 62) (r := 0) (lo := 1040) (wl := 1040) (hi := 1102) ec hG h3 h1 h2
-    rfl (by omega) (by omega) (h1.regs .rsp (.ptr 0 672) rfl)
-    ((congrArg BitVec.toNat (h1.regs .rdi (.ptr 0 1040) rfl)).trans
-      (at' 1040 (by omega)))
-    ((congrArg BitVec.toNat (h1.regs .rsi (.ptr 0 1408) rfl)).trans
-      (at' 1408 (by omega)))
-    (congrArg BitVec.toNat (h1.regs .rdx (.lit 62) rfl)) rfl rfl (by omega)
-    (by omega) (by omega)
-    (by rw [h1.regs .rsi (.ptr 0 1408) rfl]
-        exact mappedSub (h1.mapped 0 _ _ rfl) (by omega))
-    (by omega) (by omega) (by omega) (wStack (by omega)) hCc
-    wSvE3).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  obtain ⟨m, pc⟩ := st
-  cases h3
-  -- e4 + keccak_f
-  refine (seg (by decide +kernel) wCkE4 h1 h2).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  refine (callKf' 672 (A' := wStepE5) (B := lowOf m₀ 3088) (N := 3096)
-    (r := 0) (lo := 2008) ek hG h3 h1 h2 rfl (by omega) (by omega)
-    (h1.regs .rsp (.ptr 0 672) rfl) rfl (h1.regs .rdi (.ptr 0 2008) rfl)
-    (by omega) (by omega) hrc.1 hrc.2.1 hrc.2.2
-    (by unfold Apart at hrc ⊢; omega)
-    (by intro p hp; rcases hp with hp | hp <;> exact wStack (by omega) p hp)
-    hCk wSvE4).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  obtain ⟨m, pc⟩ := st
-  cases h3
-  -- e5 cond + transfer (+ jmp602 last)
-  refine (seg (by decide +kernel) wCkE5 h1 h2).seq (if t + 1 = 15 then 1 else 0) (fun st h => ?_) ?_
-  · obtain ⟨⟨h1, h2⟩, h3⟩ := h
-    obtain ⟨m, pc⟩ := st
-    have hcond : ((SBool.not (.cmp .eq .W64
-        (.bin .add .W64 (.var 19) (.lit 1)) (.lit 15))).eval
-        ((wGeoD m₀ i x t).env m (Host.addrOf (kw + 602)).toBitVec) = true) ↔
-        t + 1 ≠ 15 := by
-      simp only [SBool.eval, eqEval]
-      simp [wGeoD, wvD, Geo.env, addEval]
-      omega
-    simp only [PcOk] at h3
-    by_cases ht15 : t + 1 = 15
-    · rw [if_neg (by simp [hcond, ht15]), if_pos ht15]
-      refine Run.cast (by omega) ?_
-      refine (seg (by decide +kernel) wCkJmp h1 h2).seq 0 (fun st h => ?_) rfl
-      obtain ⟨⟨h1, h2⟩, h3⟩ := h
-      obtain ⟨m, pc⟩ := st
-      have h3 := pcJ h3 (hw.label (j := 247) rfl)
-      subst h3
-      exact Run.done ⟨⟨wSatSucc h1, h2⟩, rfl⟩
-    · rw [if_pos (by simp [hcond, ht15]), if_neg ht15,
-        hw.label (j := 279) rfl] at h3
-      subst h3
-      exact Run.done ⟨⟨wSatSucc h1, h2⟩, rfl⟩
-  · omega
-
-set_option maxHeartbeats 800000 in
-theorem wLeafRunD {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : MachineData} :
-    WLeafRunPropD (kw := kw) (kc := kc) (ks := ks) (kk := kk) (ku := ku) (kf := kf) C m₀ := by
-  intro hw hc hs hk hu hf hm₀ hC i x t m hi hx ht hm h0
-  obtain ⟨ec, es, -⟩ := entries hc hs hk
-  have eu := upExact hu hc hs hk
-  have ef := (fiExact hf hc hs hk).entry (hf.label (j := 0) rfl).symm
-  rw [show Host.addrOf ku = Labels.label Common.Update.entryLabel from
-    (hu.label (j := 0) rfl).symm] at eu
-  have hG := wGeoD_ok hm₀ hi hx ht
-  have hCw : ∀ pc, At wCode kw pc → C pc := fun pc h => hC pc ⟨_, .head _, h⟩
-  have hCc : ∀ pc, At Common.Memcpy.code kc pc → C pc :=
-    fun pc h => hC pc ⟨_, .tail _ (.head _), h⟩
-  have hCs : ∀ pc, At Common.Memset.code ks pc → C pc :=
-    fun pc h => hC pc ⟨_, .tail _ (.tail _ (.head _)), h⟩
-  have hCu : ∀ pc, AtL [(Common.Update.code, ku), (Common.Memcpy.code, kc),
-      (Common.KeccakF.code, kk)] pc → C pc := by
-    intro pc h
-    obtain ⟨f, hf, hat⟩ := h
-    refine hC pc ⟨f, ?_, hat⟩
-    simp only [List.mem_cons, List.mem_singleton] at hf ⊢
-    rcases hf with rfl | rfl | rfl <;> simp
-  have hCf : ∀ pc, AtL [(Common.Finalize.code, kf), (Common.Memcpy.code, kc),
-      (Common.Memset.code, ks), (Common.KeccakF.code, kk)] pc → C pc := by
-    intro pc h
-    obtain ⟨f, hf, hat⟩ := h
-    refine hC pc ⟨f, ?_, hat⟩
-    simp only [List.mem_cons, List.mem_singleton] at hf ⊢
-    rcases hf with rfl | rfl | rfl <;> simp
-  obtain ⟨⟨hstk, hrc, hout⟩, hseed, hkey, hmsg, hsig, ha1, ha2, ha3, ha4, ha5,
-    ha6, ha7, hrcb, hrcout, hgot⟩ := hm₀
-  have hB := low_toNat hstk
-  have hnw := low_noWrap hstk
-  unfold NoWrap at hnw
-  have at' : ∀ j, j ≤ 3088 → (lowOf m₀ 3088 + BitVec.ofNat 64 j).toNat =
-      (lowOf m₀ 3088).toNat + j := fun j hj => toNat_add_ofNat _ _ (by omega)
-  have hW : ∀ p, Win (wGeoD m₀ i x t).regions wWinD p → WR m₀ p :=
-    wWinD_R hnw hout.2.1
-  have wStack : ∀ {lo hi : Nat}, hi ≤ 3088 → ∀ p,
-      Win (wGeoD m₀ i x t).regions [(0, lo, hi)] p → WR m₀ p := by
-    intro lo hi hhi p hp
-    exact .inr (winLow (n := 3088) (by omega) (by simp [Nat.ble_eq, hhi]) p hp)
-  have seg : ∀ {a b c : Nat} {A A' : Abs} {e : Exit} {m : MachineData},
-      (a.ble b && b.ble wCode.length) = true →
-      check wShD wWinD A ((wCode.drop a).take (b - a)) A' = some (e, c) →
-      Sat (wGeoD m₀ i x t) A m → Fr m₀ (WR m₀) m →
-      Run (In C m₀ (WR m₀)) (fun st => (Sat (wGeoD m₀ i x t) A' st.data ∧
-        Fr m₀ (WR m₀) st.data) ∧
-        PcOk ((wGeoD m₀ i x t).env m (Host.addrOf (kw + b)).toBitVec) e
-          (Host.addrOf (kw + b)) st) c ⟨m, Host.addrOf (kw + a)⟩ :=
-    fun {a b c A A' e m} hj hck hm h0 =>
-      segF (i := a) (j := b) _ hG hw hj hck hm h0
-        (fun _ _ => rfl) hCw hW
-  have pcJ : ∀ {st : MachineState} {l : String} {j : Nat} {e : Env}
-      {next : Int64}, PcOk e (.jump l) next st →
-      Labels.label l = Host.addrOf (kw + j) → st.pc = Host.addrOf (kw + j) := by
-    intro st l j e next h hl
-    simp only [PcOk] at h
-    rw [hl] at h
-    exact h
-  refine Run.cast (a := 5 + (cpCost ((lowOf m₀ 3088).toNat + 1208) ((lowOf m₀ 3088).toNat + 2240) 800 + (13 +
-    (stCost ((lowOf m₀ 3088).toNat + 2240) 344 + (4 +
-    (upCost ((lowOf m₀ 3088).toNat + 2240) 0 20 (reg m₀ .rsi).toNat + (4 +
-    (upCost ((lowOf m₀ 3088).toNat + 2240) 20 22 ((lowOf m₀ 3088).toNat + 2008) + (4 +
-    (upCost ((lowOf m₀ 3088).toNat + 2240) 42 800 ((lowOf m₀ 3088).toNat + 1208) + (3 +
-    (fiCost ((lowOf m₀ 3088).toNat + 296) ((lowOf m₀ 3088).toNat + 2240) 26 + (27 + (8 + 0)))))))))))))) ?_ ?_
-  · unfold leafCostD
-    have u20 : upCost ((lowOf m₀ 3088).toNat + 2240) 0 20 (reg m₀ .rsi).toNat =
-        158 := up20 _ _
-    have u20' : upCost ((lowOf m₀ 3088).toNat + 2240) 0 20 0 = 158 := up20 _ _
-    have u22 : upCost ((lowOf m₀ 3088).toNat + 2240) 20 22
-        ((lowOf m₀ 3088).toNat + 2008) = 168 := up22 _ _
-    rw [u20, u20', u22]
-    omega
-  -- L1 + memcpy800 (src frame2240!)
-  refine (seg (by decide +kernel) wCkL1 hm h0).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  refine (callCp' 672 (A' := wLeafMid) (B := lowOf m₀ 3088) (N := 3096)
-    (d := (lowOf m₀ 3088).toNat + 1208) (s := (lowOf m₀ 3088).toNat + 2240)
-    (n := 800) (r := 0) (lo := 1208) (wl := 1208) (hi := 2008) ec hG h3 h1 h2
-    rfl (by omega) (by omega) (h1.regs .rsp (.ptr 0 672) rfl)
-    ((congrArg BitVec.toNat (h1.regs .rdi (.ptr 0 1208) rfl)).trans
-      (at' 1208 (by omega)))
-    ((congrArg BitVec.toNat (h1.regs .rsi (.ptr 0 2240) rfl)).trans
-      (at' 2240 (by omega)))
-    (congrArg BitVec.toNat (h1.regs .rdx (.lit 800) rfl)) rfl rfl (by omega)
-    (by omega) (by omega)
-    (by rw [h1.regs .rsi (.ptr 0 2240) rfl]
-        exact mappedSub (h1.mapped 0 _ _ rfl) (by omega))
-    (by omega) (by omega) (by omega) (wStack (by omega)) hCc
-    wSvL1).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  obtain ⟨m, pc⟩ := st
-  cases h3
-  -- L2 + memset344
-  refine (seg (by decide +kernel) wCkL2 h1 h2).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  refine (callSt 672 (A' := wLeafMid') (B := lowOf m₀ 3088) (N := 3096)
-    (wl := 2240) (hi := 2584) (n := 344) (r := 0) (lo := 2240)
-    (d := (lowOf m₀ 3088).toNat + 2240) es hG h3 h1 h2 rfl (by omega)
-    (h1.regs .rsp (.ptr 0 672) rfl)
-    ((congrArg BitVec.toNat (h1.regs .rdi (.ptr 0 2240) rfl)).trans
-      (at' 2240 (by omega)))
-    (congrArg BitVec.toNat (h1.regs .rdx (.lit 344) rfl)) rfl rfl (by omega)
-    (by omega) (by omega) (by omega) (wStack (by omega)) hCs
-    wSvL2).seq _ (fun st' h => ?_) rfl
-  have hfill : Fill st.data 344 st'.data := by
-    have := h.2
-    rw [show (reg st.data .rdx).toNat = 344 from
-      congrArg BitVec.toNat (h1.regs .rdx (.lit 344) rfl)] at this
-    exact this
-  have hfd : reg st.data .rdi = lowOf m₀ 3088 + BitVec.ofNat 64 2240 :=
-    h1.regs .rdi (.ptr 0 2240) rfl
-  have hfs : reg st.data .rsi = 0 := h1.regs .rsi _ rfl
-  obtain ⟨⟨⟨h1, h2⟩, h3⟩, -⟩ := h
-  have h1 : Sat (wGeoD m₀ i x t) (wLeafPos 0) st'.data := h1.add fun j hj => by
-    have hj : j < 8 := hj
-    have := hfill hfs (336 + j) (by omega)
-    rw [hfd, addr_add, show 2240 + (336 + j) = 2576 + j from by omega] at this
-    exact this.trans (congrArg some (byteOf_zero j).symm)
-  obtain ⟨m, pc⟩ := st'
-  cases h3
-  -- pos/got helpers (tfPass pattern)
-  have getPos : ∀ {p : Nat} {L : List (Reg64 × Sym)} {m : MachineData},
-      p < 136 → Sat (wGeoD m₀ i x t) ⟨L, ⟨0, 2576, 8, .lit p⟩ :: wLeafSlots⟩ m →
-      posOf m (lowOf m₀ 3088 + BitVec.ofNat 64 2240) = p :=
-    fun {p L m} hp h => by
-      refine (posOfSlot (v := BitVec.ofNat 64 p) fun j hj => ?_).trans
-        (ofNat_toNat' (by omega))
-      rw [addr_add, show 2240 + (336 + j) = 2576 + j from by omega]
-      exact h.slots _ (.head _) j hj
-  have putPos : ∀ {p : Nat} {L : List (Reg64 × Sym)} {m : MachineData},
-      Sat (wGeoD m₀ i x t) ⟨L, wLeafSlots⟩ m →
-      posOf m (lowOf m₀ 3088 + BitVec.ofNat 64 2240) = p →
-      Sat (wGeoD m₀ i x t) ⟨L, ⟨0, 2576, 8, .lit p⟩ :: wLeafSlots⟩ m :=
-    fun {p L m} h hp => h.add fun j hj => by
-      have := posSlot (h := lowOf m₀ 3088 + BitVec.ofNat 64 2240)
-        (mappedSub (h.mapped 0 _ _ rfl) (by omega)) j hj
-      rw [addr_add, hp, show 2240 + (336 + j) = 2576 + j from by omega] at this
-      exact this
-  have gc : ∀ {L : List (Reg64 × Sym)} {S : List Write} {m : MachineData},
-      Sat (wGeoD m₀ i x t) ⟨L, S⟩ m →
-      (⟨3, 0, 8, .label "memcpy"⟩ : Write) ∈ S →
-      BytesAt m.dmem (gotAddr "memcpy")
-        (Int.toBytes 8 (Labels.label "memcpy").toBitVec.toInt) :=
-    fun h hm => bytesAtWord (h.slots _ hm)
-  have gs : ∀ {L : List (Reg64 × Sym)} {S : List Write} {m : MachineData},
-      Sat (wGeoD m₀ i x t) ⟨L, S⟩ m →
-      (⟨1, 0, 8, .label "memset"⟩ : Write) ∈ S →
-      BytesAt m.dmem (gotAddr "memset")
-        (Int.toBytes 8 (Labels.label "memset").toBitVec.toInt) :=
-    fun h hm => bytesAtWord (h.slots _ hm)
-  obtain ⟨gc1, gc2, gc3, -⟩ := hgot.1 "memcpy" (.head _)
-  obtain ⟨gs1, gs2, gs3, -⟩ := hgot.1 "memset" (.tail _ (.head _))
-  have hmemC : (⟨3, 0, 8, .label "memcpy"⟩ : Write) ∈
-      (wLeafUpCall 0 20 (.ptr 6 0)).slots := by
-    simp [wLeafUpCall, wLeafSlots, wSaved, wGotF]
-  have hmemC' : ∀ (p n : Nat) (src : Sym),
-      (⟨3, 0, 8, .label "memcpy"⟩ : Write) ∈ (wLeafUpCall p n src).slots := by
-    intro p n src
-    simp [wLeafUpCall, wLeafSlots, wSaved, wGotF]
-  have hmemS : (⟨1, 0, 8, .label "memset"⟩ : Write) ∈ wLeafFiCall.slots := by
-    simp [wLeafFiCall, wLeafSlots, wSaved, wGotF]
-  have hmemC2 : (⟨3, 0, 8, .label "memcpy"⟩ : Write) ∈ wLeafFiCall.slots := by
-    simp [wLeafFiCall, wLeafSlots, wSaved, wGotF]
-  -- L3 update20 seed (rsi region 6 = reg m₀ .rsi)
-  refine (seg (by decide +kernel) wCkL3 h1 h2).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  refine (callUp 672 (A' := wLeafMid') (lo := 2240) (n := 20) (p := 0)
-    (d := reg m₀ .rsi) eu hG h3 h1 h2 rfl (by omega) (by omega) (by omega)
-    (h1.regs .rsp (.ptr 0 672) rfl) (h1.regs .rdi (.ptr 0 2240) rfl)
-    (h1.regs .rsi (.ptr 6 0) rfl)
-    (congrArg BitVec.toNat (h1.regs .rdx (.lit 20) rfl))
-    (getPos (by omega) h1) (by omega)
-    (fun j hj => h2.kept _ (hseed.1 j hj)) hseed.2.1
-    (by have ha := hseed.2.2
-        unfold Apart at ha
-        omega)
-    hrc.1 hrc.2.1 hrc.2.2 (gc h1 hmemC) gc2 gc3
-    (by intro q hq; rcases hq with hq | hq <;> exact wStack (by omega) q hq)
-    hCu wSvL3).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
-  have h1 := putPos h1 h4
-  rw [show (0 + 20) % 136 = 20 from by decide] at h1
-  obtain ⟨m, pc⟩ := st
-  cases h3
-  -- L4 update22 staging
-  refine (seg (by decide +kernel) wCkL4 h1 h2).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  have t4 := at' 2008 (by omega)
-  refine (Run.cast (by rw [t4]) (callUp 672 (A' := wLeafMid') (lo := 2240)
-    (n := 22) (p := 20) (d := lowOf m₀ 3088 + BitVec.ofNat 64 2008) eu hG h3
-    h1 h2 rfl (by omega) (by omega) (by omega)
-    (h1.regs .rsp (.ptr 0 672) rfl) (h1.regs .rdi (.ptr 0 2240) rfl)
-    (h1.regs .rsi (.ptr 0 2008) rfl)
-    (congrArg BitVec.toNat (h1.regs .rdx (.lit 22) rfl))
-    (getPos (by omega) h1) (by omega)
-    (mappedSub (h1.mapped 0 _ _ rfl) (by omega))
-    (by unfold NoWrap; rw [t4]; omega) (by rw [t4]; omega)
-    hrc.1 hrc.2.1 hrc.2.2 (gc h1 (hmemC' 20 22 _)) gc2 gc3
-    (by intro q hq; rcases hq with hq | hq <;> exact wStack (by omega) q hq)
-    hCu wSvL4)).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
-  have h1 := putPos h1 h4
-  rw [show (20 + 22) % 136 = 42 from by decide] at h1
-  obtain ⟨m, pc⟩ := st
-  cases h3
-  -- L5 update800
-  refine (seg (by decide +kernel) wCkL5 h1 h2).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  have t5 := at' 1208 (by omega)
-  refine (Run.cast (by rw [t5]) (callUp 672 (A' := wLeafMid') (lo := 2240)
-    (n := 800) (p := 42) (d := lowOf m₀ 3088 + BitVec.ofNat 64 1208) eu hG h3
-    h1 h2 rfl (by omega) (by omega) (by omega)
-    (h1.regs .rsp (.ptr 0 672) rfl) (h1.regs .rdi (.ptr 0 2240) rfl)
-    (h1.regs .rsi (.ptr 0 1208) rfl)
-    (congrArg BitVec.toNat (h1.regs .rdx (.lit 800) rfl))
-    (getPos (by omega) h1) (by omega)
-    (mappedSub (h1.mapped 0 _ _ rfl) (by omega))
-    (by unfold NoWrap; rw [t5]; omega) (by rw [t5]; omega)
-    hrc.1 hrc.2.1 hrc.2.2 (gc h1 (hmemC' 42 800 _)) gc2 gc3
-    (by intro q hq; rcases hq with hq | hq <;> exact wStack (by omega) q hq)
-    hCu wSvL5)).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
-  have h1 := putPos h1 h4
-  rw [show (42 + 800) % 136 = 26 from by decide] at h1
-  obtain ⟨m, pc⟩ := st
-  cases h3
-  -- L6 finalize
-  refine (seg (by decide +kernel) wCkL6 h1 h2).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  refine (callFi (A' := wLeafEpi) (lo := 2240) (o := 2208) (p := 26) ef hG h3
-    h1 h2 rfl (by omega) (by omega) (by omega) (by omega)
-    (h1.regs .rsp (.ptr 0 672) rfl) (h1.regs .rdi (.ptr 0 2208) rfl)
-    (h1.regs .rsi (.ptr 0 2240) rfl) (getPos (by omega) h1) (by omega)
-    hrc.1 hrc.2.1 hrc.2.2 (fun l hl => ?_) hgot.2
-    (by intro q hq; rcases hq with hq | hq <;> exact wStack (by omega) q hq)
-    hCf wSvL6).seq _ (fun st h => ?_) rfl
-  · rcases List.mem_cons.mp hl with rfl | hl
-    · exact ⟨gc h1 hmemC2, gc2, gc3⟩
-    · cases List.mem_singleton.mp hl
-      exact ⟨gs h1 hmemS, gs2, gs3⟩
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  obtain ⟨m, pc⟩ := st
-  cases h3
-  -- L7 + epilogue
-  refine (seg (by decide +kernel) wCkL7 h1 h2).seq _ (fun st h => ?_) rfl
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  obtain ⟨m, pc⟩ := st
-  have h3 := pcJ h3 (hw.label (j := 606) rfl)
-  subst h3
-  refine (seg (by decide +kernel) wCkEpi h1 h2).seq 0 (fun st h => ?_) ?_
-  · obtain ⟨⟨h1, h2⟩, h3⟩ := h
-    exact Run.done (wDoneOf (by simp [wGeoD, wvD, wv'])
-      (by rw [low_add 3088 8 hstk]; simp) (by simp [wGeoD, wvD, wv']) h1 h2 h3)
-  · omega
-
-
 end WotsLeaf
-
 /-! Lane E (head/tail/rantai + hEnc + jembatan digit + rakit wExact):
 append after lane D patch (reopens namespace). Corrected leaf cost
 (lane D: memcpy800 source is frame 2240, not the signature region, so
@@ -6849,19 +6052,17 @@ attribute [local irreducible] _root_.Sphincs.digits
 theorem leafCostD_eq (m₀ : MachineData) :
     leafCostD m₀ = if 8 ∣ (lowOf m₀ 3088).toNat then 48162 else 54215 := by
   unfold leafCostD
-  have hcp : cpCost ((lowOf m₀ 3088).toNat + 1208)
-      ((lowOf m₀ 3088).toNat + 2240) 800 =
-      if 8 ∣ (lowOf m₀ 3088).toNat then 512 else 4013 := by
+  generalize (lowOf m₀ 3088).toNat = F
+  have hcp : cpCost (F + 1208) (F + 2240) 800 =
+      if 8 ∣ F then 512 else 4013 := by
     unfold cpCost
     rw [ite_neg (by decide)]
-    have h : (8 ∣ (lowOf m₀ 3088).toNat + 1208 ∧
-        8 ∣ (lowOf m₀ 3088).toNat + 2240 ∧ 8 ∣ 800) ↔
-        8 ∣ (lowOf m₀ 3088).toNat := by omega
+    have h : (8 ∣ F + 1208 ∧ 8 ∣ F + 2240 ∧ 8 ∣ 800) ↔ 8 ∣ F := by omega
     simp only [h]
   rw [hcp, stEval (by decide) (by decide)
-      (by omega : 8 ∣ (lowOf m₀ 3088).toNat + 2240 ↔ 8 ∣ (lowOf m₀ 3088).toNat),
+      (by omega : 8 ∣ F + 2240 ↔ 8 ∣ F),
     up20, up22, up800, fi26]
-  by_cases hF : 8 ∣ (lowOf m₀ 3088).toNat <;> simp [hF]
+  by_cases hF : 8 ∣ F <;> simp [hF]
 
 /-- Corrected some-path total: no `8 ∣ S` branch. -/
 def someCostE (F z : Nat) (m₀ : MachineData) : Nat :=
@@ -6873,7 +6074,8 @@ theorem someCostE_eq (m₀ : MachineData) (z : Nat) :
         5 * (40 - z) := by
   unfold someCostE
   rw [stepCost_eq, leafCostD_eq]
-  by_cases hF : 8 ∣ (lowOf m₀ 3088).toNat <;> simp [hF] <;> omega
+  generalize (lowOf m₀ 3088).toNat = F
+  by_cases hF : 8 ∣ F <;> simp [hF] <;> omega
 
 /-- Corrected exact step count. -/
 def wCostE (m : MachineData) : Nat :=
@@ -6900,7 +6102,7 @@ theorem wCost_sub_wCostE (m : MachineData) (hm : WPre m)
   rw [wCost_eq m hm, wCostE_eq m hm]
   have h := low_toNat hm.1.1
   have h8 : 8 ∣ (rspOf m).toNat := by omega
-  simp only [hsum, h8, hS, if_true]
+  simp only [hsum, h8, hS, if_true, if_false]
   omega
 
 /-! ## None path (E4 + doneOf), pc 603 → Done in 10 -/
@@ -6948,7 +6150,7 @@ The digit slots survive every chain/leaf segment and call window
 (all writes are at offsets ≥ 728 or ≤ 672), so carrying them in every
 Abs is what preserves the digit bytes through the black-box step/leaf
 runs. Step/leaf below are lane D's, copied with `wBaseSlotsE` /
-`wLeafSlotsE` (base slots ++ digit slots) and geometry `wGeoE`. -/
+`wLeafSlotsE` (base slots ++ digit slots) and geometry `wGeoChainE`. -/
 
 def wDigitSlots : List Write :=
   (List.range 40).map fun j => ⟨0, 688 + j, 1, .var (20 + j)⟩
@@ -6957,7 +6159,7 @@ def wvE (m₀ : MachineData) (ds : List Nat) (i x t : Nat) : Nat → BitVec 64 :
   fun j => if 20 ≤ j ∧ j < 60 then BitVec.ofNat 64 (ds.getD (j - 20) 0)
     else wvD m₀ i x t j
 
-def wGeoE (m₀ : MachineData) (ds : List Nat) (i x t : Nat) : Geo :=
+def wGeoChainE (m₀ : MachineData) (ds : List Nat) (i x t : Nat) : Geo :=
   ⟨(wGeoF m₀).regions, wvE m₀ ds i x t, (wGeoF m₀).ro⟩
 
 def wShE2 : Shape :=
@@ -6968,10 +6170,10 @@ def wBaseSlotsE : List Write := wBaseSlots ++ wDigitSlots
 def wLeafSlotsE : List Write := wLeafSlots ++ wDigitSlots
 def wWinE : List (Nat × Nat × Nat) := [(0, 0, 3088), (4, 0, 61)]
 
-theorem wGeoE_ok {m₀ : MachineData} (hm : WPre m₀) {ds : List Nat}
+theorem wGeoChainE_ok {m₀ : MachineData} (hm : WPre m₀) {ds : List Nat}
     (hds : ∀ x ∈ ds, x ≤ 15) (hlen : ds.length = 40)
     {i x t : Nat} (hi : i < 40) (hx : x < 16) (ht : t < 15) :
-    (wGeoE m₀ ds i x t).Ok wShE2 := by
+    (wGeoChainE m₀ ds i x t).Ok wShE2 := by
   have h := wGeoF_ok hm
   refine ⟨h.sizes, h.ro, h.noWrap, h.apart, h.labels, ⟨?_, ?_, ?_, ?_⟩,
     h.aliases, h.gots⟩
@@ -7014,24 +6216,25 @@ theorem wGeoE_ok {m₀ : MachineData} (hm : WPre m₀) {ds : List Nat}
 theorem wWinE_R {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
     (hnw : (lowOf m₀ 3088).toNat + 3096 ≤ 2 ^ 64)
     (hout : (reg m₀ .rdi).toNat + 61 ≤ 2 ^ 64)
-    (p : BitVec 64) (hp : Win (wGeoE m₀ ds i x t).regions wWinE p) : WR m₀ p := by
+    (p : BitVec 64) (hp : Win (wGeoChainE m₀ ds i x t).regions wWinE p) : WR m₀ p := by
   obtain ⟨a, ha, b, n, hb, h1, h2⟩ := hp
   simp only [wWinE, List.mem_cons, List.mem_singleton] at ha
-  rcases ha with rfl | rfl
+  rcases ha with rfl | rfl | ha
   · refine .inr ?_
     have hb' : b = lowOf m₀ 3088 ∧ n = 3096 := by
-      have hreg : (wGeoE m₀ ds i x t).regions[0]? = some (lowOf m₀ 3088, 3096) := rfl
+      have hreg : (wGeoChainE m₀ ds i x t).regions[0]? = some (lowOf m₀ 3088, 3096) := rfl
       rw [hreg] at hb; cases hb; exact ⟨rfl, rfl⟩
     obtain ⟨rfl, rfl⟩ := hb'
     rw [inRange_iff (by omega)]
     omega
   · refine .inl ?_
     have hb' : b = reg m₀ .rdi ∧ n = 61 := by
-      have hreg : (wGeoE m₀ ds i x t).regions[4]? = some (reg m₀ .rdi, 61) := rfl
+      have hreg : (wGeoChainE m₀ ds i x t).regions[4]? = some (reg m₀ .rdi, 61) := rfl
       rw [hreg] at hb; cases hb; exact ⟨rfl, rfl⟩
     obtain ⟨rfl, rfl⟩ := hb'
     rw [inRange_iff hout]
     omega
+  · cases ha
 
 /-! ## Head / tail Abs (digit slots carried; current digest slots are
 written by head as `load 2 (20i)` and read by tail as `load 0 792`,
@@ -7041,8 +6244,8 @@ def wDigitExpr (j : Nat) : Sym :=
   .un (.zext .W8) .W32 (.un (.bytes 0 1) .W64 (.var j))
 
 def wHeadCond (j : Nat) : SBool :=
-  ((.cmp .ult .W64 (wDigitExpr j) (.lit 14)).not).and
-    ((.cmp .eq .W64 (wDigitExpr j) (.lit 14)).not)
+  SBool.and (SBool.not (SBool.cmp .ult .W64 (wDigitExpr j) (.lit 14)))
+    (SBool.not (SBool.cmp .eq .W64 (wDigitExpr j) (.lit 14)))
 
 def wBase4 : List Write :=
   ⟨0, 760, 8, .ptr 5 0⟩ :: ⟨0, 864, 8, .ptr 4 0⟩ :: ⟨0, 872, 8, .ptr 6 0⟩ ::
@@ -7237,9 +6440,9 @@ abbrev WStepRunPropE {kw kc ks kk : Nat} (C : Int64 → Prop)
   (∀ pc, AtL [(wCode, kw), (Common.Memcpy.code, kc), (Common.Memset.code, ks),
     (Common.KeccakF.code, kk)] pc → C pc) →
   ∀ (t i x : Nat) (m : MachineData), t < 15 → i < 40 → x < 16 →
-    Sat (wGeoE m₀ ds i x t) wStepDE m → Fr m₀ (WR m₀) m →
+    Sat (wGeoChainE m₀ ds i x t) wStepDE m → Fr m₀ (WR m₀) m →
     Run (In C m₀ (WR m₀))
-      (fun st => (Sat (wGeoE m₀ ds i x (t + 1)) wStepDE st.data ∧
+      (fun st => (Sat (wGeoChainE m₀ ds i x (t + 1)) wStepDE st.data ∧
           Fr m₀ (WR m₀) st.data) ∧
         st.pc = Host.addrOf (kw + (if t + 1 = 15 then 247 else 279)))
       (stepCost (lowOf m₀ 3088).toNat + (if t + 1 = 15 then 1 else 0))
@@ -7256,7 +6459,7 @@ abbrev WLeafRunPropE {kw kc ks kk ku kf : Nat} (C : Int64 → Prop)
     (Common.KeccakF.code, kk), (Common.Update.code, ku),
     (Common.Finalize.code, kf)] pc → C pc) →
   ∀ (i x t : Nat) (m : MachineData), i < 40 → x < 16 → t < 15 →
-    Sat (wGeoE m₀ ds i x t) wLeafDE m → Fr m₀ (WR m₀) m →
+    Sat (wGeoChainE m₀ ds i x t) wLeafDE m → Fr m₀ (WR m₀) m →
     Run (In C m₀ (WR m₀)) (Done (WR m₀) m₀) (leafCostD m₀)
       ⟨m, Host.addrOf (kw + 618)⟩
 
@@ -7321,34 +6524,50 @@ theorem wBaseEvalE {m₀ : MachineData} {ds : List Nat} {i x t t' : Nat}
       .ptr 5 0, .ptr 4 0, .ptr 6 0, .ptr 2 0, .var 5, .var 7, .var 8,
       .var 9, .var 10, .var 6, .var 11, .label "memset", .label "memcpy"] ∨
       ∃ j < 40, v = .var (20 + j)) :
-    v.eval ((wGeoE m₀ ds i x t).env m 0) =
-      v.eval ((wGeoE m₀ ds i x t').env m 0) := by
+    v.eval ((wGeoChainE m₀ ds i x t).env m 0) =
+      v.eval ((wGeoChainE m₀ ds i x t').env m 0) := by
   rcases hv with hv | ⟨j, hj, rfl⟩
   · simp only [List.mem_cons, List.mem_singleton] at hv
     rcases hv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl | rfl | rfl | rfl | rfl <;> simp [wGeoE, wvE, wvD, wv', Geo.env]
-  · simp [wGeoE, wvE, Geo.env, hj]
+      rfl | rfl | rfl | rfl | rfl | hv
+    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
+    · cases hv
+  · simp [wGeoChainE, wvE, Geo.env, hj]
 
 /-- Step exit Abs in geo t transfers to wStepDE in geo t+1. -/
 theorem wSatSuccE {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
-    {m : MachineData} (h : Sat (wGeoE m₀ ds i x t) wStepNextE m) :
-    Sat (wGeoE m₀ ds i x (t + 1)) wStepDE m := by
+    {m : MachineData} (h : Sat (wGeoChainE m₀ ds i x t) wStepNextE m) :
+    Sat (wGeoChainE m₀ ds i x (t + 1)) wStepDE m := by
   refine ⟨fun r v hr => ?_, fun w hw j hj => ?_, h.mapped⟩
   · have hmem := mem_of_lookupReg hr
     simp only [wStepDE, wStepRegs, List.mem_cons, List.mem_singleton] at hmem
     rcases hmem with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · have := h.regs .r13 _ rfl
       rw [this]
-      simp [wGeoE, wvE, wvD, Geo.env, addEval]
+      simp [wGeoChainE, wvE, wvD, Geo.env, addEval]
     · exact h.regs .rbx _ rfl
     · exact h.regs .r12 _ rfl
     · exact h.regs .r14 _ rfl
     · exact h.regs .rsp _ rfl
   · have hw' : w ∈ wStepNextE.slots := by
       simp only [wStepNextE, wStepDE] at hw ⊢
-      exact .inr (.inr hw)
+      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hw)
     have := h.slots w hw' j hj
-    rw [show (wGeoE m₀ ds i x (t + 1)).base = (wGeoE m₀ ds i x t).base from rfl,
+    rw [show (wGeoChainE m₀ ds i x (t + 1)).base = (wGeoChainE m₀ ds i x t).base from rfl,
       this]
     congr 2
     apply wBaseEvalE
@@ -7361,7 +6580,7 @@ theorem wSatSuccE {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
         List.mem_singleton] at hw0
       simp only [List.mem_cons, List.mem_singleton]
       rcases hw0 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-        rfl | rfl | rfl | rfl | rfl | rfl <;> simp
+        rfl | rfl | rfl | rfl | rfl | rfl | hw0 <;> simp_all
     · exact .inr ⟨j, hj, rfl⟩
 def wStepA2E' : Abs := ⟨wStepA2E.regs, wBaseSlotsE⟩
 def wLeafMidE' : Abs := ⟨(wLeafPosE 0).regs, wLeafSlotsE⟩
@@ -7442,7 +6661,7 @@ theorem wStepRunE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
     WStepRunPropE (kw := kw) (kc := kc) (ks := ks) (kk := kk) C m₀ ds := by
   intro hw hc hs hk hm₀ hds hlen hC t i x m ht hi hx hm h0
   obtain ⟨ec, es, ek⟩ := entries hc hs hk
-  have hG := wGeoE_ok hm₀ hds hlen hi hx ht
+  have hG := wGeoChainE_ok hm₀ hds hlen hi hx ht
   have hCw : ∀ pc, At wCode kw pc → C pc := fun pc h => hC pc ⟨_, .head _, h⟩
   have hCc : ∀ pc, At Common.Memcpy.code kc pc → C pc :=
     fun pc h => hC pc ⟨_, .tail _ (.head _), h⟩
@@ -7457,10 +6676,10 @@ theorem wStepRunE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
   unfold NoWrap at hnw
   have at' : ∀ j, j ≤ 3088 → (lowOf m₀ 3088 + BitVec.ofNat 64 j).toNat =
       (lowOf m₀ 3088).toNat + j := fun j hj => toNat_add_ofNat _ _ (by omega)
-  have hW : ∀ p, Win (wGeoE m₀ ds i x t).regions wWinE p → WR m₀ p :=
+  have hW : ∀ p, Win (wGeoChainE m₀ ds i x t).regions wWinE p → WR m₀ p :=
     wWinE_R hnw hout.2.1
   have wStack : ∀ {lo hi : Nat}, hi ≤ 3088 → ∀ p,
-      Win (wGeoE m₀ ds i x t).regions [(0, lo, hi)] p → WR m₀ p := by
+      Win (wGeoChainE m₀ ds i x t).regions [(0, lo, hi)] p → WR m₀ p := by
     intro lo hi hhi p hp
     refine .inr ?_
     have h := winLow (n := 3088) (by omega)
@@ -7470,10 +6689,10 @@ theorem wStepRunE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
   have seg : ∀ {a b c : Nat} {A A' : Abs} {e : Exit} {m : MachineData},
       (a.ble b && b.ble wCode.length) = true →
       check wShE2 wWinE A ((wCode.drop a).take (b - a)) A' = some (e, c) →
-      Sat (wGeoE m₀ ds i x t) A m → Fr m₀ (WR m₀) m →
-      Run (In C m₀ (WR m₀)) (fun st => (Sat (wGeoE m₀ ds i x t) A' st.data ∧
+      Sat (wGeoChainE m₀ ds i x t) A m → Fr m₀ (WR m₀) m →
+      Run (In C m₀ (WR m₀)) (fun st => (Sat (wGeoChainE m₀ ds i x t) A' st.data ∧
         Fr m₀ (WR m₀) st.data) ∧
-        PcOk ((wGeoE m₀ ds i x t).env m (Host.addrOf (kw + b)).toBitVec) e
+        PcOk ((wGeoChainE m₀ ds i x t).env m (Host.addrOf (kw + b)).toBitVec) e
           (Host.addrOf (kw + b)) st) c ⟨m, Host.addrOf (kw + a)⟩ :=
     fun {a b c A A' e m} hj hck hm h0 =>
       segF (i := a) (j := b) _ hG hw hj hck hm h0
@@ -7537,7 +6756,7 @@ theorem wStepRunE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
     h1.regs .rdi (.ptr 0 1208) rfl
   have hfs : reg st.data .rsi = 0 := h1.regs .rsi _ rfl
   obtain ⟨⟨⟨h1, h2⟩, h3⟩, -⟩ := h
-  have h1 : Sat (wGeoE m₀ ds i x t) wStepA2E st'.data := h1.add fun j hj => by
+  have h1 : Sat (wGeoChainE m₀ ds i x t) wStepA2E st'.data := h1.add fun j hj => by
     have hj : j < 8 := hj
     have := hfill hfs (336 + j) (by omega)
     rw [hfd, addr_add, show 1208 + (336 + j) = 1544 + j from by omega] at this
@@ -7721,10 +6940,10 @@ theorem wStepRunE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
     obtain ⟨m, pc⟩ := st
     have hcond : ((SBool.not (.cmp .eq .W64
         (.bin .add .W64 (.var 19) (.lit 1)) (.lit 15))).eval
-        ((wGeoE m₀ ds i x t).env m (Host.addrOf (kw + 602)).toBitVec) = true) ↔
+        ((wGeoChainE m₀ ds i x t).env m (Host.addrOf (kw + 602)).toBitVec) = true) ↔
         t + 1 ≠ 15 := by
       simp only [SBool.eval, eqEval]
-      simp [wGeoE, wvE, wvD, Geo.env, addEval]
+      simp [wGeoChainE, wvE, wvD, Geo.env, addEval]
       omega
     simp only [PcOk] at h3
     by_cases ht15 : t + 1 = 15
@@ -7751,7 +6970,7 @@ theorem wLeafRunE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
   have ef := (fiExact hf hc hs hk).entry (hf.label (j := 0) rfl).symm
   rw [show Host.addrOf ku = Labels.label Common.Update.entryLabel from
     (hu.label (j := 0) rfl).symm] at eu
-  have hG := wGeoE_ok hm₀ hds hlen hi hx ht
+  have hG := wGeoChainE_ok hm₀ hds hlen hi hx ht
   have hCw : ∀ pc, At wCode kw pc → C pc := fun pc h => hC pc ⟨_, .head _, h⟩
   have hCc : ∀ pc, At Common.Memcpy.code kc pc → C pc :=
     fun pc h => hC pc ⟨_, .tail _ (.head _), h⟩
@@ -7778,19 +6997,19 @@ theorem wLeafRunE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
   unfold NoWrap at hnw
   have at' : ∀ j, j ≤ 3088 → (lowOf m₀ 3088 + BitVec.ofNat 64 j).toNat =
       (lowOf m₀ 3088).toNat + j := fun j hj => toNat_add_ofNat _ _ (by omega)
-  have hW : ∀ p, Win (wGeoE m₀ ds i x t).regions wWinE p → WR m₀ p :=
+  have hW : ∀ p, Win (wGeoChainE m₀ ds i x t).regions wWinE p → WR m₀ p :=
     wWinE_R hnw hout.2.1
   have wStack : ∀ {lo hi : Nat}, hi ≤ 3088 → ∀ p,
-      Win (wGeoE m₀ ds i x t).regions [(0, lo, hi)] p → WR m₀ p := by
+      Win (wGeoChainE m₀ ds i x t).regions [(0, lo, hi)] p → WR m₀ p := by
     intro lo hi hhi p hp
     exact .inr (winLow (n := 3088) (by omega) (by simp [Nat.ble_eq, hhi]) p hp)
   have seg : ∀ {a b c : Nat} {A A' : Abs} {e : Exit} {m : MachineData},
       (a.ble b && b.ble wCode.length) = true →
       check wShE2 wWinE A ((wCode.drop a).take (b - a)) A' = some (e, c) →
-      Sat (wGeoE m₀ ds i x t) A m → Fr m₀ (WR m₀) m →
-      Run (In C m₀ (WR m₀)) (fun st => (Sat (wGeoE m₀ ds i x t) A' st.data ∧
+      Sat (wGeoChainE m₀ ds i x t) A m → Fr m₀ (WR m₀) m →
+      Run (In C m₀ (WR m₀)) (fun st => (Sat (wGeoChainE m₀ ds i x t) A' st.data ∧
         Fr m₀ (WR m₀) st.data) ∧
-        PcOk ((wGeoE m₀ ds i x t).env m (Host.addrOf (kw + b)).toBitVec) e
+        PcOk ((wGeoChainE m₀ ds i x t).env m (Host.addrOf (kw + b)).toBitVec) e
           (Host.addrOf (kw + b)) st) c ⟨m, Host.addrOf (kw + a)⟩ :=
     fun {a b c A A' e m} hj hck hm h0 =>
       segF (i := a) (j := b) _ hG hw hj hck hm h0
@@ -7857,7 +7076,7 @@ theorem wLeafRunE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
     h1.regs .rdi (.ptr 0 2240) rfl
   have hfs : reg st.data .rsi = 0 := h1.regs .rsi _ rfl
   obtain ⟨⟨⟨h1, h2⟩, h3⟩, -⟩ := h
-  have h1 : Sat (wGeoE m₀ ds i x t) (wLeafPosE 0) st'.data := h1.add fun j hj => by
+  have h1 : Sat (wGeoChainE m₀ ds i x t) (wLeafPosE 0) st'.data := h1.add fun j hj => by
     have hj : j < 8 := hj
     have := hfill hfs (336 + j) (by omega)
     rw [hfd, addr_add, show 2240 + (336 + j) = 2576 + j from by omega] at this
@@ -7866,7 +7085,7 @@ theorem wLeafRunE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
   cases h3
   -- pos/got helpers (tfPass pattern)
   have getPos : ∀ {p : Nat} {L : List (Reg64 × Sym)} {m : MachineData},
-      p < 136 → Sat (wGeoE m₀ ds i x t) ⟨L, ⟨0, 2576, 8, .lit p⟩ :: wLeafSlotsE⟩ m →
+      p < 136 → Sat (wGeoChainE m₀ ds i x t) ⟨L, ⟨0, 2576, 8, .lit p⟩ :: wLeafSlotsE⟩ m →
       posOf m (lowOf m₀ 3088 + BitVec.ofNat 64 2240) = p :=
     fun {p L m} hp h => by
       refine (posOfSlot (v := BitVec.ofNat 64 p) fun j hj => ?_).trans
@@ -7874,22 +7093,22 @@ theorem wLeafRunE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
       rw [addr_add, show 2240 + (336 + j) = 2576 + j from by omega]
       exact h.slots _ (.head _) j hj
   have putPos : ∀ {p : Nat} {L : List (Reg64 × Sym)} {m : MachineData},
-      Sat (wGeoE m₀ ds i x t) ⟨L, wLeafSlotsE⟩ m →
+      Sat (wGeoChainE m₀ ds i x t) ⟨L, wLeafSlotsE⟩ m →
       posOf m (lowOf m₀ 3088 + BitVec.ofNat 64 2240) = p →
-      Sat (wGeoE m₀ ds i x t) ⟨L, ⟨0, 2576, 8, .lit p⟩ :: wLeafSlotsE⟩ m :=
+      Sat (wGeoChainE m₀ ds i x t) ⟨L, ⟨0, 2576, 8, .lit p⟩ :: wLeafSlotsE⟩ m :=
     fun {p L m} h hp => h.add fun j hj => by
       have := posSlot (h := lowOf m₀ 3088 + BitVec.ofNat 64 2240)
         (mappedSub (h.mapped 0 _ _ rfl) (by omega)) j hj
       rw [addr_add, hp, show 2240 + (336 + j) = 2576 + j from by omega] at this
       exact this
   have gc : ∀ {L : List (Reg64 × Sym)} {S : List Write} {m : MachineData},
-      Sat (wGeoE m₀ ds i x t) ⟨L, S⟩ m →
+      Sat (wGeoChainE m₀ ds i x t) ⟨L, S⟩ m →
       (⟨3, 0, 8, .label "memcpy"⟩ : Write) ∈ S →
       BytesAt m.dmem (gotAddr "memcpy")
         (Int.toBytes 8 (Labels.label "memcpy").toBitVec.toInt) :=
     fun h hm => bytesAtWord (h.slots _ hm)
   have gs : ∀ {L : List (Reg64 × Sym)} {S : List Write} {m : MachineData},
-      Sat (wGeoE m₀ ds i x t) ⟨L, S⟩ m →
+      Sat (wGeoChainE m₀ ds i x t) ⟨L, S⟩ m →
       (⟨1, 0, 8, .label "memset"⟩ : Write) ∈ S →
       BytesAt m.dmem (gotAddr "memset")
         (Int.toBytes 8 (Labels.label "memset").toBitVec.toInt) :=
@@ -7995,8 +7214,8 @@ theorem wLeafRunE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
   subst h3
   refine (seg (by decide +kernel) wCkEpiE h1 h2).seq 0 (fun st h => ?_) ?_
   · obtain ⟨⟨h1, h2⟩, h3⟩ := h
-    exact Run.done (wDoneOf (by simp [wGeoE, wvE, wvD, wv'])
-      (by rw [low_add 3088 8 hstk]; simp) (by simp [wGeoE, wvE, wvD, wv']) h1 h2 h3)
+    exact Run.done (wDoneOf (by simp [wGeoChainE, wvE, wvD, wv'])
+      (by rw [low_add 3088 8 hstk]; simp) (by simp [wGeoChainE, wvE, wvD, wv']) h1 h2 h3)
   · omega
 
 
@@ -8095,40 +7314,31 @@ theorem wCkTailE : ∀ i, i < 40 → check wShE2 wWinE (wTailEE i)
 
 end WotsLeaf
 
-/-! Lane E probe v5 -/
+/-! Lane E probe v6 -/
 namespace WotsLeaf
 open NativeRustcX64 NativeRustcX64.Sym
 open _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime
 variable [Host]
+#eval check wShE2 wWinE (wHeadEE 0) ((wCode.drop 261).take 14) (wHeadOutE 0)
 #eval check wShE2 wWinE (wHeadEE 21) ((wCode.drop 261).take 14) (wHeadOutE 21)
 #eval check wShE2 wWinE (wHeadEE 22) ((wCode.drop 261).take 14) (wHeadOutE 22)
+#eval check wShE2 wWinE (wHeadEE 39) ((wCode.drop 261).take 14) (wHeadOutE 39)
 #eval (go wWinE ((wCode.drop 261).take 14) ((wHeadEE 22).toS wShE2) 0).map
-  (fun r => (r.2.1, r.2.2, r.1.mem, r.1.reg .r13, r.1.reg .rax))
-#eval (go wWinE ((wCode.drop 261).take 14) ((wHeadEE 39).toS wShE2) 0).map
-  (fun r => (r.2.1, r.2.2, r.1.mem, r.1.reg .r13, r.1.reg .rax))
-def wHeadFallE (i : Nat) : Abs :=
-  ⟨[(.rax, .lit i), (.r13, wDigitExpr (20 + i))] ++ wStepRegs 680,
-   ⟨0, 848, 4, .un .trunc .W32 (.un .bswap .W32 (.lit i))⟩ ::
-     ⟨0, 784, 8, .lit i⟩ :: ⟨0, 816, 8, .lit (5 * i)⟩ :: wBase4 ++ wDigitSlots⟩
-#eval check wShE2 wWinE (wHeadOutE 0) ((wCode.drop 275).take 4) (wHeadFallE 0)
-#eval check wShE2 wWinE (wHeadOutE 39) ((wCode.drop 275).take 4) (wHeadFallE 39)
-open Lean in
-#eval show MetaM Unit from do
-  let env ← getEnv
-  let names := env.constants.fold (init := ([] : List Name)) fun acc n _ =>
-    let s := n.toString.toLower
-    if (s.contains "spec" && !s.contains "sizeof" && !s.contains "specattr") ||
-        s.contains "keccak256" then n :: acc else acc
-  logInfo m!"SPEC NAMES {names}"
-#print axioms WotsLeaf.wStepRunD
-#print axioms WotsLeaf.wLeafRunD
-#print axioms WotsLeaf.wWinD_R
-#print axioms WotsLeaf.wWinE_R
+  (fun r => (r.2.1, r.2.2, r.1.mem, r.1.reg .r13, r.1.reg .rax, r.1.known.length))
+#eval (go wWinE ((wCode.drop 377).take 8) (wStepC1MidE.toS wShE2) 0).map
+  (fun r => (r.2.1, r.2.2, r.1.mem, r.1.regs))
+#eval check wShE2 wWinE wStepC1MidE ((wCode.drop 377).take 8) wStepC1CallE
+#eval (go wWinE ((wCode.drop 460).take 8) (wStepD2MidE.toS wShE2) 0).map
+  (fun r => (r.2.1, r.2.2, r.1.mem, r.1.regs))
+#eval check wShE2 wWinE wStepD2MidE ((wCode.drop 460).take 8) wStepD2CallE
 #print axioms WotsLeaf.leafCostD_eq
 #print axioms WotsLeaf.someCostE_eq
+#print axioms WotsLeaf.wCostE_eq
 #print axioms WotsLeaf.wCost_sub_wCostE
 #print axioms WotsLeaf.wNoneRunE
+#print axioms WotsLeaf.wGeoChainE_ok
+#print axioms WotsLeaf.wWinE_R
+#print axioms WotsLeaf.wCkTailE
 #print axioms WotsLeaf.wStepRunE
 #print axioms WotsLeaf.wLeafRunE
-#print axioms List.mem_singleton
 end WotsLeaf
