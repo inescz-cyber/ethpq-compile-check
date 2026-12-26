@@ -5704,7 +5704,6 @@ Abs). These are the exact forms the composition consumes; proving
 them is the segment work (subsegment `check`s + `callSt 672` /
 `callCp' 672` / `callKf' 672` / `callUp 672` / `callFi`). -/
 
-set_option maxHeartbeats 800000 in
 theorem wChainComp {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
     {ds : List Nat} {cost : Nat → Nat}
     (hstep : ∀ (i : Nat) (m : MachineData), i < 40 →
@@ -5745,7 +5744,8 @@ theorem wChainComp {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
         · rw [if_pos h1] at h ⊢; exact h.2
         · rw [if_neg h1] at h ⊢; exact h.2)
   refine Run.mono (fun _ h => h) (fun st h => ⟨h.1, ?_⟩) _ _ h
-  simpa using h.2
+  rw [if_pos (show 0 + 40 = 40 from rfl)] at h
+  exact h.2
 
 /-! ## Whole-function skeleton (SORRY-12)
 
@@ -5756,7 +5756,6 @@ branch-resolved pc. `hNone` is E4 (10) + `wDoneOf`; `hSome` is F0
 (81) + `wChainComp` + leaf. The branch on the digit sum and the
 total arithmetic are proved here. -/
 
-set_option maxHeartbeats 800000 in
 theorem wExactComp {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
     {ds : List Nat} {N : Nat}
     (htotSome : ds.sum = 375 → 7067 + N = wCost m₀)
@@ -5786,7 +5785,7 @@ theorem wExactComp {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
       rw [if_pos hsum] at hpc
       subst hpc
       exact hSome m' h1 h2 hsum
-    exact Run.cast (htotSome hsum) (@Run.bind _ _ _ _ hP 7067 _ hEnc)
+    exact Run.cast (htotSome hsum) (@Run.bind _ _ _ _ _ hP 7067 _ hEnc)
   · have hP : ∀ st : MachineState,
         ((Sat (wGeoE m₀) wE3 st.data ∧ Fr m₀ (WR m₀) st.data) ∧
           st.pc = Host.addrOf (kw + (if ds.sum = 375 then 165 else 603))) →
@@ -5797,7 +5796,7 @@ theorem wExactComp {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
       rw [if_neg hsum] at hpc
       subst hpc
       exact hNone m' h1 h2 hsum
-    exact Run.cast (htotNone hsum) (@Run.bind _ _ _ _ hP 7067 _ hEnc)
+    exact Run.cast (htotNone hsum) (@Run.bind _ _ _ _ _ hP 7067 _ hEnc)
 
 end WotsLeaf
 
