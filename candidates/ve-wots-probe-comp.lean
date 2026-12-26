@@ -5359,8 +5359,10 @@ never part of a call's surviving `A'`. -/
 def wDigitSlot (i : Nat) : Write := ⟨0, 688 + i, 1, .var 14⟩
 
 def wRichSlots (i : Nat) : List Write :=
-  wDigitSlot i :: ⟨0, 760, 8, .ptr 5 0⟩ :: ⟨0, 864, 8, .ptr 4 0⟩ ::
-    ⟨0, 872, 8, .var 1⟩ :: ⟨0, 1032, 8, .var 12⟩ :: wSaved ++ wGotF
+  wDigitSlot i :: ⟨0, 784, 8, .lit i⟩ :: ⟨0, 792, 8, .load 2 (20 * i) 8⟩ ::
+    ⟨0, 800, 8, .load 2 (20 * i + 8) 8⟩ :: ⟨0, 808, 4, .load 2 (20 * i + 16) 4⟩ ::
+    ⟨0, 816, 8, .lit (5 * i)⟩ :: ⟨0, 760, 8, .ptr 5 0⟩ :: ⟨0, 864, 8, .ptr 4 0⟩ ::
+    ⟨0, 872, 8, .ptr 6 0⟩ :: ⟨0, 1032, 8, .ptr 2 0⟩ :: wSaved ++ wGotF
 
 def wHeadRich (i x : Nat) : Abs :=
   ⟨[(.rax, .lit i), (.rbx, .label "memset"), (.r12, .label "memcpy"),
@@ -5384,12 +5386,12 @@ def wStepCall (t i x : Nat) (args : List (Reg64 × Sym)) : Abs :=
 
 def wLeafRich : Abs :=
   ⟨[(.rbx, .label "memset"), (.r12, .label "memcpy"), (.rsp, .ptr 0 680)],
-   ⟨0, 864, 8, .ptr 4 0⟩ :: ⟨0, 1032, 8, .var 12⟩ :: wSaved ++ wGotF⟩
+   ⟨0, 864, 8, .ptr 4 0⟩ :: ⟨0, 1032, 8, .ptr 2 0⟩ :: wSaved ++ wGotF⟩
 
 def wLeafCall (args : List (Reg64 × Sym)) : Abs :=
   ⟨args ++ [( .rbx, .label "memset"), (.r12, .label "memcpy"),
     (.rsp, .ptr 0 672)],
-   ⟨0, 864, 8, .ptr 4 0⟩ :: ⟨0, 1032, 8, .var 12⟩ :: wSaved ++ wGotF⟩
+   ⟨0, 864, 8, .ptr 4 0⟩ :: ⟨0, 1032, 8, .ptr 2 0⟩ :: wSaved ++ wGotF⟩
 
 /-- Survive/winOk/slotsIn for every call window of step and leaf,
 checked on the rich Abs (representative indices; the pattern is
@@ -5554,7 +5556,8 @@ theorem wCostSum_shift {c : Nat → Nat} :
     ∀ (r i : Nat), wCostSum c i r = wCostSum (fun k => c (i + k)) 0 r
   | 0, _ => rfl
   | r + 1, i => by
-      have ih := wCostSum_shift r (i + 1)
+      have ih : wCostSum c (i + 1) r = wCostSum (fun k => c (i + 1 + k)) 0 r :=
+        wCostSum_shift r (i + 1)
       unfold wCostSum
       rw [ih, wCostSum_shift r 1]
       congr 1
@@ -5685,7 +5688,8 @@ theorem wRunCostsB {I : MachineState → Prop} {P : Nat → MachineData → Prop
             rw [e] at h
             exact h)
           _ _ (wRunCostsB r (i + 1) m' h1'
-            (fun k hk m'' hm'' => hstep (k + 1) (by omega) m'' hm''))
+            (fun k hk m'' hm'' => hstep (k + 1) (by omega) m''
+              (by rw [show i + (k + 1) = i + 1 + k from by omega]; exact hm'')))
       exact hrest
 
 /-! ## Replacement statements SORRY-7/8 as interfaces
@@ -5729,9 +5733,9 @@ theorem wChainComp {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
       have hk' : k < 40 := hk
       have hrun := hstep k m' hk' hm'.1 hm'.2
       refine Run.mono (fun _ h => h) (fun st h => ⟨⟨h.1.1, h.1.2⟩, ?_⟩) _ _ hrun
-      by_cases h1 : k + 1 = 40 <;> simp [h1] at h ⊢
-      · exact h.2
-      · exact h.2)
+      by_cases h1 : k + 1 = 40
+      · rw [if_pos h1] at h ⊢; exact h.2
+      · rw [if_neg h1] at h ⊢; exact h.2)
   have hcost : wCostSum
         (fun i => 26 + ((if ds.getD i 0 = 15 then 0 else 4) +
           (15 - ds.getD i 0) * stepCost (lowOf m₀ 3088).toNat)) 0 40 =
@@ -5827,18 +5831,21 @@ def exitTag : Exit → String
 
 def probeGo (W : List (Nat × Nat × Nat)) (A : Abs) (i j : Nat) :
     Option (String × Nat) :=
+  (go W [(0, 680, 3088)] ((wCode.drop i).take (j - i)) (A.toS wShF') 0).map
+    fun r => (exitTag r.2.1, r.2.2)
+
+def probeGoW (W : List (Nat × Nat × Nat)) (A : Abs) (i j : Nat) :
+    Option (String × Nat) :=
   (go W ((wCode.drop i).take (j - i)) (A.toS wShF') 0).map
     fun r => (exitTag r.2.1, r.2.2)
 
-def wStepPos : Abs :=
-  ⟨(wStepRich 0 0 0).regs, ⟨0, 1744, 8, .lit 0⟩ :: (wStepRich 0 0 0).slots⟩
-
-#eval (wCode.drop 261).take 18
-#eval (wCode.drop 247).take 14
-#eval (List.range 40).map fun d =>
-  (303 + d, probeGo [(0, 0, 3088)] wStepPos 303 (303 + d))
-#eval (List.range 40).map fun d =>
-  (638 + d, probeGo [(0, 0, 3088), (4, 0, 61)] wLeafRich 638 (638 + d))
+#eval (List.range 20).map fun d =>
+  (261 + d, probeGoW [(0, 680, 3088)] (wHeadRich 0 0) 261 (261 + d))
+#eval (List.range 16).map fun d =>
+  (247 + d, probeGoW [(0, 680, 3088)] (wTailRich 0 0) 247 (247 + d))
+#eval (wCode.drop 303).take 30
+#eval (List.range 45).map fun d =>
+  (642 + d, probeGoW [(0, 0, 3088), (4, 0, 61)] wLeafRich 642 (642 + d))
 
 end WotsLeaf
 
