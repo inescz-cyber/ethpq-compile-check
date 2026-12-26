@@ -5821,13 +5821,13 @@ def wStepC1 : Abs :=
 /-- c1 call site 391: memcpy22 dst 1428 src 882. -/
 def wStepC1Call : Abs :=
   ⟨[(.rdi, .ptr 0 1428), (.rsi, .ptr 0 882), (.rdx, .lit 22), (.rbx, .lit 22),
-    (.r15, .lit 20), (.r13, .lit 22), (.rbp, .ptr 0 882), (.r12, .label "memcpy"),
+    (.r15, .ptr 0 1428), (.r13, .lit 22), (.rbp, .ptr 0 882), (.r12, .label "memcpy"),
     (.r14, .ptr 0 1408), (.rsp, .ptr 0 672)],
    ⟨0, 1544, 8, .lit 20⟩ :: ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ ::
      wBaseSlots⟩
 /-- After memcpy22, at 392: rbx = 22 survives. -/
 def wStepC1b : Abs :=
-  ⟨[(.rbx, .lit 22), (.r15, .lit 20), (.r13, .lit 22), (.rbp, .ptr 0 882),
+  ⟨[(.rbx, .lit 22), (.r15, .ptr 0 1428), (.r13, .lit 22), (.rbp, .ptr 0 882),
     (.r12, .label "memcpy"), (.r14, .ptr 0 1408), (.rsp, .ptr 0 680)],
    ⟨0, 1544, 8, .lit 20⟩ :: ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ ::
      wBaseSlots⟩
@@ -5852,13 +5852,13 @@ def wStepD2 : Abs :=
 /-- d2 call site 474: memcpy20 dst 1450 src 1176. -/
 def wStepD2Call : Abs :=
   ⟨[(.rdi, .ptr 0 1450), (.rsi, .ptr 0 1176), (.rdx, .lit 20), (.rbx, .lit 20),
-    (.r15, .lit 42), (.r13, .lit 20), (.rbp, .ptr 0 1176), (.r12, .label "memcpy"),
+    (.r15, .ptr 0 1450), (.r13, .lit 20), (.rbp, .ptr 0 1176), (.r12, .label "memcpy"),
     (.r14, .ptr 0 1408), (.rsp, .ptr 0 672)],
    ⟨0, 1544, 8, .lit 42⟩ :: ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ ::
      wBaseSlots⟩
 /-- After memcpy20, at 475. -/
 def wStepD2b : Abs :=
-  ⟨[(.rbx, .lit 20), (.r15, .lit 42), (.r13, .lit 20), (.rbp, .ptr 0 1176),
+  ⟨[(.rbx, .lit 20), (.r15, .ptr 0 1450), (.r13, .lit 20), (.rbp, .ptr 0 1176),
     (.r12, .label "memcpy"), (.r14, .ptr 0 1408), (.rsp, .ptr 0 680)],
    ⟨0, 1544, 8, .lit 42⟩ :: ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ ::
      wBaseSlots⟩
@@ -6105,7 +6105,7 @@ theorem wBaseEval {m₀ : MachineData} {i x t t' : Nat} {m : MachineData}
     v.eval ((wGeoD m₀ i x t).env m 0) = v.eval ((wGeoD m₀ i x t').env m 0) := by
   simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hv
   rcases hv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl <;> simp [wGeoD, wvD, wv', Geo.env]
+    rfl | rfl | rfl | rfl | rfl <;> simp [wGeoD, wvD, wv', Geo.env, Sym.eval]
 
 set_option maxRecDepth 8192 in
 /-- Step exit Abs in geo t transfers to wStepD in geo t+1. -/
@@ -6118,18 +6118,18 @@ theorem wSatSucc {m₀ : MachineData} {i x t : Nat} {m : MachineData}
     rcases hmem with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · have := h.regs .r13 _ rfl
       rw [this]
-      simp [wGeoD, wvD, Geo.env, addEval]
+      simp [wGeoD, wvD, Geo.env, Sym.eval, addEval]
     · exact h.regs .rbx _ rfl
     · exact h.regs .r12 _ rfl
     · exact h.regs .r14 _ rfl
     · exact h.regs .rsp _ rfl
   · rcases (by simpa [wStepD] using hw :
         w = ⟨0, 768, 8, .var 19⟩ ∨ w ∈ wBaseSlots) with rfl | hw
-    · have := h.slots _ (by simp [wStepNext]) j hj
+    · have := h.slots _ (by simp [wStepNext, wBaseSlots, wSaved, wGotF]) j hj
       rw [show (wGeoD m₀ i x (t + 1)).base = (wGeoD m₀ i x t).base from rfl,
         this]
       congr 2
-      simp [wGeoD, wvD, Geo.env, addEval]
+      simp [wGeoD, wvD, Geo.env, Sym.eval, addEval]
     · have hw' : w ∈ wStepNext.slots := by
         simp only [wStepNext, List.mem_cons]
         exact .inr (.inr hw)
@@ -6218,10 +6218,8 @@ theorem wCkD2b2 : check wShD wWinD wStepD2Mid
 theorem wCkD2c : check wShD wWinD wStepD2Mid ((wCode.drop 470).take (475 - 470))
     wStepD2Call = some (.call "memcpy", 5) := by decide +kernel
 
-#eval (wCode.drop 387).take 6
-#eval go wWinD ((wCode.drop 387).take (392 - 387)) (wStepC1Mid.toS wShD) 0 |>.map fun r => (r.2.1, r.2.2)
-#eval (wCode.drop 470).take 6
-#eval go wWinD ((wCode.drop 470).take (475 - 470)) (wStepD2Mid.toS wShD) 0 |>.map fun r => (r.2.1, r.2.2)
+#eval wBaseSlots.length
+#eval wBaseSlots
 
 set_option maxHeartbeats 3200000 in
 theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} :
@@ -6299,6 +6297,10 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
       rw [cpSmall (by decide) (by decide)]
     unfold stepCost
     rw [c22, c20, c62]
+    generalize stCost ((lowOf m₀ 3088).toNat + 1208) 344 = a
+    generalize cpCost ((lowOf m₀ 3088).toNat + 2008) ((lowOf m₀ 3088).toNat + 1208) 200 = b
+    generalize stCost ((lowOf m₀ 3088).toNat + 1040) 136 = c
+    generalize cpCost ((lowOf m₀ 3088).toNat + 1040) ((lowOf m₀ 3088).toNat + 1408) 62 = d
     by_cases ht15 : t + 1 = 15
     · rw [if_pos ht15]; omega
     · rw [if_neg ht15]; omega
@@ -6510,7 +6512,7 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
         ((wGeoD m₀ i x t).env m (Host.addrOf (kw + 602)).toBitVec) = true) ↔
         t + 1 ≠ 15 := by
       simp only [SBool.eval, eqEval]
-      simp [wGeoD, wvD, Geo.env, addEval]
+      simp [wGeoD, wvD, Geo.env, Sym.eval, addEval]
       omega
     simp only [PcOk] at h3
     by_cases ht15 : t + 1 = 15
@@ -6639,7 +6641,7 @@ theorem wLeafRunD {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
     (congrArg BitVec.toNat (h1.regs .rdx (.lit 800) rfl)) rfl rfl (by omega)
     (by omega) (by omega)
     (by have h := h1.regs .rsi (.ptr 0 2240) rfl
-        simpa [wGeoD, wGeoF, Geo.env, Geo.base, Sym.eval] using
+        simpa [wGeoD, wGeoF, Geo.env, Geo.base, Env.base, Sym.eval] using
           mappedSub (h1.mapped 0 _ _ rfl) (show 2240 + 800 ≤ 3096 by omega))
     (by omega) (by omega) (by omega) (wStack (by omega)) hCc
     wSvL1).seq _ (fun st h => ?_) rfl
@@ -6724,13 +6726,14 @@ theorem wLeafRunD {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
     (d := reg m₀ .rsi) eu hG h3 h1 h2 rfl (by omega) (by omega) (by omega)
     (h1.regs .rsp (.ptr 0 672) rfl) (h1.regs .rdi (.ptr 0 2240) rfl)
     (by have h := h1.regs .rsi (.ptr 6 0) rfl
-        simpa [wGeoD, wGeoF, Geo.env, Geo.base, Sym.eval] using h)
+        simpa [wGeoD, wGeoF, Geo.env, Geo.base, Env.base, Sym.eval] using h)
     (congrArg BitVec.toNat (h1.regs .rdx (.lit 20) rfl))
     (getPos (by omega) h1) (by omega)
     (fun j hj => h2.kept _ (hseed.1 j hj)) hseed.2.1
     (by have ha := hseed.2.2
         unfold Apart at ha
         have hlow : (lowOf m₀ 3088).toNat + 3088 = (rspOf m₀).toNat := hB
+        have hf : (rspOf m₀ - 3088#64).toNat = (lowOf m₀ 3088).toNat := rfl
         show (lowOf m₀ 3088).toNat + 2240 + 344 ≤ (reg m₀ .rsi).toNat ∨
           (reg m₀ .rsi).toNat + 20 ≤ (lowOf m₀ 3088).toNat + 2240
         omega)
@@ -6850,3 +6853,7 @@ end WotsLeaf
 #print axioms WotsLeaf.wWinD_R
 #print axioms WotsLeaf.wBaseEval
 #print axioms WotsLeaf.wSatSucc
+#print axioms WotsLeaf.wCkC1c
+#print axioms WotsLeaf.wCkD2c
+#print axioms WotsLeaf.wSvC1
+#print axioms WotsLeaf.wSvD2
