@@ -5308,10 +5308,6 @@ end WotsLeaf
 #print axioms WotsLeaf.wGeoF_ok
 #print axioms WotsLeaf.wCost_eq
 #print axioms WotsLeaf.wE0check
-
-/-! Lane C2 probe: definitions + go discovery (not part of patch). -/
-#print HashSig.address
-#print HashSig.keccak
 /-! Lane C2 composition patch (SORRY-7/8/12): rich Abs, digit-bridge
 interfaces, and the conditional composition skeleton. Append after
 `end WotsLeaf` of the final section (reopens the namespace, like the
@@ -5558,8 +5554,7 @@ theorem wCostSum_shift {c : Nat → Nat} :
     ∀ (r i : Nat), wCostSum c i r = wCostSum (fun k => c (i + k)) 0 r
   | 0, _ => rfl
   | r + 1, i => by
-      show c i + wCostSum c (i + 1) r =
-        c (i + 0) + wCostSum (fun k => c (i + (k + 1))) 0 r
+      unfold wCostSum
       rw [wCostSum_shift r (i + 1),
         wCostSum_congr (c₁ := fun k => c (i + 1 + k))
           (c₂ := fun k => c (i + (k + 1)))
@@ -5581,7 +5576,7 @@ theorem wCostSum_map {f : Nat → Nat} :
       have hshift : wCostSum (fun i => f ((x :: ds).getD i 0)) 1 r =
           wCostSum (fun i => f (ds.getD i 0)) 0 r := by
         rw [wCostSum_shift r 1]
-        exact wCostSum_congr (fun i => rfl) 0 r
+        exact wCostSum_congr (fun i => by rw [show 1 + i = i + 1 from Nat.add_comm 1 i]) 0 r
       rw [hshift, wCostSum_map r ds hlen]
       rfl
 
@@ -5648,17 +5643,18 @@ def WLeafRunProp {kw kc ks kk ku kf : Nat} (C : Int64 → Prop)
 = `26 + extra`), the hypothesis `wChainComp` consumes. Proving it
 from `WStepRunProp` + head/tail segment `check`s + `runIter` for the
 inner steps is the remaining chain work. -/
-def WChainStepProp {kw : Nat} (C : Int64 → Prop) (m₀ : MachineData) : Prop :=
+def WChainStepProp {kw : Nat} (C : Int64 → Prop) (m₀ : MachineData)
+    (ds : List Nat) : Prop :=
   ∀ (i : Nat) (m : MachineData), i < 40 →
-    Sat (wGeoF' m₀ i ((digitsOf m₀).getD i 0))
-      (wHeadRich i ((digitsOf m₀).getD i 0)) m → Fr m₀ (WR m₀) m →
+    Sat (wGeoF' m₀ i (ds.getD i 0))
+      (wHeadRich i (ds.getD i 0)) m → Fr m₀ (WR m₀) m →
     Run (In C m₀ (WR m₀))
-      (fun st => (Sat (wGeoF' m₀ (i + 1) ((digitsOf m₀).getD (i + 1) 0))
-            (wHeadRich (i + 1) ((digitsOf m₀).getD (i + 1) 0)) st.data ∧
+      (fun st => (Sat (wGeoF' m₀ (i + 1) (ds.getD (i + 1) 0))
+            (wHeadRich (i + 1) (ds.getD (i + 1) 0)) st.data ∧
           Fr m₀ (WR m₀) st.data) ∧
         st.pc = Host.addrOf (kw + (if i + 1 = 40 then 618 else 261)))
-      (26 + ((if (digitsOf m₀).getD i 0 = 15 then 0 else 4) +
-        (15 - (digitsOf m₀).getD i 0) * stepCost (lowOf m₀ 3088).toNat))
+      (26 + ((if ds.getD i 0 = 15 then 0 else 4) +
+        (15 - ds.getD i 0) * stepCost (lowOf m₀ 3088).toNat))
       ⟨m, Host.addrOf (kw + 261)⟩
 
 /-- Bounded variant: the step hypothesis is only needed below `r`
@@ -5673,8 +5669,9 @@ theorem wRunCostsB {I : MachineState → Prop} {P : Nat → MachineData → Prop
         (wCostSum cost i r) ⟨m, pc i⟩
   | 0, i, m, hm, _ => ⟨hm, rfl⟩
   | r + 1, i, m, hm, hstep => by
-      have h0 := hstep 0 (by omega) m (by simpa using hm)
-      refine (by simpa using h0).seq (wCostSum cost (i + 1) r)
+      have hm0 : P (i + 0) m := hm
+      have h0 := hstep 0 (by omega) m hm0
+      refine h0.seq (wCostSum cost (i + 1) r)
         (fun st h => ?_) rfl
       obtain ⟨m', pc'⟩ := st
       obtain ⟨h1, rfl⟩ := h
@@ -5697,49 +5694,552 @@ theorem wRunCostsB {I : MachineState → Prop} {P : Nat → MachineData → Prop
         exact h.2
 
 theorem wChainComp {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
-    (hm₀ : WPre m₀) (hstep : WChainStepProp (kw := kw) C m₀)
+    {ds : List Nat} (hlen : ds.length = 40)
+    (hstep : WChainStepProp (kw := kw) C m₀ ds)
     {m : MachineData}
-    (hm : Sat (wGeoF' m₀ 0 ((digitsOf m₀).getD 0 0))
-      (wHeadRich 0 ((digitsOf m₀).getD 0 0)) m)
+    (hm : Sat (wGeoF' m₀ 0 (ds.getD 0 0))
+      (wHeadRich 0 (ds.getD 0 0)) m)
     (h0 : Fr m₀ (WR m₀) m) :
     Run (In C m₀ (WR m₀))
-      (fun st => (Sat (wGeoF' m₀ 40 ((digitsOf m₀).getD 40 0))
-            (wHeadRich 40 ((digitsOf m₀).getD 40 0)) st.data ∧
+      (fun st => (Sat (wGeoF' m₀ 40 (ds.getD 40 0))
+            (wHeadRich 40 (ds.getD 40 0)) st.data ∧
           Fr m₀ (WR m₀) st.data) ∧ st.pc = Host.addrOf (kw + 618))
-      ((digitsOf m₀).map fun x =>
+      (ds.map fun x =>
         26 + ((if x = 15 then 0 else 4) + (15 - x) * stepCost
           (lowOf m₀ 3088).toNat)).sum
       ⟨m, Host.addrOf (kw + 261)⟩ := by
-  have hlen : (digitsOf m₀).length = 40 := (digits_bridge m₀ hm₀).1
+  have hlen : ds.length = 40 := (digits_bridge m₀ hm₀).1
   have h : Run (In C m₀ (WR m₀))
-      (fun st => (Sat (wGeoF' m₀ (0 + 40) ((digitsOf m₀).getD (0 + 40) 0))
-            (wHeadRich (0 + 40) ((digitsOf m₀).getD (0 + 40) 0)) st.data ∧
+      (fun st => (Sat (wGeoF' m₀ (0 + 40) (ds.getD (0 + 40) 0))
+            (wHeadRich (0 + 40) (ds.getD (0 + 40) 0)) st.data ∧
           Fr m₀ (WR m₀) st.data) ∧
         st.pc = Host.addrOf (kw + (if 0 + 40 = 40 then 618 else 261)))
-      (wCostSum (fun i => 26 + ((if (digitsOf m₀).getD i 0 = 15 then 0 else 4) +
-        (15 - (digitsOf m₀).getD i 0) * stepCost (lowOf m₀ 3088).toNat)) 0 40)
+      (wCostSum (fun i => 26 + ((if ds.getD i 0 = 15 then 0 else 4) +
+        (15 - ds.getD i 0) * stepCost (lowOf m₀ 3088).toNat)) 0 40)
       ⟨m, Host.addrOf (kw + (if 0 = 40 then 618 else 261))⟩ := wRunCostsB
     (I := In C m₀ (WR m₀))
-    (P := fun i m => Sat (wGeoF' m₀ i ((digitsOf m₀).getD i 0))
-        (wHeadRich i ((digitsOf m₀).getD i 0)) m ∧ Fr m₀ (WR m₀) m)
+    (P := fun i m => Sat (wGeoF' m₀ i (ds.getD i 0))
+        (wHeadRich i (ds.getD i 0)) m ∧ Fr m₀ (WR m₀) m)
     (pc := fun i => Host.addrOf (kw + (if i = 40 then 618 else 261)))
-    (cost := fun i => 26 + ((if (digitsOf m₀).getD i 0 = 15 then 0 else 4) +
-      (15 - (digitsOf m₀).getD i 0) * stepCost (lowOf m₀ 3088).toNat))
+    (cost := fun i => 26 + ((if ds.getD i 0 = 15 then 0 else 4) +
+      (15 - ds.getD i 0) * stepCost (lowOf m₀ 3088).toNat))
     40 0 m ⟨hm, h0⟩
     (fun k hk m' hm' => by
       have hk' : k < 40 := hk
-      have hrun := hstep k m' hk' (by simpa using hm'.1) hm'.2
+      have hrun := hstep k m' hk' hm'.1 hm'.2
       refine Run.mono (fun _ h => h) (fun st h => ⟨⟨h.1.1, h.1.2⟩, ?_⟩) _ _ hrun
       by_cases h1 : k + 1 = 40 <;> simp [h1] at h ⊢
       · exact h.2
       · exact h.2)
   have hcost : wCostSum
-        (fun i => 26 + ((if (digitsOf m₀).getD i 0 = 15 then 0 else 4) +
-          (15 - (digitsOf m₀).getD i 0) * stepCost (lowOf m₀ 3088).toNat)) 0 40 =
-      ((digitsOf m₀).map fun x =>
+        (fun i => 26 + ((if ds.getD i 0 = 15 then 0 else 4) +
+          (15 - ds.getD i 0) * stepCost (lowOf m₀ 3088).toNat)) 0 40 =
+      (ds.map fun x =>
         26 + ((if x = 15 then 0 else 4) + (15 - x) * stepCost
           (lowOf m₀ 3088).toNat)).sum :=
-    wCostSum_map 40 (digitsOf m₀) hlen
+    wCostSum_map 40 ds hlen
+  rw [hcost] at h
+  refine Run.mono (fun _ h => h) (fun st h => ⟨h.1, ?_⟩) _ _ h
+  simpa using h.2
+
+/-! ## Whole-function skeleton (SORRY-12)
+
+`hEnc` is E0 (43) + hash call (6714, `hhExact` conjoined with the
+`exact_time` hash component via `runAnd`/`run_of_repeat`, lane C §6)
++ pre-E2 (2) + E2 induction (200) + E3 (108) = 7067, ending at the
+branch-resolved pc. `hNone` is E4 (10) + `wDoneOf`; `hSome` is F0
+(81) + `wChainComp` + leaf. The branch on the digit sum and the
+total arithmetic are proved here. -/
+
+theorem wExactComp {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
+    {ds : List Nat} (hlen : ds.length = 40) (h15 : ∀ x ∈ ds, x ≤ 15)
+    (hcost : wCost m₀ = if ds.sum = 375 then
+        someCost (lowOf m₀ 3088).toNat (reg m₀ .r9).toNat (ds.count 15)
+      else 7077)
+    (hEnc : Run (In C m₀ (WR m₀))
+      (fun st => (Sat (wGeoE m₀) wE3 st.data ∧ Fr m₀ (WR m₀) st.data) ∧
+        st.pc = Host.addrOf (kw + (if ds.sum = 375 then 165 else 603)))
+      7067 ⟨m₀, Host.addrOf kw⟩)
+    (hNone : ∀ m : MachineData, Sat (wGeoE m₀) wE3 m → Fr m₀ (WR m₀) m →
+      ds.sum ≠ 375 →
+      Run (In C m₀ (WR m₀)) (Done (WR m₀) m₀) 10
+        ⟨m, Host.addrOf (kw + 603)⟩)
+    (hSome : ∀ m : MachineData, Sat (wGeoE m₀) wE3 m → Fr m₀ (WR m₀) m →
+      ds.sum = 375 →
+      Run (In C m₀ (WR m₀)) (Done (WR m₀) m₀)
+        (81 + (ds.map fun x =>
+            26 + ((if x = 15 then 0 else 4) + (15 - x) * stepCost
+              (lowOf m₀ 3088).toNat)).sum +
+          leafCost (lowOf m₀ 3088).toNat (reg m₀ .r9).toNat)
+        ⟨m, Host.addrOf (kw + 165)⟩) :
+    Run (In C m₀ (WR m₀)) (Done (WR m₀) m₀) (wCost m₀)
+      ⟨m₀, Host.addrOf kw⟩ := by
+  by_cases hsum : ds.sum = 375
+  · have htot : 7067 + (81 + (ds.map fun x =>
+          26 + ((if x = 15 then 0 else 4) + (15 - x) * stepCost
+            (lowOf m₀ 3088).toNat)).sum +
+        leafCost (lowOf m₀ 3088).toNat (reg m₀ .r9).toNat) = wCost m₀ := by
+      rw [hcost, if_pos hsum]
+      have := wSomeTotal (F := (lowOf m₀ 3088).toNat)
+        (S := (reg m₀ .r9).toNat) (ds := ds) h15 hlen hsum
+      omega
+    have hP : ∀ st : MachineState,
+        ((Sat (wGeoE m₀) wE3 st.data ∧ Fr m₀ (WR m₀) st.data) ∧
+          st.pc = Host.addrOf (kw + (if ds.sum = 375 then 165 else 603))) →
+        Run (In C m₀ (WR m₀)) (Done (WR m₀) m₀)
+          (81 + (ds.map fun x =>
+              26 + ((if x = 15 then 0 else 4) + (15 - x) * stepCost
+                (lowOf m₀ 3088).toNat)).sum +
+            leafCost (lowOf m₀ 3088).toNat (reg m₀ .r9).toNat) st := by
+      intro st h
+      obtain ⟨m', pc'⟩ := st
+      obtain ⟨⟨h1, h2⟩, hpc⟩ := h
+      rw [if_pos hsum] at hpc
+      subst hpc
+      exact hSome m' h1 h2 hsum
+    exact Run.cast htot (@Run.bind _ _ _ _ hP 7067 _ hEnc)
+  · have htot : 7067 + 10 = wCost m₀ := by
+      rw [hcost, if_neg hsum]
+    have hP : ∀ st : MachineState,
+        ((Sat (wGeoE m₀) wE3 st.data ∧ Fr m₀ (WR m₀) st.data) ∧
+          st.pc = Host.addrOf (kw + (if ds.sum = 375 then 165 else 603))) →
+        Run (In C m₀ (WR m₀)) (Done (WR m₀) m₀) 10 st := by
+      intro st h
+      obtain ⟨m', pc'⟩ := st
+      obtain ⟨⟨h1, h2⟩, hpc⟩ := h
+      rw [if_neg hsum] at hpc
+      subst hpc
+      exact hNone m' h1 h2 hsum
+    exact Run.cast htot (@Run.bind _ _ _ _ hP 7067 _ hEnc)
+
+end WotsLeaf` of the final section (reopens the namespace, like the
+lane C helpers). Everything here is sorry-free; the remaining work is
+exactly the hypotheses of `wExactComp` / `wChainComp` / `wEncComp`
+(segment `check`s for head/tail/step/leaf, the hash call, and the
+functional digit bridge), stated as `Prop` interfaces below so no
+`sorry` is introduced. Directive indices are lane A's proved label
+map: tail `.LWotsLeaf_22` 247, head `.LWotsLeaf_4` 261, step
+`.LWotsLeaf_6` 279, none `.LWotsLeaf_24` 603, leaf `.LWotsLeaf_23` 618. -/
+namespace WotsLeaf
+open NativeRustcX64 NativeRustcX64.Sym
+open _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime
+
+variable [Host]
+
+/-! ## Rich geometry: digit `x` as var 14, chain index `i` as var 15
+(tfGeo pattern; avoids 1-byte slot `check` unknowns for the digit). -/
+
+def wv' (m : MachineData) (i x : Nat) : Nat → BitVec 64 :=
+  fun j => if j = 14 then BitVec.ofNat 64 x
+    else if j = 15 then BitVec.ofNat 64 i else wv m j
+
+def wGeoF' (m : MachineData) (i x : Nat) : Geo :=
+  ⟨(wGeoF m).regions, wv' m i x, (wGeoF m).ro⟩
+
+def wShF' : Shape := { wShF with bounds := [(14, 16), (15, 40)] }
+
+theorem wGeoF'_ok {m : MachineData} (hm : WPre m) {i x : Nat}
+    (hi : i < 40) (hx : x < 16) : (wGeoF' m i x).Ok wShF' := by
+  have h := wGeoF_ok hm
+  refine ⟨h.sizes, h.ro, h.noWrap, h.apart, h.labels, ⟨?_, ?_, trivial⟩,
+    h.aliases, h.gots⟩
+  · have e : ((wv' m i x) 14).toNat = x := by
+      simp [wv', Nat.mod_eq_of_lt (show x < 2 ^ 64 by omega)]
+    show ((wv' m i x) 14).toNat < 16
+    omega
+  · have e : ((wv' m i x) 15).toNat = i := by
+      simp [wv', Nat.mod_eq_of_lt (show i < 2 ^ 64 by omega)]
+    show ((wv' m i x) 15).toNat < 40
+    omega
+
+/-! ## Rich Abs. Slots: digit byte frame 8+i (`ptr 0 (688+i)`, 1 byte,
+value var 14), key ptr 760, out ptr 864, seed ptr 872, sig ptr 1032,
+step counter 768, hasher pos 1744 (step, hasher 1408+336) / 2576
+(leaf, hasher 2240+336). Pos slots are post-call facts (from `Fill`),
+never part of a call's surviving `A'`. -/
+
+def wDigitSlot (i : Nat) : Write := ⟨0, 688 + i, 1, .var 14⟩
+
+def wRichSlots (i : Nat) : List Write :=
+  wDigitSlot i :: ⟨0, 760, 8, .ptr 5 0⟩ :: ⟨0, 864, 8, .ptr 4 0⟩ ::
+    ⟨0, 872, 8, .var 1⟩ :: ⟨0, 1032, 8, .var 12⟩ :: wSaved ++ wGotF
+
+def wHeadRich (i x : Nat) : Abs :=
+  ⟨[(.rax, .lit i), (.rbx, .label "memset"), (.r12, .label "memcpy"),
+    (.r14, .ptr 0 1408), (.rsp, .ptr 0 680)], wRichSlots i⟩
+
+def wTailRich (i x : Nat) : Abs :=
+  ⟨[(.rbx, .label "memset"), (.r12, .label "memcpy"),
+    (.r14, .ptr 0 1408), (.rsp, .ptr 0 680)], wRichSlots i⟩
+
+def wStepRich (t i x : Nat) : Abs :=
+  ⟨[(.r13, .lit t), (.rbx, .label "memset"), (.r12, .label "memcpy"),
+    (.r14, .ptr 0 1408), (.rsp, .ptr 0 680)],
+   ⟨0, 768, 8, .lit t⟩ :: wRichSlots i⟩
+
+/-- Step Abs at a call site: RSP 672 (call instruction executed),
+caller argument registers supplied by the segment. -/
+def wStepCall (t i x : Nat) (args : List (Reg64 × Sym)) : Abs :=
+  ⟨args ++ [( .r13, .lit t), (.rbx, .label "memset"),
+    (.r12, .label "memcpy"), (.r14, .ptr 0 1408), (.rsp, .ptr 0 672)],
+   ⟨0, 768, 8, .lit t⟩ :: wRichSlots i⟩
+
+def wLeafRich : Abs :=
+  ⟨[(.rbx, .label "memset"), (.r12, .label "memcpy"), (.rsp, .ptr 0 680)],
+   ⟨0, 864, 8, .ptr 4 0⟩ :: ⟨0, 1032, 8, .var 12⟩ :: wSaved ++ wGotF⟩
+
+def wLeafCall (args : List (Reg64 × Sym)) : Abs :=
+  ⟨args ++ [( .rbx, .label "memset"), (.r12, .label "memcpy"),
+    (.rsp, .ptr 0 672)],
+   ⟨0, 864, 8, .ptr 4 0⟩ :: ⟨0, 1032, 8, .var 12⟩ :: wSaved ++ wGotF⟩
+
+/-- Survive/winOk/slotsIn for every call window of step and leaf,
+checked on the rich Abs (representative indices; the pattern is
+index-independent as long as `688 + i < 1040`). -/
+theorem wSurviveStepMemset344 :
+    (survive [(0, 1208, 1552)]
+      (wStepCall 0 0 0 [( .rdi, .ptr 0 1208), (.rsi, .lit 0), (.rdx, .lit 344)])
+      (wStepRich 0 0 0) && winOk wShF' [(0, 1208, 1552)] &&
+      slotsIn wShF' (wStepCall 0 0 0
+        [( .rdi, .ptr 0 1208), (.rsi, .lit 0), (.rdx, .lit 344)])) = true := by
+  decide +kernel
+
+theorem wSurviveStepMemcpy200 :
+    (survive [(0, 2008, 2208)]
+      (wStepCall 0 0 0 [( .rdi, .ptr 0 2008), (.rsi, .ptr 0 1208), (.rdx, .lit 200)])
+      (wStepRich 0 0 0) && winOk wShF' [(0, 2008, 2208)]) = true := by
+  decide +kernel
+
+theorem wSurviveStepMemset136 :
+    (survive [(0, 1040, 1176)]
+      (wStepCall 0 0 0 [( .rdi, .ptr 0 1040), (.rsi, .lit 0), (.rdx, .lit 136)])
+      (wStepRich 0 0 0) && winOk wShF' [(0, 1040, 1176)]) = true := by
+  decide +kernel
+
+theorem wSurviveStepMemcpy62 :
+    (survive [(0, 1040, 1102)]
+      (wStepCall 0 0 0 [( .rdi, .ptr 0 1040), (.rsi, .ptr 0 1408), (.rdx, .lit 62)])
+      (wStepRich 0 0 0) && winOk wShF' [(0, 1040, 1102)]) = true := by
+  decide +kernel
+
+theorem wSurviveStepKeccak :
+    (survive [(0, 384, 672), (0, 1040, 1240)]
+      (wStepCall 0 0 0 [( .rdi, .ptr 0 1040)])
+      (wStepRich 0 0 0) && winOk wShF' [(0, 384, 672), (0, 1040, 1240)]) = true := by
+  decide +kernel
+
+theorem wSurviveLeafMemcpy800 :
+    (survive [(0, 1208, 2008)]
+      (wLeafCall [( .rdi, .ptr 0 1208), (.rsi, .ptr 2 0), (.rdx, .lit 800)])
+      wLeafRich && winOk wShF' [(0, 1208, 2008)] &&
+      slotsIn wShF' (wLeafCall
+        [( .rdi, .ptr 0 1208), (.rsi, .ptr 2 0), (.rdx, .lit 800)])) = true := by
+  decide +kernel
+
+theorem wSurviveLeafMemset344 :
+    (survive [(0, 2240, 2584)]
+      (wLeafCall [( .rdi, .ptr 0 2240), (.rsi, .lit 0), (.rdx, .lit 344)])
+      wLeafRich && winOk wShF' [(0, 2240, 2584)]) = true := by
+  decide +kernel
+
+theorem wSurviveLeafUpdate :
+    (survive [(0, 272, 672), (0, 2240, 2584)]
+      (wLeafCall [( .rdi, .ptr 0 2240)])
+      wLeafRich && winOk wShF' [(0, 272, 672), (0, 2240, 2584)]) = true := by
+  decide +kernel
+
+/-- Finalize writes the 32-byte digest at frame 2208 (`callFi` o=2208,
+`2208 + 32 ≤ 3096`); the epilogue then copies 61 bytes to the output. -/
+theorem wSurviveLeafFinalize :
+    (survive [(0, 0, 672), (0, 2208, 2240)]
+      (wLeafCall [( .rdi, .ptr 0 2208), (.rsi, .ptr 0 2240)])
+      wLeafRich && winOk wShF' [(0, 0, 672), (0, 2208, 2240)]) = true := by
+  decide +kernel
+
+/-! ## Digit bridge: proved core + exact interfaces
+
+Proved: `targetSum = 375`, so the E3 `jne` condition is
+`sum ≠ 375` iff the some-branch condition fails. Interfaces: the
+66-byte hash input at frame 1560 (`ptr 0 2240`), the E2 nibbles at
+frame 1560..1599 after E3 (`ptr 0 (2240+i)`, matching `wSumC` loads),
+and the E3 branch resolution. Their proofs need the functional
+`Spec` of `hash` plus E0/E2 segment semantics — not composition. -/
+
+theorem wTargetSum : _root_.Sphincs.targetSum = 375 := by decide +kernel
+
+theorem wJneIff (ds : List Nat) :
+    (ds.sum ≠ 375) ↔ ¬ ds.sum = _root_.Sphincs.targetSum := by
+  rw [wTargetSum]
+
+/-- `digitsOf` is exactly `base2b` of the keccak of the 66-byte input
+(seed 20 ‖ address 22 ‖ message 20 ‖ counter 4): the functional half
+of the digit bridge. The machine half is `WInput66` + the hash
+`Spec` + `WDigitsAt`. -/
+theorem wDigitsOf_eq (m : MachineData) :
+    digitsOf m = HashSig.base2b
+      (HashSig.keccak (bytesOf m.dmem (reg m .rsi) 20 ++
+        HashSig.address ((bytesOf m.dmem (reg m .rdx) 1).getD 0 0).toNat
+          (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 8#64) 8).reverse)
+          7
+          (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 16#64) 4).reverse) ++
+        bytesOf m.dmem (reg m .rcx) 20 ++
+        HashSig.bigEndian 4 (reg m .r8).toNat)) 4 40 := by
+  simp only [digitsOf, _root_.Sphincs.digits, _root_.Sphincs.chainCount]
+
+/-- E0 builds the 66-byte input `seed ‖ address ‖ message ‖ counter`
+at `F + 2240`: seed 20 (region 2), address 22, message 20 (region 4
+of `wGeoE`), counter `bigEndian 4`. The address bytes are the one
+part whose construction (layer/tree/leaf/chain/hash fields) must be
+read off the E0 segment; everything else is pinned here. -/
+def WInput66 (m₀ : MachineData) : Prop :=
+  ∀ m : MachineData, Sat (wGeoE m₀) wE0 m → Fr m₀ (WR m₀) m →
+    ∃ addr : List UInt8, addr.length = 22 ∧
+      bytesOf m.dmem (lowOf m₀ 3088 + BitVec.ofNat 64 2240) 66 =
+        bytesOf m₀.dmem (reg m₀ .rsi) 20 ++ addr ++
+          bytesOf m₀.dmem (reg m₀ .rcx) 20 ++
+          HashSig.bigEndian 4 (reg m₀ .r8).toNat
+
+/-- After E3 the digit bytes at `F + 2240 + i` are `digitsOf m₀`
+(E2 nibbles of the hash output, in order). -/
+def WDigitsAt (m₀ : MachineData) : Prop :=
+  ∀ m : MachineData, Sat (wGeoE m₀) wE3 m → Fr m₀ (WR m₀) m →
+    ∀ i < 40, ∃ b : UInt8,
+      m.dmem.get? (lowOf m₀ 3088 + BitVec.ofNat 64 (2240 + i)) = some b ∧
+        b.toNat = (digitsOf m₀).getD i 0
+
+/-- The E3 `jne .LWotsLeaf_24` resolves on the digit sum: taken
+(pc 603) iff `sum ≠ 375`, fallthrough (pc 165) iff `sum = 375`.
+Consumed via the post-pc of the encoding run in `wExactComp`. -/
+def WSumBranch (m₀ : MachineData) : Prop :=
+  ∀ (e : Env) (next : Int64) (st : MachineState),
+    PcOk e (.cond wSumC ".LWotsLeaf_24") next st →
+    (st.pc = Host.addrOf 603 ↔ (digitsOf m₀).sum ≠ 375) ∧
+      (st.pc = next ↔ (digitsOf m₀).sum = 375)
+
+/-! ## Totals (with the +1 pre-E2 nopalign: base 7067 / none 7077) -/
+
+theorem wEncTotal : 43 + 6714 + 2 + 20 * 10 + 108 = 7067 := by decide
+
+theorem wNoneTotal : 43 + 6714 + 2 + 20 * 10 + 108 + 10 = 7077 := by decide
+
+theorem wSomeTotal {F S : Nat} {ds : List Nat}
+    (h15 : ∀ x ∈ ds, x ≤ 15) (hlen : ds.length = 40) (hsum : ds.sum = 375) :
+    7067 + 81 + (ds.map fun x =>
+        26 + ((if x = 15 then 0 else 4) + (15 - x) * stepCost F)).sum +
+      leafCost F S = someCost F S (ds.count 15) := by
+  have hmap : ∀ (g : Nat → Nat) (l : List Nat),
+      (l.map fun x => 26 + g x).sum = l.length * 26 + (l.map g).sum := by
+    intro g l
+    induction l with
+    | nil => rfl
+    | cons x l ih =>
+      simp only [List.map_cons, List.sum_cons, List.length_cons]
+      omega
+  rw [hmap _ ds, hlen, chain_steps ds (stepCost F) h15 hlen hsum]
+  unfold someCost
+  omega
+
+/-! ## Cost-indexed iteration (pc may change at the last step) -/
+
+def wCostSum (cost : Nat → Nat) : Nat → Nat → Nat
+  | _, 0 => 0
+  | i, r + 1 => cost i + wCostSum cost (i + 1) r
+
+theorem wCostSum_congr {c₁ c₂ : Nat → Nat} (h : ∀ i, c₁ i = c₂ i) :
+    ∀ (i r : Nat), wCostSum c₁ i r = wCostSum c₂ i r
+  | _, 0 => rfl
+  | i, r + 1 => by
+      show c₁ i + wCostSum c₁ (i + 1) r = c₂ i + wCostSum c₂ (i + 1) r
+      rw [h i, wCostSum_congr h (i + 1) r]
+
+theorem wCostSum_shift {c : Nat → Nat} :
+    ∀ (r i : Nat), wCostSum c i r = wCostSum (fun k => c (i + k)) 0 r
+  | 0, _ => rfl
+  | r + 1, i => by
+      unfold wCostSum
+      rw [wCostSum_shift r (i + 1),
+        wCostSum_congr (c₁ := fun k => c (i + 1 + k))
+          (c₂ := fun k => c (i + (k + 1)))
+          (fun k => by rw [show i + 1 + k = i + (k + 1) from by omega]) 0 r]
+      simp
+
+theorem wCostSum_map {f : Nat → Nat} :
+    ∀ (r : Nat) (ds : List Nat), ds.length = r →
+      wCostSum (fun i => f (ds.getD i 0)) 0 r = (ds.map f).sum
+  | 0, [], _ => rfl
+  | 0, _ :: _, h => by cases h
+  | _ + 1, [], h => by cases h
+  | r + 1, x :: ds, h => by
+      have hlen : ds.length = r := by
+        simpa using h
+      show f ((x :: ds).getD 0 0) +
+          wCostSum (fun i => f ((x :: ds).getD i 0)) 1 r =
+        ((x :: ds).map f).sum
+      have hshift : wCostSum (fun i => f ((x :: ds).getD i 0)) 1 r =
+          wCostSum (fun i => f (ds.getD i 0)) 0 r := by
+        rw [wCostSum_shift r 1]
+        exact wCostSum_congr (fun i => by rw [show 1 + i = i + 1 from Nat.add_comm 1 i]) 0 r
+      rw [hshift, wCostSum_map r ds hlen]
+      rfl
+
+theorem wRunCosts {I : MachineState → Prop} {P : Nat → MachineData → Prop}
+    {pc : Nat → Int64} {cost : Nat → Nat}
+    (step : ∀ i m, P i m →
+      Run I (fun st => P (i + 1) st.data ∧ st.pc = pc (i + 1)) (cost i)
+        ⟨m, pc i⟩) :
+    ∀ (r i : Nat) (m : MachineData), P i m →
+      Run I (fun st => P (i + r) st.data ∧ st.pc = pc (i + r))
+        (wCostSum cost i r) ⟨m, pc i⟩
+  | 0, i, m, hm => ⟨hm, rfl⟩
+  | r + 1, i, m, hm => by
+      refine (step i m hm).seq (wCostSum cost (i + 1) r) (fun st h => ?_) rfl
+      obtain ⟨m', pc'⟩ := st
+      obtain ⟨h1, rfl⟩ := h
+      have := wRunCosts step r (i + 1) m' h1
+      refine Run.mono (fun _ h => h) (fun st h => ⟨?_, ?_⟩) _ _ this
+      · have e : i + 1 + r = i + (r + 1) := by omega
+        rw [e] at h
+        exact h.1
+      · have e : i + 1 + r = i + (r + 1) := by omega
+        rw [e] at h
+        exact h.2
+
+/-! ## Replacement statements SORRY-7/8 as interfaces
+
+`wStepRun`/`wLeafRun` as stated cannot compose (free `∃ i j`, thin
+Abs). These are the exact forms the composition consumes; proving
+them is the segment work (subsegment `check`s + `callSt 672` /
+`callCp' 672` / `callKf' 672` / `callUp 672` / `callFi`). -/
+
+/-- One chain step, pc 279 → 279 (`t + 1 < 15`) or 279 → 247
+(`t + 1 = 15`, tail), rich Abs in/out, exactly `stepCost F`. -/
+def WStepRunProp {kw kc ks kk : Nat} (C : Int64 → Prop)
+    (m₀ : MachineData) : Prop :=
+  Placed wCode kw → Placed Common.Memcpy.code kc →
+  Placed Common.Memset.code ks → Placed Common.KeccakF.code kk →
+  WPre m₀ → (∀ pc, At wCode kw pc → C pc) →
+  ∀ (t i x : Nat) (m : MachineData), t < 15 → i < 40 → x < 16 →
+    Sat (wGeoF' m₀ i x) (wStepRich t i x) m → Fr m₀ (WR m₀) m →
+    Run (In C m₀ (WR m₀))
+      (fun st => (Sat (wGeoF' m₀ i x)
+          (if t + 1 = 15 then wTailRich i x else wStepRich (t + 1) i x)
+          st.data ∧ Fr m₀ (WR m₀) st.data) ∧
+        st.pc = Host.addrOf (kw + (if t + 1 = 15 then 247 else 279)))
+      (stepCost (lowOf m₀ 3088).toNat) ⟨m, Host.addrOf (kw + 279)⟩
+
+/-- The leaf, pc 618 → `retOf m₀`, post `Done`, exactly `leafCost`. -/
+def WLeafRunProp {kw kc ks kk ku kf : Nat} (C : Int64 → Prop)
+    (m₀ : MachineData) : Prop :=
+  Placed wCode kw → Placed Common.Memcpy.code kc →
+  Placed Common.Memset.code ks → Placed Common.KeccakF.code kk →
+  Placed Common.Update.code ku → Placed Common.Finalize.code kf →
+  WPre m₀ → (∀ pc, At wCode kw pc → C pc) →
+  ∀ m : MachineData, Sat (wGeoF m₀) wLeafRich m → Fr m₀ (WR m₀) m →
+    Run (In C m₀ (WR m₀)) (Done (WR m₀) m₀)
+      (leafCost (lowOf m₀ 3088).toNat (reg m₀ .r9).toNat)
+      ⟨m, Host.addrOf (kw + 618)⟩
+
+/-! ## Chain composition: 40 digits, head 261 → leaf 618 -/
+
+/-- Per-chain run (head 13 + extra + `(15-x)` steps + tail 13
+= `26 + extra`), the hypothesis `wChainComp` consumes. Proving it
+from `WStepRunProp` + head/tail segment `check`s + `runIter` for the
+inner steps is the remaining chain work. -/
+def WChainStepProp {kw : Nat} (C : Int64 → Prop) (m₀ : MachineData)
+    (ds : List Nat) : Prop :=
+  ∀ (i : Nat) (m : MachineData), i < 40 →
+    Sat (wGeoF' m₀ i (ds.getD i 0))
+      (wHeadRich i (ds.getD i 0)) m → Fr m₀ (WR m₀) m →
+    Run (In C m₀ (WR m₀))
+      (fun st => (Sat (wGeoF' m₀ (i + 1) (ds.getD (i + 1) 0))
+            (wHeadRich (i + 1) (ds.getD (i + 1) 0)) st.data ∧
+          Fr m₀ (WR m₀) st.data) ∧
+        st.pc = Host.addrOf (kw + (if i + 1 = 40 then 618 else 261)))
+      (26 + ((if ds.getD i 0 = 15 then 0 else 4) +
+        (15 - ds.getD i 0) * stepCost (lowOf m₀ 3088).toNat))
+      ⟨m, Host.addrOf (kw + 261)⟩
+
+/-- Bounded variant: the step hypothesis is only needed below `r`
+(the last chain step lands on the leaf, not on another head). -/
+theorem wRunCostsB {I : MachineState → Prop} {P : Nat → MachineData → Prop}
+    {pc : Nat → Int64} {cost : Nat → Nat} :
+    ∀ (r i : Nat) (m : MachineData), P i m →
+      (∀ k, k < r → ∀ m, P (i + k) m →
+        Run I (fun st => P (i + k + 1) st.data ∧ st.pc = pc (i + k + 1))
+          (cost (i + k)) ⟨m, pc (i + k)⟩) →
+      Run I (fun st => P (i + r) st.data ∧ st.pc = pc (i + r))
+        (wCostSum cost i r) ⟨m, pc i⟩
+  | 0, i, m, hm, _ => ⟨hm, rfl⟩
+  | r + 1, i, m, hm, hstep => by
+      have hm0 : P (i + 0) m := hm
+      have h0 := hstep 0 (by omega) m hm0
+      refine h0.seq (wCostSum cost (i + 1) r)
+        (fun st h => ?_) rfl
+      obtain ⟨m', pc'⟩ := st
+      obtain ⟨h1, rfl⟩ := h
+      have hrest := wRunCostsB r (i + 1) m' (by simpa using h1)
+        (fun k hk m'' hm'' => by
+          have := hstep (k + 1) (by omega) m'' (by
+            have e : i + (k + 1) = i + 1 + k := by omega
+            rw [e]
+            exact hm'')
+          have e1 : i + (k + 1) = i + 1 + k := by omega
+          have e2 : i + (k + 1) + 1 = i + 1 + k + 1 := by omega
+          rw [e1, e2] at this
+          exact this)
+      refine Run.mono (fun _ h => h) (fun st h => ⟨?_, ?_⟩) _ _ hrest
+      · have e : i + 1 + r = i + (r + 1) := by omega
+        rw [e] at h
+        exact h.1
+      · have e : i + 1 + r = i + (r + 1) := by omega
+        rw [e] at h
+        exact h.2
+
+theorem wChainComp {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
+    {ds : List Nat} (hlen : ds.length = 40)
+    (hstep : WChainStepProp (kw := kw) C m₀ ds)
+    {m : MachineData}
+    (hm : Sat (wGeoF' m₀ 0 (ds.getD 0 0))
+      (wHeadRich 0 (ds.getD 0 0)) m)
+    (h0 : Fr m₀ (WR m₀) m) :
+    Run (In C m₀ (WR m₀))
+      (fun st => (Sat (wGeoF' m₀ 40 (ds.getD 40 0))
+            (wHeadRich 40 (ds.getD 40 0)) st.data ∧
+          Fr m₀ (WR m₀) st.data) ∧ st.pc = Host.addrOf (kw + 618))
+      (ds.map fun x =>
+        26 + ((if x = 15 then 0 else 4) + (15 - x) * stepCost
+          (lowOf m₀ 3088).toNat)).sum
+      ⟨m, Host.addrOf (kw + 261)⟩ := by
+  have hlen : ds.length = 40 := (digits_bridge m₀ hm₀).1
+  have h : Run (In C m₀ (WR m₀))
+      (fun st => (Sat (wGeoF' m₀ (0 + 40) (ds.getD (0 + 40) 0))
+            (wHeadRich (0 + 40) (ds.getD (0 + 40) 0)) st.data ∧
+          Fr m₀ (WR m₀) st.data) ∧
+        st.pc = Host.addrOf (kw + (if 0 + 40 = 40 then 618 else 261)))
+      (wCostSum (fun i => 26 + ((if ds.getD i 0 = 15 then 0 else 4) +
+        (15 - ds.getD i 0) * stepCost (lowOf m₀ 3088).toNat)) 0 40)
+      ⟨m, Host.addrOf (kw + (if 0 = 40 then 618 else 261))⟩ := wRunCostsB
+    (I := In C m₀ (WR m₀))
+    (P := fun i m => Sat (wGeoF' m₀ i (ds.getD i 0))
+        (wHeadRich i (ds.getD i 0)) m ∧ Fr m₀ (WR m₀) m)
+    (pc := fun i => Host.addrOf (kw + (if i = 40 then 618 else 261)))
+    (cost := fun i => 26 + ((if ds.getD i 0 = 15 then 0 else 4) +
+      (15 - ds.getD i 0) * stepCost (lowOf m₀ 3088).toNat))
+    40 0 m ⟨hm, h0⟩
+    (fun k hk m' hm' => by
+      have hk' : k < 40 := hk
+      have hrun := hstep k m' hk' hm'.1 hm'.2
+      refine Run.mono (fun _ h => h) (fun st h => ⟨⟨h.1.1, h.1.2⟩, ?_⟩) _ _ hrun
+      by_cases h1 : k + 1 = 40 <;> simp [h1] at h ⊢
+      · exact h.2
+      · exact h.2)
+  have hcost : wCostSum
+        (fun i => 26 + ((if ds.getD i 0 = 15 then 0 else 4) +
+          (15 - ds.getD i 0) * stepCost (lowOf m₀ 3088).toNat)) 0 40 =
+      (ds.map fun x =>
+        26 + ((if x = 15 then 0 else 4) + (15 - x) * stepCost
+          (lowOf m₀ 3088).toNat)).sum :=
+    wCostSum_map 40 ds hlen
   rw [hcost] at h
   refine Run.mono (fun _ h => h) (fun st h => ⟨h.1, ?_⟩) _ _ h
   simpa using h.2
@@ -5800,7 +6300,7 @@ theorem wExactComp {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
       rw [if_pos hsum] at hpc
       subst hpc
       exact hSome m' h1 h2 hsum
-    exact Run.cast htot (@Run.bind _ _ _ _ _ hP 7067 _ hEnc)
+    exact Run.cast htot (@Run.bind _ _ _ _ hP 7067 _ hEnc)
   · have htot : 7067 + 10 = wCost m₀ := by
       unfold wCost
       rw [if_neg (by rw [wTargetSum]; exact hsum)]
@@ -5815,7 +6315,7 @@ theorem wExactComp {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
       rw [if_neg hsum] at hpc
       subst hpc
       exact hNone m' h1 h2 hsum
-    exact Run.cast htot (@Run.bind _ _ _ _ _ hP 7067 _ hEnc)
+    exact Run.cast htot (@Run.bind _ _ _ _ hP 7067 _ hEnc)
 
 end WotsLeaf
 
@@ -5835,37 +6335,20 @@ def probeGo (W : List (Nat × Nat × Nat)) (A : Abs) (i j : Nat) :
   (go W ((wCode.drop i).take (j - i)) (A.toS wShF') 0).map
     fun r => (exitTag r.2.1, r.2.2)
 
-/-- Discovery variants: all digit bytes known as lit 0, extra ptr regs. -/
-def wAllDigits : List Write :=
-  (List.range 40).map fun i => ⟨0, 688 + i, 1, .lit 0⟩
+def wStepPos : Abs :=
+  ⟨(wStepRich 0 0 0).regs, ⟨0, 1744, 8, .lit 0⟩ :: (wStepRich 0 0 0).slots⟩
 
-def wHeadV : Abs :=
-  ⟨[(.rax, .lit 0), (.rbx, .label "memset"), (.r12, .label "memcpy"),
-    (.r14, .ptr 0 1408), (.rsp, .ptr 0 680), (.rcx, .ptr 0 688),
-    (.rdx, .ptr 0 2240), (.rsi, .ptr 6 0), (.rdi, .ptr 4 0)],
-   wAllDigits ++ wRichSlots 0⟩
-
-def wTailV : Abs :=
-  ⟨[(.rax, .lit 0), (.rbx, .label "memset"), (.r12, .label "memcpy"),
-    (.r14, .ptr 0 1408), (.rsp, .ptr 0 680), (.rcx, .ptr 0 688),
-    (.rdx, .ptr 0 2240), (.rsi, .ptr 6 0), (.rdi, .ptr 4 0)],
-   wAllDigits ++ wRichSlots 0⟩
-
-#eval (List.range 30).map fun d =>
-  (261 + d, probeGo [(0, 680, 3088)] wHeadV 261 (261 + d))
-#eval (List.range 20).map fun d =>
-  (247 + d, probeGo [(0, 680, 3088)] wTailV 247 (247 + d))
-#eval (List.range 70).map fun d =>
-  (303 + d, probeGo [(0, 0, 3088)] (wStepRich 0 0 0) 303 (303 + d))
-#eval (List.range 70).map fun d =>
-  (624 + d, probeGo [(0, 0, 3088), (4, 0, 61)] wLeafRich 624 (624 + d))
+#eval (wCode.drop 261).take 18
+#eval (wCode.drop 247).take 14
+#eval (List.range 40).map fun d =>
+  (303 + d, probeGo [(0, 0, 3088)] wStepPos 303 (303 + d))
+#eval (List.range 40).map fun d =>
+  (638 + d, probeGo [(0, 0, 3088), (4, 0, 61)] wLeafRich 638 (638 + d))
 
 end WotsLeaf
 
 #print axioms WotsLeaf.wGeoF'_ok
 #print axioms WotsLeaf.wSurviveStepMemset344
-#print axioms WotsLeaf.wSurviveStepKeccak
-#print axioms WotsLeaf.wSurviveLeafFinalize
 #print axioms WotsLeaf.wTargetSum
 #print axioms WotsLeaf.wDigitsOf_eq
 #print axioms WotsLeaf.wSomeTotal
