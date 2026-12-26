@@ -386,12 +386,12 @@ private theorem interp_draws (τ : (ι → S) → Resp) (V : (ι → S) → Resp
           simp [map_eq_bind_clean_prob, map_map_clean_prob, bind_map_left]
 
 
-private theorem probe_final {n : ℕ} (y : S) (f : Fin (n + 1) → ℝ≥0∞)
+private theorem lintegral_uniform_length_cons {n : ℕ} (y : Fin (n + 1) → S) (f : Fin (n + 1) → ℝ≥0∞)
     (g : Fin (n + 1) → ProbComp (List S))
     (hf : ∀ i, f i = 1 + ∫⁻ m, (m : ℝ≥0∞) ∂𝒟[List.length <$> g i]) :
     ∫⁻ r, r ∂𝒟[f <$> $[0..n]] =
       ∫⁻ m, (m : ℝ≥0∞) ∂𝒟[List.length <$>
-        ($[0..n] >>= fun i => (fun z => y :: z) <$> g i)] := by
+        ($[0..n] >>= fun i => (fun z => y i :: z) <$> g i)] := by
   rw [map_bind]
   let _ : MeasurableSpace (Fin (n + 1)) := ⊤
   let _ : DiscreteMeasurableSpace (Fin (n + 1)) := ⟨fun _ => trivial⟩
@@ -458,29 +458,7 @@ private theorem ecount_draws (τ : (ι → S) → Resp) (V : (ι → S) → Resp
               rw [List.length_eraseIdx_of_lt hi, List.length_cons] at hpool ⊢
               omega
             rw [ecount_bind, ecount_queryTable, interp_queryTable, map_pure]
-            rw [show (∫⁻ r, r ∂𝒟[(pure
-                  (ecount τ (draws V c₀ j
-                    (if V (Function.update c₀ j
-                        ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt)))
-                        (τ (Function.update c₀ j
-                          ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt))))
-                      then r else r + 1)
-                    ((x :: xs).eraseIdx i) >>= fun rest =>
-                  pure (((x :: xs)[(i : ℕ)]'(by simpa using i.isLt),
-                    τ (Function.update c₀ j
-                      ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt)))) :: rest))) :
-                  ProbComp ℝ≥0∞)]) =
-                ecount τ (draws V c₀ j
-                    (if V (Function.update c₀ j
-                        ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt)))
-                        (τ (Function.update c₀ j
-                          ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt))))
-                      then r else r + 1)
-                    ((x :: xs).eraseIdx i) >>= fun rest =>
-                  pure (((x :: xs)[(i : ℕ)]'(by simpa using i.isLt),
-                    τ (Function.update c₀ j
-                      ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt)))) :: rest))
-                from by rw [evalDist_pure, MeasureTheory.lintegral_dirac]]
+            rw [evalDist_pure, MeasureTheory.lintegral_dirac]
             rw [ecount_bind, ih _ _ hlen,
               show (fun rest => ecount τ (pure
                   (((x :: xs)[(i : ℕ)]'(by simpa using i.isLt),
@@ -489,37 +467,8 @@ private theorem ecount_draws (τ : (ι → S) → Resp) (V : (ι → S) → Resp
                   fun _ => (0 : ℝ≥0∞) from
                 funext fun rest => ecount_pure τ _,
               lintegral_id_map_const, add_zero]
-          rw [show (fun i => ecount τ (queryTable
-                  (Function.update c₀ j ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt))) >>=
-                fun resp =>
-                  draws V c₀ j
-                    (if V (Function.update c₀ j
-                        ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt))) resp
-                      then r else r + 1)
-                    ((x :: xs).eraseIdx i) >>= fun rest =>
-                  pure (((x :: xs)[(i : ℕ)]'(by simpa using i.isLt), resp) :: rest))) =
-                fun i => 1 + ∫⁻ m, (m : ℝ≥0∞) ∂𝒟[List.length <$>
-                  ProbComp.drawUntil
-                    (fun y => V (Function.update c₀ j y) (τ (Function.update c₀ j y)))
-                    (if V (Function.update c₀ j
-                        ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt)))
-                        (τ (Function.update c₀ j
-                          ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt))))
-                      then r else r + 1)
-                    ((x :: xs).eraseIdx i)] from funext hstep,
-            ProbComp.drawUntil_cons, map_bind]
-          let _ : MeasurableSpace (Fin (xs.length + 1)) := ⊤
-          let _ : DiscreteMeasurableSpace (Fin (xs.length + 1)) :=
-            ⟨fun _ => trivial⟩
-          rw [map_eq_bind_clean_prob,
-            lintegral_evalDist_bind_of_discrete _ _
-              (g := fun n : ℝ≥0∞ => n) measurable_id,
-            lintegral_evalDist_bind_of_discrete _ _
-              (g := fun m : ℕ => (m : ℝ≥0∞)) Measurable.of_discrete]
-          refine lintegral_congr fun i => ?_
-          rw [Function.comp_apply, evalDist_pure,
-            MeasureTheory.lintegral_dirac]
-          rw [ProbComp.lintegral_evalDist_length_cons_map, add_comm]
+          rw [ProbComp.drawUntil_cons]
+          exact lintegral_uniform_length_cons _ _ _ hstep
 
 private theorem draws_support (τ : (ι → S) → Resp) (V : (ι → S) → Resp → Bool)
     (c₀ : ι → S) (j : ι) (r : ℕ) (pool : List S) (hpool : pool.Nodup)
@@ -1199,7 +1148,6 @@ theorem result [Nonempty S]
 #print axioms interp_draws
 #print axioms ProbComp.lintegral_evalDist_length_cons_map
 #print axioms lintegral_id_evalDist_map_bind
-#print axioms probe_final
 #print axioms ecount_draws
 #print axioms draws_support
 #print axioms countP_altPool_eq_hitSet
