@@ -33,6 +33,7 @@ on:
           - wave3-keccak-rounditer
           - wave3-keccak-linear
           - ve-childrenproven
+          - wave2-ve-probe-comp
       expect:
         description: Expected result (auto = neg-* must fail)
         required: true
