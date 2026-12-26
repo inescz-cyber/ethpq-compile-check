@@ -4726,11 +4726,12 @@ def opOf (x : Directive) : String :=
   | .label l => "LABEL:" ++ l
   | .instr _ =>
     let r := reprStr x
-    ((r.splitOn "Operation.").getD 1 "").takeWhile
-      (fun c => c.isAlpha || c.isDigit || c == '_')
+    String.ofList (((r.splitOn "Operation.").getD 1 "").toList.takeWhile
+      (fun c => c.isAlpha || c.isDigit || c == '_'))
   | _ => "OTHER"
 def labOf (x : Directive) : String :=
-  ((reprStr x).splitOn "ConstExpr.label \"").getD 1 "" |>.takeWhile (fun c => c != '"')
+  String.ofList ((((reprStr x).splitOn "ConstExpr.label \"").getD 1 "").toList.takeWhile
+    (fun c => c != '"'))
 def isNop (x : Directive) : Bool := hasSub (reprStr x) "opalign"
 def isInstr (x : Directive) : Bool := match x with | .instr _ => true | _ => false
 def idxWhere (p : Directive → Bool) (lo hi : Nat) : List Nat :=
@@ -4767,6 +4768,24 @@ def goC (i j : Nat) (A : Abs) : Option (String × Nat) :=
 #eval ("GO step279-365", goC 279 365 (wStep' 0))
 #eval ("GO leaf618-679", goC 618 679 wLeaf)
 #eval ("GO none603-615", goC 603 615 wNone)
+
+
+theorem idx_nopalign : idxWhere isNop 0 683 = [45, 246, 278, 371, 450, 533] := by
+  decide +kernel
+theorem idx_counts :
+    [(0,44),(44,47),(46,57),(57,165),(165,247),(247,261),(261,279),(279,365),
+     (365,372),(372,377),(377,451),(451,455),(455,460),(460,534),(534,603),
+     (603,615),(615,618),(618,679),(679,683)].map (fun r =>
+      (cntWhere isInstr r.1 r.2, cntWhere isNop r.1 r.2)) =
+    [(43,0),(2,1),(10,0),(108,0),(82,1),(13,0),(17,1),(85,0),(6,1),(4,0),
+     (73,1),(3,0),(4,0),(73,1),(68,0),(10,0),(2,0),(60,0),(3,0)] := by
+  decide +kernel
+#eval ("OPS tail+head 247-279",
+  (wCode.mapIdx fun i x => (i, x)).filter (fun q => 247 ≤ q.1 && q.1 < 279)
+    |>.map fun q => toString q.1 ++ ":" ++ opOf q.2 ++ ":" ++ labOf q.2)
+#eval ("OPS leaf-epi 603-683 ctrl+call", ctrl 603 683)
+#print axioms idx_nopalign
+#print axioms idx_counts
 
 theorem idx_labels : idxWhere (fun x => match x with | .label _ => true | _ => false) 0 683 =
     [0, 46, 247, 261, 279, 365, 372, 377, 451, 455, 460, 534, 603, 606, 615, 618, 679] := by
