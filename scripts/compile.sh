@@ -15,7 +15,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "neg-2090-ssz-empty-layers" ] && CANDIDATE="pqs-drawuntil-support" # pqs drawuntil reserve alias
 [ "$CANDIDATE" = "wave3-keccak-rounditer" ] && CANDIDATE="pqs-shortwalk" # pqs shortwalk alias
 [ "$CANDIDATE" = "wave3-keccak-sponge" ] && CANDIDATE="pqtheory-cubic-centre" # pqtheory cubic centre alias
-[ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="keccak-tensor-rank4172" # keccak tensor rank 41-72 alias
+[ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="keccak-paired-rank129" # keccak paired rank129 alias
 [ "$CANDIDATE" = "wave3-keccak-linear" ] && CANDIDATE="pqtheory-tensorfold-sharp" # pqtheory tensorfold sharp alias
 [ "$CANDIDATE" = "neg-2058-poseidon" ] && CANDIDATE="pqs-multistop" # pqs multistop alias
 [ "$CANDIDATE" = "wave2-ve-norm-one" ] && CANDIDATE="ve-wots-piecewise" # ve wots elaboration alias
@@ -159,6 +159,14 @@ elif [ "$CANDIDATE" = "keccak-tensor-rank4172" ]; then
   timeout 3600 lake build EthLib.Cryptography.Proofs.Models.KeccakBits EthLib.Cryptography.Hash.Keccak.Rounds EthLib.Cryptography.Proofs.Hash.Keccak.Linear EthLib.Cryptography.Proofs.Hash.Keccak.BitsPermutation Mathlib.Tactic Mathlib.LinearAlgebra.Matrix.NonsingularInverse Mathlib.RingTheory.Nilpotent.Basic >>"$LOG" 2>&1
   CODE=$?
   echo "--- keccak-tensor4172-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
+elif [ "$CANDIDATE" = "keccak-paired-rank129" ]; then
+  echo "=== build EthLib KeccakBits Rounds Linear BitsPermutation Mathlib.Tactic" | tee -a "$LOG"
+  timeout 3600 lake build EthLib.Cryptography.Proofs.Models.KeccakBits EthLib.Cryptography.Hash.Keccak.Rounds EthLib.Cryptography.Proofs.Hash.Keccak.Linear EthLib.Cryptography.Proofs.Hash.Keccak.BitsPermutation Mathlib.Tactic Mathlib.LinearAlgebra.FiniteDimensional.Lemmas Mathlib.RingTheory.Ideal.Quotient.Operations >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- keccak-paired129-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
     run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
