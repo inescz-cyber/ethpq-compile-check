@@ -4,10 +4,6 @@ import Bridge.NativeRustcX64.Rodata.Names
 import Bridge.Elf.X64.Spec.Got
 import Bridge.NativeRustcX64.Code.Sphincs
 import Spec.Schemes.LeanSphincs
-import NativeRustcX64.Hasher.Hash
-import NativeRustcX64.Mem.Memcpy
-import NativeRustcX64.Mem.Memset
-import NativeRustcX64.KeccakF.Spec
 
 namespace B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf
 
@@ -6940,12 +6936,6 @@ namespace WotsLeaf
 open NativeRustcX64 NativeRustcX64.Sym
 open _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime
 variable [Host]
-#check @NativeRustcX64.Hasher.Hash.hash_spec
-#check @NativeRustcX64.Mem.Memcpy.memcpy_spec
-#check @NativeRustcX64.Mem.Memset.memset_spec
-#check @NativeRustcX64.keccakF_spec
-#check @NativeRustcX64.HashPre
-#check @NativeRustcX64.HashPost
 #eval (go [(0, 672, 3088)] ((wCode.drop 0).take 44) (wIn.toS wShE) 0).map
   (fun r => ("E0", r.2.1, r.2.2, r.1.mem, r.1.regs))
 #eval (go [(0, 680, 3088)] ((wCode.drop 44).take 2)
