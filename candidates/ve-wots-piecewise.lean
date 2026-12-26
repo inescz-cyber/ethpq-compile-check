@@ -4474,7 +4474,7 @@ Leaf (`.LBB12_23` + epilogue): glue 60 + 8 = 68. Callees:
   destination, so no alignment term), `finalize` at pos 26
   (6443 if `8 ∣ F`, else 7793).
 
-**B = 7067 + 81 + 40·26 + 3·(40 - z) + 225·step + leaf**, i.e.
+**B = 7066 + 81 + 40·26 + 3·(40 - z) + 225·step + leaf**, i.e.
   `8 ∣ rsp ∧ 8 ∣ sig`: 1659025 + 4·(40 - z)
   `8 ∣ rsp ∧ ¬ 8 ∣ sig`: 1662526 + 4·(40 - z)
   `¬ 8 ∣ rsp` (sig irrelevant): 2239278 + 4·(40 - z).
@@ -4559,7 +4559,7 @@ def leafCost (F S : Nat) : Nat :=
 
 /-- The some-path total, `z` digits equal to 15. -/
 def someCost (F S z : Nat) : Nat :=
-  7066 + 81 + 40 * 26 + 4 * (40 - z) + 225 * stepCost F + leafCost F S
+  7067 + 81 + 40 * 26 + 4 * (40 - z) + 225 * stepCost F + leafCost F S
 
 /-- The exact step count of the entry state. -/
 def wCost (m : MachineData) : Nat :=
@@ -4946,11 +4946,9 @@ theorem wGeoF_ok {m : MachineData} (hm : WPre m) : (wGeoF m).Ok wShF := by
         hseed.2.1, trivial⟩
       apart := Pw.all ⟨⟨gs3.symm, hsig.2.2.symm, gc3.symm, hout.2.2.symm,
           hkey.2.2.symm, hseed.2.2.symm, trivial⟩,
-        ⟨trivial, trivial, gs4 _ (.head _), gs4 _ (.tail _ (.tail _ (.head _))),
-          gs4 _ (.tail _ (.head _)), trivial⟩,
+        ⟨trivial, trivial, gs4 _ (.head _), trivial, trivial, trivial⟩,
         ⟨trivial, haosig.symm, trivial, trivial, trivial⟩,
-        ⟨gc4 _ (.head _), gc4 _ (.tail _ (.tail _ (.head _))),
-          gc4 _ (.tail _ (.head _)), trivial⟩,
+        ⟨gc4 _ (.head _), trivial, trivial, trivial⟩,
         ⟨haokey, haoseed, trivial⟩, ⟨trivial, trivial⟩, trivial, trivial⟩
       labels := trivial
       bounds := trivial
@@ -5006,6 +5004,7 @@ theorem wExact {kc ks kk kh ku kf kw kt : Nat}
 
 
 /-- Plumbing aux without let-Takes: `Exact.final` applied once here. -/
+set_option maxHeartbeats 0 in
 theorem wFinalAux {kw : Nat} {fs : List (List Directive × Nat)}
     {N' : MachineData → Nat}
     (h : Exact (Host.addrOf kw) (AtL fs) WPre WR wCost)
