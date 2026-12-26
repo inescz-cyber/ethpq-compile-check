@@ -6142,11 +6142,7 @@ theorem wSatSucc {m₀ : MachineData} {i x t : Nat} {m : MachineData}
       congr 2
       apply wBaseEval
       have hw0 : w ∈ wBaseSlots := hw
-      simp only [wBaseSlots, wSaved, wGotF, List.mem_cons, List.mem_append,
-        List.mem_singleton, List.not_mem_nil, or_false] at hw0
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
-      repeat' rcases hw0 with h | hw0
-      all_goals simp_all
+      fin_cases hw0 <;> simp
 def wStepA2' : Abs := ⟨wStepA2.regs, ⟨0, 768, 8, .var 19⟩ :: wBaseSlots⟩
 def wLeafMid' : Abs := ⟨(wLeafPos 0).regs, wLeafSlots⟩
 
@@ -6302,8 +6298,10 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
     generalize stCost ((lowOf m₀ 3088).toNat + 1040) 136 = c
     generalize cpCost ((lowOf m₀ 3088).toNat + 1040) ((lowOf m₀ 3088).toNat + 1408) 62 = d
     by_cases ht15 : t + 1 = 15
-    · rw [if_pos ht15]; ac_rfl
-    · rw [if_neg ht15]; ac_rfl
+    · rw [if_pos ht15]
+      simp [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm]
+    · rw [if_neg ht15]
+      simp [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm]
   -- a1 + memset344
   refine (seg (by decide +kernel) wCkA1 hm h0).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
