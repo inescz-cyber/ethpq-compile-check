@@ -6860,10 +6860,10 @@ theorem wLeafRunD {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
         rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
           simp [wGeoD, wvD, wv', wv, mv])
       (by simp only [wGeoD, wGeoF, Geo.base, List.getElem?_cons_zero, Option.map_some,
-          Option.getD_some]
-        rw [show BitVec.ofInt 64 3096 = BitVec.ofNat 64 (3088 + 8) from rfl,
-          low_add m₀ 3088 8]
-        rfl)
+            Option.getD_some]
+          rw [show BitVec.ofInt 64 3096 = BitVec.ofNat 64 (3088 + 8) from rfl,
+            low_add m₀ 3088 8]
+          rfl)
       (by simp [wGeoD, wvD, wv', wv, mv, Geo.env]) h1 h2 h3
   · omega
 
@@ -6905,23 +6905,8 @@ end WotsLeaf
 #print axioms WotsLeaf.wStepRun
 #print axioms WotsLeaf.wLeafRun
 #print axioms WotsLeaf.wExact
-#print axioms WotsLeaf.wWinD_R
-#print axioms WotsLeaf.wBaseEval
 #print axioms WotsLeaf.wSatSucc
-#print axioms WotsLeaf.wCkC1c
-#print axioms WotsLeaf.wCkD2c
-#print axioms WotsLeaf.wSvC1
-#print axioms WotsLeaf.wSvD2
-#print axioms WotsLeaf.wFinalAux
-#print axioms WotsLeaf.wChainComp
-#print axioms WotsLeaf.wExactComp
-#print axioms WotsLeaf.wSomeTotal
-#print axioms WotsLeaf.wCost_eq
-#print axioms WotsLeaf.someCost_eq
-#print axioms WotsLeaf.leafCost_eq
 #print axioms WotsLeaf.wStepCostId
-#print axioms WotsLeaf.callCp'
-#print axioms WotsLeaf.callSt
-#print axioms WotsLeaf.callKf'
-#print axioms WotsLeaf.segF
-#print axioms WotsLeaf.wGeoD_ok
+#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.segF
+#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.callSt
+#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.entries
