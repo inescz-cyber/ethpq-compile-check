@@ -4406,6 +4406,95 @@ end X64ExactTime
 
 end B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf
 
+
+/-!
+# `wots_leaf`: exact steps and confinement (section over dependency #5310)
+
+Status: build section, NOT a submission. It is written for the rendered
+bundle in which the credited #5310 source sits verbatim in
+`B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf`
+before this file's wrapper, so every `X64ExactTime.*` name below is that
+bundle's internal machinery (`go`/`check`/`segF`/`callP`/`Exact`/callee
+costs), opened once. The selected theorem at the end mentions baseline
+symbols only. Nothing here has been compiled: there is no local Lean, and
+the `check` segment lemmas are stated as the exact `decide +kernel`
+targets (existential directive indices, since labels and `.p2align`
+directives are counted in `Sphincs.WotsLeaf.code` and their indices are
+only known at the first decide probe) with `sorry` bodies. Every `sorry`
+is numbered `SORRY-n` and counted in the report that accompanies this file.
+
+## Step counts, derived from the pinned assembly
+
+`signatures-x86_64.s` at leanVM `ce9d18fe`, `wots_leaf` lines 4615-5322
+(660 instructions, `.p2align` not a step, as in the A derivation).
+`F` below is `(lowOf m 3088).toNat`, the bottom of the 3088-byte stack;
+the wots frame RSP is `F + 680`, frame offset `o` is `F + 680 + o`, and
+`8 ∣ F ↔ 8 ∣ (rspOf m).toNat` since 3088 is a multiple of 8. `S` is
+`(reg m .r9).toNat`, the signature address. Callee costs are #5310's
+proved `cpCost`/`stCost`/`hhCost`/`upCost`/`fiCost` and `keccak_f = 6005`;
+a call instruction itself is one glue step of the caller, as in #5310.
+
+Encoding (both paths), entry to just after `jne .LBB12_24`:
+43 (entry, incl. the `hash` call) + `hhCost _ _ 66 = 6714`
+  (20 + stCost _ 70 = 291 + 4 + cpCost _ _ 66 = 343 + 38 + 6005 + 13;
+  70 and 66 are not multiples of 8, so no alignment term)
+  + 201 (mov + 20 × 10 nibble loop) + 108 (sum unroll + cmp + jne) = 7066.
+None path `.LBB12_24/.LBB12_25`: 10. **A = 7076**, no alignment term.
+
+Some path. Setup `.LBB12_24` fallthrough to `jmp .LBB12_4`: 81.
+Outer chain loop, per chain `i` with digit `x`: `.LBB12_4` head 13,
+`.LBB12_22` tail 13 (executed once per chain, the last one exits to the
+leaf), plus 4 iff `x < 15` (3 for the chain-index big-endian store and 1 for
+the final `jmp .LBB12_22` after the last step, where intermediate steps
+take the `jne .LBB12_6` back-edge instead), plus
+`15 - x` chain steps. With `Σx = 375` over 40 digits the step total is
+`40·15 - 375 = 225`, but the 3-step store is skipped for every digit
+equal to 15, so B also depends on `z = #{i | x i = 15}`: the term is
+`4 * (40 - z)`. A piecewise statement conditioned only on the digit sum
+cannot name B without this count term; the selected theorem below
+carries `(digits …).count 15` for exactly this reason.
+
+One chain step (`.LBB12_6` to `jne .LBB12_6`), glue 156
+  = 35 (setup + `memset` call + seed copy + pos test, `jne .LBB12_8`)
+  + 5 (`.LBB12_8`) + 23 (update-address loop: 19 + 4, one `memcpy` 22)
+  + 26 (update-current loop: 3 + 19 + 4, one `memcpy` 20)
+  + 67 (`.LBB12_20` finalize inline, incl. 4 calls and the back-edge).
+  The three absorb blocks (pos reaching 136) and both
+  `slice_index_fail` paths are dead: pos goes 20 → 42 → 62 < 136.
+Callees: `memset` 344 at `F+1208`, `memcpy` 22 (= 123), `memcpy` 20
+  (= 113), `memcpy` 200 frame-to-frame, `memset` 136 at `F+1040`,
+  `memcpy` 62 (= 323), `keccak_f` (= 6005). The 344/200/136 calls are
+  word-path iff `8 ∣ F`. Per step: **7123 if `8 ∣ F`, else 9675**.
+
+Leaf (`.LBB12_23` + epilogue): glue 60 + 8 = 68. Callees:
+  `memcpy` 800 signature → `F+1208` (512 iff `8 ∣ F ∧ 8 ∣ S`, else 4013),
+  `memset` 344 at `F+2240`, `update` 20 (= 158), `update` 22 (= 168),
+  `update` 800 at pos 42 (= 40628; its internal `memcpy` 136 has a
+  source at frame offset 622, never 8-aligned together with its
+  destination, so no alignment term), `finalize` at pos 26
+  (6443 if `8 ∣ F`, else 7793).
+
+**B = 7067 + 81 + 40·26 + 3·(40 - z) + 225·step + leaf**, i.e.
+  `8 ∣ rsp ∧ 8 ∣ sig`: 1659025 + 4·(40 - z)
+  `8 ∣ rsp ∧ ¬ 8 ∣ sig`: 1662526 + 4·(40 - z)
+  `¬ 8 ∣ rsp` (sig irrelevant): 2239278 + 4·(40 - z).
+Confinement throughout: output 61 bytes at RDI and the 3088 stack bytes,
+exactly the `WR` below; every segment window is inside region 0 (the
+stack, callee stacks included) plus, for E4 and the leaf, the output.
+
+One design point the placeholder statement missed: #5310's selected
+`exact_time` takes `Placed Sphincs.TreeFold.code kt` as a hypothesis,
+and the audit requires `exact_time` to occur genuinely in the final
+proof term. There is no way to manufacture that placement from the
+wots hypotheses, so the selected theorem below adds `(ht : Placed
+Sphincs.TreeFold.code kt)` (baseline-only, and the configured consumer
+`sphincs_verify` has every function placed). The proof plan uses the
+`hash`/`update`/`finalize`/`memcpy`/`memset` components of
+`exact_time` for E1 and the leaf calls, converted from `Nat.repeat`
+form by `run_of_repeat`, and the internal `segF`/`callP`/`callF` plus
+`entries`/`callCp`/`callSt`/`callKf`/`callUp`/`callFi` for the rest.
+-/
+
 namespace WotsLeaf
 open NativeRustcX64 NativeRustcX64.Sym
 open _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime
@@ -4414,316 +4503,10 @@ variable [Host]
 
 abbrev wCode : List Directive := Sphincs.WotsLeaf.code
 
-/-- Entry registers as variables, extending #5310's `mv`:
-0 out, 1 seed, 2 key, 3 msg, 4 rsp, 5-10 callee-saved, 11 return,
-12 signature, 13 counter. -/
-def wv (m : MachineData) : Nat → BitVec 64
-  | 12 => reg m .r9
-  | 13 => reg m .r8
-  | j => mv m 0 j
-
-/-- The precondition, exactly the selected theorem's `Pre` (round-constant
-contents included: without them the machine digits need not equal the
-specification digits). -/
-def WPre (m : MachineData) : Prop :=
-  let Buf (a : BitVec 64) (n : Nat) : Prop :=
-    Mapped m.dmem a n ∧ NoWrap a n ∧ Apart a n (rspOf m - BitVec.ofNat 64 3088) 3096
-  (StackOk m 3088 ∧ Buf rcAt 192 ∧ Buf (reg m .rdi) 61) ∧ Buf (reg m .rsi) 20 ∧
-    Buf (reg m .rdx) 24 ∧ Buf (reg m .rcx) 20 ∧ Buf (reg m .r9) 800 ∧
-    Apart (reg m .rdi) 61 (reg m .rsi) 20 ∧ Apart (reg m .rdi) 61 (reg m .rdx) 24 ∧
-    Apart (reg m .rdi) 61 (reg m .rcx) 20 ∧ Apart (reg m .rdi) 61 (reg m .r9) 800 ∧
-    Apart (reg m .rsi) 20 (reg m .rdx) 24 ∧ Apart (reg m .rsi) 20 (reg m .rcx) 20 ∧
-    Apart (reg m .rdx) 24 (reg m .rcx) 20 ∧
-    BytesAt m.dmem rcAt
-      (LeanVM.Parameters.keccakRC.flatMap LeanVM.Protocol.KeccakHash.wordBytes) ∧
-    Apart rcAt 192 (reg m .rdi) 61 ∧
-    GotAt m 3088 [(reg m .rdi, 61), (reg m .rsi, 20), (reg m .rdx, 24),
-      (reg m .rcx, 20), (reg m .r9, 800)] ["memcpy", "memset"]
-
-/-- Confinement region: the 61 output bytes and the 3088 stack bytes. -/
-def WR (m : MachineData) (p : BitVec 64) : Prop :=
-  InRange (reg m .rdi) 61 p ∨ InRange (lowOf m 3088) 3088 p
-
-/-- The specification digits of the entry state, extracted inline from
-seed/key/message/counter exactly as in the selected theorem. -/
-def digitsOf (m : MachineData) : List Nat :=
-  _root_.Sphincs.digits (bytesOf m.dmem (reg m .rsi) 20)
-    ((bytesOf m.dmem (reg m .rdx) 1).getD 0 0).toNat
-    (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 8#64) 8).reverse)
-    (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 16#64) 4).reverse)
-    (bytesOf m.dmem (reg m .rcx) 20)
-    (HashSig.bigEndian 4 (reg m .r8).toNat)
-
-/-! ## Costs -/
-
-/-- One chain step at stack bottom `F`: glue 156 plus callees. -/
-def stepCost (F : Nat) : Nat :=
-  156 + (stCost (F + 1208) 344 + 123 + 113 +
-    (cpCost (F + 2008) (F + 1208) 200 + stCost (F + 1040) 136 +
-      cpCost (F + 1040) (F + 1408) 62 + 6005))
-
-/-- The leaf at stack bottom `F`, signature at `S`: glue 68 plus callees. -/
-def leafCost (F S : Nat) : Nat :=
-  68 + (cpCost (F + 1208) S 800 + stCost (F + 2240) 344 +
-    upCost (F + 2240) 0 20 0 + upCost (F + 2240) 20 22 (F + 2008) +
-    upCost (F + 2240) 42 800 (F + 1208) + fiCost (F + 2208) (F + 2240) 26)
-
-/-- The some-path total, `z` digits equal to 15. -/
-def someCost (F S z : Nat) : Nat :=
-  7066 + 81 + 40 * 26 + 4 * (40 - z) + 225 * stepCost F + leafCost F S
-
-/-- The exact step count of the entry state. -/
-def wCost (m : MachineData) : Nat :=
-  if (digitsOf m).sum = _root_.Sphincs.targetSum then
-    someCost (lowOf m 3088).toNat (reg m .r9).toNat ((digitsOf m).count 15)
-  else 7076
-
-theorem cpSmall {n : Nat} (hn : n ≠ 0) (h8 : ¬ 8 ∣ n) (a d : Nat) :
-    cpCost a d n = 13 + 5 * n := by
-  unfold cpCost
-  rw [ite_neg hn, ite_neg (by omega)]
-
-theorem stEval {F a n : Nat} (hn : n ≠ 0) (h8 : 8 ∣ n) (ha : 8 ∣ a ↔ 8 ∣ F) :
-    stCost a n = if 8 ∣ F then 13 + 4 * (n / 8) else 11 + 4 * n := by
-  unfold stCost
-  rw [ite_neg hn]
-  simp only [h8, ha, and_true]
-
-theorem cp200 (F : Nat) :
-    cpCost (F + 2008) (F + 1208) 200 = if 8 ∣ F then 137 else 1013 := by
-  unfold cpCost
-  rw [ite_neg (by decide)]
-  have h : (8 ∣ F + 2008 ∧ 8 ∣ F + 1208 ∧ 8 ∣ 200) ↔ 8 ∣ F := by omega
-  simp only [h]
-
-theorem cp800 (F S : Nat) :
-    cpCost (F + 1208) S 800 = if 8 ∣ F ∧ 8 ∣ S then 512 else 4013 := by
-  unfold cpCost
-  rw [ite_neg (by decide)]
-  have h : (8 ∣ F + 1208 ∧ 8 ∣ S ∧ 8 ∣ 800) ↔ 8 ∣ F ∧ 8 ∣ S := by omega
-  simp only [h]
-
-theorem hh66 (F : Nat) : hhCost (F + 1208) (F + 2240) 66 = 6714 := by
-  have hs : stCost (F + 1208 + 66) (136 - 66) = 291 := by
-    unfold stCost
-    rw [ite_neg (by decide), ite_neg (by omega)]
-  unfold hhCost
-  rw [hs, cpSmall (by decide) (by decide)]
-
-theorem up20 (a d : Nat) : upCost a 0 20 d = 158 := by
-  unfold upCost upL
-  rw [ite_pos (by decide), cpSmall (by decide) (by decide)]
-
-theorem up22 (a d : Nat) : upCost a 20 22 d = 168 := by
-  unfold upCost upL
-  rw [ite_pos (by decide), cpSmall (by decide) (by decide)]
-
-theorem up800 (F : Nat) : upCost (F + 2240) 42 800 (F + 1208) = 40628 := by
-  have c136 : cpCost (F + 2240 + 200) (F + 1208 + (136 - 42)) 136 = 693 := by
-    unfold cpCost
-    rw [ite_neg (by decide), ite_neg (by omega)]
-  unfold upCost upL
-  rw [ite_neg (by decide), cpSmall (by decide) (by decide), c136,
-    cpSmall (by decide) (by decide)]
-  decide
-
-theorem fi26 (F : Nat) :
-    fiCost (F + 2208) (F + 2240) 26 = if 8 ∣ F then 6443 else 7793 := by
-  have c200 : cpCost (F + 2208 + 144) (F + 2240) 200 =
-      if 8 ∣ F then 137 else 1013 := by
-    unfold cpCost
-    rw [ite_neg (by decide)]
-    have h : (8 ∣ F + 2208 + 144 ∧ 8 ∣ F + 2240 ∧ 8 ∣ 200) ↔ 8 ∣ F := by omega
-    simp only [h]
-  unfold fiCost
-  rw [c200, stEval (by decide) (by decide) (by omega : 8 ∣ F + 2208 + 8 ↔ 8 ∣ F),
-    cpSmall (by decide) (by decide)]
-  by_cases hF : 8 ∣ F <;> simp [hF]
-
-theorem stepCost_eq (F : Nat) :
-    stepCost F = if 8 ∣ F then 7123 else 9675 := by
-  unfold stepCost
-  rw [stEval (by decide) (by decide) (by omega : 8 ∣ F + 1208 ↔ 8 ∣ F), cp200 F,
-    stEval (by decide) (by decide) (by omega : 8 ∣ F + 1040 ↔ 8 ∣ F),
-    cpSmall (by decide) (by decide)]
-  by_cases hF : 8 ∣ F <;> simp [hF]
-
-theorem leafCost_eq (F S : Nat) :
-    leafCost F S =
-      if 8 ∣ F then (if 8 ∣ S then 48162 else 51663) else 54215 := by
-  unfold leafCost
-  rw [cp800 F S, stEval (by decide) (by decide) (by omega : 8 ∣ F + 2240 ↔ 8 ∣ F),
-    up20, up22, up800 F, fi26 F]
-  by_cases hF : 8 ∣ F <;> by_cases hS : 8 ∣ S <;> simp [hF, hS]
-
-theorem someCost_eq (F S z : Nat) :
-    someCost F S z =
-      (if 8 ∣ F then (if 8 ∣ S then 1659024 else 1662525) else 2239277) +
-        4 * (40 - z) := by
-  unfold someCost
-  rw [stepCost_eq F, leafCost_eq F S]
-  by_cases hF : 8 ∣ F <;> by_cases hS : 8 ∣ S <;> simp [hF, hS] <;> omega
-
-/-! ## Digit coupling
-
-The only data dependence: 225 chain steps from `Σx = 375`, and the
-4 steps skipped at each digit 15. -/
-
-theorem chain_sum (ds : List Nat) (s : Nat) (h : ∀ x ∈ ds, x ≤ 15) :
-    (ds.map fun x => (if x = 15 then 0 else 4) + (15 - x) * s).sum +
-        ds.sum * s + 4 * ds.count 15 =
-      ds.length * (4 + 15 * s) := by
-  induction ds with
-  | nil => simp
-  | cons x ds ih =>
-    have hx : x ≤ 15 := h x (by simp)
-    have ih' := ih (fun y hy => h y (by simp [hy]))
-    have hmul : (15 - x) * s + x * s = 15 * s := by
-      rw [← Nat.add_mul]
-      congr 1
-      omega
-    have e1 : (ds.length + 1) * (4 + 15 * s) =
-        ds.length * (4 + 15 * s) + (4 + 15 * s) := by
-      rw [Nat.add_mul, Nat.one_mul]
-    have e2 : (x + ds.sum) * s = x * s + ds.sum * s := Nat.add_mul _ _ _
-    simp only [List.map_cons, List.sum_cons, List.length_cons, List.count_cons]
-    by_cases hx15 : x = 15
-    · subst hx15
-      simp at hmul ⊢
-      omega
-    · simp [hx15]
-      omega
-
-theorem chain_steps (ds : List Nat) (s : Nat) (h15 : ∀ x ∈ ds, x ≤ 15)
-    (hlen : ds.length = 40) (hsum : ds.sum = 375) :
-    (ds.map fun x => (if x = 15 then 0 else 4) + (15 - x) * s).sum =
-      4 * (40 - ds.count 15) + 225 * s := by
-  have h := chain_sum ds s h15
-  rw [hlen, hsum] at h
-  have hc : ds.count 15 ≤ 40 := by
-    rw [← hlen]
-    exact List.count_le_length
-  omega
-
-/-! ## Geometries
-
-Region 0 is the whole 3088-byte stack plus the return slot (3096);
-the wots frame RSP is `ptr 0 680`, frame offset `o` is `ptr 0 (680 + o)`,
-callee stacks live below 680. Two geometries, because the precondition
-does not separate the signature from seed/key/message, nor the round
-constants from the inputs: encoding carries seed/key/message, the
-chain/leaf phase carries signature/output; round constants are a side
-fact (`BytesAt` + apart from output and stack, so `Fr` preserves them),
-never a region. GOT slots are regions in both. -/
-
-def wGeoE (m : MachineData) : Geo :=
-  ⟨[(lowOf m 3088, 3096), (gotAddr "memset", 8), (reg m .rsi, 20),
-    (reg m .rdx, 24), (reg m .rcx, 20), (gotAddr "memcpy", 8)], wv m,
-   [1, 2, 3, 4, 5]⟩
-
-def wShE : Shape :=
-  { sizes := [3096, 8, 20, 24, 20, 8], ro := [1, 2, 3, 4, 5],
-    gots := [("memset", 1), ("memcpy", 5)] }
-
-def wGeoF (m : MachineData) : Geo :=
-  ⟨[(lowOf m 3088, 3096), (gotAddr "memset", 8), (reg m .r9, 800),
-    (gotAddr "memcpy", 8), (reg m .rdi, 61)], wv m, [1, 2, 3, 4]⟩
-
-def wShF : Shape :=
-  { sizes := [3096, 8, 800, 8, 61], ro := [1, 2, 3],
-    gots := [("memset", 1), ("memcpy", 3)] }
-
-/-- Callee-saved pushes and the return slot, at their frame offsets
-(`680 + 2360 = 3040` upwards). -/
-def wSaved : List Write :=
-  [⟨0, 3040, 8, .var 5⟩, ⟨0, 3048, 8, .var 7⟩, ⟨0, 3056, 8, .var 8⟩,
-   ⟨0, 3064, 8, .var 9⟩, ⟨0, 3072, 8, .var 10⟩, ⟨0, 3080, 8, .var 6⟩,
-   ⟨0, 3088, 8, .var 11⟩]
-
-def wGotE : List Write := [⟨1, 0, 8, .label "memset"⟩, ⟨5, 0, 8, .label "memcpy"⟩]
-def wGotF : List Write := [⟨1, 0, 8, .label "memset"⟩, ⟨3, 0, 8, .label "memcpy"⟩]
-
-/-- Entry facts. -/
-def wIn : Abs :=
-  ⟨(.rdi, .var 0) :: (.rsi, .ptr 2 0) :: (.rdx, .ptr 3 0) :: (.rcx, .ptr 4 0) ::
-    (.r8, .var 13) :: (.r9, .var 12) :: (.rsp, .ptr 0 3088) :: keep.tail,
-   ⟨0, 3088, 8, .var 11⟩ :: wGotE⟩
-
-/-- After E0, at the `hash` call: RDI = encoding out (`680+528`),
-RSI = input (`680+1560`), RDX = 66; spills out/seed/key/layer/tree/leaf
-at frame 184/192/80/7/224/180. Slot values that are loads of the input
-regions are written as the corresponding region loads; the exact `Sym`
-forms are fixed at the first decide probe. -/
-def wE0 : Abs :=
-  ⟨[(.rdi, .ptr 0 1208), (.rsi, .ptr 0 2240), (.rdx, .lit 66),
-    (.r15, .ptr 0 1208), (.rsp, .ptr 0 680)],
-   ⟨0, 864, 8, .var 0⟩ :: ⟨0, 872, 8, .ptr 2 0⟩ :: ⟨0, 760, 8, .ptr 3 0⟩ ::
-     wSaved ++ wGotE⟩
-
-/-- After E1+E2 prefix `j` (0 ≤ j ≤ 20): digits `2j` written at frame
-1560.., RAX = 2j+1, R15 = encoding + j. Digit byte writes are the
-nibble loads of the encoding; their `Sym` forms are probe-fixed. -/
-def wE2 (j : Nat) : Abs :=
-  ⟨[(.rax, .lit (2 * j + 1)), (.r15, .ptr 0 (1208 + j)), (.rsp, .ptr 0 680)],
-   wSaved ++ wGotE⟩
-
-/-- After E3, at `jne .LBB12_24`: R13 is the nested-add sum expression
-over the 40 digit loads (form probe-fixed), digit words spilled at
-frame 48..352. -/
-def wE3 : Abs :=
-  ⟨[(.rsp, .ptr 0 680)], wSaved ++ wGotE⟩
-
-/-- Some-path head after F0 setup, at `.LBB12_4` for chain `i`:
-RBX = memset GOT, R12 = memcpy GOT, R14 = hasher buffer (`680+728`),
-digits at frame 8..48, address material at 144/152/160. -/
-def wHead (i : Nat) : Abs :=
-  ⟨[(.rax, .lit i), (.rbx, .gotSlot "memset"), (.r12, .gotSlot "memcpy"),
-    (.r14, .ptr 0 1408), (.rsp, .ptr 0 680)],
-   wSaved ++ wGotF⟩
-
-/-- Chain-step head at `.LBB12_6`, step counter `t` in R13 and frame 88,
-current digest at frame 112/120/128, seed pointer at frame 192. -/
-def wStep (t : Nat) : Abs :=
-  ⟨[(.r13, .lit t), (.rbx, .gotSlot "memset"), (.r12, .gotSlot "memcpy"),
-    (.r14, .ptr 0 1408), (.rsp, .ptr 0 680)],
-   ⟨0, 872, 8, .var 1⟩ :: wSaved ++ wGotF⟩
-
-/-- Leaf head at `.LBB12_23`. -/
-def wLeaf : Abs :=
-  ⟨[(.rsp, .ptr 0 680)], wSaved ++ wGotF⟩
-
-/-- At the final `ret`, either path. -/
-def wEnd : Abs :=
-  ⟨[(.rsp, .ptr 0 3088)], ⟨0, 3088, 8, .var 11⟩ :: wSaved⟩
-
-def wOut : Abs := ⟨(.rsp, .ptr 0 3096) :: keep.tail, []⟩
-
-/-- None-epilogue entry in `wGeoF`: output pointer spilled at frame 184. -/
-def wNone : Abs :=
-  ⟨[(.rsp, .ptr 0 680)], ⟨0, 864, 8, .ptr 4 0⟩ :: wSaved ++ wGotF⟩
-
-/-- Some-path setup entry in `wGeoF`, just after the E3 branch. -/
-def wSome : Abs :=
-  ⟨[(.rsp, .ptr 0 680)], wSaved ++ wGotF⟩
-
-/-! ## Lane A final decide verification -/
-def wE0' : Abs :=
-  ⟨[(.rdi, .ptr 0 1208), (.rsi, .ptr 0 2240), (.rdx, .lit 66),
-    (.r15, .ptr 0 1208), (.rsp, .ptr 0 672)],
-   ⟨0, 864, 8, .var 0⟩ :: ⟨0, 872, 8, .ptr 2 0⟩ :: ⟨0, 760, 8, .ptr 3 0⟩ ::
-     ⟨0, 1032, 8, .var 12⟩ :: wSaved ++ wGotE⟩
-def wShF' : Shape :=
-  { sizes := [3096, 8, 800, 8, 61, 24, 20], ro := [1, 2, 3, 5, 6],
-    gots := [("memset", 1), ("memcpy", 3)] }
-def wSome' : Abs :=
-  ⟨[(.rsp, .ptr 0 680)], ⟨0, 760, 8, .ptr 5 0⟩ :: wSaved ++ wGotF⟩
-def wHead' (i : Nat) : Abs :=
-  ⟨[(.rax, .lit i), (.rbx, .label "memset"), (.r12, .label "memcpy"),
-    (.r14, .ptr 0 1408), (.rsp, .ptr 0 680)],
-   wSaved ++ wGotF⟩
-theorem wE0check' : check wShE [(0, 672, 3088)] wIn ((wCode.drop 0).take (44 - 0)) wE0' =
+theorem wE0check : check wShE [(0, 672, 3088)] wIn ((wCode.drop 0).take (44 - 0)) wE0 =
     some (.call Common.Hash.entryLabel, 43) := by decide +kernel
-theorem wE2check' : ∀ t, t < 20 → ∃ c : SBool, check wShE [(0, 680, 3088)] (wE2 t)
+
+theorem wE2check : ∀ t, t < 20 → ∃ c : SBool, check wShE [(0, 680, 3088)] (wE2 t)
     ((wCode.drop 46).take (57 - 46)) (wE2 (t + 1)) = some (.cond c ".LWotsLeaf_1", 10)
   | 0, _ => ⟨.lit true, by decide +kernel⟩
   | 1, _ => ⟨.lit true, by decide +kernel⟩
@@ -4746,42 +4529,480 @@ theorem wE2check' : ∀ t, t < 20 → ∃ c : SBool, check wShE [(0, 680, 3088)]
   | 18, _ => ⟨.lit true, by decide +kernel⟩
   | 19, _ => ⟨.lit false, by decide +kernel⟩
   | _ + 20, h => absurd h (by omega)
+
 def wSumC : SBool := (.not (.cmp .eq .W64 (.bin .add .W64 (.bin .add .W64 (.bin .add .W64 (.bin .add .W64 (.bin .add .W64 (.bin .add .W64 (.bin .add .W64 (.bin .add .W64 (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2241 1)) (.un (.zext .W8) .W32 (.load 0 2240 1))) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2242 1)) (.un (.zext .W8) .W32 (.load 0 2243 1)))) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2246 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2244 1)) (.un (.zext .W8) .W32 (.load 0 2245 1))))) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2250 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2249 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2247 1)) (.un (.zext .W8) .W32 (.load 0 2248 1)))))) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2255 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2254 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2253 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2251 1)) (.un (.zext .W8) .W32 (.load 0 2252 1))))))) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2261 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2260 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2259 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2258 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2257 1)) (.un (.zext .W8) .W32 (.load 0 2256 1)))))))) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2268 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2267 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2266 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2265 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2264 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2262 1)) (.un (.zext .W8) .W32 (.load 0 2263 1))))))))) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2276 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2275 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2274 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2273 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2272 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2271 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2269 1)) (.un (.zext .W8) .W32 (.load 0 2270 1)))))))))) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2279 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2277 1)) (.un (.zext .W8) .W32 (.load 0 2278 1))))) (.lit 375)))
-theorem wE3check' : check wShE [(0, 680, 3088)] (wE2 20)
+theorem wE3check : check wShE [(0, 680, 3088)] (wE2 20)
     ((wCode.drop 57).take (165 - 57)) wE3 = some (.cond wSumC ".LWotsLeaf_24", 108) := by
   decide +kernel
-theorem wE4check' : check wShF' [(0, 680, 3088), (4, 0, 1)] wNone
+
+theorem wE4check : check wShF [(0, 680, 3088), (4, 0, 1)] wNone
     ((wCode.drop 603).take (615 - 603)) wOut = some (.ret (.var 11), 10) := by
   decide +kernel
-theorem wF0check' : check wShF' [(0, 680, 3088)] wSome'
-    ((wCode.drop 165).take (246 - 165)) (wHead' 0) = some (.jump ".LWotsLeaf_4", 81) := by
-  decide +kernel
-#print axioms wE0check'
-#print axioms wE2check'
-#print axioms wE3check'
-#print axioms wE4check'
-#print axioms wF0check'
 
+theorem wF0check : check wShF [(0, 680, 3088)] wSome
+    ((wCode.drop 165).take (246 - 165)) (wHead 0) = some (.jump ".LWotsLeaf_4", 81) := by
+  decide +kernel
+
+/-- One chain step as a run: `.LBB12_6` head at counter `t < 15` to the
+next head at `t + 1`, or to `.LBB12_22` when `t + 1 = 15`, in exactly
+`stepCost F` steps, confined to the stack. Composition: segF (35) +
+`callSt` memset 344 + segF (5 + 23) + `callCp` memcpy 22 + segF (26) +
+`callCp` memcpy 20 + segF (67 with `callCp` 200, `callSt` 136,
+`callCp` 62, `callKf` interleaved). SORRY-7. -/
+theorem wStepRun {kw : Nat} (hw : Placed wCode kw)
+    {kc ks kk : Nat} (hc : Placed Common.Memcpy.code kc)
+    (hs : Placed Common.Memset.code ks) (hk : Placed Common.KeccakF.code kk)
+    {C : Int64 → Prop} {m₀ m : MachineData} (hm₀ : WPre m₀) {t : Nat} (ht : t < 15)
+    (hm : Sat (wGeoF m₀) (wStep t) m) (h0 : Fr m₀ (WR m₀) m)
+    (hC : ∀ pc, At wCode kw pc → C pc) :
+    ∃ i j, Run (In C m₀ (WR m₀))
+      (fun st => (Sat (wGeoF m₀) (wStep (t + 1)) st.data ∧ Fr m₀ (WR m₀) st.data) ∧
+        st.pc = Host.addrOf (kw + j))
+      (stepCost (lowOf m₀ 3088).toNat) ⟨m, Host.addrOf (kw + i)⟩ := by
+  sorry
+
+/-- The leaf as a run: `.LBB12_23` to the epilogue, `leafCost F S`
+steps. The `update`/`finalize` calls are the `exact_time` components
+(converted by `run_of_repeat`) or `callUp`/`callFi` on the internal
+`upExact`/`fiExact`; `memcpy` 800 and `memset` 344 are `callCp`/`callSt`
+on `entries`. SORRY-8. -/
+theorem wLeafRun {kw : Nat} (hw : Placed wCode kw)
+    {kc ks kk ku kf : Nat} (hc : Placed Common.Memcpy.code kc)
+    (hs : Placed Common.Memset.code ks) (hk : Placed Common.KeccakF.code kk)
+    (hu : Placed Common.Update.code ku) (hf : Placed Common.Finalize.code kf)
+    {C : Int64 → Prop} {m₀ m : MachineData} (hm₀ : WPre m₀)
+    (hm : Sat (wGeoF m₀) wLeaf m) (h0 : Fr m₀ (WR m₀) m)
+    (hC : ∀ pc, At wCode kw pc → C pc) :
+    ∃ i, Run (In C m₀ (WR m₀))
+      (fun st => (Sat (wGeoF m₀) wOut st.data ∧ Fr m₀ (WR m₀) st.data) ∧
+        st.pc = retOf m₀)
+      (leafCost (lowOf m₀ 3088).toNat (reg m₀ .r9).toNat) ⟨m, Host.addrOf (kw + i)⟩ := by
+  sorry
+
+/-! ## Composition -/
+
+/-- `Nat.repeat` form (the shape of `exact_time`'s components) back to
+`Run`, so a component of the dependency's selected theorem can be used
+genuinely for a callee call. -/
+theorem run_of_repeat {I P : MachineState → Prop} :
+    ∀ (n : Nat) (s : MachineState),
+      Nat.repeat (fun ih st => I st ∧ step1 Host.exe st ih) n P s → Run I P n s
+  | 0, _, h => h
+  | n + 1, _, h => ⟨h.1, allMono (run_of_repeat n) _ h.2⟩
+
+/-- Geometry validity from the precondition. SORRY-9. -/
+theorem wGeoE_ok {m : MachineData} (hm : WPre m) : (wGeoE m).Ok wShE := by
+  obtain ⟨⟨hstk, -, -⟩, hseed, hkey, hmsg, -, -, -, -, -, -, -, -, -, -, hgot⟩ := hm
+  obtain ⟨-, gc2, gc3, -⟩ := hgot.1 "memcpy" (.head _)
+  obtain ⟨-, gs2, gs3, -⟩ := hgot.1 "memset" (.tail _ (.head _))
+  exact
+    { sizes := ⟨rfl, rfl, rfl, rfl, rfl, rfl, trivial⟩
+      ro := rfl
+      noWrap := nwAll ⟨low_noWrap hstk, gs2, hseed.2.1, hkey.2.1, hmsg.2.1, gc2, trivial⟩
+      apart := Pw.all ⟨⟨gs3.symm, hseed.2.2.symm, hkey.2.2.symm, hmsg.2.2.symm, gc3.symm,
+          trivial⟩, ⟨trivial, trivial, trivial, trivial, trivial⟩,
+        ⟨trivial, trivial, trivial, trivial⟩, ⟨trivial, trivial, trivial⟩,
+        ⟨trivial, trivial⟩, trivial, trivial⟩
+      labels := trivial
+      bounds := trivial
+      aliases := trivial
+      gots := ⟨rfl, rfl, trivial⟩ }
+
+/-- Geometry validity from the precondition. SORRY-10. -/
+theorem wGeoF_ok {m : MachineData} (hm : WPre m) : (wGeoF m).Ok wShF := by
+  obtain ⟨⟨hstk, -, hout⟩, hseed, hkey, -, hsig, haoseed, haokey, -, haosig,
+    -, -, -, -, -, hgot⟩ := hm
+  obtain ⟨-, gc2, gc3, gc4⟩ := hgot.1 "memcpy" (.head _)
+  obtain ⟨-, gs2, gs3, gs4⟩ := hgot.1 "memset" (.tail _ (.head _))
+  exact
+    { sizes := ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, trivial⟩
+      ro := rfl
+      noWrap := nwAll ⟨low_noWrap hstk, gs2, hsig.2.1, gc2, hout.2.1, hkey.2.1,
+        hseed.2.1, trivial⟩
+      apart := Pw.all ⟨⟨gs3.symm, hsig.2.2.symm, gc3.symm, hout.2.2.symm,
+          hkey.2.2.symm, hseed.2.2.symm, trivial⟩,
+        ⟨trivial, trivial, gs4 _ (.head _), gs4 _ (.tail _ (.tail _ (.head _))),
+          gs4 _ (.tail _ (.head _)), trivial⟩,
+        ⟨trivial, haosig.symm, trivial, trivial, trivial⟩,
+        ⟨gc4 _ (.head _), gc4 _ (.tail _ (.tail _ (.head _))),
+          gc4 _ (.tail _ (.head _)), trivial⟩,
+        ⟨haokey, haoseed, trivial⟩, ⟨trivial, trivial⟩, trivial, trivial⟩
+      labels := trivial
+      bounds := trivial
+      aliases := trivial
+      gots := ⟨rfl, rfl, trivial⟩ }
+
+/-- Entry satisfaction. SORRY-11. -/
+theorem wSat_entry {m : MachineData} (hm : WPre m) : Sat (wGeoE m) wIn m := by
+  obtain ⟨⟨hstk, -, -⟩, hseed, hkey, hmsg, -, -, -, -, -, -, -, -, -, -, hgot⟩ := hm
+  obtain ⟨gc1, -, -, -⟩ := hgot.1 "memcpy" (.head _)
+  obtain ⟨gs1, -, -, -⟩ := hgot.1 "memset" (.tail _ (.head _))
+  exact satMk ⟨rfl, (BitVec.add_zero _).symm, (BitVec.add_zero _).symm,
+      (BitVec.add_zero _).symm, rfl, rfl, by
+        have h := low_add m 3088 0
+        rw [BitVec.add_zero] at h
+        exact h.symm, rfl, rfl, rfl, rfl, rfl, rfl, trivial⟩
+    ⟨fun i hi => lowRet hstk i hi, fun i hi => gotWord gs1 i hi,
+      fun i hi => gotWord gc1 i hi, trivial⟩
+    ⟨hstk.2.2, gotMapped gs1, hseed.1, hkey.1, hmsg.1, gotMapped gc1, trivial⟩
+
+theorem wCost_eq (m : MachineData) (hm : WPre m) :
+    wCost m = if (digitsOf m).sum = _root_.Sphincs.targetSum then
+      (if 8 ∣ (rspOf m).toNat then
+          (if 8 ∣ (reg m .r9).toNat then 1659025 else 1662526) else 2239278) +
+        4 * (40 - (digitsOf m).count 15) else 7077 := by
+  have h := low_toNat hm.1.1
+  have h8 : 8 ∣ (lowOf m 3088).toNat ↔ 8 ∣ (rspOf m).toNat := by omega
+  unfold wCost
+  rw [someCost_eq]
+  simp only [h8]
+
+/-- The whole function. Proof plan: E0 segF; E1 the `hash` component of
+`exact_time` via `run_of_repeat` (this is the genuine use of the
+dependency's selected theorem; `HhPre` at the call from `wE0` facts,
+round constants carried by `Fr`); E2 induction on the prefix; E3 four
+segF groups, branch by `digits_bridge`; none: E4 segF + `doneOf`;
+some: F0, induction over the 40 digits with `wStepRun` and
+`chain_steps` for the total, `wLeafRun` (epilogue included).
+SORRY-12: the composition. -/
+theorem wExact {kc ks kk kh ku kf kw kt : Nat}
+    (hc : Placed Common.Memcpy.code kc) (hs : Placed Common.Memset.code ks)
+    (hk : Placed Common.KeccakF.code kk) (hh : Placed Common.Hash.code kh)
+    (hu : Placed Common.Update.code ku) (hf : Placed Common.Finalize.code kf)
+    (hw : Placed wCode kw) (ht : Placed Sphincs.TreeFold.code kt) :
+    Exact (Host.addrOf kw)
+      (AtL [(wCode, kw), (Common.Hash.code, kh), (Common.Update.code, ku),
+        (Common.Finalize.code, kf), (Common.Memcpy.code, kc),
+        (Common.Memset.code, ks), (Common.KeccakF.code, kk)])
+      WPre WR wCost := by
+  have hT := _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.exact_time
+    hc hs hk hh hu hf ht
+  sorry
+
+
+/-- Plumbing aux without let-Takes: `Exact.final` applied once here. -/
+theorem wFinalAux {kw : Nat} {fs : List (List Directive × Nat)}
+    {N' : MachineData → Nat}
+    (h : Exact (Host.addrOf kw) (AtL fs) WPre WR wCost)
+    (hfs : ∀ f ∈ fs, Placed f.1 f.2)
+    (hN : ∀ m, WPre m → wCost m = N' m) (m : MachineData) (hm : WPre m) :
+    Nat.repeat (fun (ih : MachineState → Prop) st =>
+        (∃ f ∈ fs, ∃ j i, f.1[j]? = some (.instr i) ∧
+          st.pc = Host.addrOf (f.2 + j)) ∧
+          SameOutside m.dmem st.data.dmem (fun p =>
+            InRange (reg m .rdi) 61 p ∨
+              InRange (rspOf m - BitVec.ofNat 64 3088) 3088 p) ∧
+          step1 Host.exe st ih) (N' m)
+      (fun st => st.pc = retOf m ∧ rspOf st.data = rspOf m + 8#64 ∧
+          Saved m st.data ∧
+          SameOutside m.dmem st.data.dmem (fun p =>
+            InRange (reg m .rdi) 61 p ∨
+              InRange (rspOf m - BitVec.ofNat 64 3088) 3088 p) ∧
+          ∀ P' Q, Spec (Host.addrOf kw) P' Q → P' m →
+            Host.exe.directivesAtAddress (retOf m) = [] → Q m st.data)
+      ⟨m, Host.addrOf kw⟩ :=
+  Exact.final (fun _ => 61) 3088 h hfs (fun _ _ hp => hp) hN m hm
+
+/-- Selected theorem: baseline symbols only, corrected constants.
+`A = 7076`; `B` nested on `8 ∣ rsp` then `8 ∣ sig`, plus
+`4 * (40 - count 15)`. The `ht` hypothesis is the price of the
+dependency audit (see header). -/
+theorem wots_exact {kc ks kk kh ku kf kw kt : Nat}
+    (hc : Placed Common.Memcpy.code kc) (hs : Placed Common.Memset.code ks)
+    (hk : Placed Common.KeccakF.code kk) (hh : Placed Common.Hash.code kh)
+    (hu : Placed Common.Update.code ku) (hf : Placed Common.Finalize.code kf)
+    (hw : Placed Sphincs.WotsLeaf.code kw) (ht : Placed Sphincs.TreeFold.code kt) :
+    let Takes (k : Nat) (fs : List (List Directive × Nat)) (w : MachineData → Nat) (s : Nat)
+        (P : MachineData → Prop) (N : MachineData → Nat) : Prop := ∀ m, P m →
+      let Confined (st : MachineState) : Prop := SameOutside m.dmem st.data.dmem fun p =>
+        InRange (reg m .rdi) (w m) p ∨ InRange (rspOf m - BitVec.ofNat 64 s) s p
+      Nat.repeat (fun (ih : MachineState → Prop) st =>
+          (∃ f ∈ fs, ∃ j i, f.1[j]? = some (.instr i) ∧ st.pc = Host.addrOf (f.2 + j)) ∧
+            Confined st ∧ step1 Host.exe st ih) (N m)
+        (fun st => st.pc = retOf m ∧ rspOf st.data = rspOf m + 8#64 ∧ Saved m st.data ∧
+          Confined st ∧ ∀ P' Q, Spec (Host.addrOf k) P' Q → P' m →
+            Host.exe.directivesAtAddress (retOf m) = [] → Q m st.data) ⟨m, Host.addrOf k⟩
+    let Buf (m : MachineData) (a : BitVec 64) (n s : Nat) : Prop :=
+      Mapped m.dmem a n ∧ NoWrap a n ∧ Apart a n (rspOf m - BitVec.ofNat 64 s) (s + 8)
+    let rc : BitVec 64 := (Labels.label roundConstantsLabel).toBitVec
+    let Frame (m : MachineData) (w s : Nat) : Prop :=
+      StackOk m s ∧ Buf m rc 192 s ∧ Buf m (reg m .rdi) w s
+    let Pre (m : MachineData) : Prop :=
+      Frame m 61 3088 ∧ Buf m (reg m .rsi) 20 3088 ∧ Buf m (reg m .rdx) 24 3088 ∧
+        Buf m (reg m .rcx) 20 3088 ∧ Buf m (reg m .r9) 800 3088 ∧
+        Apart (reg m .rdi) 61 (reg m .rsi) 20 ∧ Apart (reg m .rdi) 61 (reg m .rdx) 24 ∧
+        Apart (reg m .rdi) 61 (reg m .rcx) 20 ∧ Apart (reg m .rdi) 61 (reg m .r9) 800 ∧
+        Apart (reg m .rsi) 20 (reg m .rdx) 24 ∧ Apart (reg m .rsi) 20 (reg m .rcx) 20 ∧
+        Apart (reg m .rdx) 24 (reg m .rcx) 20 ∧
+        BytesAt m.dmem rc (LeanVM.Parameters.keccakRC.flatMap LeanVM.Protocol.KeccakHash.wordBytes) ∧
+        Apart rc 192 (reg m .rdi) 61 ∧
+        GotAt m 3088 [(reg m .rdi, 61), (reg m .rsi, 20), (reg m .rdx, 24), (reg m .rcx, 20), (reg m .r9, 800)] ["memcpy", "memset"]
+    let fs : List (List Directive × Nat) :=
+      (Sphincs.WotsLeaf.code, kw) :: (Common.Hash.code, kh) :: (Common.Update.code, ku) ::
+        (Common.Finalize.code, kf) :: (Common.Memcpy.code, kc) :: (Common.Memset.code, ks) ::
+        [(Common.KeccakF.code, kk)]
+    Takes kw fs (fun _ => 61) 3088 Pre
+      (fun m => if (_root_.Sphincs.digits (bytesOf m.dmem (reg m .rsi) 20)
+            ((bytesOf m.dmem (reg m .rdx) 1).getD 0 0).toNat
+            (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 8#64) 8).reverse)
+            (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 16#64) 4).reverse)
+            (bytesOf m.dmem (reg m .rcx) 20)
+            (HashSig.bigEndian 4 (reg m .r8).toNat)).sum = _root_.Sphincs.targetSum
+        then (if 8 ∣ (rspOf m).toNat then
+                (if 8 ∣ (reg m .r9).toNat then 1659025 else 1662526)
+              else 2239278) +
+            4 * (40 - (_root_.Sphincs.digits (bytesOf m.dmem (reg m .rsi) 20)
+              ((bytesOf m.dmem (reg m .rdx) 1).getD 0 0).toNat
+              (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 8#64) 8).reverse)
+              (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 16#64) 4).reverse)
+              (bytesOf m.dmem (reg m .rcx) 20)
+              (HashSig.bigEndian 4 (reg m .r8).toNat)).count 15)
+        else 7077) := by
+  intro Takes Buf rc Frame Pre fs m hm
+  have hm' : WPre m := hm
+  exact wFinalAux (wExact hc hs hk hh hu hf hw ht)
+    (by
+      intro f hf
+      simp only [List.mem_cons, List.mem_singleton] at hf
+      rcases hf with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> assumption)
+    (fun m hm => wCost_eq m hm) m hm'
+
+end WotsLeaf
+
+/-! Lane C composition helpers (index-free; appended after `end WotsLeaf`
+for the compile-check candidate only). -/
+namespace WotsLeaf
+open NativeRustcX64 NativeRustcX64.Sym
+open _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime
+
+variable [Host]
+
+/-- Hash cost at the actual call site: call-state RSP `F + 672`, so
+`hhExact`'s `a = rsp - 360 = F + 312` (not `F + 1208` as in `hh66`;
+the number is the same because 66/70 are not multiples of 8). -/
+theorem hh66' (F : Nat) : hhCost (F + 312) (F + 2240) 66 = 6714 := by
+  have hs : stCost (F + 312 + 66) (136 - 66) = 291 := by
+    unfold stCost
+    rw [ite_neg (by decide), ite_neg (by omega)]
+  unfold hhCost
+  rw [hs, cpSmall (by decide) (by decide)]
+
+/-- Finalize cost at the actual call site: call-state RSP `F + 672`, so
+`fiExact`'s `a = rsp - 376 = F + 296` (not `F + 2208` as in `fi26`;
+same number, alignment iff `8 ∣ F` either way). -/
+theorem fi26' (F : Nat) :
+    fiCost (F + 296) (F + 2240) 26 = if 8 ∣ F then 6443 else 7793 := by
+  have c200 : cpCost (F + 296 + 144) (F + 2240) 200 =
+      if 8 ∣ F then 137 else 1013 := by
+    unfold cpCost
+    rw [ite_neg (by decide)]
+    have h : (8 ∣ F + 296 + 144 ∧ 8 ∣ F + 2240 ∧ 8 ∣ 200) ↔ 8 ∣ F := by omega
+    simp only [h]
+  unfold fiCost
+  rw [c200, stEval (by decide) (by decide) (by omega : 8 ∣ F + 296 + 8 ↔ 8 ∣ F),
+    cpSmall (by decide) (by decide)]
+  by_cases hF : 8 ∣ F <;> simp [hF]
+
+/-- A stack window is inside the confinement region. -/
+theorem wWinStack {m₀ : MachineData} {G : Geo} {lo hi : Nat}
+    (hG : G.regions = (lowOf m₀ 3088, 3096) :: G.regions.tail)
+    (hhi : hi ≤ 3088) (hnw : (lowOf m₀ 3088).toNat + 3096 ≤ 2 ^ 64)
+    (p : BitVec 64) (hp : Win G.regions [(0, lo, hi)] p) : WR m₀ p := by
+  refine .inr ?_
+  rw [hG] at hp
+  have h := winLow (n := 3088) (by omega) (by simp [Nat.ble_eq, hhi]) p hp
+  rw [inRange_iff (by omega)] at h ⊢
+  omega
+
+/-- `doneOf` for `wv` vars: `doneOf` needs `G.vars = mv m₀ i`, but
+`wv m₀` differs from `mv m₀ 0` at 12/13. Only vars 5-11 are used. -/
+theorem wDoneOf {G : Geo} {e : Env} {next : Int64} {R : BitVec 64 → Prop}
+    {m₀ : MachineData} {st : MachineState}
+    (hv : ∀ j, 5 ≤ j → j ≤ 11 → G.vars j = mv m₀ 0 j)
+    (ho : G.base 0 + BitVec.ofInt 64 3096 = rspOf m₀ + 8#64)
+    (he : e.vars 11 = (retOf m₀).toBitVec)
+    (h : Sat G wOut st.data) (hf : Fr m₀ R st.data)
+    (hpc : PcOk e (.ret (.var 11)) next st) : Done R m₀ st := by
+  refine ⟨hpc.trans ?_, ?_, fun r hr => ?_, hf.same, hf.kept⟩
+  · show Int64.ofBitVec (e.vars 11) = _
+    rw [he]
+    exact Int64.ofBitVec_toBitVec _
+  · exact (h.regs .rsp _ rfl).trans ho
+  · have key : ∀ (r : Reg64) (j : Nat), 5 ≤ j → j ≤ 10 →
+        mv m₀ 0 j = m₀.regs.get64 r →
+        st.data.regs.get64 r = (Sym.var j).eval (G.env st.data 0) →
+        st.data.regs.get64 r = m₀.regs.get64 r := by
+      intro r j hj1 hj2 hmv hr
+      rw [hr]
+      show G.vars j = _
+      rw [hv j hj1 (by omega), hmv]
+    cases r <;> first
+      | (cases hr; done)
+      | exact key .rbx 5 (by decide) (by decide) rfl (h.regs .rbx _ rfl)
+      | exact key .rbp 6 (by decide) (by decide) rfl (h.regs .rbp _ rfl)
+      | exact key .r12 7 (by decide) (by decide) rfl (h.regs .r12 _ rfl)
+      | exact key .r13 8 (by decide) (by decide) rfl (h.regs .r13 _ rfl)
+      | exact key .r14 9 (by decide) (by decide) rfl (h.regs .r14 _ rfl)
+      | exact key .r15 10 (by decide) (by decide) rfl (h.regs .r15 _ rfl)
+
+/-- Two runs of the same length from the same state conjoin. This is
+how an `exact_time` component (converted by `run_of_repeat` and
+`Run.mono` to `In C`) is used genuinely alongside the internal
+`Exact` for the same callee. -/
+theorem runAnd {I P Q : MachineState → Prop} :
+    ∀ (n : Nat) (s : MachineState), Run I P n s → Run I Q n s →
+      Run I (fun st => P st ∧ Q st) n s
+  | 0, _, h1, h2 => ⟨h1, h2⟩
+  | n + 1, _, h1, h2 =>
+    ⟨h1.1, allMono (fun st h => runAnd n st h.1 h.2) _
+      (allAnd _ h1.2 h2.2)⟩
+
+/-- Iterate a step run `r` times (chain steps / outer chains). -/
+theorem runIter {I : MachineState → Prop} {P : Nat → MachineData → Prop}
+    {pc : Int64} {s : Nat}
+    (step : ∀ t m, P t m → Run I (fun st => P (t + 1) st.data ∧ st.pc = pc)
+      s ⟨m, pc⟩) :
+    ∀ (r t : Nat) (m : MachineData), P t m →
+      Run I (fun st => P (t + r) st.data ∧ st.pc = pc) (r * s) ⟨m, pc⟩
+  | 0, t, m, hm => by
+    simp only [Nat.zero_mul, Nat.add_zero]
+    exact ⟨hm, rfl⟩
+  | r + 1, t, m, hm => by
+    refine Run.cast (by rw [Nat.succ_mul]; omega)
+      ((step t m hm).seq (r * s) (fun st h => ?_) rfl)
+    obtain ⟨m', pc'⟩ := st
+    obtain ⟨h1, rfl⟩ := h
+    have := runIter step r (t + 1) m' h1
+    refine Run.mono (fun _ h => h) (fun st h => ⟨?_, h.2⟩) _ _ this
+    have : t + 1 + r = t + (r + 1) := by omega
+    rw [this] at h
+    exact h.1
+
+/-- `callCp` with the call-state RSP `z` bytes into the frame
+(`callCp` hardcodes 288; wots calls sit at `z = 672`). -/
+theorem callCp' {G : Geo} {Sh : Shape} {A A' : Abs} {m₀ : MachineData}
+    (z : Nat) {C C' : Int64 → Prop}
+    (ec : Exact (Labels.label "memcpy") C' MemcpyPre
+      (fun m => InRange (reg m .rdi) (reg m .rdx).toNat)
+      (fun m => cpCost (reg m .rdi).toNat (reg m .rsi).toNat (reg m .rdx).toNat))
+    (hG : G.Ok Sh) {next : Int64} {e : Env} {st : MachineState} {R : BitVec 64 → Prop}
+    (hpc : PcOk e (.call "memcpy") next st) (hm : Sat G A st.data) (h0 : Fr m₀ R st.data)
+    {B : BitVec 64} {N d s n r lo : Nat} (h0B : G.regions[0]? = some (B, N))
+    (hz : 288 ≤ z) (hN : z + 8 ≤ N)
+    (hsp : rspOf st.data = B + BitVec.ofNat 64 z) (rd : (reg st.data .rdi).toNat = d)
+    (rs : (reg st.data .rsi).toNat = s) (rn : (reg st.data .rdx).toNat = n)
+    {B' : BitVec 64} {N' wl hi : Nat} (hB' : G.regions[r]? = some (B', N')) (hd : d = B'.toNat + lo)
+    (hwl : wl ≤ lo) (hhi : lo + n ≤ hi) (hlo : hi ≤ N') (hsm : Mapped st.data.dmem (reg st.data .rsi) n) (hsn : s + n ≤ 2 ^ 64)
+    (hds : d + n ≤ s ∨ s + n ≤ d) (hdr : d + n ≤ B.toNat + z ∨ B.toNat + (z + 8) ≤ d)
+    (hR : ∀ p, Win G.regions [(r, wl, hi)] p → R p) (hC : ∀ pc, C' pc → C pc)
+    (hc : (survive [(r, wl, hi)] A A' && winOk Sh [(r, wl, hi)] && slotsIn Sh A) = true) :
+    Run (In C m₀ R) (fun st' => (Sat G A' st'.data ∧ Fr m₀ R st'.data) ∧ st'.pc = next)
+      (cpCost d s n) st := by
+  have hnw := hG.noWrap 0 B N h0B
+  have hnw' := hG.noWrap r B' N' hB'
+  obtain ⟨-, sk⟩ := spAt (n := 0) (r := z) hnw (hm.mapped 0 B N h0B)
+    (by rw [hsp]; simp) (by omega)
+  have ts : (rspOf st.data).toNat = B.toNat + z := by rw [hsp, toNat_add_ofNat _ _ (by omega)]
+  have ha : reg st.data .rdi = B' + BitVec.ofNat 64 lo := by
+    apply BitVec.eq_of_toNat_eq
+    by_cases hlt : B'.toNat + lo < 2 ^ 64
+    · rw [rd, hd, toNat_add_ofNat _ _ hlt]
+    · have := (reg st.data .rdi).isLt
+      omega
+  refine Run.cast (by rw [rd, rs, rn]) (callF ec hG hpc hm h0 ?_ ?_ hR hC hc)
+  · refine ⟨sk, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [rn, ha]
+      exact fun i hi => by rw [addr_add]; exact hm.mapped r B' N' hB' _ (by omega)
+    · rw [rn]; exact hsm
+    · unfold NoWrap; rw [rd, rn]; omega
+    · unfold NoWrap; rw [rs, rn]; omega
+    · unfold Apart; rw [rd, rn, rs]; exact hds
+    · unfold Apart; rw [rd, rn, ts]; omega
+  · intro p hp
+    rw [rn] at hp
+    exact inWin hB' (.head _) (by rw [rd]; omega) (by rw [rd]; omega) (by rw [rd]; omega) hp
+
+/-- `callKf` with the call-state RSP `z` bytes into the frame
+(`callKf` hardcodes 288; wots calls sit at `z = 672`). -/
+theorem callKf' {G : Geo} {Sh : Shape} {A A' : Abs} {m₀ : MachineData}
+    (z : Nat) {C C' : Int64 → Prop}
+    (ek : Exact (Labels.label Common.KeccakF.entryLabel) C' KfPre KfR
+      (fun _ => 6005))
+    (hG : G.Ok Sh) {next : Int64} {e : Env} {st : MachineState} {R : BitVec 64 → Prop}
+    (hpc : PcOk e (.call Common.KeccakF.entryLabel) next st) (hm : Sat G A st.data)
+    (h0 : Fr m₀ R st.data)
+    {B : BitVec 64} {N r lo : Nat} (h0B : G.regions[0]? = some (B, N))
+    (hz : 288 ≤ z) (hN : z + 8 ≤ N)
+    (hsp : rspOf st.data = B + BitVec.ofNat 64 z)
+    {B' : BitVec 64} {N' : Nat} (hB' : G.regions[r]? = some (B', N'))
+    (rd : reg st.data .rdi = B' + BitVec.ofNat 64 lo) (hlo : lo + 200 ≤ N')
+    (hdr : B'.toNat + lo + 200 ≤ B.toNat + (z - 288) ∨ B.toNat + (z + 8) ≤ B'.toNat + lo)
+    (hrm : Mapped m₀.dmem rcAt 192) (hrn : NoWrap rcAt 192) (hrB : Apart rcAt 192 B N)
+    (hrd : B'.toNat + lo + 200 ≤ rcAt.toNat ∨ rcAt.toNat + 192 ≤ B'.toNat + lo)
+    (hR : ∀ p, Win G.regions [(0, z - 288, z), (r, lo, lo + 200)] p → R p)
+    (hC : ∀ pc, C' pc → C pc)
+    (hc : (survive [(0, z - 288, z), (r, lo, lo + 200)] A A' &&
+      winOk Sh [(0, z - 288, z), (r, lo, lo + 200)] && slotsIn Sh A) = true) :
+    Run (In C m₀ R) (fun st' => (Sat G A' st'.data ∧ Fr m₀ R st'.data) ∧ st'.pc = next)
+      6005 st := by
+  have hnw := hG.noWrap 0 B N h0B
+  have hnw' := hG.noWrap r B' N' hB'
+  obtain ⟨sl, sk⟩ := spAt (n := 288) (r := z - 288) hnw (hm.mapped 0 B N h0B)
+    (by rw [hsp, show z - 288 + 288 = z from by omega]) (by omega)
+  have tsl : (lowOf st.data 288).toNat = B.toNat + (z - 288) := by
+    rw [sl, toNat_add_ofNat _ _ (by omega)]
+  have ta : (reg st.data .rdi).toNat = B'.toNat + lo := by
+    rw [rd, toNat_add_ofNat _ _ (by omega)]
+  unfold Apart at hrB
+  refine callF ek hG hpc hm h0 ?_ ?_ hR hC hc
+  · refine ⟨sk, ?_, ?_, ?_, fun i hi => h0.kept _ (hrm i hi), hrn, ?_, ?_⟩
+    · rw [rd]
+      exact fun i hi => by rw [addr_add]; exact hm.mapped r B' N' hB' _ (by omega)
+    · unfold NoWrap; rw [ta]; omega
+    · unfold Apart; rw [ta, tsl]; omega
+    · unfold Apart; rw [tsl]; omega
+    · unfold Apart; rw [ta]; omega
+  · rintro p (hp | hp)
+    · rw [rd] at hp
+      exact inWin hB' (.tail _ (.head _))
+        (by rw [toNat_add_ofNat _ _ (by omega)]; omega)
+        (by rw [toNat_add_ofNat _ _ (by omega)]; omega)
+        (by rw [toNat_add_ofNat _ _ (by omega)]; omega) hp
+    · exact inWin h0B (.head _) (by omega) (by omega) (by omega) hp
+
+end WotsLeaf
+
+#print axioms WotsLeaf.chain_steps
+#print axioms WotsLeaf.hh66'
+#print axioms WotsLeaf.fi26'
+#print axioms WotsLeaf.wWinStack
+#print axioms WotsLeaf.wDoneOf
+#print axioms WotsLeaf.runAnd
+#print axioms WotsLeaf.runIter
+#print axioms WotsLeaf.callCp'
+#print axioms WotsLeaf.callKf'
+
+#print axioms WotsLeaf.wGeoF_ok
+#print axioms WotsLeaf.wCost_eq
+#print axioms WotsLeaf.wE0check
+
+namespace WotsLeaf
 def cls (x : Directive) : String :=
-  match x with
-  | .label l => "LABEL " ++ l
-  | .instr _ =>
-    let r := reprStr x
-    let op := ((r.splitOn "Operation.").getD 1 "").takeWhile (fun c => c.isAlpha)
-    let lab := ((r.splitOn "ConstExpr.label \"").getD 1 "").takeWhile (fun c => c != '"')
-    let imm := ((r.splitOn "ConstExpr.int64 ").getD 1 "").takeWhile (fun c => c.isDigit || c == '-')
-    op ++ " " ++ lab ++ " imm=" ++ imm
-  | _ => "OTHER " ++ (reprStr x).take 60
-#eval String.intercalate "\n" ((wCode.mapIdx fun i x => toString i ++ " " ++ cls x).drop 240 |>.take 120)
-#eval String.intercalate "\n" ((wCode.mapIdx fun i x => toString i ++ " " ++ cls x).drop 360 |>.take 120)
-#eval String.intercalate "\n" ((wCode.mapIdx fun i x => toString i ++ " " ++ cls x).drop 480)
+  let r := reprStr x
+  let op := ((r.splitOn "Operation.").getD 1 "").takeWhile (fun c => c.isAlpha)
+  let lab := ((r.splitOn "ConstExpr.label \"").getD 1 "").takeWhile (fun c => c != '"')
+  let dl := ((r.splitOn "Directive.label \"").getD 1 "").takeWhile (fun c => c != '"')
+  let imm := ((r.splitOn "ConstExpr.int64 ").getD 1 "").takeWhile (fun c => c.isDigit || c == '-')
+  if dl != "" then "LABEL " ++ dl else op ++ " " ++ lab ++ " imm=" ++ imm
+#eval String.intercalate "\n" ((wCode.mapIdx fun i x => toString i ++ " " ++ cls x).drop 240 |>.take 130)
+#eval String.intercalate "\n" ((wCode.mapIdx fun i x => toString i ++ " " ++ cls x).drop 370 |>.take 130)
+#eval String.intercalate "\n" ((wCode.mapIdx fun i x => toString i ++ " " ++ cls x).drop 500)
 def goC (i j : Nat) (A : Abs) : Option (String × Nat) :=
-  (go [(0,680,3088),(4,0,61)] ((wCode.drop i).take (j-i)) (A.toS wShF') 0).map
+  (go [(0,680,3088),(4,0,61)] ((wCode.drop i).take (j-i)) (A.toS wShF) 0).map
     fun x => (reprStr x.2.1, x.2.2)
-#eval goC 261 279 (wHead' 0)
-#eval goC 247 261 (wHead' 0)
-#eval goC 279 365 ⟨[(.r13,.lit 0),(.rbx,.label "memset"),(.r12,.label "memcpy"),(.r14,.ptr 0 1408),(.rsp,.ptr 0 680)], ⟨0,872,8,.var 1⟩ :: wSaved ++ wGotF⟩
+#eval goC 261 279 (wHead 0)
+#eval goC 247 261 (wHead 0)
+#eval goC 279 365 (wStep 0)
 #eval goC 618 679 wLeaf
 #eval goC 603 618 wNone
-
 end WotsLeaf
