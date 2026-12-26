@@ -382,9 +382,9 @@ theorem result (E : Finset F) (h : ℕ) :
         (Finset.univ.filter
           (fun r : Fin h → F => ¬ ∃ j, r j ∈ E)).card =
         (Finset.univ : Finset (Fin h → F)).card :=
-      Finset.card_filter_add_card_filter_not _ _
+      Finset.card_filter_add_card_filter_not _
     have hgoodcard : (Finset.univ.filter
-        (fun r => ¬ ∃ j, r j ∈ E)).card =
+        (fun r : Fin h → F => ¬ ∃ j, r j ∈ E)).card =
         (Fintype.card F - E.card) ^ h := by
       have hpi : Finset.univ.filter (fun r : Fin h → F => ¬ ∃ j, r j ∈ E) =
           Finset.pi Finset.univ (fun _ => Eᶜ) := by
