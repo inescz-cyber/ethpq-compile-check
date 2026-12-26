@@ -296,14 +296,6 @@ private theorem liftProb_query (n : ℕ) :
 private theorem uniformFin_eq_query (n : ℕ) :
     ($[0..n] : ProbComp (Fin (n + 1))) = liftM (unifSpec.query n) := rfl
 
-private theorem liftProb_bind_query_clean {α : Type} (n : ℕ)
-    (k : Fin (n + 1) → ProbComp α) :
-    liftProb (liftM (unifSpec.query n) >>= k)
-      = liftM ((TableSpec ι S Resp).query (Sum.inl n)) >>=
-        fun i => liftProb (k i) :=
-  (liftProb_bind _ _).trans
-    (congrArg (· >>= fun i => liftProb (k i)) (liftProb_query n))
-
 private theorem interp_liftProb_query (τ : (ι → S) → Resp) (n : ℕ) :
     interp τ (liftProb (liftM (unifSpec.query n))) = $[0..n] := by
   rw [liftProb_query, interp_queryInl]
