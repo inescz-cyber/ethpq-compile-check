@@ -285,7 +285,7 @@ Clause 2 (sharpness of the embedding): a fixed-horizon adversary that never
 stops has exactly the same disagreement probability in the stopping game as
 in the pinned fixed-horizon game, so the stopping game is a strict
 generalization with no probability loss on the old interface. -/
-theorem result [DecidableEq Query] [DecidableEq Y]
+theorem result [DecidableEq Query] [DecidableEq Address] [DecidableEq Y]
     [Finite Y] [UniformAnswerMeasure (Query →ₒ Y)]
     (model : MerkleTreeExtractability.NodeQueryModel Query Address Y)
     (config : Configuration Cfg Address) (rounds : ℕ)
@@ -314,7 +314,6 @@ theorem result [DecidableEq Query] [DecidableEq Y]
           z.HasAnyCheckpointExtractionDisagreement model] := by
   constructor
   · -- Clause 1: couple to the padded fixed-horizon adversary.
-    haveI : DecidableEq Address := Classical.decEq Address
     have hpad_commit : ∀ round (st : A.St × Option ℕ),
         IsTotalQueryBound
           ((paddedAdversary A tag₀ root₀).committer.commit round st)
@@ -390,42 +389,46 @@ end Contribution
 
 #print axioms Contribution.result
 
-open Lean Elab Command in
+namespace MeasureAux
+open Lean
+def renderLevel : Level → String
+  | .zero => "0"
+  | .succ l => "(succ " ++ renderLevel l ++ ")"
+  | .max a b => "(max " ++ renderLevel a ++ " " ++ renderLevel b ++ ")"
+  | .imax a b => "(imax " ++ renderLevel a ++ " " ++ renderLevel b ++ ")"
+  | .param _ => "u0"
+  | .mvar _ => "u0"
+def biStr : BinderInfo → String
+  | .default => "default" | .implicit => "implicit"
+  | .strictImplicit => "strictImplicit" | .instImplicit => "instImplicit"
+def render : Expr → String
+  | .bvar i => "#" ++ toString i
+  | .fvar _ => "fvar"
+  | .mvar _ => "mvar"
+  | .sort l => "(Sort " ++ renderLevel l ++ ")"
+  | .const n ls => n.toString ++ (if ls.isEmpty then "" else ".{" ++ String.intercalate "," (ls.map renderLevel) ++ "}")
+  | .app f a => "(app " ++ render f ++ " " ++ render a ++ ")"
+  | .lam _ t b bi => "(lambda " ++ render t ++ " " ++ render b ++ " " ++ biStr bi ++ ")"
+  | .forallE _ t b bi => "(forall " ++ render t ++ " " ++ render b ++ " " ++ biStr bi ++ ")"
+  | .letE _ t v b _ => "(let " ++ render t ++ " " ++ render v ++ " " ++ render b ++ " default)"
+  | .lit (.natVal n) => toString n
+  | .lit (.strVal s) => toString (repr s)
+  | .mdata _ e => render e
+  | .proj n i e => "(proj " ++ n.toString ++ " " ++ toString i ++ " " ++ render e ++ ")"
+def consts : Expr → List Name
+  | .const n _ => [n]
+  | .app f a => consts f ++ consts a
+  | .lam _ t b _ => consts t ++ consts b
+  | .forallE _ t b _ => consts t ++ consts b
+  | .letE _ t v b _ => consts t ++ consts v ++ consts b
+  | .mdata _ e => consts e
+  | .proj n _ e => n :: consts e
+  | _ => []
+end MeasureAux
+
+open Lean Elab Command MeasureAux in
 elab "#measure" : command => do
   let env ← getEnv
-  let renderLevel : Level → String
-    | .zero => "0"
-    | .succ l => "(succ " ++ renderLevel l ++ ")"
-    | .max a b => "(max " ++ renderLevel a ++ " " ++ renderLevel b ++ ")"
-    | .imax a b => "(imax " ++ renderLevel a ++ " " ++ renderLevel b ++ ")"
-    | .param _ => "u0"
-    | .mvar _ => "u0"
-  let biStr : BinderInfo → String
-    | .default => "default" | .implicit => "implicit"
-    | .strictImplicit => "strictImplicit" | .instImplicit => "instImplicit"
-  let rec render : Expr → String
-    | .bvar i => "#" ++ toString i
-    | .fvar _ => "fvar"
-    | .mvar _ => "mvar"
-    | .sort l => "(Sort " ++ renderLevel l ++ ")"
-    | .const n ls => n.toString ++ (if ls.isEmpty then "" else ".{" ++ String.intercalate "," (ls.map renderLevel) ++ "}")
-    | .app f a => "(app " ++ render f ++ " " ++ render a ++ ")"
-    | .lam _ t b bi => "(lambda " ++ render t ++ " " ++ render b ++ " " ++ biStr bi ++ ")"
-    | .forallE _ t b bi => "(forall " ++ render t ++ " " ++ render b ++ " " ++ biStr bi ++ ")"
-    | .letE _ t v b _ => "(let " ++ render t ++ " " ++ render v ++ " " ++ render b ++ " default)"
-    | .lit (.natVal n) => toString n
-    | .lit (.strVal s) => repr s
-    | .mdata _ e => render e
-    | .proj n i e => "(proj " ++ n.toString ++ " " ++ toString i ++ " " ++ render e ++ ")"
-  let rec consts : Expr → List Name
-    | .const n _ => [n]
-    | .app f a => consts f ++ consts a
-    | .lam _ t b _ => consts t ++ consts b
-    | .forallE _ t b _ => consts t ++ consts b
-    | .letE _ t v b _ => consts t ++ consts v ++ consts b
-    | .mdata _ e => consts e
-    | .proj n _ e => n :: consts e
-    | _ => []
   let isLocal (n : Name) : Bool := (n.toString.splitOn "Contribution").length > 1
   let some info := env.find? `Contribution.result | throwError "no result"
   let thmStr := "theorem : " ++ render info.type
