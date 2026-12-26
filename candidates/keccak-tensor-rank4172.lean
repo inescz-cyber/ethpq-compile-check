@@ -472,7 +472,6 @@ private lemma expand3 (A B C : List (Nat × ℤ)) (a b d : Nat)
   intro q _
   apply List.map_congr_left
   intro r _
-  simp [mul_assoc]
 
 private lemma terms_bounds :
     ∀ t ∈ terms72, (∀ p ∈ t.1, p.1 < 25) ∧ (∀ p ∈ t.2.1, p.1 < 25) ∧
