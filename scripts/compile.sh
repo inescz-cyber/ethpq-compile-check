@@ -26,6 +26,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "wave2-ve-wots-idx" ] && CANDIDATE="ve-wots-probe-idx" # ve wots laneA2 idx alias
 [ "$CANDIDATE" = "wave2-ve-wots-whnf" ] && CANDIDATE="ve-wots-probe-whnf" # ve wots laneB2 whnf probe alias
 [ "$CANDIDATE" = "wave2-ve-wots-final2" ] && CANDIDATE="ve-wots-final2" # ve wots ronde2 final2 alias
+[ "$CANDIDATE" = "wave2-ve-wots-chain" ] && CANDIDATE="ve-wots-probe-chain" # ve wots laneE chain alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
