@@ -6550,6 +6550,9 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
       show (!_) = true ↔ t + 1 ≠ 15
       rw [eqEval]
       simp [addEval, wGeoD, wvD, Geo.env, Sym.eval, BitVec.ofNat_add]
+      show ¬((BitVec.ofNat 64 (t + 1)).toNat = 15) ↔ ¬t = 14
+      simp only [BitVec.toNat_ofNat]
+      omega
     simp only [PcOk] at h3
     by_cases ht15 : t + 1 = 15
     · rw [if_neg (by simp [hcond, ht15]), if_pos ht15]
