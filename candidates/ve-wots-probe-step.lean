@@ -6163,7 +6163,8 @@ theorem wSatSucc {m₀ : MachineData} {i x t : Nat} {m : MachineData}
   · simp only [wStepD, wBaseSlots, List.mem_cons] at hw
     rcases hw with rfl | hw
     · have := h.slots _ (by simp [wStepNext]) j hj
-      rw [this]
+      rw [show (wGeoD m₀ i x (t + 1)).base = (wGeoD m₀ i x t).base from rfl,
+        this]
       congr 2
       simp [wGeoD, wvD, Geo.env, addEval]
     · have hw' : w ∈ wStepNext.slots := by
@@ -6176,35 +6177,8 @@ theorem wSatSucc {m₀ : MachineData} {i x t : Nat} {m : MachineData}
       apply wBaseEval
       simp only [wBaseSlots, wSaved, wGotF, List.mem_cons, List.mem_append,
         List.mem_singleton] at hw
-      rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | hw
-      · exact .head _
-      · exact .tail _ (.head _)
-      · exact .tail _ (.tail _ (.head _))
-      · exact .tail _ (.tail _ (.tail _ (.head _)))
-      · exact .tail _ (.tail _ (.tail _ (.tail _ (.head _))))
-      · exact .tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))
-      · rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-        · exact .tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))
-        · exact .tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _
-            (.tail _ (.head _)))))))
-        · exact .tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _
-            (.tail _ (.tail _ (.head _))))))))
-        · exact .tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _
-            (.tail _ (.tail _ (.tail _ (.head _)))))))))
-        · exact .tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _
-            (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))))))
-        · exact .tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _
-            (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))))))
-        · exact .tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _
-            (.tail _ (.tail _ (.tail _ (.tail _ (.tail _
-              (.tail _ (.head _))))))))))))
-        · exact .tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _
-            (.tail _ (.tail _ (.tail _ (.tail _ (.tail _
-              (.tail _ (.tail _ (.head _)))))))))))))
-        · exact .tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _
-            (.tail _ (.tail _ (.tail _ (.tail _ (.tail _
-              (.tail _ (.tail _ (.tail _ (.head _))))))))))))))
-
+      rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+        rfl | rfl | rfl | rfl | rfl | rfl <;> simp
 def wStepA2' : Abs := ⟨wStepA2.regs, ⟨0, 768, 8, .var 19⟩ :: wBaseSlots⟩
 def wLeafMid' : Abs := ⟨(wLeafPos 0).regs, wLeafSlots⟩
 
@@ -6341,13 +6315,13 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
     simp only [PcOk] at h
     rw [hl] at h
     exact h
-  refine Run.cast (n := 23 + (stCost ((lowOf m₀ 3088).toNat + 1208) 344 + (12 + (5 + (7 + (2 + (5 +
+  refine Run.cast (a := 23 + (stCost ((lowOf m₀ 3088).toNat + 1208) 344 + (12 + (5 + (7 + (2 + (5 +
     (cpCost ((lowOf m₀ 3088).toNat + 1428) ((lowOf m₀ 3088).toNat + 882) 22 + (5 + (4 + (3 + (7 + (2 + (5 +
     (cpCost ((lowOf m₀ 3088).toNat + 1450) ((lowOf m₀ 3088).toNat + 1176) 20 + (5 + (4 + (5 +
     (cpCost ((lowOf m₀ 3088).toNat + 2008) ((lowOf m₀ 3088).toNat + 1208) 200 + (2 + (6 +
     (stCost ((lowOf m₀ 3088).toNat + 1040) 136 + (4 +
     (cpCost ((lowOf m₀ 3088).toNat + 1040) ((lowOf m₀ 3088).toNat + 1408) 62 + (38 + (6005 + (12 +
-    (if t + 1 = 15 then 1 else 0))))))))))))))))))))))))))) ?_ ?_
+    (if t + 1 = 15 then 1 else 0)))))))))))))))))))))))))))) ?_ ?_
   · have c22 : cpCost ((lowOf m₀ 3088).toNat + 1428) ((lowOf m₀ 3088).toNat + 882) 22 = 123 := by
       rw [cpSmall (by decide) (by decide)]
     have c20 : cpCost ((lowOf m₀ 3088).toNat + 1450) ((lowOf m₀ 3088).toNat + 1176) 20 = 113 := by
@@ -6629,7 +6603,7 @@ theorem wLeafRunD {kw kc ks ku kf : Nat} {C : Int64 → Prop} {m₀ : MachineDat
     simp only [PcOk] at h
     rw [hl] at h
     exact h
-  refine Run.cast (n := 5 + (cpCost ((lowOf m₀ 3088).toNat + 1208) ((lowOf m₀ 3088).toNat + 2240) 800 + (13 +
+  refine Run.cast (a := 5 + (cpCost ((lowOf m₀ 3088).toNat + 1208) ((lowOf m₀ 3088).toNat + 2240) 800 + (13 +
     (stCost ((lowOf m₀ 3088).toNat + 2240) 344 + (4 +
     (upCost ((lowOf m₀ 3088).toNat + 2240) 0 20 (baseOf m₀ 6).toNat + (4 +
     (upCost ((lowOf m₀ 3088).toNat + 2240) 20 22 ((lowOf m₀ 3088).toNat + 2008) + (4 +
@@ -6817,5 +6791,11 @@ theorem wLeafRunD {kw kc ks ku kf : Nat} {C : Int64 → Prop} {m₀ : MachineDat
 
 end WotsLeaf
 
+namespace WotsLeaf
+open NativeRustcX64 NativeRustcX64.Sym
+open _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime
+#eval (go wWinD ((wCode.drop 387).take (392-387)) (wStepC1Mid.toS wShD) 0).map fun x => (x.2.1, x.2.2, x.1.reg .rdi, x.1.reg .rsi, x.1.reg .rdx, x.1.reg .rbx, x.1.reg .rsp, x.1.mem)
+#eval (go wWinD ((wCode.drop 470).take (475-470)) (wStepD2Mid.toS wShD) 0).map fun x => (x.2.1, x.2.2, x.1.reg .rdi, x.1.reg .rsi, x.1.reg .rdx, x.1.reg .rbx, x.1.reg .rsp, x.1.mem)
+end WotsLeaf
 #print axioms WotsLeaf.wStepRunD
 #print axioms WotsLeaf.wLeafRunD
