@@ -6832,13 +6832,120 @@ theorem wLeafRunD {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
 
 end WotsLeaf
 
-
-/-! Lane E probe v1: go dumps + Spec/SState shapes + leaf axioms hunt. -/
+/-! Lane E (head/tail/rantai + hEnc + jembatan digit + rakit wExact):
+append after lane D patch (reopens namespace). Corrected leaf cost
+(lane D: memcpy800 source is frame 2240, not the signature region, so
+`leafCost`/`someCost`/`wCost` overcharge 3501 when `8 ∣ F ∧ ¬ 8 ∣ S`;
+the assembly below is for the corrected `wCostE`). -/
 namespace WotsLeaf
 open NativeRustcX64 NativeRustcX64.Sym
 open _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime
 variable [Host]
 
+attribute [local irreducible] _root_.Sphincs.digits
+
+/-! ## Corrected costs (leafCostD from lane D) -/
+
+theorem leafCostD_eq (m₀ : MachineData) :
+    leafCostD m₀ = if 8 ∣ (lowOf m₀ 3088).toNat then 48162 else 54215 := by
+  unfold leafCostD
+  have hcp : cpCost ((lowOf m₀ 3088).toNat + 1208)
+      ((lowOf m₀ 3088).toNat + 2240) 800 =
+      if 8 ∣ (lowOf m₀ 3088).toNat then 512 else 4013 := by
+    unfold cpCost
+    rw [ite_neg (by decide)]
+    have h : (8 ∣ (lowOf m₀ 3088).toNat + 1208 ∧
+        8 ∣ (lowOf m₀ 3088).toNat + 2240 ∧ 8 ∣ 800) ↔
+        8 ∣ (lowOf m₀ 3088).toNat := by omega
+    simp only [h]
+  rw [hcp, stEval (by decide) (by decide)
+      (by omega : 8 ∣ (lowOf m₀ 3088).toNat + 2240 ↔ 8 ∣ (lowOf m₀ 3088).toNat),
+    up20, up22, up800, fi26]
+  by_cases hF : 8 ∣ (lowOf m₀ 3088).toNat <;> simp [hF]
+
+/-- Corrected some-path total: no `8 ∣ S` branch. -/
+def someCostE (F z : Nat) (m₀ : MachineData) : Nat :=
+  7067 + 81 + 40 * 26 + 5 * (40 - z) + 225 * stepCost F + leafCostD m₀
+
+theorem someCostE_eq (m₀ : MachineData) (z : Nat) :
+    someCostE (lowOf m₀ 3088).toNat z m₀ =
+      (if 8 ∣ (lowOf m₀ 3088).toNat then 1659025 else 2239278) +
+        5 * (40 - z) := by
+  unfold someCostE
+  rw [stepCost_eq, leafCostD_eq]
+  by_cases hF : 8 ∣ (lowOf m₀ 3088).toNat <;> simp [hF] <;> omega
+
+/-- Corrected exact step count. -/
+def wCostE (m : MachineData) : Nat :=
+  if (digitsOf m).sum = _root_.Sphincs.targetSum then
+    someCostE (lowOf m 3088).toNat ((digitsOf m).count 15) m
+  else 7077
+
+theorem wCostE_eq (m : MachineData) (hm : WPre m) :
+    wCostE m = if (digitsOf m).sum = _root_.Sphincs.targetSum then
+      (if 8 ∣ (rspOf m).toNat then 1659025 else 2239278) +
+        5 * (40 - (digitsOf m).count 15) else 7077 := by
+  have h := low_toNat hm.1.1
+  have h8 : 8 ∣ (lowOf m 3088).toNat ↔ 8 ∣ (rspOf m).toNat := by omega
+  unfold wCostE
+  rw [someCostE_eq]
+  simp only [h8]
+
+/-- The old `wCost` differs from `wCostE` exactly in the
+`8 ∣ F ∧ ¬ 8 ∣ S` some-branch (3501 = 4013 - 512). -/
+theorem wCost_sub_wCostE (m : MachineData) (hm : WPre m)
+    (hsum : (digitsOf m).sum = _root_.Sphincs.targetSum)
+    (hF : 8 ∣ (lowOf m 3088).toNat) (hS : ¬ 8 ∣ (reg m .r9).toNat) :
+    wCost m = wCostE m + 3501 := by
+  rw [wCost_eq m hm, wCostE_eq m hm]
+  have h := low_toNat hm.1.1
+  have h8 : 8 ∣ (rspOf m).toNat := by omega
+  simp [hsum, h8, hS]
+
+/-! ## None path (E4 + doneOf), pc 603 → Done in 10 -/
+
+theorem wNoneRunE {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
+    (hw : Placed wCode kw) (hm₀ : WPre m₀)
+    (hC : ∀ pc, At wCode kw pc → C pc)
+    (m : MachineData) (hm : Sat (wGeoF m₀) wNone m) (h0 : Fr m₀ (WR m₀) m) :
+    Run (In C m₀ (WR m₀)) (Done (WR m₀) m₀) 10
+      ⟨m, Host.addrOf (kw + 603)⟩ := by
+  have hG := wGeoF_ok hm₀
+  obtain ⟨⟨hstk, -, hout⟩, -⟩ := hm₀
+  have hnw := low_noWrap hstk
+  unfold NoWrap at hnw
+  have hW : ∀ p, Win (wGeoF m₀).regions [(0, 680, 3088), (4, 0, 1)] p →
+      WR m₀ p := by
+    intro p hp
+    obtain ⟨a, ha, b, n, hb, h1, h2⟩ := hp
+    simp only [List.mem_cons, List.mem_singleton] at ha
+    rcases ha with rfl | rfl
+    · refine .inr ?_
+      have hb' : b = lowOf m₀ 3088 ∧ n = 3096 := by
+        have hreg : (wGeoF m₀).regions[0]? = some (lowOf m₀ 3088, 3096) := rfl
+        rw [hreg] at hb; cases hb; exact ⟨rfl, rfl⟩
+      obtain ⟨rfl, rfl⟩ := hb'
+      rw [inRange_iff (by omega)]
+      omega
+    · refine .inl ?_
+      have hb' : b = reg m₀ .rdi ∧ n = 61 := by
+        have hreg : (wGeoF m₀).regions[4]? = some (reg m₀ .rdi, 61) := rfl
+        rw [hreg] at hb; cases hb; exact ⟨rfl, rfl⟩
+      obtain ⟨rfl, rfl⟩ := hb'
+      rw [inRange_iff hout.2.1]
+      omega
+  refine (segF (i := 603) (j := 615) _ hG hw (by decide +kernel) wE4check
+    hm h0 nofun hC hW).seq 0 (fun st h => ?_) rfl
+  obtain ⟨⟨h1, h2⟩, h3⟩ := h
+  exact Run.done (wDoneOf (by simp [wGeoF, wv])
+    (by rw [low_add 3088 8 hstk]; simp) (by simp [wGeoF, wv]) h1 h2 h3)
+
+
+/-! Lane E probe v2 -/
+namespace WotsLeaf
+open NativeRustcX64 NativeRustcX64.Sym
+open _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime
+variable [Host]
 def wHeadE (i : Nat) : Abs :=
   ⟨[(.rax, .lit i)] ++ wStepRegs 680,
    ⟨0, 688 + i, 1, .var 14⟩ :: ⟨0, 784, 8, .lit i⟩ :: ⟨0, 816, 8, .lit (5 * i)⟩ ::
@@ -6849,38 +6956,34 @@ def wTailE (i : Nat) : Abs :=
    ⟨0, 688 + i, 1, .var 14⟩ :: ⟨0, 784, 8, .lit i⟩ :: ⟨0, 816, 8, .lit (5 * i)⟩ ::
      ⟨0, 760, 8, .ptr 5 0⟩ :: ⟨0, 864, 8, .ptr 4 0⟩ :: ⟨0, 872, 8, .ptr 6 0⟩ ::
      ⟨0, 1032, 8, .ptr 2 0⟩ :: wSaved ++ wGotF⟩
-
-#eval (go wWinD ((wCode.drop 261).take (275 - 261)) ((wHeadE 0).toS wShD) 0).map
-  (fun r => (r.2.1, r.2.2, r.1.mem, r.1.known))
-#eval (go wWinD ((wCode.drop 247).take (261 - 247)) ((wTailE 0).toS wShD) 0).map
-  (fun r => (r.2.1, r.2.2, r.1.mem))
-#eval (go wWinD ((wCode.drop 247).take (261 - 247)) ((wTailE 39).toS wShD) 0).map
-  (fun r => (r.2.1, r.2.2, r.1.mem))
-#eval (go [(0, 672, 3088)] ((wCode.drop 0).take 44) (wIn.toS wShE) 0).map
-  (fun r => (r.2.1, r.2.2, r.1.mem))
-#eval (go [(0, 680, 3088)] ((wCode.drop 44).take 2) ((wE2 0).toS wShE) 0).map
-  (fun r => (r.2.1, r.2.2, r.1.mem))
-#eval (go [(0, 680, 3088)] ((wCode.drop 46).take (57 - 46)) ((wE2 0).toS wShE) 0).map
-  (fun r => (r.2.1, r.2.2, r.1.mem))
-#eval (go [(0, 680, 3088)] ((wCode.drop 165).take (246 - 165)) (wSome.toS wShF) 0).map
-  (fun r => (r.2.1, r.2.2, r.1.mem))
-#eval (go [(0, 680, 3088)] ((wCode.drop 57).take (165 - 57)) ((wE2 20).toS wShE) 0).map
-  (fun r => (r.2.1, r.2.2, r.1.mem.length))
-
-end WotsLeaf
+def regsOf (S : SState) : List (Reg64 × Option Sym) :=
+  [(.rax, S.reg .rax), (.rbx, S.reg .rbx), (.rcx, S.reg .rcx), (.rdx, S.reg .rdx),
+   (.rsi, S.reg .rsi), (.rdi, S.reg .rdi), (.rbp, S.reg .rbp), (.rsp, S.reg .rsp),
+   (.r8, S.reg .r8), (.r9, S.reg .r9), (.r10, S.reg .r10), (.r11, S.reg .r11),
+   (.r12, S.reg .r12), (.r13, S.reg .r13), (.r14, S.reg .r14), (.r15, S.reg .r15)]
+#eval (go wWinD ((wCode.drop 261).take 14) ((wHeadE 0).toS wShD) 0).map
+  (fun r => (r.2.1, r.2.2, regsOf r.1, r.1.mem))
+#eval (go wWinD ((wCode.drop 261).take 14) ((wHeadE 39).toS wShD) 0).map
+  (fun r => (r.2.1, r.2.2, regsOf r.1, r.1.mem))
+#eval (go wWinD ((wCode.drop 247).take 14) ((wTailE 0).toS wShD) 0).map
+  (fun r => (r.2.1, r.2.2, regsOf r.1, r.1.mem))
+#eval (go [(0, 680, 3088)] ((wCode.drop 57).take 108) ((wE2 20).toS wShE) 0).map
+  (fun r => (r.2.2, regsOf r.1, r.1.mem))
+#eval (go [(0, 680, 3088)] ((wCode.drop 165).take 81) (wSome.toS wShF) 0).map
+  (fun r => (r.2.2, regsOf r.1))
+#eval (go [(0, 680, 3088)] ((wCode.drop 44).take 2)
+  ((⟨[(.r15, .ptr 0 1208), (.rsp, .ptr 0 680)], wSaved ++ wGotE⟩ : Abs).toS wShE) 0).map
+  (fun r => (r.2.1, r.2.2, regsOf r.1, r.1.mem))
 #print Spec
 #print PcOk
-#print SState
-#print Exit
+#print InRange
 #check @bytesOf
-#check @HashSig.keccak
-#check @HashSig.address
-#check @HashSig.base2b
-#print axioms WotsLeaf.wLeafRunD
-#print axioms WotsLeaf.wStepRunD
-#print axioms WotsLeaf.wCkL1
-#print axioms WotsLeaf.wCkL7
-#print axioms WotsLeaf.wCkEpi
-#print axioms WotsLeaf.wSvL6
-#print axioms WotsLeaf.wGeoD_ok
+#print HashSig.address
+#print HashSig.base2b
+#print axioms inRange_iff
+#print axioms winLow
 #print axioms WotsLeaf.wWinD_R
+#print axioms WotsLeaf.wNoneRunE
+#print axioms WotsLeaf.leafCostD_eq
+#print axioms WotsLeaf.wCostE_eq
+end WotsLeaf
