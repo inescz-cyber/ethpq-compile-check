@@ -4789,9 +4789,6 @@ theorem idx_counts :
 #print axioms idx_counts
 
 
-#print Directive
-#print Instr
-#print Operation
 #eval ("OPS step 279-603",
   (wCode.mapIdx fun i x => (i, x)).filter (fun q => 279 ≤ q.1 && q.1 < 603)
     |>.map fun q => toString q.1 ++ ":" ++ opOf q.2)
@@ -4803,6 +4800,53 @@ theorem idx_counts :
   fun r => (r, goC r.1 r.2 wLeaf))
 #eval ("GO head/tail bisect", [(261,268),(261,275),(275,279),(247,255),(247,261)].map
   fun r => (r, goC r.1 r.2 (wHead' 0)))
+
+
+/-! ## Lane A2 v4 decide-lock: op tags + segment go -/
+def opTag : Directive → Nat
+  | .instr (.regular _ _ (.call _)) => 1
+  | .instr (.regular _ _ (.jmp _)) => 2
+  | .instr (.regular _ _ (.jcc _ _)) => 3
+  | .instr (.regular _ _ (.nopalign _ _)) => 4
+  | .instr (.regular _ _ .ret) => 5
+  | _ => 0
+theorem idx_calls : idxWhere (fun x => opTag x == 1) 0 683 =
+    [43, 302, 362, 391, 446, 474, 529, 539, 547, 551, 589, 617, 623, 636, 640, 644, 648, 651, 682] := by
+  decide +kernel
+theorem idx_jmps : idxWhere (fun x => opTag x == 2) 0 683 =
+    [245, 370, 449, 454, 532, 602, 678] := by decide +kernel
+theorem idx_jccs_tail_head_step : idxWhere (fun x => opTag x == 3) 240 683 =
+    [260, 274, 314, 376, 384, 386, 396, 459, 467, 469, 479, 541, 601] := by decide +kernel
+theorem idx_rets : idxWhere (fun x => opTag x == 5) 0 683 = [614] := by decide +kernel
+theorem idx_nopalign_tag : idxWhere (fun x => opTag x == 4) 0 683 =
+    [45, 246, 278, 371, 450, 533] := by decide +kernel
+#eval ("JCC all", idxWhere (fun x => opTag x == 3) 0 683)
+
+def goE (i j : Nat) (A : Abs) : Option (Exit × Nat) :=
+  (go [(0,680,3088),(4,0,61)] ((wCode.drop i).take (j-i)) (A.toS wShF') 0).map
+    fun x => (x.2.1, x.2.2)
+theorem go_leaf_memcpy800 : goE 618 624 wLeaf = some (.call "memcpy", 5) := by decide +kernel
+theorem go_leaf_memset344 : goE 624 637 wLeaf = some (.call "memset", 13) := by decide +kernel
+theorem go_leaf_up20 : goE 637 641 wLeaf =
+    some (.call "_RNvMCsndc0WgnAaH_9keccak256NtB2_6Hasher6update", 4) := by decide +kernel
+theorem go_leaf_up22 : goE 641 645 wLeaf =
+    some (.call "_RNvMCsndc0WgnAaH_9keccak256NtB2_6Hasher6update", 4) := by decide +kernel
+theorem go_leaf_up800 : goE 645 649 wLeaf =
+    some (.call "_RNvMCsndc0WgnAaH_9keccak256NtB2_6Hasher6update", 4) := by decide +kernel
+theorem go_leaf_finalize : goE 649 652 wLeaf =
+    some (.call "_RNvMCsndc0WgnAaH_9keccak256NtB2_6Hasher8finalize", 3) := by decide +kernel
+theorem go_epilogue : goE 606 615 wLeaf = some (.ret (.var 11), 8) := by decide +kernel
+theorem go_head_store_nop : goE 275 279 (wHead' 0) = some (.fall, 4) := by decide +kernel
+theorem glue_audit : 13 + 13 = 26 ∧ 35 + 5 + 23 + 26 + 67 = 156 ∧
+    5 + 13 + 4 + 4 + 4 + 3 + 27 + 8 = 68 ∧
+    ∀ z : Nat, 4 * (40 - z) + (40 - z) = 5 * (40 - z) := by
+  refine ⟨rfl, rfl, rfl, fun z => by omega⟩
+#print axioms idx_calls
+#print axioms idx_jmps
+#print axioms idx_jccs_tail_head_step
+#print axioms go_leaf_memcpy800
+#print axioms go_epilogue
+#print axioms glue_audit
 
 theorem idx_labels : idxWhere (fun x => match x with | .label _ => true | _ => false) 0 683 =
     [0, 46, 247, 261, 279, 365, 372, 377, 451, 455, 460, 534, 603, 606, 615, 618, 679] := by
