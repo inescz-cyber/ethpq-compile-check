@@ -4706,28 +4706,29 @@ def wNone : Abs :=
 def wSome : Abs :=
   ⟨[(.rsp, .ptr 0 680)], wSaved ++ wGotF⟩
 
-/-! ## Lane A probe 3 compact -/
+/-! ## Lane A probe 4 -/
 def allRegs : List Reg64 := [.rax, .rbx, .rcx, .rdx, .rsi, .rdi, .rbp, .rsp,
   .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
 def comp {α : Type} [Repr α] (a : α) : String := (toString (repr a)).replace "\n" " "
-def dumpGo (Sh : Shape) (W : List (Nat × Nat × Nat)) (A : Abs) (i j : Nat) : String :=
+def dumpGoR (Sh : Shape) (W : List (Nat × Nat × Nat)) (A : Abs) (i j : Nat) : String :=
   match go W ((wCode.drop i).take (j - i)) (A.toS Sh) 0 with
-  | some (S, x, c) => s!"exit={comp x} steps={c} regs={comp (allRegs.map fun r => (r, S.reg r))} mem={comp S.mem} known={comp S.known}"
+  | some (S, x, c) => s!"exit={comp x} steps={c} regs={comp (allRegs.map fun r => (r, S.reg r))} memN={S.mem.length} mem={comp S.mem}"
   | none => "none"
-def opStr (p : Directive × Nat) : String :=
-  match p.1 with
-  | .label l => s!"{p.2}:label {l}"
-  | .instr (.regular _ _ op) => s!"{p.2}:{(comp op)}"
-  | .instr _ => s!"{p.2}:instr-other"
-  | _ => s!"{p.2}:other"
-def dirRange (i j : Nat) : String :=
-  String.intercalate " | " (((wCode.drop i).take (j - i)).zipIdx i |>.map opStr)
-#eval IO.println s!"E0_44 {dumpGo wShE [(0, 680, 3088)] wIn 0 44}"
-#eval IO.println s!"E0check44 {comp (check wShE [(0, 680, 3088)] wIn ((wCode.drop 0).take 44) wE0)}"
-#eval IO.println s!"DIR42_52 {dirRange 42 52}"
-#eval IO.println s!"DIR158_172 {dirRange 158 172}"
-#eval IO.println s!"DIR243_266 {dirRange 243 266}"
-#eval IO.println s!"DIR600_622 {dirRange 600 622}"
-#eval IO.println s!"DIR674_683 {dirRange 674 683}"
+def wE0' : Abs :=
+  ⟨[(.rdi, .ptr 0 1208), (.rsi, .ptr 0 2240), (.rdx, .lit 66),
+    (.r15, .ptr 0 1208), (.rsp, .ptr 0 672)],
+   ⟨0, 864, 8, .var 0⟩ :: ⟨0, 872, 8, .ptr 2 0⟩ :: ⟨0, 760, 8, .ptr 3 0⟩ ::
+     ⟨0, 1032, 8, .var 12⟩ :: wSaved ++ wGotE⟩
+def wNone' : Abs :=
+  ⟨[(.rsp, .ptr 0 680)], ⟨0, 864, 8, .var 0⟩ :: wSaved ++ wGotF⟩
+#eval IO.println s!"E0check' {comp (check wShE [(0, 672, 3088)] wIn ((wCode.drop 0).take 44) wE0')}"
+#eval IO.println s!"PRE44_47 {dumpGoR wShE [(0, 680, 3088)] ⟨[(.r15, .ptr 0 1208), (.rsp, .ptr 0 680)], []⟩ 44 47}"
+#eval IO.println s!"E2t0 {dumpGoR wShE [(0, 680, 3088)] (wE2 0) 46 57}"
+#eval IO.println s!"E2t0check {comp (check wShE [(0, 680, 3088)] (wE2 0) ((wCode.drop 46).take (57 - 46)) (wE2 1))}"
+#eval IO.println s!"E2t19check {comp (check wShE [(0, 680, 3088)] (wE2 19) ((wCode.drop 46).take (57 - 46)) (wE2 20))}"
+#eval IO.println s!"E3check {comp (check wShE [(0, 680, 3088)] (wE2 20) ((wCode.drop 57).take (165 - 57)) wE3)}"
+#eval IO.println s!"E4check' {comp (check wShF [(0, 680, 3088), (4, 0, 1)] wNone' ((wCode.drop 603).take (615 - 603)) wOut)}"
+#eval IO.println s!"F0 {dumpGoR wShF [(0, 680, 3088)] wSome 165 246}"
+#eval IO.println s!"F0check {comp (check wShF [(0, 680, 3088)] wSome ((wCode.drop 165).take (246 - 165)) (wHead 0))}"
 
 end WotsLeaf
