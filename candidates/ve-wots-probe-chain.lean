@@ -6530,23 +6530,24 @@ theorem wBaseEvalE {m₀ : MachineData} {ds : List Nat} {i x t t' : Nat}
   · simp only [List.mem_cons, List.mem_singleton] at hv
     rcases hv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
       rfl | rfl | rfl | rfl | rfl | hv
-    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
-    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
-    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
-    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
-    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
-    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
-    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
-    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
-    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
-    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
-    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
-    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
-    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
-    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
-    · simp [wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [Sym.eval, wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [Sym.eval, wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [Sym.eval, wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [Sym.eval, wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [Sym.eval, wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [Sym.eval, wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [Sym.eval, wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [Sym.eval, wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [Sym.eval, wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [Sym.eval, wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [Sym.eval, wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [Sym.eval, wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [Sym.eval, wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [Sym.eval, wGeoChainE, wvE, wvD, wv', Geo.env]
+    · simp [Sym.eval, wGeoChainE, wvE, wvD, wv', Geo.env]
     · cases hv
-  · simp [wGeoChainE, wvE, Geo.env, hj]
+  · have hb : 20 ≤ 20 + j ∧ 20 + j < 60 := by omega
+    simp [Sym.eval, wGeoChainE, wvE, Geo.env, hb]
 
 /-- Step exit Abs in geo t transfers to wStepDE in geo t+1. -/
 theorem wSatSuccE {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
@@ -6555,7 +6556,7 @@ theorem wSatSuccE {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
   refine ⟨fun r v hr => ?_, fun w hw j hj => ?_, h.mapped⟩
   · have hmem := mem_of_lookupReg hr
     simp only [wStepDE, wStepRegs, List.mem_cons, List.mem_singleton] at hmem
-    rcases hmem with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    rcases hmem with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | hmem
     · have := h.regs .r13 _ rfl
       rw [this]
       simp [wGeoChainE, wvE, wvD, Geo.env, addEval]
@@ -6563,6 +6564,7 @@ theorem wSatSuccE {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
     · exact h.regs .r12 _ rfl
     · exact h.regs .r14 _ rfl
     · exact h.regs .rsp _ rfl
+    · cases hmem
   · have hw' : w ∈ wStepNextE.slots := by
       simp only [wStepNextE, wStepDE] at hw ⊢
       exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hw)
@@ -6579,8 +6581,8 @@ theorem wSatSuccE {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
       simp only [wSaved, wGotF, List.mem_cons, List.mem_append,
         List.mem_singleton] at hw0
       simp only [List.mem_cons, List.mem_singleton]
-      rcases hw0 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-        rfl | rfl | rfl | rfl | rfl | rfl | hw0 <;> simp_all
+      rcases hw0 with hw0 | hw0 | hw0 | hw0 | hw0 | hw0 | hw0 | hw0 | hw0 |
+        hw0 | hw0 | hw0 | hw0 | hw0 | hw0 | hw0 <;> simp_all
     · exact .inr ⟨j, hj, rfl⟩
 def wStepA2E' : Abs := ⟨wStepA2E.regs, wBaseSlotsE⟩
 def wLeafMidE' : Abs := ⟨(wLeafPosE 0).regs, wLeafSlotsE⟩
@@ -6982,14 +6984,23 @@ theorem wLeafRunE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
     obtain ⟨f, hf, hat⟩ := h
     refine hC pc ⟨f, ?_, hat⟩
     simp only [List.mem_cons, List.mem_singleton] at hf ⊢
-    rcases hf with rfl | rfl | rfl <;> simp
+    rcases hf with rfl | rfl | rfl | hf
+    · simp
+    · simp
+    · simp
+    · cases hf
   have hCf : ∀ pc, AtL [(Common.Finalize.code, kf), (Common.Memcpy.code, kc),
       (Common.Memset.code, ks), (Common.KeccakF.code, kk)] pc → C pc := by
     intro pc h
     obtain ⟨f, hf, hat⟩ := h
     refine hC pc ⟨f, ?_, hat⟩
     simp only [List.mem_cons, List.mem_singleton] at hf ⊢
-    rcases hf with rfl | rfl | rfl <;> simp
+    rcases hf with rfl | rfl | rfl | rfl | hf
+    · simp
+    · simp
+    · simp
+    · simp
+    · cases hf
   obtain ⟨⟨hstk, hrc, hout⟩, hseed, hkey, hmsg, hsig, ha1, ha2, ha3, ha4, ha5,
     ha6, ha7, hrcb, hrcout, hgot⟩ := hm₀
   have hB := low_toNat hstk
@@ -7314,31 +7325,22 @@ theorem wCkTailE : ∀ i, i < 40 → check wShE2 wWinE (wTailEE i)
 
 end WotsLeaf
 
-/-! Lane E probe v6 -/
+/-! Lane E probe v7 -/
 namespace WotsLeaf
 open NativeRustcX64 NativeRustcX64.Sym
 open _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime
 variable [Host]
-#eval check wShE2 wWinE (wHeadEE 0) ((wCode.drop 261).take 14) (wHeadOutE 0)
-#eval check wShE2 wWinE (wHeadEE 21) ((wCode.drop 261).take 14) (wHeadOutE 21)
-#eval check wShE2 wWinE (wHeadEE 22) ((wCode.drop 261).take 14) (wHeadOutE 22)
-#eval check wShE2 wWinE (wHeadEE 39) ((wCode.drop 261).take 14) (wHeadOutE 39)
-#eval (go wWinE ((wCode.drop 261).take 14) ((wHeadEE 22).toS wShE2) 0).map
-  (fun r => (r.2.1, r.2.2, r.1.mem, r.1.reg .r13, r.1.reg .rax, r.1.known.length))
 #eval (go wWinE ((wCode.drop 377).take 8) (wStepC1MidE.toS wShE2) 0).map
   (fun r => (r.2.1, r.2.2, r.1.mem, r.1.regs))
-#eval check wShE2 wWinE wStepC1MidE ((wCode.drop 377).take 8) wStepC1CallE
 #eval (go wWinE ((wCode.drop 460).take 8) (wStepD2MidE.toS wShE2) 0).map
   (fun r => (r.2.1, r.2.2, r.1.mem, r.1.regs))
-#eval check wShE2 wWinE wStepD2MidE ((wCode.drop 460).take 8) wStepD2CallE
-#print axioms WotsLeaf.leafCostD_eq
-#print axioms WotsLeaf.someCostE_eq
-#print axioms WotsLeaf.wCostE_eq
-#print axioms WotsLeaf.wCost_sub_wCostE
+#print axioms WotsLeaf.wCkHeadE
+#print axioms WotsLeaf.wCkTailE
+#print axioms WotsLeaf.wBaseEvalE
+#print axioms WotsLeaf.wSatSuccE
+#print axioms WotsLeaf.wStepRunE
+#print axioms WotsLeaf.wLeafRunE
 #print axioms WotsLeaf.wNoneRunE
 #print axioms WotsLeaf.wGeoChainE_ok
 #print axioms WotsLeaf.wWinE_R
-#print axioms WotsLeaf.wCkTailE
-#print axioms WotsLeaf.wStepRunE
-#print axioms WotsLeaf.wLeafRunE
 end WotsLeaf
