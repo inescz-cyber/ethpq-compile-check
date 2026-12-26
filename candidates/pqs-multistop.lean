@@ -17,8 +17,8 @@ This is the executable stopping game whose absence the pinned
 horizon. Quantifying the resulting bound over `rounds` supports an adaptive
 stopping policy through a uniform maximum, but the executable game does not
 itself let the adversary choose when to stop." -/
-def StopAdv (Cfg Query Address Y : Type)
-    (config : Configuration Cfg Address) : Type :=
+abbrev StopAdv (Cfg Query Address Y : Type)
+    (config : Configuration Cfg Address) : Type 1 :=
   Σ St : Type, St × (ℕ → St → OracleComp (Query →ₒ Y) (Option (Cfg × Y) × St)) ×
     (St → ExtractorState Cfg Query Address Y config →
       OracleComp (Query →ₒ Y) (List (OpeningClaim Query Y config)))
