@@ -5021,6 +5021,7 @@ theorem wCost_eq : ∀ m, WPre m → wCost m = (fun m => if (_root_.Sphincs.digi
 `A = 7076`; `B` nested on `8 ∣ rsp` then `8 ∣ sig`, plus
 `4 * (40 - count 15)`. The `ht` hypothesis is the price of the
 dependency audit (see header). -/
+set_option maxHeartbeats 800000 in
 theorem wots_exact {kc ks kk kh ku kf kw kt : Nat}
     (hc : Placed Common.Memcpy.code kc) (hs : Placed Common.Memset.code ks)
     (hk : Placed Common.KeccakF.code kk) (hh : Placed Common.Hash.code kh)
