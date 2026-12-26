@@ -457,14 +457,7 @@ private lemma expand3 (A B C : List (Nat × ℤ)) (a b d : Nat)
   rw [key _ hl]
   congr 1
   rw [flatMap_flatMap']
-  congr 1
-  apply List.flatMap_congr
-  intro p _
-  rw [List.flatMap_map]
-  apply List.flatMap_congr
-  intro q _
-  apply List.map_congr_left
-  intro r _
+  congr 1 with p _ q _ r _
   simp [mul_assoc]
 
 private lemma terms_bounds :
