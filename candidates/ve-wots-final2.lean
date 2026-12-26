@@ -5116,6 +5116,11 @@ open _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X
 
 variable [Host]
 
+/- Ronde 2 integrasi: the `local irreducible` above ended with the
+first `end WotsLeaf`; repeat it here so `wExactComp` (which mentions
+`wCost`) does not whnf-evaluate `Sphincs.digits`. -/
+attribute [local irreducible] _root_.Sphincs.digits
+
 /-! ## Rich geometry: digit `x` as var 14, chain index `i` as var 15
 (tfGeo pattern; avoids 1-byte slot `check` unknowns for the digit). -/
 
