@@ -5800,66 +5800,268 @@ theorem wExactComp {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
 
 end WotsLeaf
 
-
-/-! Lane D probe v2 compact. -/
+/-! Lane D (SORRY-7/8 rich): corrected interfaces + segment checks.
+Append after laneC2 patch (reopens namespace). -/
 namespace WotsLeaf
 open NativeRustcX64 NativeRustcX64.Sym
 open _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime
 variable [Host]
+
+/-! ## Geometry with counter var 19 (t), digit var 14, chain var 15 -/
+def wvD (m : MachineData) (i x t : Nat) : Nat → BitVec 64 :=
+  fun j => if j = 19 then BitVec.ofNat 64 t else wv' m i x j
+def wGeoD (m : MachineData) (i x t : Nat) : Geo :=
+  ⟨(wGeoF m).regions, wvD m i x t, (wGeoF m).ro⟩
+def wShD : Shape := { wShF with bounds := [(14, 16), (15, 40), (19, 15)] }
+theorem wGeoD_ok {m : MachineData} (hm : WPre m) {i x t : Nat}
+    (hi : i < 40) (hx : x < 16) (ht : t < 15) : (wGeoD m i x t).Ok wShD := by
+  have h := wGeoF'_ok hm hi hx
+  refine ⟨h.sizes, h.ro, h.noWrap, h.apart, h.labels, ⟨?_, ?_, ?_, trivial⟩,
+    h.aliases, h.gots⟩
+  · have e : ((wvD m i x t) 14).toNat = x := by
+      simp [wvD, wv', Nat.mod_eq_of_lt (show x < 2 ^ 64 by omega)]
+    omega
+  · have e : ((wvD m i x t) 15).toNat = i := by
+      simp [wvD, wv', Nat.mod_eq_of_lt (show i < 2 ^ 64 by omega)]
+    omega
+  · have e : ((wvD m i x t) 19).toNat = t := by
+      simp [wvD, Nat.mod_eq_of_lt (show t < 2 ^ 64 by omega)]
+    omega
+
+/-! ## Abs chain step. Base slots: key/out/seed/sig/saved/got.
+Counter slot 768, pos slot 1544. -/
+def wBaseSlots : List Write :=
+  ⟨0, 784, 8, .var 15⟩ :: ⟨0, 816, 8, .bin .mul .W64 (.lit 5) (.var 15)⟩ ::
+    ⟨0, 760, 8, .ptr 5 0⟩ :: ⟨0, 864, 8, .ptr 4 0⟩ :: ⟨0, 872, 8, .ptr 6 0⟩ ::
+    ⟨0, 1032, 8, .ptr 2 0⟩ :: wSaved ++ wGotF
+def wStepRegs (rsp : Int) : List (Reg64 × Sym) :=
+  [(.rbx, .label "memset"), (.r12, .label "memcpy"), (.r14, .ptr 0 1408),
+   (.rsp, .ptr 0 rsp)]
+/-- Step entry 279: r13 = t (var 19), counter slot = t. -/
+def wStepD : Abs :=
+  ⟨(.r13, .var 19) :: wStepRegs 680, ⟨0, 768, 8, .var 19⟩ :: wBaseSlots⟩
+/-- a1 call site 302: memset344 dst 1208. -/
+def wStepA1Call : Abs :=
+  ⟨[(.rdi, .ptr 0 1208), (.rsi, .lit 0), (.rdx, .lit 344), (.r13, .var 19)] ++
+    wStepRegs 672, ⟨0, 768, 8, .var 19⟩ :: wBaseSlots⟩
+/-- After memset: pos 1544 = 0 (Fill), r13 = t. -/
+def wStepA2 : Abs :=
+  ⟨(.r13, .var 19) :: wStepRegs 680,
+   ⟨0, 1544, 8, .lit 0⟩ :: ⟨0, 768, 8, .var 19⟩ :: wBaseSlots⟩
+/-- After a2 (pos 20, r15 = 20), at _8 365. -/
+def wStepB : Abs :=
+  ⟨(.r15, .lit 20) :: (.r13, .var 19) :: wStepRegs 680,
+   ⟨0, 1544, 8, .lit 20⟩ :: ⟨0, 768, 8, .var 19⟩ :: wBaseSlots⟩
+/-- After b: counter t+1, r13 = 22, rbp = addr src 882, at _9 377. -/
+def wStepC1 : Abs :=
+  ⟨[(.r15, .lit 20), (.r13, .lit 22), (.rbp, .ptr 0 882)] ++ wStepRegs 680,
+   ⟨0, 1544, 8, .lit 20⟩ :: ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ ::
+     wBaseSlots⟩
+/-- c1 call site 391: memcpy22 dst 748 src 882. -/
+def wStepC1Call : Abs :=
+  ⟨[(.rdi, .ptr 0 748), (.rsi, .ptr 0 882), (.rdx, .lit 22), (.rbx, .lit 22),
+    (.r15, .lit 20), (.r13, .lit 22), (.rbp, .ptr 0 882), (.r12, .label "memcpy"),
+    (.r14, .ptr 0 1408), (.rsp, .ptr 0 672)],
+   ⟨0, 1544, 8, .lit 20⟩ :: ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ ::
+     wBaseSlots⟩
+/-- After memcpy22, at 392: rbx = 22 survives. -/
+def wStepC1b : Abs :=
+  ⟨[(.rbx, .lit 22), (.r15, .lit 20), (.r13, .lit 22), (.rbp, .ptr 0 882),
+    (.r12, .label "memcpy"), (.r14, .ptr 0 1408), (.rsp, .ptr 0 680)],
+   ⟨0, 1544, 8, .lit 20⟩ :: ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ ::
+     wBaseSlots⟩
+/-- After c1b (pos 42, r15 = 42), at _13 372. -/
+def wStepC2 : Abs :=
+  ⟨[(.rbx, .lit 22), (.r15, .lit 42), (.r13, .lit 22), (.rbp, .ptr 0 882),
+    (.r12, .label "memcpy"), (.r14, .ptr 0 1408), (.rsp, .ptr 0 680)],
+   ⟨0, 1544, 8, .lit 42⟩ :: ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ ::
+     wBaseSlots⟩
+/-- After c2 (r13 = 0, rbp = 904), at _14 451. rbx still 22. -/
+def wStepD1 : Abs :=
+  ⟨[(.rbx, .lit 22), (.r15, .lit 42), (.r13, .lit 0), (.rbp, .ptr 0 904),
+    (.r12, .label "memcpy"), (.r14, .ptr 0 1408), (.rsp, .ptr 0 680)],
+   ⟨0, 1544, 8, .lit 42⟩ :: ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ ::
+     wBaseSlots⟩
+/-- After d1: r13 = 20, rbp = current src 1176, at _15 460. -/
+def wStepD2 : Abs :=
+  ⟨[(.rbx, .lit 22), (.r15, .lit 42), (.r13, .lit 20), (.rbp, .ptr 0 1176),
+    (.r12, .label "memcpy"), (.r14, .ptr 0 1408), (.rsp, .ptr 0 680)],
+   ⟨0, 1544, 8, .lit 42⟩ :: ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ ::
+     wBaseSlots⟩
+/-- d2 call site 474: memcpy20 dst 770 src 1176. -/
+def wStepD2Call : Abs :=
+  ⟨[(.rdi, .ptr 0 770), (.rsi, .ptr 0 1176), (.rdx, .lit 20), (.rbx, .lit 20),
+    (.r15, .lit 42), (.r13, .lit 20), (.rbp, .ptr 0 1176), (.r12, .label "memcpy"),
+    (.r14, .ptr 0 1408), (.rsp, .ptr 0 672)],
+   ⟨0, 1544, 8, .lit 42⟩ :: ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ ::
+     wBaseSlots⟩
+/-- After memcpy20, at 475. -/
+def wStepD2b : Abs :=
+  ⟨[(.rbx, .lit 20), (.r15, .lit 42), (.r13, .lit 20), (.rbp, .ptr 0 1176),
+    (.r12, .label "memcpy"), (.r14, .ptr 0 1408), (.rsp, .ptr 0 680)],
+   ⟨0, 1544, 8, .lit 42⟩ :: ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ ::
+     wBaseSlots⟩
+/-- After d2b (pos 62), at _19 455. -/
+def wStepD3 : Abs :=
+  ⟨[(.rbx, .lit 20), (.r15, .lit 62), (.r13, .lit 20), (.rbp, .ptr 0 1176),
+    (.r12, .label "memcpy"), (.r14, .ptr 0 1408), (.rsp, .ptr 0 680)],
+   ⟨0, 1544, 8, .lit 62⟩ :: ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ ::
+     wBaseSlots⟩
+/-- After d3 (r13 = 0, rbp = 1196), at _20 534. -/
+def wStepE1 : Abs :=
+  ⟨[(.rbx, .lit 20), (.r15, .lit 62), (.r13, .lit 0), (.rbp, .ptr 0 1196),
+    (.r12, .label "memcpy"), (.r14, .ptr 0 1408), (.rsp, .ptr 0 680)],
+   ⟨0, 1544, 8, .lit 62⟩ :: ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ ::
+     wBaseSlots⟩
+/-- e1 call site 539: memcpy200 dst 812 src 1208, r13 = 812. -/
+def wStepE1Call : Abs :=
+  ⟨[(.rdi, .ptr 0 812), (.rsi, .ptr 0 1208), (.rdx, .lit 200), (.rbx, .lit 20),
+    (.r15, .lit 62), (.r13, .ptr 0 812), (.rbp, .ptr 0 1196),
+    (.r12, .label "memcpy"), (.r14, .ptr 0 1408), (.rsp, .ptr 0 672)],
+   ⟨0, 1544, 8, .lit 62⟩ :: ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ ::
+     wBaseSlots⟩
+/-- After memcpy200, at 540. -/
+def wStepE2 : Abs :=
+  ⟨[(.rbx, .lit 20), (.r15, .lit 62), (.r13, .ptr 0 812), (.rbp, .ptr 0 1196),
+    (.r12, .label "memcpy"), (.r14, .ptr 0 1408), (.rsp, .ptr 0 680)],
+   ⟨0, 1544, 8, .lit 62⟩ :: ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ ::
+     wBaseSlots⟩
+/-- e2b call site 547: memset136 dst 1040, rbx reloaded. -/
+def wStepE2Call : Abs :=
+  ⟨[(.rdi, .ptr 0 1040), (.rsi, .lit 0), (.rdx, .lit 136), (.rbx, .label "memset"),
+    (.r15, .lit 62), (.r13, .ptr 0 812), (.rbp, .ptr 0 1040),
+    (.r12, .label "memcpy"), (.r14, .ptr 0 1408), (.rsp, .ptr 0 672)],
+   ⟨0, 1544, 8, .lit 62⟩ :: ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ ::
+     wBaseSlots⟩
+/-- After memset136, at 548. -/
+def wStepE3 : Abs :=
+  ⟨[(.rbx, .label "memset"), (.r15, .lit 62), (.r13, .ptr 0 812),
+    (.rbp, .ptr 0 1040), (.r12, .label "memcpy"), (.r14, .ptr 0 1408),
+    (.rsp, .ptr 0 680)],
+   ⟨0, 1544, 8, .lit 62⟩ :: ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ ::
+     wBaseSlots⟩
+/-- e3 call site 551: memcpy62 dst 1040 src 1408 len 62. -/
+def wStepE3Call : Abs :=
+  ⟨[(.rdi, .ptr 0 1040), (.rsi, .ptr 0 1408), (.rdx, .lit 62),
+    (.rbx, .label "memset"), (.r15, .lit 62), (.r13, .ptr 0 812),
+    (.rbp, .ptr 0 1040), (.r12, .label "memcpy"), (.r14, .ptr 0 1408),
+    (.rsp, .ptr 0 672)],
+   ⟨0, 1544, 8, .lit 62⟩ :: ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ ::
+     wBaseSlots⟩
+/-- After memcpy62, at 552 (same regs as wStepE3). -/
+def wStepE4 : Abs := wStepE3
+/-- e4 call site 589: keccak_f state 1040, rdi = 812. -/
+def wStepE4Call : Abs :=
+  ⟨[(.rdi, .ptr 0 812), (.rbx, .label "memset"), (.r15, .lit 62),
+    (.r13, .ptr 0 812), (.rbp, .ptr 0 1040), (.r12, .label "memcpy"),
+    (.r14, .ptr 0 1408), (.rsp, .ptr 0 672)],
+   ⟨0, 1544, 8, .lit 62⟩ :: ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ ::
+     wBaseSlots⟩
+/-- After keccak_f, at 590. -/
+def wStepE5 : Abs :=
+  ⟨[(.rbx, .label "memset"), (.r15, .lit 62), (.r13, .ptr 0 812),
+    (.rbp, .ptr 0 1040), (.r12, .label "memcpy"), (.r14, .ptr 0 1408),
+    (.rsp, .ptr 0 680)],
+   ⟨0, 1544, 8, .lit 62⟩ :: ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ ::
+     wBaseSlots⟩
+/-- Step exit (590..602 cond _6): counter/r13 = t+1 expr, pos slot kept. -/
+def wStepNext : Abs :=
+  ⟨(.r13, .bin .add .W64 (.var 19) (.lit 1)) :: wStepRegs 680,
+   ⟨0, 1544, 8, .lit 62⟩ :: ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ ::
+     wBaseSlots⟩
+/-- Tail entry form (same Abs; geo var 19 = 15 after transfer). -/
+def wTailD : Abs := wStepNext
+/-- Head entry: rax = i, digit slot at 688+i. -/
+def wHeadD (i : Nat) : Abs :=
+  ⟨[(.rax, .var 15)] ++ wStepRegs 680,
+   ⟨0, 688 + i, 1, .var 14⟩ :: wBaseSlots⟩
+/-- Head exit x<15 (275..279 fall): r13 = digit expr, chain store at 848. -/
+def wHeadOut : Abs :=
+  ⟨[(.r13, .var 14)] ++ wStepRegs 680, wBaseSlots⟩
+
+/-! ## Leaf Abs chain. rbx = sig staging 1208, r15 = hasher 2240. -/
+def wLeafSlots : List Write :=
+  ⟨0, 864, 8, .ptr 4 0⟩ :: ⟨0, 1032, 8, .ptr 2 0⟩ :: wSaved ++ wGotF
+def wLeafD : Abs :=
+  ⟨[(.rbx, .label "memset"), (.r12, .label "memcpy"), (.rsp, .ptr 0 680)],
+   wLeafSlots⟩
+def wLeafL1Call : Abs :=
+  ⟨[(.rdi, .ptr 0 1208), (.rsi, .ptr 2 0), (.rdx, .lit 800), (.rbx, .ptr 0 1208),
+    (.r12, .label "memcpy"), (.rsp, .ptr 0 672)], wLeafSlots⟩
+def wLeafMid : Abs :=
+  ⟨[(.rbx, .ptr 0 1208), (.r12, .label "memcpy"), (.rsp, .ptr 0 680)],
+   wLeafSlots⟩
+def wLeafL2Call : Abs :=
+  ⟨[(.rdi, .ptr 0 2240), (.rsi, .lit 0), (.rdx, .lit 344), (.rbx, .ptr 0 1208),
+    (.r15, .ptr 0 2240), (.r12, .label "memcpy"), (.rsp, .ptr 0 672)],
+   wLeafSlots⟩
+def wLeafPos (p : Nat) : Abs :=
+  ⟨[(.rbx, .ptr 0 1208), (.r15, .ptr 0 2240), (.r12, .label "memcpy"),
+    (.rsp, .ptr 0 680)], ⟨0, 2576, 8, .lit p⟩ :: wLeafSlots⟩
+def wLeafUpCall (p n : Nat) (src : Sym) : Abs :=
+  ⟨[(.rdi, .ptr 0 2240), (.rsi, src), (.rdx, .lit n), (.rbx, .ptr 0 1208),
+    (.r15, .ptr 0 2240), (.r12, .label "memcpy"), (.rsp, .ptr 0 672)],
+   ⟨0, 2576, 8, .lit p⟩ :: wLeafSlots⟩
+def wLeafFiCall : Abs :=
+  ⟨[(.rdi, .ptr 0 2208), (.rsi, .ptr 0 2240), (.rbx, .ptr 0 1208),
+    (.r15, .ptr 0 2240), (.r12, .label "memcpy"), (.rsp, .ptr 0 672)],
+   ⟨0, 2576, 8, .lit 26⟩ :: wLeafSlots⟩
+/-- After finalize, at 652 (pos slot dropped: finalize may write hasher). -/
+def wLeafEpi : Abs :=
+  ⟨[(.rbx, .ptr 0 1208), (.r15, .ptr 0 2240), (.r12, .label "memcpy"),
+    (.rsp, .ptr 0 680)], wLeafSlots⟩
+end WotsLeaf
+
+namespace WotsLeaf
+open NativeRustcX64 NativeRustcX64.Sym
+open _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime
+variable [Host]
+#print PcOk
+#check @GotAt
+#print GotAt
+#check @Placed.label
 def wWinD : List (Nat × Nat × Nat) := [(0,680,3088),(4,0,61)]
-def goC (i j : Nat) (A : Abs) : Option (Exit × Nat) :=
-  (go wWinD ((wCode.drop i).take (j-i)) (A.toS wShF') 0).map fun x => (x.2.1, x.2.2)
-def goR (i j : Nat) (A : Abs) :=
-  (go wWinD ((wCode.drop i).take (j-i)) (A.toS wShF') 0).map fun x =>
-    (x.2.1, x.2.2, [(.rax, x.1.reg .rax), (.rbx, x.1.reg .rbx), (.rcx, x.1.reg .rcx),
-      (.rdx, x.1.reg .rdx), (.rsi, x.1.reg .rsi), (.rdi, x.1.reg .rdi),
-      (.rbp, x.1.reg .rbp), (.rsp, x.1.reg .rsp), (.r8, x.1.reg .r8),
-      (.r9, x.1.reg .r9), (.r10, x.1.reg .r10), (.r11, x.1.reg .r11),
-      (.r12, x.1.reg .r12), (.r13, x.1.reg .r13), (.r14, x.1.reg .r14),
-      (.r15, x.1.reg .r15)], x.1.mem)
-def withSlot (A : Abs) (w : Write) : Abs := { A with slots := w :: A.slots }
-def stepPos (t p : Nat) : Abs := withSlot (wStepRich t 0 0) ⟨0,1744,8,.lit p⟩
-def leafPos (p : Nat) : Abs := withSlot wLeafRich ⟨0,2576,8,.lit p⟩
-#eval ("A1", goR 279 303 (wStepRich 0 0 0))
-#eval ("A2rich", goC 303 315 (wStepRich 0 0 0))
-#eval ("A2pos0", goR 303 315 (stepPos 0 0))
-#eval ("B", goR 365 371 (wStepRich 0 0 0))
-#eval ("C1a", goR 377 392 (stepPos 0 20))
-#eval ("C1b", goR 392 397 (stepPos 0 42))
-#eval ("C2", goR 372 377 (stepPos 0 42))
-#eval ("D1", goR 451 455 (stepPos 0 42))
-#eval ("D2a", goR 460 475 (stepPos 0 42))
-#eval ("D2b", goR 475 480 (stepPos 0 62))
-#eval ("D3", goR 455 460 (stepPos 0 62))
-#eval ("E1", goR 534 540 (stepPos 0 62))
-#eval ("E2bis", [(540,542),(540,544),(540,546),(540,548),(542,548)].map fun r => (r, goC r.1 r.2 (stepPos 0 62)))
-#eval ("E3", goR 548 552 (stepPos 0 62))
-#eval ("E4bis", [(552,560),(552,570),(552,580),(552,590),(560,590),(570,590),(580,590)].map fun r => (r, goC r.1 r.2 (stepPos 0 62)))
-#eval ("E5t0", goR 590 602 (stepPos 0 62))
-#eval ("E5t14", goC 590 602 (stepPos 14 62))
-#eval ("JMP602", goC 602 603 (stepPos 14 62))
-#eval ("L1", goR 618 624 wLeafRich)
-#eval ("L2", goR 624 637 wLeafRich)
-#eval ("L3", goR 637 641 (leafPos 0))
-#eval ("L4", goR 641 645 (leafPos 20))
-#eval ("L5", goR 645 649 (leafPos 42))
-#eval ("L6", goR 649 652 (leafPos 26))
-#eval ("L7", goC 652 679 wLeafRich)
-#eval ("EPI", goR 606 615 wLeafRich)
-#eval ("HEAD", goR 261 275 (wHeadRich 0 0))
-#eval ("HEADX", goR 275 279 (wHeadRich 0 0))
-#eval ("TAIL0", goR 247 261 (wTailRich 0 0))
-#eval ("TAIL39", goC 247 261 (wTailRich 39 0))
-def dLine (lo hi : Nat) : String :=
-  String.intercalate " | " ((wCode.mapIdx fun i x => (i, x)).filter
-    (fun q => lo ≤ q.1 && q.1 < hi) |>.map fun q =>
-    toString q.1 ++ ":" ++ String.ofList ((reprStr q.2).toList.take 220))
-#eval ("DIR247", dLine 247 279)
-#eval ("DIR279", dLine 279 315)
-#eval ("DIR365", dLine 365 397)
-#eval ("DIR451", dLine 451 480)
-#eval ("DIR534", dLine 534 570)
-#eval ("DIR570", dLine 570 603)
-#eval ("DIR603", dLine 603 645)
-#eval ("DIR645", dLine 645 683)
+def chkD (i j : Nat) (A A' : Abs) := check wShD wWinD A ((wCode.drop i).take (j-i)) A'
+#eval ("CK a1", chkD 279 303 wStepD wStepA1Call)
+#eval ("CK a2", chkD 303 315 wStepA2 wStepB)
+#eval ("CK b", chkD 365 371 wStepB wStepC1)
+#eval ("CK c1", chkD 377 392 wStepC1 wStepC1Call)
+#eval ("CK c1b", chkD 392 397 wStepC1b wStepC2)
+#eval ("CK c2", chkD 372 377 wStepC2 wStepD1)
+#eval ("CK d1", chkD 451 455 wStepD1 wStepD2)
+#eval ("CK d2", chkD 460 475 wStepD2 wStepD2Call)
+#eval ("CK d2b", chkD 475 480 wStepD2b wStepD3)
+#eval ("CK d3", chkD 455 460 wStepD3 wStepE1)
+#eval ("CK e1", chkD 534 540 wStepE1 wStepE1Call)
+#eval ("CK e2a", chkD 540 542 wStepE2 wStepE2)
+#eval ("CK e2b", chkD 542 548 wStepE2 wStepE2Call)
+#eval ("CK e3", chkD 548 552 wStepE3 wStepE3Call)
+#eval ("CK e4", chkD 552 590 wStepE4 wStepE4Call)
+#eval ("CK e5", chkD 590 602 wStepE5 wStepNext)
+#eval ("CK jmp602", chkD 602 603 wStepNext wTailD)
+#eval ("CK head0", chkD 261 275 (wHeadD 0) wHeadOut)
+#eval ("CK head39", chkD 261 275 (wHeadD 39) wHeadOut)
+#eval ("CK headx", chkD 275 279 wHeadOut wStepD)
+#eval ("CK tail", chkD 247 261 wTailD wHeadOut)
+#eval ("CK L1", chkD 618 624 wLeafD wLeafL1Call)
+#eval ("CK L2", chkD 624 637 wLeafMid wLeafL2Call)
+#eval ("CK L3", chkD 637 641 (wLeafPos 0) (wLeafUpCall 0 20 (.ptr 6 0)))
+#eval ("CK L4", chkD 641 645 (wLeafPos 20) (wLeafUpCall 20 22 (.ptr 0 2008)))
+#eval ("CK L5", chkD 645 649 (wLeafPos 42) (wLeafUpCall 42 800 (.ptr 0 1208)))
+#eval ("CK L6", chkD 649 652 (wLeafPos 26) wLeafFiCall)
+#eval ("CK L7", chkD 652 679 wLeafEpi wLeafEpi)
+#eval ("CK epi", chkD 606 615 wLeafEpi wOut)
+def survD (W : List (Nat × Nat × Nat)) (A A' : Abs) :=
+  survive W A A' && winOk wShD W && slotsIn wShD A
+#eval ("SV a1 memset344", survD [(0,1208,1552)] wStepA1Call wStepA2)
+#eval ("SV c1 memcpy22", survD [(0,748,770)] wStepC1Call wStepC1b)
+#eval ("SV d2 memcpy20", survD [(0,770,790)] wStepD2Call wStepD2b)
+#eval ("SV e1 memcpy200", survD [(0,812,1012)] wStepE1Call wStepE2)
+#eval ("SV e2 memset136", survD [(0,1040,1176)] wStepE2Call wStepE3)
+#eval ("SV e3 memcpy62", survD [(0,1040,1102)] wStepE3Call wStepE4)
+#eval ("SV e4 keccak", survD [(0,384,672),(0,1040,1240)] wStepE4Call wStepE5)
+#eval ("SV L1 memcpy800", survD [(0,1208,2008)] wLeafL1Call wLeafMid)
+#eval ("SV L2 memset344", survD [(0,2240,2584)] wLeafL2Call (wLeafPos 0))
+#eval ("SV L3 up", survD [(0,272,672),(0,2240,2584)] (wLeafUpCall 0 20 (.ptr 6 0)) (wLeafPos 0))
+#eval ("SV L6 fi", survD [(0,0,672),(0,2208,2240)] wLeafFiCall wLeafEpi)
 end WotsLeaf
