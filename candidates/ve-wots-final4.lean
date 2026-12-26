@@ -8295,8 +8295,7 @@ theorem segMatch {G : Geo} {Sh : Shape} {A A' : Abs} {W : List (Nat × Nat × Na
                 fun p hp => (hs p fun h' => hp (hW p h')).trans (h0.same p hp)⟩
             · rw [ite_neg hlt] at ht; cases ht)
         rw [Nat.zero_add] at hc'
-        refine ⟨S, ?_, ?_⟩
-        · rw [hg]
+        refine ⟨S, rfl, ?_⟩
         rw [hc']
         exact Run.mono (fun _ h => h) (fun st ⟨hs, hp⟩ =>
           ⟨⟨⟨leavesSound hG hm hs hl1,
@@ -8383,7 +8382,11 @@ theorem wDigitExpr_eval {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
     (wDigitExpr (20 + i)).eval ((wGeoChainE m₀ ds i x t).env m ret) =
       BitVec.ofNat 64 (ds.getD i 0) := by
   have hb : 20 ≤ 20 + i ∧ 20 + i < 60 := by omega
-  simp [wDigitExpr, wGeoChainE, wvE, Geo.env, Sym.eval, hb, UnOp.apply, Width.bits]
+  simp only [wDigitExpr, wGeoChainE, wvE, Geo.env, Sym.eval, hb, ite_true,
+    UnOp.apply, Width.bits]
+  apply BitVec.eq_of_toNat_eq
+  simp [ext, low, Sym.bytesOf, Width.bits]
+  omega
 
 theorem wHeadCond_eval {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
     {m : MachineData} {ret : BitVec 64} (hi : i < 40)
