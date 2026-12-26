@@ -62,7 +62,7 @@ if [ "$CANDIDATE" = "pqtheory-tensorfold-sharp" ]; then
   rm -rf /tmp/arklib-pin
   git clone --filter=blob:none https://github.com/Verified-zkEVM/ArkLib /tmp/arklib-pin >>"$LOG" 2>&1
   git -C /tmp/arklib-pin checkout -q 08dd9464aa25b80202f3877103676d59f24aa013 >>"$LOG" 2>&1
-  (cd /tmp/arklib-pin && timeout 3000 lake build ArkLib.Data.CodingTheory.ProximityGenerator.BinaryTensorFoldAgreement) >>"$LOG" 2>&1
+  (cd /tmp/arklib-pin && timeout 600 lake exe cache get; cd /tmp/arklib-pin && timeout 3000 lake build ArkLib.Data.CodingTheory.ProximityGenerator.BinaryTensorFoldAgreement) >>"$LOG" 2>&1
   CODE=$?
   echo "--- arklib-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
