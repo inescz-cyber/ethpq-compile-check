@@ -421,6 +421,7 @@ private lemma expand3 (A B C : List (Nat × ℤ)) (a b d : Nat)
           rw [hmap, List.sum_map_mul_left]
           simp [heq, fac]
         · simp only [heq, if_false, zero_mul]
+          symm
           apply List.sum_eq_zero
           intro x hx
           simp only [List.mem_map] at hx
@@ -435,7 +436,7 @@ private lemma expand3 (A B C : List (Nat × ℤ)) (a b d : Nat)
           exact Prod.ext e1 e2
       simp only [List.map_cons, List.sum_cons, add_mul, head, ih hl',
         List.flatMap_cons, List.map_append, List.sum_append]
-  rw [mul_assoc, expand2 A B a b]
+  rw [expand2 A B a b]
   have hl : ∀ e ∈ A.flatMap (fun p => B.map fun q => ((p.1, q.1), p.2 * q.2)),
       e.1.1 < 25 ∧ e.1.2 < 25 := by
     intro e he
@@ -464,10 +465,11 @@ private lemma terms_sum (a b d : Nat) (ha : a < 25) (hb : b < 25)
       (expanded.map fun e =>
         if e.1 = (a * 25 + b) * 64 + d then e.2 else 0).sum := by
   rw [expanded, sum_flatMap_map]
+  congr 1
   apply List.map_congr_left
   intro t ht
   obtain ⟨h1, h2, h3⟩ := terms_bounds t ht
-  exact (expand3 t.1 t.2.1 t.2.2 a b d ha hb hd h1 h2 h3).symm
+  exact expand3 t.1 t.2.1 t.2.2 a b d ha hb hd h1 h2 h3
 
 private lemma sum_indicator_count (l : List (Nat × ℤ))
     (hl : ∀ e ∈ l, e.2 = 1 ∨ e.2 = -1) (code : Nat) :
@@ -682,7 +684,9 @@ private lemma no_forty_terms {S : Type*} [CommRing S] [Nontrivial S]
     fun i d => u i (rep d).1 * v i (rep d).2 with hG
   have hCG : C * G = 1 := by
     ext e d
-    simp only [Matrix.mul_apply, hC, hG]
+    show (C * G) e d = (1 : Matrix (Fin 40) (Fin 40) S) e d
+    rw [Matrix.mul_apply]
+    simp only [hC, hG]
     rw [hrep e d]
     by_cases hed : e = d <;> simp [hed]
   have hGC : G * C = 1 := mul_eq_one_comm.mp hCG
@@ -826,7 +830,13 @@ private lemma lower41 {R : Type*} [CommRing R] [Nontrivial R] (r : ℕ)
   · intro e d
     rw [hval (repFin d.val).1 (repFin d.val).2 e,
       hrep_decide e.val e.isLt d.val d.isLt]
-    by_cases hed : e = d <;> simp [hed]
+    by_cases hed : e = d
+    · simp [hed]
+    · have hv : (e.val == d.val) = false := by
+        rw [beq_eq_false_iff_ne]
+        intro hvv
+        exact hed (Fin.ext hvv)
+      simp [hed, hv]
   · intro e
     rw [hval 0 1 e, hw_decide.1 e.val e.isLt]
     simp
