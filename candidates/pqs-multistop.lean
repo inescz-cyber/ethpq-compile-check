@@ -180,8 +180,9 @@ private theorem runCommitments_padded_running {config : Configuration Cfg Addres
     (paddedAdversary A tag₀ root₀).committer.runCommitments rounds firstRound
         (s, none) e =
       (fun p : A.State × ExtractorState Cfg Query Address Y config × Option ℕ =>
-        (((p.1, p.2.2) : (paddedAdversary A tag₀ root₀).committer.State),
-          padState tag₀ root₀ (p.2.2.getD 0) p.2.1)) <$>
+        (((p.1, p.2.2), padState tag₀ root₀ (p.2.2.getD 0) p.2.1) :
+          (paddedAdversary A tag₀ root₀).committer.State ×
+            ExtractorState Cfg Query Address Y config)) <$>
         runStopping A rounds firstRound s e := by
   induction rounds generalizing firstRound s e with
   | zero =>
@@ -232,15 +233,7 @@ private theorem extractabilityInner_padded [DecidableEq Y]
   rw [show (paddedAdversary A tag₀ root₀).committer.initialState =
         (A.initialState, none) from rfl,
     runCommitments_padded_running]
-  show (runStopping A rounds 0 A.initialState ExtractorState.empty >>= fun p =>
-      ((paddedAdversary A tag₀ root₀).opening (p.1, p.2.2)
-        (padState tag₀ root₀ (p.2.2.getD 0) p.2.1)).withQueryLog >>= fun q =>
-      verifyOpeningClaims model q.1 >>= fun att =>
-      pure (Transcript.mk (padState tag₀ root₀ (p.2.2.getD 0) p.2.1) att q.2)) =
-    (runStopping A rounds 0 A.initialState ExtractorState.empty >>= fun p =>
-      (A.opening p.1 p.2.1).withQueryLog >>= fun q =>
-      verifyOpeningClaims model q.1 >>= fun att =>
-      pure (Transcript.mk (padState tag₀ root₀ (p.2.2.getD 0) p.2.1) att q.2))
+  simp only [bind_map_left, map_bind, map_pure]
   apply bind_congr
   rintro ⟨s, e, m⟩
   simp only [paddedAdversary, stripState_padState]
@@ -273,7 +266,9 @@ private theorem runStopping_embedStopping {config : Configuration Cfg Address}
     (e : ExtractorState Cfg Query Address Y config) :
     runStopping (embedStopping A₀) rounds firstRound s e =
       (fun p : A₀.committer.State × ExtractorState Cfg Query Address Y config =>
-        ((p.1 : (embedStopping A₀).State), p.2, none)) <$>
+        ((p.1, p.2, none) :
+          (embedStopping A₀).State ×
+            ExtractorState Cfg Query Address Y config × Option ℕ)) <$>
         A₀.committer.runCommitments rounds firstRound s e := by
   induction rounds generalizing firstRound s e with
   | zero => rfl
@@ -387,16 +382,7 @@ theorem result [DecidableEq Query] [DecidableEq Address] [DecidableEq Y]
       rw [show (embedStopping A₀).initialState =
             A₀.committer.initialState from rfl,
         runStopping_embedStopping]
-      show (A₀.committer.runCommitments rounds 0 A₀.committer.initialState
-            ExtractorState.empty >>= fun p =>
-          ((embedStopping A₀).opening p.1 p.2).withQueryLog >>= fun q =>
-          verifyOpeningClaims model q.1 >>= fun att =>
-          pure (Transcript.mk p.2 att q.2, none)) =
-        (A₀.committer.runCommitments rounds 0 A₀.committer.initialState
-            ExtractorState.empty >>= fun p =>
-          (A₀.opening p.1 p.2).withQueryLog >>= fun q =>
-          verifyOpeningClaims model q.1 >>= fun att =>
-          pure (Transcript.mk p.2 att q.2, none))
+      simp only [bind_map_left, map_bind, map_pure]
       apply bind_congr
       rintro ⟨s, e⟩
       rfl
