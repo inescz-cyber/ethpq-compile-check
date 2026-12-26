@@ -6931,7 +6931,7 @@ end WotsLeaf
 #print axioms WotsLeaf.wCkC1c
 #print axioms WotsLeaf.wCkD2c
 
-/-! Final4 laneE test appendix -/
+/-! Final4 laneE+probe4 test appendix -/
 namespace WotsLeaf
 open NativeRustcX64 NativeRustcX64.Sym
 open _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime
@@ -7577,9 +7577,13 @@ theorem wStepRunE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
       rw [cpSmall (by decide) (by decide)]
     unfold stepCost
     rw [c22, c20, c62]
+    generalize stCost ((lowOf m₀ 3088).toNat + 1208) 344 = a
+    generalize cpCost ((lowOf m₀ 3088).toNat + 2008) ((lowOf m₀ 3088).toNat + 1208) 200 = b
+    generalize stCost ((lowOf m₀ 3088).toNat + 1040) 136 = c
+    generalize cpCost ((lowOf m₀ 3088).toNat + 1040) ((lowOf m₀ 3088).toNat + 1408) 62 = d
     by_cases ht15 : t + 1 = 15
-    · rw [if_pos ht15, if_pos ht15]; omega
-    · rw [if_neg ht15, if_neg ht15]; omega
+    · rw [if_pos ht15]; exact (wStepCostIdE a b c).1
+    · rw [if_neg ht15]; exact (wStepCostIdE a b c).2
   -- a1 + memset344
   refine (seg (by decide +kernel) wCkA1E hm h0).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
@@ -7642,7 +7646,10 @@ theorem wStepRunE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
       (at' 882 (by omega)))
     (congrArg BitVec.toNat (h1.regs .rdx (.lit 22) rfl)) rfl rfl (by omega)
     (by omega) (by omega)
-    (by rw [h1.regs .rsi (.ptr 0 882) rfl]
+    (by have hrsi : reg st.data .rsi =
+            lowOf m₀ 3088 + BitVec.ofNat 64 882 :=
+          h1.regs .rsi (.ptr 0 882) rfl
+        rw [hrsi]
         exact mappedSub (h1.mapped 0 _ _ rfl) (by omega))
     (by omega) (by omega) (by omega) (wStack (by omega)) hCc
     wSvC1E).seq _ (fun st h => ?_) rfl
@@ -7688,7 +7695,10 @@ theorem wStepRunE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
       (at' 1176 (by omega)))
     (congrArg BitVec.toNat (h1.regs .rdx (.lit 20) rfl)) rfl rfl (by omega)
     (by omega) (by omega)
-    (by rw [h1.regs .rsi (.ptr 0 1176) rfl]
+    (by have hrsi : reg st.data .rsi =
+            lowOf m₀ 3088 + BitVec.ofNat 64 1176 :=
+          h1.regs .rsi (.ptr 0 1176) rfl
+        rw [hrsi]
         exact mappedSub (h1.mapped 0 _ _ rfl) (by omega))
     (by omega) (by omega) (by omega) (wStack (by omega)) hCc
     wSvD2E).seq _ (fun st h => ?_) rfl
@@ -7719,7 +7729,10 @@ theorem wStepRunE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
       (at' 1208 (by omega)))
     (congrArg BitVec.toNat (h1.regs .rdx (.lit 200) rfl)) rfl rfl (by omega)
     (by omega) (by omega)
-    (by rw [h1.regs .rsi (.ptr 0 1208) rfl]
+    (by have hrsi : reg st.data .rsi =
+            lowOf m₀ 3088 + BitVec.ofNat 64 1208 :=
+          h1.regs .rsi (.ptr 0 1208) rfl
+        rw [hrsi]
         exact mappedSub (h1.mapped 0 _ _ rfl) (by omega))
     (by omega) (by omega) (by omega) (wStack (by omega)) hCc
     wSvE1E).seq _ (fun st h => ?_) rfl
@@ -7759,7 +7772,10 @@ theorem wStepRunE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
       (at' 1408 (by omega)))
     (congrArg BitVec.toNat (h1.regs .rdx (.lit 62) rfl)) rfl rfl (by omega)
     (by omega) (by omega)
-    (by rw [h1.regs .rsi (.ptr 0 1408) rfl]
+    (by have hrsi : reg st.data .rsi =
+            lowOf m₀ 3088 + BitVec.ofNat 64 1408 :=
+          h1.regs .rsi (.ptr 0 1408) rfl
+        rw [hrsi]
         exact mappedSub (h1.mapped 0 _ _ rfl) (by omega))
     (by omega) (by omega) (by omega) (wStack (by omega)) hCc
     wSvE3E).seq _ (fun st h => ?_) rfl
@@ -7770,11 +7786,22 @@ theorem wStepRunE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
   refine (seg (by decide +kernel) wCkE4E h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   refine (callKf' 672 (A' := wStepE5E) (B := lowOf m₀ 3088) (N := 3096)
-    (r := 0) (lo := 2008) ek hG h3 h1 h2 rfl (by omega) (by omega)
+    (B' := lowOf m₀ 3088) (N' := 3096) (r := 0) (lo := 2008) ek hG h3 h1 h2 rfl (by omega) (by omega)
     (h1.regs .rsp (.ptr 0 672) rfl) rfl (h1.regs .rdi (.ptr 0 2008) rfl)
     (by omega) (by omega) hrc.1 hrc.2.1 hrc.2.2
-    (by unfold Apart at hrc ⊢; omega)
-    (by intro p hp; rcases hp with hp | hp <;> exact wStack (by omega) p hp)
+    (by have ha := hrc.2.2
+        unfold Apart at ha
+        have hf : (rspOf m₀ - 3088#64).toNat = (lowOf m₀ 3088).toNat := rfl
+        show (lowOf m₀ 3088).toNat + 2008 + 200 ≤ rcAt.toNat ∨
+          rcAt.toNat + 192 ≤ (lowOf m₀ 3088).toNat + 2008
+        rcases ha with ha | ha <;> omega)
+    (by intro p hp
+        obtain ⟨a, ha, b, n, hb, h1, h2⟩ := hp
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil,
+          or_false] at ha
+        rcases ha with rfl | rfl
+        · exact wStack (lo := 384) (hi := 672) (by omega) p ⟨(0, 384, 672), by simp, b, n, hb, h1, h2⟩
+        · exact wStack (lo := 2008) (hi := 2208) (by omega) p ⟨(0, 2008, 2208), by simp, b, n, hb, h1, h2⟩)
     hCk wSvE4E).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   obtain ⟨m, pc⟩ := st
@@ -7783,18 +7810,23 @@ theorem wStepRunE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
   refine (seg (by decide +kernel) wCkE5E h1 h2).seq (if t + 1 = 15 then 1 else 0) (fun st h => ?_) ?_
   · obtain ⟨⟨h1, h2⟩, h3⟩ := h
     obtain ⟨m, pc⟩ := st
-    have hcond : ((SBool.not (.cmp .eq .W64
+    have hcond : ∀ m' : MachineData, ((SBool.not (.cmp .eq .W64
         (.bin .add .W64 (.var 19) (.lit 1)) (.lit 15))).eval
-        ((wGeoChainE m₀ ds i x t).env m (Host.addrOf (kw + 602)).toBitVec) = true) ↔
+        ((wGeoChainE m₀ ds i x t).env m' (Host.addrOf (kw + 602)).toBitVec) = true) ↔
         t + 1 ≠ 15 := by
-      simp only [SBool.eval, eqEval]
-      simp [wGeoChainE, wvE, wvD, Geo.env, addEval]
+      intro m'
+      show (!_) = true ↔ t + 1 ≠ 15
+      rw [eqEval, addEval]
+      simp only [wGeoChainE, wvD, Geo.env, Sym.eval, BitVec.toNat_add,
+        BitVec.toNat_ofNat]
+      simp
       omega
     simp only [PcOk] at h3
     by_cases ht15 : t + 1 = 15
-    · rw [if_neg (by simp [hcond, ht15]), if_pos ht15]
-      refine Run.cast (by omega) ?_
-      refine (seg (by decide +kernel) wCkJmpE h1 h2).seq 0 (fun st h => ?_) rfl
+    · rw [if_neg (fun hc => ((hcond _).mp hc) ht15)] at h3
+      subst h3
+      refine (seg (by decide +kernel) wCkJmpE h1 h2).seq 0 (fun st h => ?_)
+        (by rw [if_pos ht15])
       obtain ⟨⟨h1, h2⟩, h3⟩ := h
       obtain ⟨m, pc⟩ := st
       have h3 := pcJ h3 (hw.label (j := 247) rfl)
@@ -7804,7 +7836,7 @@ theorem wStepRunE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
       show (Sat (wGeoChainE m₀ ds i x (t + 1)) wStepDE m ∧ Fr m₀ (WR m₀) m) ∧
         Host.addrOf (kw + 247) = Host.addrOf (kw + 247)
       exact ⟨⟨wSatSuccE h1, h2⟩, rfl⟩
-    · rw [if_pos (by simp [hcond, ht15]), if_neg ht15,
+    · rw [if_pos ((hcond _).mpr ht15),
         hw.label (j := 279) rfl] at h3
       subst h3
       rw [if_neg ht15, if_neg ht15]
@@ -7814,6 +7846,8 @@ theorem wStepRunE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
       exact ⟨⟨wSatSuccE h1, h2⟩, rfl⟩
   · omega
 
+-- Ronde 3: raised from lane D's 800000 while diagnosing the
+-- unsolved-goal error in this proof (see ronde3 report).
 attribute [local semireducible]
   _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.Run
 
@@ -7838,24 +7872,15 @@ theorem wLeafRunE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
     intro pc h
     obtain ⟨f, hf, hat⟩ := h
     refine hC pc ⟨f, ?_, hat⟩
-    simp only [List.mem_cons, List.mem_singleton] at hf ⊢
-    rcases hf with rfl | rfl | rfl | hf
-    · simp
-    · simp
-    · simp
-    · cases hf
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hf ⊢
+    rcases hf with rfl | rfl | rfl <;> simp
   have hCf : ∀ pc, AtL [(Common.Finalize.code, kf), (Common.Memcpy.code, kc),
       (Common.Memset.code, ks), (Common.KeccakF.code, kk)] pc → C pc := by
     intro pc h
     obtain ⟨f, hf, hat⟩ := h
     refine hC pc ⟨f, ?_, hat⟩
-    simp only [List.mem_cons, List.mem_singleton] at hf ⊢
-    rcases hf with rfl | rfl | rfl | rfl | hf
-    · simp
-    · simp
-    · simp
-    · simp
-    · cases hf
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hf ⊢
+    rcases hf with rfl | rfl | rfl | rfl <;> simp
   obtain ⟨⟨hstk, hrc, hout⟩, hseed, hkey, hmsg, hsig, ha1, ha2, ha3, ha4, ha5,
     ha6, ha7, hrcb, hrcout, hgot⟩ := hm₀
   have hB := low_toNat hstk
@@ -7887,6 +7912,26 @@ theorem wLeafRunE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
     simp only [PcOk] at h
     rw [hl] at h
     exact h
+  have hRup : ∀ q, Win (wGeoChainE m₀ ds i x t).regions [(0, 272, 672), (0, 2240, 2584)] q →
+      WR m₀ q := by
+    intro q hq
+    obtain ⟨a, ha, b, n, hb, h1, h2⟩ := hq
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
+    rcases ha with rfl | rfl
+    · exact wStack (lo := 272) (hi := 672) (by omega) q
+        ⟨(0, 272, 672), by simp, b, n, hb, h1, h2⟩
+    · exact wStack (lo := 2240) (hi := 2584) (by omega) q
+        ⟨(0, 2240, 2584), by simp, b, n, hb, h1, h2⟩
+  have hRfi : ∀ q, Win (wGeoChainE m₀ ds i x t).regions [(0, 0, 672), (0, 2208, 2240)] q →
+      WR m₀ q := by
+    intro q hq
+    obtain ⟨a, ha, b, n, hb, h1, h2⟩ := hq
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
+    rcases ha with rfl | rfl
+    · exact wStack (lo := 0) (hi := 672) (by omega) q
+        ⟨(0, 0, 672), by simp, b, n, hb, h1, h2⟩
+    · exact wStack (lo := 2208) (hi := 2240) (by omega) q
+        ⟨(0, 2208, 2240), by simp, b, n, hb, h1, h2⟩
   refine Run.cast (a := 5 + (cpCost ((lowOf m₀ 3088).toNat + 1208) ((lowOf m₀ 3088).toNat + 2240) 800 + (13 +
     (stCost ((lowOf m₀ 3088).toNat + 2240) 344 + (4 +
     (upCost ((lowOf m₀ 3088).toNat + 2240) 0 20 (reg m₀ .rsi).toNat + (4 +
@@ -7900,6 +7945,10 @@ theorem wLeafRunE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
     have u22 : upCost ((lowOf m₀ 3088).toNat + 2240) 20 22
         ((lowOf m₀ 3088).toNat + 2008) = 168 := up22 _ _
     rw [u20, u20', u22]
+    generalize cpCost ((lowOf m₀ 3088).toNat + 1208) ((lowOf m₀ 3088).toNat + 2240) 800 = a
+    generalize stCost ((lowOf m₀ 3088).toNat + 2240) 344 = b
+    generalize upCost ((lowOf m₀ 3088).toNat + 2240) 42 800 ((lowOf m₀ 3088).toNat + 1208) = c
+    generalize fiCost ((lowOf m₀ 3088).toNat + 296) ((lowOf m₀ 3088).toNat + 2240) 26 = d
     omega
   -- L1 + memcpy800 (src frame2240!)
   refine (seg (by decide +kernel) wCkL1E hm h0).seq _ (fun st h => ?_) rfl
@@ -7914,8 +7963,11 @@ theorem wLeafRunE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
       (at' 2240 (by omega)))
     (congrArg BitVec.toNat (h1.regs .rdx (.lit 800) rfl)) rfl rfl (by omega)
     (by omega) (by omega)
-    (by rw [h1.regs .rsi (.ptr 0 2240) rfl]
-        exact mappedSub (h1.mapped 0 _ _ rfl) (by omega))
+    (by have hrsi : reg st.data .rsi =
+            lowOf m₀ 3088 + BitVec.ofNat 64 2240 :=
+          h1.regs .rsi (.ptr 0 2240) rfl
+        rw [hrsi]
+        exact mappedSub (h1.mapped 0 _ _ rfl) (show 2240 + 800 ≤ 3096 by omega))
     (by omega) (by omega) (by omega) (wStack (by omega)) hCc
     wSvL1E).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
@@ -7951,7 +8003,7 @@ theorem wLeafRunE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
   cases h3
   -- pos/got helpers (tfPass pattern)
   have getPos : ∀ {p : Nat} {L : List (Reg64 × Sym)} {m : MachineData},
-      p < 136 → Sat (wGeoChainE m₀ ds i x t) ⟨L, ⟨0, 2576, 8, .lit p⟩ :: wLeafSlotsE⟩ m →
+      p < 136 → Sat (wGeoChainE m₀ ds i x t) ⟨L, ⟨0, 2576, 8, .lit p⟩ :: wLeafSlotsEE⟩ m →
       posOf m (lowOf m₀ 3088 + BitVec.ofNat 64 2240) = p :=
     fun {p L m} hp h => by
       refine (posOfSlot (v := BitVec.ofNat 64 p) fun j hj => ?_).trans
@@ -7959,9 +8011,9 @@ theorem wLeafRunE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
       rw [addr_add, show 2240 + (336 + j) = 2576 + j from by omega]
       exact h.slots _ (.head _) j hj
   have putPos : ∀ {p : Nat} {L : List (Reg64 × Sym)} {m : MachineData},
-      Sat (wGeoChainE m₀ ds i x t) ⟨L, wLeafSlotsE⟩ m →
+      Sat (wGeoChainE m₀ ds i x t) ⟨L, wLeafSlotsEE⟩ m →
       posOf m (lowOf m₀ 3088 + BitVec.ofNat 64 2240) = p →
-      Sat (wGeoChainE m₀ ds i x t) ⟨L, ⟨0, 2576, 8, .lit p⟩ :: wLeafSlotsE⟩ m :=
+      Sat (wGeoChainE m₀ ds i x t) ⟨L, ⟨0, 2576, 8, .lit p⟩ :: wLeafSlotsEE⟩ m :=
     fun {p L m} h hp => h.add fun j hj => by
       have := posSlot (h := lowOf m₀ 3088 + BitVec.ofNat 64 2240)
         (mappedSub (h.mapped 0 _ _ rfl) (by omega)) j hj
@@ -7983,31 +8035,35 @@ theorem wLeafRunE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
   obtain ⟨gs1, gs2, gs3, -⟩ := hgot.1 "memset" (.tail _ (.head _))
   have hmemC : (⟨3, 0, 8, .label "memcpy"⟩ : Write) ∈
       (wLeafUpCallE 0 20 (.ptr 6 0)).slots := by
-    simp [wLeafUpCallE, wLeafSlotsE, wSaved, wGotF]
+    simp [wLeafUpCallE, wLeafSlotsEE, wSaved, wGotF]
   have hmemC' : ∀ (p n : Nat) (src : Sym),
       (⟨3, 0, 8, .label "memcpy"⟩ : Write) ∈ (wLeafUpCallE p n src).slots := by
     intro p n src
-    simp [wLeafUpCallE, wLeafSlotsE, wSaved, wGotF]
+    simp [wLeafUpCallE, wLeafSlotsEE, wSaved, wGotF]
   have hmemS : (⟨1, 0, 8, .label "memset"⟩ : Write) ∈ wLeafFiCallE.slots := by
-    simp [wLeafFiCallE, wLeafSlotsE, wSaved, wGotF]
+    simp [wLeafFiCallE, wLeafSlotsEE, wSaved, wGotF]
   have hmemC2 : (⟨3, 0, 8, .label "memcpy"⟩ : Write) ∈ wLeafFiCallE.slots := by
-    simp [wLeafFiCallE, wLeafSlotsE, wSaved, wGotF]
+    simp [wLeafFiCallE, wLeafSlotsEE, wSaved, wGotF]
   -- L3 update20 seed (rsi region 6 = reg m₀ .rsi)
   refine (seg (by decide +kernel) wCkL3E h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  refine (callUp 672 (A' := wLeafMidE') (lo := 2240) (n := 20) (p := 0)
+  refine (callUp 672 (A' := wLeafMidE') (B := lowOf m₀ 3088) (N := 3096) (lo := 2240) (n := 20) (p := 0)
     (d := reg m₀ .rsi) eu hG h3 h1 h2 rfl (by omega) (by omega) (by omega)
     (h1.regs .rsp (.ptr 0 672) rfl) (h1.regs .rdi (.ptr 0 2240) rfl)
-    (h1.regs .rsi (.ptr 6 0) rfl)
+    (by have h := h1.regs .rsi (.ptr 6 0) rfl
+        simpa [wGeoChainE, wGeoF, Geo.env, Geo.base, Env.base, Sym.eval] using h)
     (congrArg BitVec.toNat (h1.regs .rdx (.lit 20) rfl))
     (getPos (by omega) h1) (by omega)
     (fun j hj => h2.kept _ (hseed.1 j hj)) hseed.2.1
     (by have ha := hseed.2.2
         unfold Apart at ha
+        have hlow : (lowOf m₀ 3088).toNat + 3088 = (rspOf m₀).toNat := hB
+        have hf : (rspOf m₀ - 3088#64).toNat = (lowOf m₀ 3088).toNat := rfl
+        show (lowOf m₀ 3088).toNat + 2240 + 344 ≤ (reg m₀ .rsi).toNat ∨
+          (reg m₀ .rsi).toNat + 20 ≤ (lowOf m₀ 3088).toNat + 2240
         omega)
     hrc.1 hrc.2.1 hrc.2.2 (gc h1 hmemC) gc2 gc3
-    (by intro q hq; rcases hq with hq | hq <;> exact wStack (by omega) q hq)
-    hCu wSvL3E).seq _ (fun st h => ?_) rfl
+    hRup hCu wSvL3E).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
   have h1 := putPos h1 h4
   rw [show (0 + 20) % 136 = 20 from by decide] at h1
@@ -8017,7 +8073,7 @@ theorem wLeafRunE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
   refine (seg (by decide +kernel) wCkL4E h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   have t4 := at' 2008 (by omega)
-  refine (Run.cast (by rw [t4]) (callUp 672 (A' := wLeafMidE') (lo := 2240)
+  refine (Run.cast (by rw [t4]) (callUp 672 (A' := wLeafMidE') (B := lowOf m₀ 3088) (N := 3096) (lo := 2240)
     (n := 22) (p := 20) (d := lowOf m₀ 3088 + BitVec.ofNat 64 2008) eu hG h3
     h1 h2 rfl (by omega) (by omega) (by omega)
     (h1.regs .rsp (.ptr 0 672) rfl) (h1.regs .rdi (.ptr 0 2240) rfl)
@@ -8026,9 +8082,8 @@ theorem wLeafRunE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
     (getPos (by omega) h1) (by omega)
     (mappedSub (h1.mapped 0 _ _ rfl) (by omega))
     (by unfold NoWrap; rw [t4]; omega) (by rw [t4]; omega)
-    hrc.1 hrc.2.1 hrc.2.2 (gc h1 (hmemC' 20 22 _)) gc2 gc3
-    (by intro q hq; rcases hq with hq | hq <;> exact wStack (by omega) q hq)
-    hCu wSvL4E)).seq _ (fun st h => ?_) rfl
+    hrc.1 hrc.2.1 hrc.2.2 (gc h1 (hmemC' 20 22 (.ptr 0 2008))) gc2 gc3
+    hRup hCu wSvL4E)).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
   have h1 := putPos h1 h4
   rw [show (20 + 22) % 136 = 42 from by decide] at h1
@@ -8038,7 +8093,7 @@ theorem wLeafRunE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
   refine (seg (by decide +kernel) wCkL5E h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   have t5 := at' 1208 (by omega)
-  refine (Run.cast (by rw [t5]) (callUp 672 (A' := wLeafMidE') (lo := 2240)
+  refine (Run.cast (by rw [t5]) (callUp 672 (A' := wLeafMidE') (B := lowOf m₀ 3088) (N := 3096) (lo := 2240)
     (n := 800) (p := 42) (d := lowOf m₀ 3088 + BitVec.ofNat 64 1208) eu hG h3
     h1 h2 rfl (by omega) (by omega) (by omega)
     (h1.regs .rsp (.ptr 0 672) rfl) (h1.regs .rdi (.ptr 0 2240) rfl)
@@ -8047,9 +8102,8 @@ theorem wLeafRunE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
     (getPos (by omega) h1) (by omega)
     (mappedSub (h1.mapped 0 _ _ rfl) (by omega))
     (by unfold NoWrap; rw [t5]; omega) (by rw [t5]; omega)
-    hrc.1 hrc.2.1 hrc.2.2 (gc h1 (hmemC' 42 800 _)) gc2 gc3
-    (by intro q hq; rcases hq with hq | hq <;> exact wStack (by omega) q hq)
-    hCu wSvL5E)).seq _ (fun st h => ?_) rfl
+    hrc.1 hrc.2.1 hrc.2.2 (gc h1 (hmemC' 42 800 (.ptr 0 1208))) gc2 gc3
+    hRup hCu wSvL5E)).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
   have h1 := putPos h1 h4
   rw [show (42 + 800) % 136 = 26 from by decide] at h1
@@ -8058,13 +8112,12 @@ theorem wLeafRunE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
   -- L6 finalize
   refine (seg (by decide +kernel) wCkL6E h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  refine (callFi (A' := wLeafEpiE) (lo := 2240) (o := 2208) (p := 26) ef hG h3
+  refine (callFi (A' := wLeafEpiE) (B := lowOf m₀ 3088) (N := 3096) (lo := 2240) (o := 2208) (p := 26) ef hG h3
     h1 h2 rfl (by omega) (by omega) (by omega) (by omega)
     (h1.regs .rsp (.ptr 0 672) rfl) (h1.regs .rdi (.ptr 0 2208) rfl)
     (h1.regs .rsi (.ptr 0 2240) rfl) (getPos (by omega) h1) (by omega)
     hrc.1 hrc.2.1 hrc.2.2 (fun l hl => ?_) hgot.2
-    (by intro q hq; rcases hq with hq | hq <;> exact wStack (by omega) q hq)
-    hCf wSvL6E).seq _ (fun st h => ?_) rfl
+    hRfi hCf wSvL6E).seq _ (fun st h => ?_) rfl
   · rcases List.mem_cons.mp hl with rfl | hl
     · exact ⟨gc h1 hmemC2, gc2, gc3⟩
     · cases List.mem_singleton.mp hl
@@ -8085,12 +8138,12 @@ theorem wLeafRunE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
         intro j hj1 hj2
         have hj : j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 := by omega
         rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-          simp [wGeoChainE, wvE, wvD, wv', wv, mv])
+          simp [wGeoChainE, wvD, wv', wv, mv])
       (by simp only [wGeoChainE, wGeoF, Geo.base, List.getElem?_cons_zero, Option.map_some,
             Option.getD_some]
           rw [show BitVec.ofInt 64 3096 = BitVec.ofNat 64 (3088 + 8) from rfl,
             low_add m₀ 3088 8])
-      (by simp [wGeoChainE, wvE, wvD, wv', wv, mv, Geo.env]) h1 h2 h3
+      (by simp [wGeoChainE, wvD, wv', wv, mv, Geo.env]) h1 h2 h3
   · omega
 
 
@@ -8192,4 +8245,133 @@ theorem wCkTailE : ∀ i, i < 40 → check wShE2 wWinE (wTailEE i)
 #print axioms wCkHeadE
 #print axioms wCkTailE
 #print axioms wNoneRunE
+end WotsLeaf
+/-! Final4 probe4: encoding base-slot checks + headfall + names. -/
+namespace WotsLeaf
+open NativeRustcX64 NativeRustcX64.Sym
+open _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime
+variable [Host]
+
+def wBaseE : List Write :=
+  ⟨0, 760, 8, .ptr 3 0⟩ :: ⟨0, 864, 8, .var 0⟩ :: ⟨0, 872, 8, .ptr 2 0⟩ ::
+    ⟨0, 1032, 8, .var 12⟩ :: wSaved ++ wGotE
+def wHashOut : Abs :=
+  ⟨[(.r15, .ptr 0 1208), (.rsp, .ptr 0 680)], wBaseE⟩
+def wE2b (j : Nat) : Abs :=
+  ⟨[(.rax, .lit (2 * j + 1)), (.r15, .ptr 0 (1208 + j)), (.rsp, .ptr 0 680)],
+   wBaseE⟩
+def wE3b : Abs := ⟨[(.rsp, .ptr 0 680)], wBaseE⟩
+
+theorem wHashSurvive : (survive [(0, 16, 672), (0, 1208, 1240)] wE0 wHashOut &&
+    winOk wShE [(0, 16, 672), (0, 1208, 1240)] && slotsIn wShE wE0) = true := by
+  decide +kernel
+theorem wPreE2check : check wShE [(0, 680, 3088)] wHashOut
+    ((wCode.drop 44).take (46 - 44)) (wE2b 0) = some (.fall, 2) := by
+  decide +kernel
+theorem wE2bcheck : ∀ t, t < 20 →
+    check wShE [(0, 680, 3088)] (wE2b t) ((wCode.drop 46).take (57 - 46))
+      (wE2b (t + 1)) = some (.cond (.lit (decide (t < 19))) ".LWotsLeaf_1", 10)
+  | 0, _ => by decide +kernel
+  | 1, _ => by decide +kernel
+  | 2, _ => by decide +kernel
+  | 3, _ => by decide +kernel
+  | 4, _ => by decide +kernel
+  | 5, _ => by decide +kernel
+  | 6, _ => by decide +kernel
+  | 7, _ => by decide +kernel
+  | 8, _ => by decide +kernel
+  | 9, _ => by decide +kernel
+  | 10, _ => by decide +kernel
+  | 11, _ => by decide +kernel
+  | 12, _ => by decide +kernel
+  | 13, _ => by decide +kernel
+  | 14, _ => by decide +kernel
+  | 15, _ => by decide +kernel
+  | 16, _ => by decide +kernel
+  | 17, _ => by decide +kernel
+  | 18, _ => by decide +kernel
+  | 19, _ => by decide +kernel
+  | _ + 20, h => absurd h (by omega)
+theorem wE3bcheck : check wShE [(0, 680, 3088)] (wE2b 20)
+    ((wCode.drop 57).take (165 - 57)) wE3b =
+    some (.cond wSumC ".LWotsLeaf_24", 108) := by decide +kernel
+
+def wHeadFallE (i : Nat) : Abs :=
+  ⟨[(.r13, wDigitExpr (20 + i))] ++ wStepRegs 680,
+   ⟨0, 848, 4, .un .trunc .W32 (.un .bswap .W32 (.lit i))⟩ ::
+     ⟨0, 784, 8, .lit i⟩ :: ⟨0, 816, 8, .lit (5 * i)⟩ :: wBase4 ++ wDigitSlots⟩
+theorem wCkHeadFallE : ∀ i, i < 40 → check wShE2 wWinE (wHeadOutE i)
+    ((wCode.drop 275).take (279 - 275)) (wHeadFallE i) = some (.fall, 4)
+  | 0, _ => by decide +kernel
+  | 1, _ => by decide +kernel
+  | 2, _ => by decide +kernel
+  | 3, _ => by decide +kernel
+  | 4, _ => by decide +kernel
+  | 5, _ => by decide +kernel
+  | 6, _ => by decide +kernel
+  | 7, _ => by decide +kernel
+  | 8, _ => by decide +kernel
+  | 9, _ => by decide +kernel
+  | 10, _ => by decide +kernel
+  | 11, _ => by decide +kernel
+  | 12, _ => by decide +kernel
+  | 13, _ => by decide +kernel
+  | 14, _ => by decide +kernel
+  | 15, _ => by decide +kernel
+  | 16, _ => by decide +kernel
+  | 17, _ => by decide +kernel
+  | 18, _ => by decide +kernel
+  | 19, _ => by decide +kernel
+  | 20, _ => by decide +kernel
+  | 21, _ => by decide +kernel
+  | 22, _ => by decide +kernel
+  | 23, _ => by decide +kernel
+  | 24, _ => by decide +kernel
+  | 25, _ => by decide +kernel
+  | 26, _ => by decide +kernel
+  | 27, _ => by decide +kernel
+  | 28, _ => by decide +kernel
+  | 29, _ => by decide +kernel
+  | 30, _ => by decide +kernel
+  | 31, _ => by decide +kernel
+  | 32, _ => by decide +kernel
+  | 33, _ => by decide +kernel
+  | 34, _ => by decide +kernel
+  | 35, _ => by decide +kernel
+  | 36, _ => by decide +kernel
+  | 37, _ => by decide +kernel
+  | 38, _ => by decide +kernel
+  | 39, _ => by decide +kernel
+  | _ + 40, h => absurd h (by omega)
+
+#check @PcOk
+#check @Match
+#check @Match.mem
+#check @Match.regs
+#check @Match.known
+#check @goSound
+#check @leavesSound
+#check @goMem
+#check @entries
+#check @callF
+#check @segF
+#check @hhExact
+#check @exact_time
+end WotsLeaf
+namespace WotsLeaf
+open NativeRustcX64 NativeRustcX64.Sym
+open _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime
+variable [Host]
+theorem wDigitExpr_eval4 {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
+    {m : MachineData} {ret : BitVec 64} (hi : i < 40) :
+    (wDigitExpr (20 + i)).eval ((wGeoChainE m₀ ds i x t).env m ret) =
+      BitVec.ofNat 64 (ds.getD i 0) := by
+  simp [wDigitExpr, wGeoChainE, wvE, Geo.env, Sym.eval, hi]
+theorem wHeadCond_eval4 {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
+    {m : MachineData} {ret : BitVec 64} (hi : i < 40)
+    (hx : ds.getD i 0 ≤ 15) :
+    (wHeadCond (20 + i)).eval ((wGeoChainE m₀ ds i x t).env m ret) =
+      decide (ds.getD i 0 = 15) := by
+  simp [wHeadCond, wDigitExpr_eval4 hi, SBool.eval, Sym.eval]
+  omega
 end WotsLeaf
