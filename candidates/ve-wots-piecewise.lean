@@ -4762,10 +4762,24 @@ theorem wF0check' : check wShF' [(0, 680, 3088)] wSome'
 #print axioms wE4check'
 #print axioms wF0check'
 
-/-! ## Integration probe: code listing + go dumps -/
-#eval wCode.length
-#eval (wCode.mapIdx fun i x => (i, repr x)).filter (fun p => p.1 >= 240)
-#eval go [(0,680,3088)] ((wCode.drop 261).take (279-261)) ((wHead' 0).toS wShF') 0
-#eval go [(0,680,3088)] ((wCode.drop 247).take (261-247)) ((wHead' 0).toS wShF') 0
+def cls (x : Directive) : String :=
+  match x with
+  | .label l => "LABEL " ++ l
+  | .instr _ =>
+    let r := reprStr x
+    let op := ((r.splitOn "Operation.").getD 1 "").takeWhile (fun c => c.isAlpha)
+    let lab := ((r.splitOn "ConstExpr.label \"").getD 1 "").takeWhile (fun c => c != '"')
+    let imm := ((r.splitOn "ConstExpr.int64 ").getD 1 "").takeWhile (fun c => c.isDigit || c == '-')
+    op ++ " " ++ lab ++ " imm=" ++ imm
+  | _ => "OTHER " ++ (reprStr x).take 60
+#eval IO.println (String.intercalate "\n" ((wCode.mapIdx fun i x => toString i ++ " " ++ cls x).filter (fun s => true)))
+def goC (i j : Nat) (A : Abs) : Option (String × Nat) :=
+  (go [(0,680,3088),(4,0,61)] ((wCode.drop i).take (j-i)) (A.toS wShF') 0).map
+    fun x => (reprStr x.2.1, x.2.2)
+#eval goC 261 279 (wHead' 0)
+#eval goC 247 261 (wHead' 0)
+#eval goC 279 365 ⟨[(.r13,.lit 0),(.rbx,.label "memset"),(.r12,.label "memcpy"),(.r14,.ptr 0 1408),(.rsp,.ptr 0 680)], ⟨0,872,8,.var 1⟩ :: wSaved ++ wGotF⟩
+#eval goC 618 679 wLeaf
+#eval goC 603 618 wNone
 
 end WotsLeaf
