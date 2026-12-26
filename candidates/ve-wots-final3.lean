@@ -6555,19 +6555,21 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
       omega
     simp only [PcOk] at h3
     by_cases ht15 : t + 1 = 15
-    · rw [if_neg (by simp [hcond, ht15])] at h3
+    · rw [if_neg (fun hc => ht15 (hcond.mp hc))] at h3
       subst h3
-      rw [if_pos ht15]
-      refine (seg (by decide +kernel) wCkJmp h1 h2).seq 0 (fun st h => ?_) rfl
+      refine (seg (by decide +kernel) wCkJmp h1 h2).seq 0 (fun st h => ?_)
+        (by rw [if_pos ht15])
       obtain ⟨⟨h1, h2⟩, h3⟩ := h
       obtain ⟨m, pc⟩ := st
       have h3 := pcJ h3 (hw.label (j := 247) rfl)
       subst h3
       exact ⟨⟨wSatSucc h1, h2⟩, rfl⟩
-    · rw [if_pos (by simp [hcond, ht15]),
+    · rw [if_pos (hcond.mpr ht15),
         hw.label (j := 279) rfl] at h3
       subst h3
       rw [if_neg ht15]
+      show (Sat (wGeoD m₀ i x (t + 1)) wStepD m ∧ Fr m₀ (WR m₀) m) ∧
+        Host.addrOf (kw + 279) = Host.addrOf (kw + 279)
       exact ⟨⟨wSatSucc h1, h2⟩, rfl⟩
   · omega
 
