@@ -437,12 +437,14 @@ private lemma expand3 (A B C : List (Nat × ℤ)) (a b d : Nat)
           simp only [List.mem_map] at hx
           obtain ⟨r, hr, rfl⟩ := hx
           have hr64 := hC r hr
-          rw [if_neg]
-          intro hcode
-          apply heq
-          have e1 : e.1.1 = a := by omega
-          have e2 : e.1.2 = b := by omega
-          exact Prod.ext e1 e2
+          have hne : ¬ ((e.1.1 * 25 + e.1.2) * 64 + r.1 =
+              (a * 25 + b) * 64 + d) := by
+            intro hcode
+            apply heq
+            have e1 : e.1.1 = a := by omega
+            have e2 : e.1.2 = b := by omega
+            exact Prod.ext e1 e2
+          simp [hne]
       simp only [List.map_cons, List.sum_cons, add_mul, head, ih hl',
         List.flatMap_cons, List.map_append, List.sum_append]
   rw [expand2 A B a b]
@@ -455,6 +457,7 @@ private lemma expand3 (A B C : List (Nat × ℤ)) (a b d : Nat)
   rw [key _ hl]
   congr 1
   rw [flatMap_flatMap']
+  congr 1
   apply List.flatMap_congr
   intro p _
   rw [List.flatMap_map]
