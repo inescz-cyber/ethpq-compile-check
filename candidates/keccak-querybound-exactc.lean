@@ -31,16 +31,17 @@ theorem exact_bind_iff {ι : Type} {spec : OracleSpec ι} {ω : Type}
       intro β d ob hob B s
       simpa [pure_bind] using hob x B s
   | query t hne hk ih =>
+      rename_i α' a' k'
       intro β d ob hob B s
       rw [bind_assoc]
       constructor
       · rintro ⟨h1, h2⟩
         obtain ⟨u⟩ := hne
         have htot := (ih u ob hob B (s + ch t)).1 (h2 u)
-        have e : s + (ch t + _ + d) = s + ch t + (_ + d) := by ac_rfl
+        have e : s + (ch t + a' + d) = s + ch t + (a' + d) := by ac_rfl
         rwa [e]
       · intro htot
-        have e : s + (ch t + _ + d) = s + ch t + (_ + d) := by ac_rfl
+        have e : s + (ch t + a' + d) = s + ch t + (a' + d) := by ac_rfl
         rw [e] at htot
         refine ⟨le_self_add.trans htot, fun u => ?_⟩
         exact (ih u ob hob B (s + ch t)).2 htot
@@ -144,9 +145,14 @@ theorem result :
       (∀ S, ExactChargeTree (fun t => if p t then 1 else 0) 0 (f S)) →
       ∀ (msg : ByteArray) (B : Nat),
       IsQueryBoundP (keccak256With f msg) p B) :=
-  ⟨fun f hf msg B => keccak_exact_charge hf msg B,
-   fun hc f hf msg B => keccak_exact_c hc hf msg B,
-   fun f hf msg B => (keccak_exact_zero hf msg B).2 (by simp)⟩
+  by
+  refine ⟨?_, ?_, ?_⟩
+  · intro ι spec ω _ _ _ _ _ ch a f hf msg B
+    exact keccak_exact_charge hf msg B
+  · intro ι spec p _ c hc f hf msg B
+    exact keccak_exact_c hc hf msg B
+  · intro ι spec p _ f hf msg B
+    exact (keccak_exact_zero hf msg B).2 (by simp)
 
 #print axioms result
 
