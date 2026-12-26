@@ -32,7 +32,7 @@ theorem exact_bind_iff {ι : Type} {spec : OracleSpec ι} {ω : Type}
       simpa [pure_bind] using hob x B s
   | query t hne hk ih =>
       intro β d ob hob B s
-      rw [bind_assoc, PFunctor.FreeM.isChargeBound_lift_bind_iff']
+      rw [bind_assoc]
       constructor
       · rintro ⟨h1, h2⟩
         obtain ⟨u⟩ := hne
@@ -51,9 +51,9 @@ theorem exact_iff {ι : Type} {spec : OracleSpec ι} {ω : Type}
     [AddLeftMono ω] [AddRightMono ω] {ch : ι → ω} {a : ω} {α : Type}
     {oa : OracleComp spec α} (h : ExactChargeTree ch a oa) (B s : ω) :
     PFunctor.FreeM.IsChargeBound oa ch B s ↔ s + a ≤ B := by
-  have hbind := exact_bind_iff h (fun x => pure x)
+  have hbind := exact_bind_iff (d := 0) h (fun x => pure x)
     (fun x B s => by
-      rw [PFunctor.FreeM.isChargeBound_pure_iff]; simp) B s
+      rw [PFunctor.FreeM.isChargeBound_pure_iff, add_zero]) B s
   simpa using hbind
 
 /-- Absorbing `k` blocks, each call exact with charge `a`, before an exact
@@ -144,9 +144,9 @@ theorem result :
       (∀ S, ExactChargeTree (fun t => if p t then 1 else 0) 0 (f S)) →
       ∀ (msg : ByteArray) (B : Nat),
       IsQueryBoundP (keccak256With f msg) p B) :=
-  ⟨fun hf msg B => keccak_exact_charge hf msg B,
-   fun hc hf msg B => keccak_exact_c hc hf msg B,
-   fun hf msg B => (keccak_exact_zero hf msg B).2 (by simp)⟩
+  ⟨fun f hf msg B => keccak_exact_charge hf msg B,
+   fun hc f hf msg B => keccak_exact_c hc hf msg B,
+   fun f hf msg B => (keccak_exact_zero hf msg B).2 (by simp)⟩
 
 #print axioms result
 
