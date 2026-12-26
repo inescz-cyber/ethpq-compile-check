@@ -431,6 +431,23 @@ private theorem ecount_query_draws_cons (τ : (ι → S) → Resp) (V : (ι → 
   rw [ecount_bind, ecount_queryTable, interp_queryTable, map_pure,
     evalDist_pure, MeasureTheory.lintegral_dirac]
 
+
+private theorem probe_hlen {n : ℕ} (x : S) (xs : List S)
+    (hpool : (x :: xs).length = n + 1) (i : Fin (xs.length + 1)) :
+    ((x :: xs).eraseIdx i).length = n := by
+  have hi : (i : ℕ) < (x :: xs).length := i.isLt
+  rw [List.length_eraseIdx_of_lt hi, hpool]
+  exact Nat.add_sub_cancel n 1
+
+private theorem probe_ecount_pure_cons (τ : (ι → S) → Resp)
+    (c₀ : ι → S) (j : ι) (x : S) (xs : List S) (i : Fin (xs.length + 1)) :
+    (fun rest => ecount τ (pure
+        (((x :: xs)[(i : ℕ)]'(by simpa using i.isLt),
+          τ (Function.update c₀ j
+            ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt)))) :: rest))) =
+        fun _ => (0 : ℝ≥0∞) :=
+  funext fun rest => ecount_pure τ _
+
 private theorem ecount_draws_cons_pure (τ : (ι → S) → Resp) (V : (ι → S) → Resp → Bool)
     (c₀ : ι → S) (j : ι) (n r : ℕ) (x : S) (xs : List S)
     (hpool : (x :: xs).length = n + 1)
@@ -1287,6 +1304,9 @@ theorem result [Nonempty S]
 #print axioms interp_draws
 #print axioms ProbComp.lintegral_evalDist_length_cons_map
 #print axioms lintegral_id_evalDist_map_bind
+#print axioms probe_hlen
+#print axioms probe_ecount_pure_cons
+#print axioms ecount_draws_cons_pure
 #print axioms ecount_draws
 #print axioms draws_support
 #print axioms countP_altPool_eq_hitSet
