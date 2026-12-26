@@ -462,17 +462,23 @@ private theorem ecount_draws_cons_pure (τ : (ι → S) → Resp) (V : (ι → S
           ((x :: xs).eraseIdx i)] := by
   have hi : (i : ℕ) < (x :: xs).length := i.isLt
   have hlen : ((x :: xs).eraseIdx i).length = n := by
-    rw [List.length_eraseIdx_of_lt hi, List.length_cons] at hpool ⊢
-    omega
-  rw [ecount_bind, ih _ _ hlen,
-    show (fun rest => ecount τ (pure
-        (((x :: xs)[(i : ℕ)]'(by simpa using i.isLt),
-          τ (Function.update c₀ j
-            ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt)))) :: rest))) =
-        fun _ => (0 : ℝ≥0∞) from
-      funext fun rest => ecount_pure τ _,
-    lintegral_id_map_const, add_zero]
+    rw [List.length_eraseIdx_of_lt hi, hpool]
+    exact Nat.add_sub_cancel n 1
+  exact ((congrArg (ecount τ) (map_eq_bind_clean
+      (fun rest => (((x :: xs)[(i : ℕ)]'(by simpa using i.isLt),
+        τ (Function.update c₀ j
+          ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt)))) :: rest))
+      (draws V c₀ j
+        (if V (Function.update c₀ j
+            ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt)))
+            (τ (Function.update c₀ j
+              ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt))))
+          then r else r + 1)
+        ((x :: xs).eraseIdx i))).symm).trans
+    ((ecount_map τ _ _).trans (ih _ _ hlen)))
 
+private theorem ecount_draws (τ : (ι → S) → Resp) (V : (ι → S) → Resp → Bool)
+    (c₀ : ι → S) (j : ι) :
     ∀ (n r : ℕ) (pool : List S), pool.length = n →
       ecount τ (draws V c₀ j r pool) =
         ∫⁻ m, (m : ℝ≥0∞) ∂𝒟[List.length <$>
