@@ -4762,4 +4762,10 @@ theorem wF0check' : check wShF' [(0, 680, 3088)] wSome'
 #print axioms wE4check'
 #print axioms wF0check'
 
+/-! ## Integration probe: code listing + go dumps -/
+#eval wCode.length
+#eval (wCode.mapIdx fun i x => (i, repr x)).filter (fun p => p.1 >= 240)
+#eval go [(0,680,3088)] ((wCode.drop 261).take (279-261)) ((wHead' 0).toS wShF') 0
+#eval go [(0,680,3088)] ((wCode.drop 247).take (261-247)) ((wHead' 0).toS wShF') 0
+
 end WotsLeaf
