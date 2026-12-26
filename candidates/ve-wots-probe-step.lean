@@ -6851,6 +6851,13 @@ end WotsLeaf
 #print axioms WotsLeaf.wSvL4
 #print axioms WotsLeaf.wSvL5
 #print axioms WotsLeaf.wSvL6
+#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.Exact.entry
+#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.Placed.label
+#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.low_add
+#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.mappedSub
+#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.ofNat_toNat'
+#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.addr_add
+#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.byteOf_zero
 #print axioms WotsLeaf.up20
 #print axioms WotsLeaf.up22
 #print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.bytesAtWord
