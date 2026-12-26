@@ -853,6 +853,7 @@ private lemma finrank_ker_le (F : Type*) [Field F] :
     · obtain ⟨y, t⟩ := a
       obtain ⟨x, ax, bx⟩ := bp
       rcases hcore with ⟨hδ, hy⟩ | ⟨hδ, hy⟩
+      · dsimp only at hδ hy
         have hax : ax = x + 3 * y := by
           rw [hy]
           have h : ∀ a b : Fin 5, a = b + 3 * (2 * (a - b)) := by decide
