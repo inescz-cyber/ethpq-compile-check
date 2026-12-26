@@ -1181,12 +1181,9 @@ open Lean in
   for (n, ci) in env.constants.toList do
     let s := n.toString
     if s.contains "candidates" then
-      let mut consts : Array Name := #[]
-      consts := ci.type.collectFVars.run' {} |>.2 |>.fvarIds |>.map (fun _ => n)
-      let mut names : Std.HashSet Name := {}
-      let _ := ci.type.forEach' (fun e => match e with | .const c _ => names := names.insert c | _ => ())
+      let mut names := ci.type.getUsedConstants
       if let some v := ci.value? then
-        let _ := v.forEach' (fun e => match e with | .const c _ => names := names.insert c | _ => ())
+        names := names ++ v.getUsedConstants
       for c in names do
         if c.toString.contains "arg_pusher" then
           logInfo m!"USES {n} -> {c}"
