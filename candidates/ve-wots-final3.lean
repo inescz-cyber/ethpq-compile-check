@@ -6528,7 +6528,13 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
         show (lowOf m₀ 3088).toNat + 2008 + 200 ≤ rcAt.toNat ∨
           rcAt.toNat + 192 ≤ (lowOf m₀ 3088).toNat + 2008
         rcases ha with ha | ha <;> omega)
-    (wStack (by omega))
+    (by intro p hp
+        obtain ⟨a, ha, b, n, hb, h1, h2⟩ := hp
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil,
+          or_false] at ha
+        rcases ha with rfl | rfl
+        · exact wStack (by omega) p ⟨(0, 384, 672), by simp, b, n, hb, h1, h2⟩
+        · exact wStack (by omega) p ⟨(0, 2008, 2208), by simp, b, n, hb, h1, h2⟩)
     hCk wSvE4).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   obtain ⟨m, pc⟩ := st
@@ -6847,7 +6853,8 @@ theorem wLeafRunD {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
   refine (seg (by decide +kernel) wCkEpi h1 h2).seq 0 (fun st h => ?_) ?_
   · obtain ⟨⟨h1, h2⟩, h3⟩ := h
     show Done (WR m₀) m₀ st
-    exact wDoneOf (by intro j hj1 hj2
+    exact wDoneOf (by
+        intro j hj1 hj2
         have hj : j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 := by omega
         rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
           simp [wGeoD, wvD, wv', wv, mv])
