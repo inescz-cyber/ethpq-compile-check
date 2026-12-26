@@ -58,7 +58,7 @@ private def stoppingInner [DecidableEq Y]
     OracleComp (Query →ₒ Y)
       (Transcript Cfg Query Address Y config × Option ℕ) := do
   let (s, e, m) ← runStopping A rounds 0 A.initialState ExtractorState.empty
-  let (claims, terminalSuffix) ← (A.opening s e).withQueryLog
+  let (claims, ts) ← (A.opening s e).withQueryLog
   let attempts ← verifyOpeningClaims model claims
   return ({ extractorState := e, attempts, terminalSuffix }, m)
 
@@ -168,6 +168,8 @@ private theorem runCommitments_padded_stopped {config : Configuration Cfg Addres
         List.append_nil, Nat.add_assoc]
       rw [show k + (1 + rounds) = k + (rounds + 1) by omega]
       simp only [List.singleton_append]
+          rfl
+      rfl
 
 /-- Coupling: the padded fixed-horizon runner is exactly the stopping runner
 followed by appending the reported number of dummy checkpoints. The oracle
@@ -231,19 +233,19 @@ private theorem extractabilityInner_padded [DecidableEq Y]
     runCommitments_padded_running]
   show (do
       let (s, e, m) ← runStopping A rounds 0 A.initialState ExtractorState.empty
-      let (claims, terminalSuffix) ←
+      let (claims, ts) ←
         ((paddedAdversary A tag₀ root₀).opening (s, m)
           (padState tag₀ root₀ (m.getD 0) e)).withQueryLog
       let att ← verifyOpeningClaims model claims
       pure ({ extractorState := padState tag₀ root₀ (m.getD 0) e,
-        attempts := att, terminalSuffix := terminalSuffix } :
+        attempts := att, terminalSuffix := ts } :
         Transcript Cfg Query Address Y config)) =
     do
       let (s, e, m) ← runStopping A rounds 0 A.initialState ExtractorState.empty
-      let (claims, terminalSuffix) ← (A.opening s e).withQueryLog
+      let (claims, ts) ← (A.opening s e).withQueryLog
       let att ← verifyOpeningClaims model claims
       pure ({ extractorState := padState tag₀ root₀ (m.getD 0) e,
-        attempts := att, terminalSuffix := terminalSuffix } :
+        attempts := att, terminalSuffix := ts } :
         Transcript Cfg Query Address Y config)
   apply bind_congr
   rintro ⟨s, e, m⟩
@@ -394,19 +396,19 @@ theorem result [DecidableEq Query] [DecidableEq Address] [DecidableEq Y]
       show (do
           let (s, e) ← A₀.committer.runCommitments rounds 0
             A₀.committer.initialState ExtractorState.empty
-          let (claims, terminalSuffix) ←
+          let (claims, ts) ←
             ((embedStopping A₀).opening s e).withQueryLog
           let att ← verifyOpeningClaims model claims
           pure (({ extractorState := e, attempts := att,
-            terminalSuffix := terminalSuffix } :
+            terminalSuffix := ts } :
             Transcript Cfg Query Address Y config), none)) =
         do
           let (s, e) ← A₀.committer.runCommitments rounds 0
             A₀.committer.initialState ExtractorState.empty
-          let (claims, terminalSuffix) ← (A₀.opening s e).withQueryLog
+          let (claims, ts) ← (A₀.opening s e).withQueryLog
           let att ← verifyOpeningClaims model claims
           pure (({ extractorState := e, attempts := att,
-            terminalSuffix := terminalSuffix } :
+            terminalSuffix := ts } :
             Transcript Cfg Query Address Y config), none)
       apply bind_congr
       rintro ⟨s, e⟩
