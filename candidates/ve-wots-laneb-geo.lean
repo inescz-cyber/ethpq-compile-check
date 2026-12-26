@@ -5083,11 +5083,25 @@ theorem wots_exact {kc ks kk kh ku kf kw kt : Nat}
   have hR : ∀ m p, WR m p →
       InRange (reg m .rdi) 61 p ∨ InRange (lowOf m 3088) 3088 p :=
     fun m p hp => hp
-  rw [← wCost_eq m hm']
   exact Exact.final (k := kw) (fs := [(Sphincs.WotsLeaf.code, kw), (Common.Hash.code, kh), (Common.Update.code, ku),
         (Common.Finalize.code, kf), (Common.Memcpy.code, kc),
         (Common.Memset.code, ks), (Common.KeccakF.code, kk)]) (P := WPre) (R := WR) (N := wCost)
-    (N' := wCost) (fun _ => 61) 3088 (wExact hc hs hk hh hu hf hw ht) hfs hR (fun m _ => rfl) m hm'
+    (N' := (fun m => if (_root_.Sphincs.digits (bytesOf m.dmem (reg m .rsi) 20)
+            ((bytesOf m.dmem (reg m .rdx) 1).getD 0 0).toNat
+            (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 8#64) 8).reverse)
+            (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 16#64) 4).reverse)
+            (bytesOf m.dmem (reg m .rcx) 20)
+            (HashSig.bigEndian 4 (reg m .r8).toNat)).sum = _root_.Sphincs.targetSum
+        then (if 8 ∣ (rspOf m).toNat then
+                (if 8 ∣ (reg m .r9).toNat then 1659024 else 1662525)
+              else 2239277) +
+            4 * (40 - (_root_.Sphincs.digits (bytesOf m.dmem (reg m .rsi) 20)
+              ((bytesOf m.dmem (reg m .rdx) 1).getD 0 0).toNat
+              (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 8#64) 8).reverse)
+              (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 16#64) 4).reverse)
+              (bytesOf m.dmem (reg m .rcx) 20)
+              (HashSig.bigEndian 4 (reg m .r8).toNat)).count 15)
+        else 7076)) (fun _ => 61) 3088 (wExact hc hs hk hh hu hf hw ht) hfs hR wCost_eq m hm'
 end WotsLeaf
 
 #print axioms WotsLeaf.wots_exact
