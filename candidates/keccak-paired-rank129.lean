@@ -660,9 +660,7 @@ private lemma kernel_peel {F : Type*} [Field F]
   have stage_d0 : ∀ (a : Fin 5 × Fin 5) (bp : Fin 5 × Fin 5 × Fin 5),
       bp.2.2 - bp.2.1 = 0 → lam (a, bp) = 0 := by
     intro ⟨y, t⟩ ⟨x, ax, bx⟩ hδ
-    have hbx : bx = ax := by
-      have := sub_eq_zero.mp hδ; exact this
-    subst hbx
+    obtain rfl : bx = ax := sub_eq_zero.mp hδ
     by_cases hy : y = 2 * (ax - x) + 1
     · refine pivot_zero hlam (a2 := (2 * (ax - x) + 3, x + 1))
         (c := d12Of x (2 * (ax - x) + 3) false false)
@@ -867,7 +865,9 @@ private lemma finrank_ker_le (F : Type*) [Field F] :
         have h := congrFun huv (y, 0, x)
         simp only [LinearMap.comp_apply, Submodule.subtype_apply,
           coreParamMap, LinearMap.coe_mk, AddHom.coe_mk] at h
-        simpa only [if_true] using h
+        change ↑u ((y, 4), (x, x + 3 * y, x + 3 * y + 3)) =
+          ↑v ((y, 4), (x, x + 3 * y, x + 3 * y + 3)) at h
+        exact h
       · dsimp only at hδ hy
         have hax : ax = x + 3 * y + 2 := by
           rw [hy]
@@ -886,7 +886,9 @@ private lemma finrank_ker_le (F : Type*) [Field F] :
         have h := congrFun huv (y, 1, x)
         simp only [LinearMap.comp_apply, Submodule.subtype_apply,
           coreParamMap, LinearMap.coe_mk, AddHom.coe_mk] at h
-        simpa only [if_false] using h
+        change ↑u ((y, 4), (x, x + 3 * y + 2, x + 3 * y + 1)) =
+          ↑v ((y, 4), (x, x + 3 * y + 2, x + 3 * y + 1)) at h
+        exact h
     · rw [hzero_u a bp hcore, hzero_v a bp hcore]
   calc Module.finrank F (LinearMap.ker (koszulMap F))
       ≤ Module.finrank F (Fin 5 × Fin 2 × Fin 5 → F) :=
