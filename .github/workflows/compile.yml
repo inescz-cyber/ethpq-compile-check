@@ -37,6 +37,7 @@ on:
           - ve-childrenproven
           - wave2-ve-probe-comp
           - wave2-ve-wots-step
+          - wave2-ve-wots-final3
       expect:
         description: Expected result (auto = neg-* must fail)
         required: true
