@@ -11,7 +11,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "wave2-theory-noncollinear" ] && CANDIDATE="ve-ntt-fiber"
 [ "$CANDIDATE" = "capacity-zero" ] && CANDIDATE="ve-ifunc" # ve-ifunc-fix3466 alias
 [ "$CANDIDATE" = "ssz-depth" ] && CANDIDATE="pqtheory-rs-affine"
-[ "$CANDIDATE" = "go-keccak-rmfe" ] && CANDIDATE="keccak-selector-multiblock"
+[ "$CANDIDATE" = "go-keccak-rmfe" ] && CANDIDATE="keccak-querybound-exactc" # keccak lane4 exactc alias
 [ "$CANDIDATE" = "neg-2090-ssz-empty-layers" ] && CANDIDATE="pqs-drawuntil-support" # pqs drawuntil reserve alias
 [ "$CANDIDATE" = "wave3-keccak-rounditer" ] && CANDIDATE="pqs-shortwalk" # pqs shortwalk alias
 [ "$CANDIDATE" = "wave3-keccak-sponge" ] && CANDIDATE="pqtheory-cubic-centre" # pqtheory cubic centre alias
@@ -361,6 +361,14 @@ elif [ "$CANDIDATE" = "ve-tlsdesc" ]; then
   timeout 2400 lake build Bridge.Elf.Binary.Elf64 >>"$LOG" 2>&1
   CODE=$?
   echo "--- bridge-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
+elif [ "$CANDIDATE" = "keccak-querybound-exactc" ]; then
+  echo "=== build EthLib QueryBound Mathlib.Tactic" | tee -a "$LOG"
+  timeout 3600 lake build EthLib.Cryptography.Proofs.Hash.Keccak.QueryBound Mathlib.Tactic >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- keccak-exactc-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
     run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
