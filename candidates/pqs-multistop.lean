@@ -10,11 +10,11 @@ variable {Cfg Query Address Y : Type}
 def bindOC {α β : Type} (oa : OracleComp (Query →ₒ Y) α)
     (f : α → OracleComp (Query →ₒ Y) β) : OracleComp (Query →ₒ Y) β := oa >>= f
 def pureOC {α : Type} (a : α) : OracleComp (Query →ₒ Y) α := pure a
-abbrev ResTy (St : Type) (config : Configuration Cfg Address) :=
+abbrev ResTy (Query Y St : Type) (config : Configuration Cfg Address) :=
   St × ExtractorState Cfg Query Address Y config × Option ℕ
-abbrev RunTy (St : Type) (config : Configuration Cfg Address) :=
+abbrev RunTy (Query Y St : Type) (config : Configuration Cfg Address) :=
   ℕ → St → ExtractorState Cfg Query Address Y config →
-    OracleComp (Query →ₒ Y) (ResTy St config)
+    OracleComp (Query →ₒ Y) (ResTy Query Y St config)
 
 /-- A sequential Merkle multi-commitment adversary that may adaptively stop:
 each commitment phase either emits a configuration tag and claimed root, or
@@ -37,14 +37,14 @@ soon as the adversary stops. The third component reports how many dummy
 phases a fixed-horizon padding needs (`none` iff every phase committed). -/
 def run {config : Configuration Cfg Address} (St : Type)
     (commit : ℕ → St → OracleComp (Query →ₒ Y) (Option (Cfg × Y) × St)) :
-    ℕ → RunTy St config :=
+    ℕ → RunTy Query Y St config :=
   fun rounds => Nat.rec
-    (motive := fun _ => RunTy St config)
+    (motive := fun _ => RunTy Query Y St config)
     (fun _ s e => pureOC (s, e, none))
     (fun rounds ih firstRound s e =>
       bindOC ((commit firstRound s).withQueryLog) fun p =>
         Option.rec
-          (motive := fun _ => OracleComp (Query →ₒ Y) (ResTy St config))
+          (motive := fun _ => OracleComp (Query →ₒ Y) (ResTy Query Y St config))
           (pureOC (p.1.2, ExtractorState.mk (e.cumulativeLog ++ p.2) e.checkpoints,
             some (rounds + 1)))
           (fun q => ih (firstRound + 1) p.1.2 (e.record q.1 p.2 q.2))
@@ -64,7 +64,7 @@ theorem run_succ {config : Configuration Cfg Address} (St : Type)
     run St commit (rounds + 1) firstRound s e =
       bindOC ((commit firstRound s).withQueryLog) fun p =>
         Option.rec
-          (motive := fun _ => OracleComp (Query →ₒ Y) (ResTy St config))
+          (motive := fun _ => OracleComp (Query →ₒ Y) (ResTy Query Y St config))
           (pureOC (p.1.2, ExtractorState.mk (e.cumulativeLog ++ p.2) e.checkpoints,
             some (rounds + 1)))
           (fun q => run St commit rounds (firstRound + 1) p.1.2
