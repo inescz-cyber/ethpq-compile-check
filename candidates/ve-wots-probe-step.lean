@@ -6825,9 +6825,12 @@ open NativeRustcX64 NativeRustcX64.Sym
 open _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime
 #eval (go wWinD ((wCode.drop 387).take (392-387)) (wStepC1Mid.toS wShD) 0).map fun x => (x.2.1, x.2.2, x.1.reg .rdi, x.1.reg .rsi, x.1.reg .rdx, x.1.reg .rbx, x.1.reg .rsp, x.1.mem)
 #eval (go wWinD ((wCode.drop 470).take (475-470)) (wStepD2Mid.toS wShD) 0).map fun x => (x.2.1, x.2.2, x.1.reg .rdi, x.1.reg .rsi, x.1.reg .rdx, x.1.reg .rbx, x.1.reg .rsp, x.1.mem)
-#eval match go wWinD ((wCode.drop 387).take (392-387)) (wStepC1Mid.toS wShD) 0 with
-  | some (S, x, c) => (leaves wShD.sizes S wStepC1Call, wStepC1Call.regs.map fun p => (p.1, S.reg p.1, p.2), wStepC1Call.slots.map fun w => (w, slotOk wShD.sizes S w), S.known.length)
-  | none => (false, [], [], 0)
 end WotsLeaf
 #print axioms WotsLeaf.wStepRunD
 #print axioms WotsLeaf.wLeafRunD
+#print axioms WotsLeaf.upExact
+#print axioms WotsLeaf.fiExact
+#print axioms WotsLeaf.wDoneOf
+#print axioms WotsLeaf.wGeoD_ok
+#print axioms WotsLeaf.wCkL3
+#print axioms WotsLeaf.wSvL3
