@@ -729,14 +729,14 @@ private theorem program_interp_eq
   rw [interp_bind, interp_queryTable]
   simp only [pure_bind]
   by_cases hacc : σ.verify x pc c₀ (τ c₀) = true
-  · rw [if_pos hacc, if_pos hacc, interp_bind]
+  · rw [ite_eq_left hacc, ite_eq_left hacc, interp_bind]
     refine bind_congr fun d => ?_
     by_cases hsucc : ∀ j, ((d j).filter fun p =>
         σ.verify x pc (Function.update c₀ j p.1) p.2).length = k - 1
-    · rw [if_pos hsucc, if_pos hsucc, interp_map, interp_liftProb]
-    · rw [if_neg hsucc, if_neg hsucc, interp_pure]
+    · rw [ite_eq_left hsucc, ite_eq_left hsucc, interp_map, interp_liftProb]
+    · rw [ite_eq_right hsucc, ite_eq_right hsucc, interp_pure]
   · have hacc' : ¬ (σ.verify x pc c₀ (τ c₀) = true) := hacc
-    rw [if_neg hacc', if_neg hacc', interp_pure]
+    rw [ite_eq_right hacc', ite_eq_right hacc', interp_pure]
 
 private theorem prEvent_program_fixed
     (σ : SigmaProtocol ProbComp Stmt Wit Commit PrvState (ι → S) Resp rel)
@@ -761,9 +761,9 @@ private theorem prEvent_program_fixed
         if c₀ ∈ goodSet k (fun c => σ.verify x pc c (τ c)) then 1 else 0 := by
     intro c₀
     by_cases hacc : σ.verify x pc c₀ (τ c₀) = true
-    · rw [if_pos hacc]
+    · rw [ite_eq_left hacc]
       by_cases hgood : c₀ ∈ goodSet k (fun c => σ.verify x pc c (τ c))
-      · rw [if_pos hgood]
+      · rw [ite_eq_left hgood]
         refine prEvent_eq_one_of_forall_mem_support _ _ fun r hr => ?_
         rw [mem_support_bind_iff] at hr
         obtain ⟨d, hd, hr⟩ := hr
@@ -778,11 +778,11 @@ private theorem prEvent_program_fixed
           rw [hfilter, countP_altPool_eq_hitSet]
           have hge := (goodSet_iff τ (σ.verify x pc) k c₀ hacc).mp hgood j
           omega
-        rw [if_pos hsucc, support_map] at hr
+        rw [ite_eq_left hsucc, support_map] at hr
         obtain ⟨w, hw, rfl⟩ := hr
         exact ⟨w, rfl, hss pc _ (transcriptsAns_good τ (σ.verify x pc) k c₀
           hacc hd hsucc) w hw⟩
-      · rw [if_neg hgood]
+      · rw [ite_eq_right hgood]
         refine prEvent_eq_zero_of_forall_mem_support _ _ fun r hr => ?_
         rw [mem_support_bind_iff] at hr
         obtain ⟨d, hd, hr⟩ := hr
@@ -799,13 +799,13 @@ private theorem prEvent_program_fixed
             (k - 1) (altPool c₀ j) (nodup_altPool c₀ j) hdj
           rw [hsucc j, countP_altPool_eq_hitSet] at hfilter
           omega
-        rw [if_neg hnotsucc, support_pure, Set.mem_singleton_iff] at hr
+        rw [ite_eq_right hnotsucc, support_pure, Set.mem_singleton_iff] at hr
         subst hr
         simp [Extracted]
     · have hgood : c₀ ∉ goodSet k (fun c => σ.verify x pc c (τ c)) := by
         simp only [goodSet, Finset.mem_filter, Finset.mem_univ, true_and]
         exact fun h => hacc h.1
-      rw [if_neg hacc, if_neg hgood]
+      rw [ite_eq_right hacc, ite_eq_right hgood]
       refine prEvent_eq_zero_of_forall_mem_support _ _ fun r hr => ?_
       rw [support_pure, Set.mem_singleton_iff] at hr
       subst hr
@@ -852,7 +852,7 @@ private theorem ecount_program_fixed
             else pure none
         else pure none) from by simp]
   by_cases hacc : σ.verify x pc c₀ (τ c₀) = true
-  · rw [if_pos hacc, if_pos hacc, ecount_bind, ecount_coordSeq]
+  · rw [ite_eq_left hacc, ite_eq_left hacc, ecount_bind, ecount_coordSeq]
     have hsum : (Finset.univ.toList.map fun j =>
         ecount τ (draws (σ.verify x pc) c₀ j (k - 1) (altPool c₀ j))).sum =
         ∑ j, ecount τ (draws (σ.verify x pc) c₀ j (k - 1) (altPool c₀ j)) := by
@@ -872,11 +872,11 @@ private theorem ecount_program_fixed
         funext d
         by_cases hsucc : ∀ j, ((d j).filter fun p =>
             σ.verify x pc (Function.update c₀ j p.1) p.2).length = k - 1
-        · rw [if_pos hsucc, ecount_map, ecount_liftProb]
-        · rw [if_neg hsucc, ecount_pure]
+        · rw [ite_eq_left hsucc, ecount_map, ecount_liftProb]
+        · rw [ite_eq_right hsucc, ecount_pure]
       rw [this, lintegral_id_map_const]
     rw [hzero, add_zero]
-  · rw [if_neg hacc, if_neg hacc, ecount_pure, add_zero]
+  · rw [ite_eq_right hacc, ite_eq_right hacc, ecount_pure, add_zero]
 
 private theorem ecount_draws_negHypergeom (τ : (ι → S) → Resp)
     (V : (ι → S) → Resp → Bool) (k : ℕ) (c₀ : ι → S) (j : ι) :
@@ -953,11 +953,11 @@ private theorem cost_coordExtractOp_eq
   simp only [Function.comp_apply, map_pure, evalDist_pure, lintegral_dirac]
   rw [lintegral_cost_coordForkOpAt]
   by_cases hacc : σ.verify x pc c₀ (τ c₀) = true
-  · rw [if_pos hacc, if_pos hacc]
+  · rw [ite_eq_left hacc, ite_eq_left hacc]
     congr 1
     exact Finset.sum_congr rfl fun j _ =>
       (ecount_draws_negHypergeom τ (σ.verify x pc) k c₀ j).symm
-  · rw [if_neg hacc, if_neg hacc]
+  · rw [ite_eq_right hacc, ite_eq_right hacc]
 
 private theorem success_program_averaged
     (σ : SigmaProtocol ProbComp Stmt Wit Commit PrvState (ι → S) Resp rel)
@@ -1048,7 +1048,7 @@ private theorem ecount_draws_all_accept (τ : (ι → S) → Resp)
                     τ (Function.update c₀ j
                       ((x :: xs)[(i : ℕ)]'(by simpa using i.isLt)))) :: rest))
                 from by rw [evalDist_pure, MeasureTheory.lintegral_dirac]]
-            rw [if_pos (hacc _), ecount_bind, ih r _ hlen hr']
+            rw [ite_eq_left (hacc _), ecount_bind, ih r _ hlen hr']
             simp [ecount_pure, lintegral_id_map_const, add_comm]
           simp only [hstep, lintegral_id_map_const]
           push_cast
@@ -1069,7 +1069,7 @@ private theorem ecount_program_const_accept
         else 1) =
       fun _ => (1 + (Fintype.card ι : ℝ≥0∞) * ((k - 1 : ℕ) : ℝ≥0∞)) := by
     funext c₀
-    rw [if_pos (hacc c₀)]
+    rw [ite_eq_left (hacc c₀)]
     congr 1
     have hdraw : ∀ j, ecount (fun _ => resp)
         (draws (σ.verify x pc) c₀ j (k - 1) (altPool c₀ j)) = (k - 1 : ℕ) := by
@@ -1094,7 +1094,7 @@ private theorem ecount_program_const_reject
             (draws (σ.verify x pc) c₀ j (k - 1) (altPool c₀ j)))
         else 1) = fun _ => (1 : ℝ≥0∞) := by
     funext c₀
-    rw [if_neg (by simp [hrej c₀])]
+    rw [ite_eq_right (by simp [hrej c₀])]
   rw [hconst, lintegral_id_map_const]
 
 
@@ -1179,56 +1179,6 @@ theorem result [Nonempty S]
 
 
 
-#print axioms map_eq_bind_clean
-#print axioms map_eq_bind_clean_prob
-#print axioms map_map_clean
-#print axioms map_map_clean_prob
-#print axioms map_id_clean_prob
-#print axioms interp_pure
-#print axioms fst_map_clean
-#print axioms interp_unfold
-#print axioms run_eq_map_interp
-#print axioms interp_bind
-#print axioms interp_map
-#print axioms ecount_pure
-#print axioms ecount_bind
-#print axioms lintegral_id_map_const
-#print axioms ecount_map
-#print axioms interp_queryTable
-#print axioms ecount_queryTable
-#print axioms interp_queryInl
-#print axioms ecount_queryInl
-#print axioms liftProb_pure
-#print axioms liftProb_bind
-#print axioms liftProb_query
-#print axioms uniformFin_eq_query
-#print axioms interp_liftProb_query
-#print axioms ecount_liftProb_query
-#print axioms interp_liftProb
-#print axioms ecount_liftProb
-#print axioms draws_cons_eq
-#print axioms interp_draws
-#print axioms ProbComp.lintegral_evalDist_length_cons_map
-#print axioms lintegral_id_evalDist_map_bind
-#print axioms lintegral_uniform_length_cons
-#print axioms ecount_query_draws_cons
-#print axioms ecount_draws_cons_pure
-#print axioms ecount_draws
-#print axioms draws_support
-#print axioms countP_altPool_eq_hitSet
-#print axioms ecount_coordSeq
-#print axioms support_coordSeq
-#print axioms transcriptsAns_good
-#print axioms goodSet_iff
-#print axioms program_interp_eq
-#print axioms prEvent_program_fixed
-#print axioms ecount_program_fixed
-#print axioms ecount_draws_negHypergeom
-#print axioms cost_coordExtractOp_eq
-#print axioms success_program_averaged
-#print axioms ecount_draws_all_accept
-#print axioms ecount_program_const_accept
-#print axioms ecount_program_const_reject
 #print axioms result
 
 end Contribution
