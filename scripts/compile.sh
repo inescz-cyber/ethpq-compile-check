@@ -638,6 +638,11 @@ elif [ "$CANDIDATE" = "ve-wots-piecewise" ] || [ "$CANDIDATE" = "ve-wots-laneb-g
       timeout 2400 bash -c "cd $UP/Proofs/lean_sig_asm && lake build NativeRustcX64.Hasher.Hash NativeRustcX64.Mem.Memcpy NativeRustcX64.Mem.Memset NativeRustcX64.KeccakF.Spec" >>"$LOG" 2>&1; CODE=$?
       echo "--- sigasm-build exit=$CODE $(date +%s)" | tee -a "$LOG"
     fi
+    if [ "$CANDIDATE" = "ve-wots-final4" ] && grep -q "^import NativeRustcX64" candidates/ve-wots-final4.lean; then
+      echo "--- lake build lean_sig_asm spec modules start $(date +%s)" | tee -a "$LOG"
+      timeout 2400 bash -c "cd $UP/Proofs/lean_sig_asm && lake build NativeRustcX64.Hasher.Hash NativeRustcX64.Mem.Memcpy NativeRustcX64.Mem.Memset NativeRustcX64.KeccakF.Spec" >>"$LOG" 2>&1; CODE=$?
+      echo "--- sigasm-build exit=$CODE $(date +%s)" | tee -a "$LOG"
+    fi
     echo "--- candidate start $(date +%s)" | tee -a "$LOG"
     EXTRA=$(find $UP -type d -path "*/.lake/build/lib/lean" | tr '\n' ':')
     echo "--- extra lean path: $EXTRA" | tee -a "$LOG"
