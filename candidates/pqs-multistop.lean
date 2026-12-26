@@ -155,15 +155,18 @@ private theorem runCommitments_padded_stopped {config : Configuration Cfg Addres
   induction rounds generalizing firstRound k e with
   | zero =>
       cases e
-      simp [SequentialCommitter.runCommitments]
+      simp only [SequentialCommitter.runCommitments, List.replicate_zero,
+        List.append_nil, Nat.add_zero]
   | succ rounds ih =>
       simp only [SequentialCommitter.runCommitments, paddedAdversary,
         OracleComp.withQueryLog_pure, pure_bind]
       show (paddedAdversary A tag₀ root₀).committer.runCommitments rounds
             (firstRound + 1) (s, some (k + 1)) (e.record tag₀ [] root₀) = _
       rw [ih]
-      simp [ExtractorState.record, List.replicate_succ, List.append_assoc,
-        Nat.add_assoc]
+      simp only [ExtractorState.record, List.replicate_succ, List.append_assoc,
+        List.append_nil, Nat.add_assoc]
+      congr 3
+      omega
 
 /-- Coupling: the padded fixed-horizon runner is exactly the stopping runner
 followed by appending the reported number of dummy checkpoints. The oracle
@@ -179,8 +182,8 @@ private theorem runCommitments_padded_running {config : Configuration Cfg Addres
         runStopping A rounds firstRound s e := by
   induction rounds generalizing firstRound s e with
   | zero =>
-      show (pure ((s, none), e) : OracleComp (Query →ₒ Y) _) =
-          pure ((s, none), e); rfl
+      simp only [SequentialCommitter.runCommitments, runStopping, map_pure,
+        padState_zero]
   | succ rounds ih =>
       simp only [SequentialCommitter.runCommitments, runStopping, paddedAdversary]
       rw [withQueryLog_map]
@@ -196,8 +199,11 @@ private theorem runCommitments_padded_running {config : Configuration Cfg Addres
                 ((p.1, p.2.2), padState tag₀ root₀ (p.2.2.getD 0) p.2.1)) <$>
                 pure (s', extendLog e log, some (rounds + 1))
           rw [runCommitments_padded_stopped]
-          simp [padState, extendLog, ExtractorState.record, List.replicate_succ,
-            List.append_assoc, Nat.add_comm 1 rounds]
+          simp only [padState, extendLog, ExtractorState.record,
+            List.replicate_succ, List.append_assoc, map_pure, Option.getD_some,
+            List.append_nil]
+          congr 3
+          omega
       | some p =>
           obtain ⟨tag, root⟩ := p
           exact ih (firstRound + 1) s' (e.record tag log root)
@@ -221,12 +227,23 @@ private theorem extractabilityInner_padded [DecidableEq Y]
   rw [show (paddedAdversary A tag₀ root₀).committer.initialState =
         (A.initialState, none) from rfl,
     runCommitments_padded_running]
-  simp only [map_eq_bind_pure_comp, bind_assoc, pure_bind, Function.comp_def]
-  rw [bind_assoc]
+  show (do
+      let (s, e, m) ← runStopping A rounds 0 A.initialState ExtractorState.empty
+      let (claims, terminalSuffix) ←
+        ((paddedAdversary A tag₀ root₀).opening (s, m)
+          (padState tag₀ root₀ (m.getD 0) e)).withQueryLog
+      let attempts ← verifyOpeningClaims model claims
+      pure { extractorState := padState tag₀ root₀ (m.getD 0) e,
+        attempts, terminalSuffix }) =
+    do
+      let (s, e, m) ← runStopping A rounds 0 A.initialState ExtractorState.empty
+      let (claims, terminalSuffix) ← (A.opening s e).withQueryLog
+      let attempts ← verifyOpeningClaims model claims
+      pure { extractorState := padState tag₀ root₀ (m.getD 0) e,
+        attempts, terminalSuffix }
   apply bind_congr
   rintro ⟨s, e, m⟩
   simp only [paddedAdversary, stripState_padState]
-  rfl
 
 /-- Dummy checkpoints cannot erase a disagreement: every recorded checkpoint
 of the stopping transcript remains recorded, with the same cumulative log,
@@ -370,8 +387,19 @@ theorem result [DecidableEq Query] [DecidableEq Address] [DecidableEq Y]
       rw [show (embedStopping A₀).initialState =
             A₀.committer.initialState from rfl,
         runStopping_embedStopping]
-      simp only [map_eq_bind_pure_comp, bind_assoc, pure_bind, Function.comp_def]
-      rw [bind_assoc]
+      show (do
+          let (s, e) ← A₀.committer.runCommitments rounds 0
+            A₀.committer.initialState ExtractorState.empty
+          let (claims, terminalSuffix) ←
+            ((embedStopping A₀).opening s e).withQueryLog
+          let attempts ← verifyOpeningClaims model claims
+          pure ({ extractorState := e, attempts, terminalSuffix }, none)) =
+        do
+          let (s, e) ← A₀.committer.runCommitments rounds 0
+            A₀.committer.initialState ExtractorState.empty
+          let (claims, terminalSuffix) ← (A₀.opening s e).withQueryLog
+          let attempts ← verifyOpeningClaims model claims
+          pure ({ extractorState := e, attempts, terminalSuffix }, none)
       apply bind_congr
       rintro ⟨s, e⟩
       rfl
