@@ -6067,19 +6067,18 @@ def leafCostD (m₀ : MachineData) : Nat :=
     upCost ((lowOf m₀ 3088).toNat + 2240) 42 800 ((lowOf m₀ 3088).toNat + 1208) +
     fiCost ((lowOf m₀ 3088).toNat + 2240) 26
 
-def WLeafRunPropD {kw kc ks kk ku kf : Nat} (C : Int64 → Prop)
+def WLeafRunPropD {kw kc ks ku kf : Nat} (C : Int64 → Prop)
     (m₀ : MachineData) : Prop :=
   Placed wCode kw → Placed Common.Memcpy.code kc →
-  Placed Common.Memset.code ks → Placed Common.KeccakF.code kk →
+  Placed Common.Memset.code ks →
   Placed Common.Update.code ku → Placed Common.Finalize.code kf →
   WPre m₀ →
   (∀ pc, AtL [(wCode, kw), (Common.Memcpy.code, kc), (Common.Memset.code, ks),
-    (Common.KeccakF.code, kk), (Common.Update.code, ku),
+    (Common.Update.code, ku),
     (Common.Finalize.code, kf)] pc → C pc) →
   ∀ (i x t : Nat) (m : MachineData), i < 40 → x < 16 → t < 15 →
     Sat (wGeoD m₀ i x t) wLeafD m → Fr m₀ (WR m₀) m →
-    Run (In C m₀ (WR m₀)) (Done (WR m₀) m₀)
-      (leafCost (lowOf m₀ 3088).toNat (reg m₀ .r9).toNat)
+    Run (In C m₀ (WR m₀)) (Done (WR m₀) m₀) (leafCostD m₀)
       ⟨m, Host.addrOf (kw + 618)⟩
 
 /-! ## Segment checks (decide+kernel) -/
@@ -6135,6 +6134,7 @@ theorem wCkL7 : check wShD wWinD wLeafEpi ((wCode.drop 652).take (679 - 652))
 theorem wCkEpi : check wShD wWinD wLeafEpi ((wCode.drop 606).take (615 - 606))
     wOut = some (.ret (.var 11), 8) := by decide +kernel
 
+set_option maxRecDepth 8192 in
 /-- Eval of base-slot syms is unchanged when only var 19 changes. -/
 theorem wBaseEval {m₀ : MachineData} {i x t t' : Nat} {m : MachineData}
     {v : Sym} (hv : v ∈ [Sym.var 15, .bin .mul .W64 (.lit 5) (.var 15),
@@ -6170,7 +6170,8 @@ theorem wSatSucc {m₀ : MachineData} {i x t : Nat} {m : MachineData}
         simp only [wStepNext, List.mem_cons]
         exact .inr (.inr hw)
       have := h.slots w hw' j hj
-      rw [this]
+      rw [show (wGeoD m₀ i x (t + 1)).base = (wGeoD m₀ i x t).base from rfl,
+        this]
       congr 2
       apply wBaseEval
       simp only [wBaseSlots, wSaved, wGotF, List.mem_cons, List.mem_append,
@@ -6255,12 +6256,14 @@ def wStepC1Mid : Abs :=
   ⟨[(.rbx, .lit 22), (.rsi, .lit 42), (.rbp, .ptr 0 882), (.r13, .lit 22),
     (.r15, .lit 20), (.r12, .label "memcpy"), (.r14, .ptr 0 1408),
     (.rsp, .ptr 0 680)],
-   ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ :: wBaseSlots⟩
+   ⟨0, 1544, 8, .lit 20⟩ :: ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ ::
+     wBaseSlots⟩
 def wStepD2Mid : Abs :=
   ⟨[(.rbx, .lit 20), (.rsi, .lit 62), (.rbp, .ptr 0 1176), (.r13, .lit 20),
     (.r15, .lit 42), (.r12, .label "memcpy"), (.r14, .ptr 0 1408),
     (.rsp, .ptr 0 680)],
-   ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ :: wBaseSlots⟩
+   ⟨0, 1544, 8, .lit 42⟩ :: ⟨0, 768, 8, .bin .add .W64 (.var 19) (.lit 1)⟩ ::
+     wBaseSlots⟩
 theorem wCkC1a : check wShD wWinD wStepC1 ((wCode.drop 377).take (385 - 377))
     wStepC1Mid = some (.cond (.lit false) ".LWotsLeaf_26", 7) := by decide +kernel
 theorem wCkC1b2 : check wShD wWinD wStepC1Mid
@@ -6308,14 +6311,15 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
     exact h
   -- segment wrapper
   have seg : ∀ {a b c : Nat} {A A' : Abs} {e : Exit} {m : MachineData},
+      (a.ble b && b.ble wCode.length) = true →
       check wShD wWinD A ((wCode.drop a).take (b - a)) A' = some (e, c) →
       Sat (wGeoD m₀ i x t) A m → Fr m₀ (WR m₀) m →
       Run (In C m₀ (WR m₀)) (fun st => (Sat (wGeoD m₀ i x t) A' st.data ∧
         Fr m₀ (WR m₀) st.data) ∧
         PcOk ((wGeoD m₀ i x t).env m (Host.addrOf (kw + b)).toBitVec) e
           (Host.addrOf (kw + b)) st) c ⟨m, Host.addrOf (kw + a)⟩ :=
-    fun {a b c A A' e m} hck hm h0 =>
-      segF (i := a) (j := b) _ hG hw (by decide +kernel) hck hm h0
+    fun {a b c A A' e m} hj hck hm h0 =>
+      segF (i := a) (j := b) _ hG hw hj hck hm h0
         (fun _ _ => rfl) hCw hW
   -- PcOk resolvers
   have pcT : ∀ {st : MachineState} {l : String} {j : Nat} {e : Env}
@@ -6337,8 +6341,24 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
     simp only [PcOk] at h
     rw [hl] at h
     exact h
+  refine Run.cast (n := 23 + (stCost ((lowOf m₀ 3088).toNat + 1208) 344 + (12 + (5 + (7 + (2 + (5 +
+    (cpCost ((lowOf m₀ 3088).toNat + 1428) ((lowOf m₀ 3088).toNat + 882) 22 + (5 + (4 + (3 + (7 + (2 + (5 +
+    (cpCost ((lowOf m₀ 3088).toNat + 1450) ((lowOf m₀ 3088).toNat + 1176) 20 + (5 + (4 + (5 +
+    (cpCost ((lowOf m₀ 3088).toNat + 2008) ((lowOf m₀ 3088).toNat + 1208) 200 + (2 + (6 +
+    (stCost ((lowOf m₀ 3088).toNat + 1040) 136 + (4 +
+    (cpCost ((lowOf m₀ 3088).toNat + 1040) ((lowOf m₀ 3088).toNat + 1408) 62 + (38 + (6005 + (12 +
+    (if t + 1 = 15 then 1 else 0))))))))))))))))))))))))))) ?_ ?_
+  · have c22 : cpCost ((lowOf m₀ 3088).toNat + 1428) ((lowOf m₀ 3088).toNat + 882) 22 = 123 := by
+      rw [cpSmall (by decide) (by decide)]
+    have c20 : cpCost ((lowOf m₀ 3088).toNat + 1450) ((lowOf m₀ 3088).toNat + 1176) 20 = 113 := by
+      rw [cpSmall (by decide) (by decide)]
+    have c62 : cpCost ((lowOf m₀ 3088).toNat + 1040) ((lowOf m₀ 3088).toNat + 1408) 62 = 323 := by
+      rw [cpSmall (by decide) (by decide)]
+    unfold stepCost
+    rw [c22, c20, c62]
+    by_cases ht15 : t + 1 = 15 <;> simp [ht15] <;> omega
   -- a1 + memset344
-  refine (seg wCkA1 hm h0).seq _ (fun st h => ?_) rfl
+  refine (seg (by decide +kernel) wCkA1 hm h0).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   refine (callSt 672 (A' := wStepA2') (B := lowOf m₀ 3088) (N := 3096)
     (wl := 1208) (hi := 1552) (n := 344) (r := 0) (lo := 1208)
@@ -6366,28 +6386,28 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
   obtain ⟨m, pc⟩ := st'
   cases h3
   -- a2 + b
-  refine (seg wCkA2 h1 h2).seq _ (fun st h => ?_) rfl
+  refine (seg (by decide +kernel) wCkA2 h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   obtain ⟨m, pc⟩ := st
   have h3 := pcT h3 (hw.label (j := 365) rfl)
   subst h3
-  refine (seg wCkB h1 h2).seq _ (fun st h => ?_) rfl
+  refine (seg (by decide +kernel) wCkB h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   obtain ⟨m, pc⟩ := st
   have h3 := pcJ h3 (hw.label (j := 377) rfl)
   subst h3
   -- c1 split + memcpy22
-  refine (seg wCkC1a h1 h2).seq _ (fun st h => ?_) rfl
+  refine (seg (by decide +kernel) wCkC1a h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   obtain ⟨m, pc⟩ := st
   have h3 := pcF h3
   subst h3
-  refine (seg wCkC1b2 h1 h2).seq _ (fun st h => ?_) rfl
+  refine (seg (by decide +kernel) wCkC1b2 h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   obtain ⟨m, pc⟩ := st
   have h3 := pcF h3
   subst h3
-  refine (seg wCkC1c h1 h2).seq _ (fun st h => ?_) rfl
+  refine (seg (by decide +kernel) wCkC1c h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   refine (callCp' 672 (A' := wStepC1b) (B := lowOf m₀ 3088) (N := 3096)
     (d := (lowOf m₀ 3088).toNat + 1428) (s := (lowOf m₀ 3088).toNat + 882)
@@ -6407,33 +6427,33 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
   obtain ⟨m, pc⟩ := st
   cases h3
   -- c1b + c2 + d1
-  refine (seg wCkC1b h1 h2).seq _ (fun st h => ?_) rfl
+  refine (seg (by decide +kernel) wCkC1b h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   obtain ⟨m, pc⟩ := st
   have h3 := pcT h3 (hw.label (j := 372) rfl)
   subst h3
-  refine (seg wCkC2 h1 h2).seq _ (fun st h => ?_) rfl
+  refine (seg (by decide +kernel) wCkC2 h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   obtain ⟨m, pc⟩ := st
   have h3 := pcT h3 (hw.label (j := 451) rfl)
   subst h3
-  refine (seg wCkD1 h1 h2).seq _ (fun st h => ?_) rfl
+  refine (seg (by decide +kernel) wCkD1 h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   obtain ⟨m, pc⟩ := st
   have h3 := pcJ h3 (hw.label (j := 460) rfl)
   subst h3
   -- d2 split + memcpy20
-  refine (seg wCkD2a h1 h2).seq _ (fun st h => ?_) rfl
+  refine (seg (by decide +kernel) wCkD2a h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   obtain ⟨m, pc⟩ := st
   have h3 := pcF h3
   subst h3
-  refine (seg wCkD2b2 h1 h2).seq _ (fun st h => ?_) rfl
+  refine (seg (by decide +kernel) wCkD2b2 h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   obtain ⟨m, pc⟩ := st
   have h3 := pcF h3
   subst h3
-  refine (seg wCkD2c h1 h2).seq _ (fun st h => ?_) rfl
+  refine (seg (by decide +kernel) wCkD2c h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   refine (callCp' 672 (A' := wStepD2b) (B := lowOf m₀ 3088) (N := 3096)
     (d := (lowOf m₀ 3088).toNat + 1450) (s := (lowOf m₀ 3088).toNat + 1176)
@@ -6453,18 +6473,18 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
   obtain ⟨m, pc⟩ := st
   cases h3
   -- d2b + d3
-  refine (seg wCkD2b h1 h2).seq _ (fun st h => ?_) rfl
+  refine (seg (by decide +kernel) wCkD2b h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   obtain ⟨m, pc⟩ := st
   have h3 := pcT h3 (hw.label (j := 455) rfl)
   subst h3
-  refine (seg wCkD3 h1 h2).seq _ (fun st h => ?_) rfl
+  refine (seg (by decide +kernel) wCkD3 h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   obtain ⟨m, pc⟩ := st
   have h3 := pcT h3 (hw.label (j := 534) rfl)
   subst h3
   -- e1 + memcpy200
-  refine (seg wCkE1 h1 h2).seq _ (fun st h => ?_) rfl
+  refine (seg (by decide +kernel) wCkE1 h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   refine (callCp' 672 (A' := wStepE2) (B := lowOf m₀ 3088) (N := 3096)
     (d := (lowOf m₀ 3088).toNat + 2008) (s := (lowOf m₀ 3088).toNat + 1208)
@@ -6484,12 +6504,12 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
   obtain ⟨m, pc⟩ := st
   cases h3
   -- e2a + e2b + memset136
-  refine (seg wCkE2a h1 h2).seq _ (fun st h => ?_) rfl
+  refine (seg (by decide +kernel) wCkE2a h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   obtain ⟨m, pc⟩ := st
   have h3 := pcF h3
   subst h3
-  refine (seg wCkE2b h1 h2).seq _ (fun st h => ?_) rfl
+  refine (seg (by decide +kernel) wCkE2b h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   refine (callSt 672 (A' := wStepE3) (B := lowOf m₀ 3088) (N := 3096)
     (wl := 1040) (hi := 1176) (n := 136) (r := 0) (lo := 1040)
@@ -6504,7 +6524,7 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
   obtain ⟨m, pc⟩ := st
   cases h3
   -- e3 + memcpy62
-  refine (seg wCkE3 h1 h2).seq _ (fun st h => ?_) rfl
+  refine (seg (by decide +kernel) wCkE3 h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   refine (callCp' 672 (A' := wStepE4) (B := lowOf m₀ 3088) (N := 3096)
     (d := (lowOf m₀ 3088).toNat + 1040) (s := (lowOf m₀ 3088).toNat + 1408)
@@ -6524,7 +6544,7 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
   obtain ⟨m, pc⟩ := st
   cases h3
   -- e4 + keccak_f
-  refine (seg wCkE4 h1 h2).seq _ (fun st h => ?_) rfl
+  refine (seg (by decide +kernel) wCkE4 h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   refine (callKf' 672 (A' := wStepE5) (B := lowOf m₀ 3088) (N := 3096)
     (r := 0) (lo := 2008) ek hG h3 h1 h2 rfl (by omega) (by omega)
@@ -6537,7 +6557,7 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
   obtain ⟨m, pc⟩ := st
   cases h3
   -- e5 cond + transfer (+ jmp602 last)
-  refine (seg wCkE5 h1 h2).seq (if t + 1 = 15 then 1 else 0) (fun st h => ?_) ?_
+  refine (seg (by decide +kernel) wCkE5 h1 h2).seq (if t + 1 = 15 then 1 else 0) (fun st h => ?_) ?_
   · obtain ⟨⟨h1, h2⟩, h3⟩ := h
     obtain ⟨m, pc⟩ := st
     have hcond : ((SBool.not (.cmp .eq .W64
@@ -6551,7 +6571,7 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
     by_cases ht15 : t + 1 = 15
     · rw [if_neg (by simp [hcond, ht15]), if_pos ht15]
       refine Run.cast (by omega) ?_
-      refine (seg wCkJmp h1 h2).seq 0 (fun st h => ?_) rfl
+      refine (seg (by decide +kernel) wCkJmp h1 h2).seq 0 (fun st h => ?_) rfl
       obtain ⟨⟨h1, h2⟩, h3⟩ := h
       obtain ⟨m, pc⟩ := st
       have h3 := pcJ h3 (hw.label (j := 247) rfl)
@@ -6561,19 +6581,7 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
         hw.label (j := 279) rfl] at h3
       subst h3
       exact Run.done ⟨⟨wSatSucc h1, h2⟩, rfl⟩
-  · -- cost arithmetic
-    have c22 : cpCost ((lowOf m₀ 3088).toNat + 1428)
-        ((lowOf m₀ 3088).toNat + 882) 22 = 123 := by
-      rw [cpSmall (by decide) (by decide)]
-    have c20 : cpCost ((lowOf m₀ 3088).toNat + 1450)
-        ((lowOf m₀ 3088).toNat + 1176) 20 = 113 := by
-      rw [cpSmall (by decide) (by decide)]
-    have c62 : cpCost ((lowOf m₀ 3088).toNat + 1040)
-        ((lowOf m₀ 3088).toNat + 1408) 62 = 323 := by
-      rw [cpSmall (by decide) (by decide)]
-    unfold stepCost
-    rw [c22, c20, c62]
-    by_cases ht15 : t + 1 = 15 <;> simp [ht15] <;> omega
+  · omega
 
 theorem wLeafRunD {kw kc ks ku kf : Nat} {C : Int64 → Prop} {m₀ : MachineData} :
     WLeafRunPropD (kw := kw) (kc := kc) (ks := ks) (ku := ku) (kf := kf) C m₀ := by
@@ -6604,14 +6612,15 @@ theorem wLeafRunD {kw kc ks ku kf : Nat} {C : Int64 → Prop} {m₀ : MachineDat
     intro lo hi hhi p hp
     exact .inr (winLow (n := 3088) (by omega) (by simp [Nat.ble_eq, hhi]) p hp)
   have seg : ∀ {a b c : Nat} {A A' : Abs} {e : Exit} {m : MachineData},
+      (a.ble b && b.ble wCode.length) = true →
       check wShD wWinD A ((wCode.drop a).take (b - a)) A' = some (e, c) →
       Sat (wGeoD m₀ i x t) A m → Fr m₀ (WR m₀) m →
       Run (In C m₀ (WR m₀)) (fun st => (Sat (wGeoD m₀ i x t) A' st.data ∧
         Fr m₀ (WR m₀) st.data) ∧
         PcOk ((wGeoD m₀ i x t).env m (Host.addrOf (kw + b)).toBitVec) e
           (Host.addrOf (kw + b)) st) c ⟨m, Host.addrOf (kw + a)⟩ :=
-    fun {a b c A A' e m} hck hm h0 =>
-      segF (i := a) (j := b) _ hG hw (by decide +kernel) hck hm h0
+    fun {a b c A A' e m} hj hck hm h0 =>
+      segF (i := a) (j := b) _ hG hw hj hck hm h0
         (fun _ _ => rfl) hCw hW
   have pcJ : ∀ {st : MachineState} {l : String} {j : Nat} {e : Env}
       {next : Int64}, PcOk e (.jump l) next st →
@@ -6620,8 +6629,15 @@ theorem wLeafRunD {kw kc ks ku kf : Nat} {C : Int64 → Prop} {m₀ : MachineDat
     simp only [PcOk] at h
     rw [hl] at h
     exact h
+  refine Run.cast (n := 5 + (cpCost ((lowOf m₀ 3088).toNat + 1208) ((lowOf m₀ 3088).toNat + 2240) 800 + (13 +
+    (stCost ((lowOf m₀ 3088).toNat + 2240) 344 + (4 +
+    (upCost ((lowOf m₀ 3088).toNat + 2240) 0 20 (baseOf m₀ 6).toNat + (4 +
+    (upCost ((lowOf m₀ 3088).toNat + 2240) 20 22 ((lowOf m₀ 3088).toNat + 2008) + (4 +
+    (upCost ((lowOf m₀ 3088).toNat + 2240) 42 800 ((lowOf m₀ 3088).toNat + 1208) + (3 +
+    (fiCost ((lowOf m₀ 3088).toNat + 2240) 26 + (27 + (8 + 0)))))))))))))) ?_ ?_
+  · omega
   -- L1 + memcpy800 (src frame2240!)
-  refine (seg wCkL1 hm h0).seq _ (fun st h => ?_) rfl
+  refine (seg (by decide +kernel) wCkL1 hm h0).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   refine (callCp' 672 (A' := wLeafMid) (B := lowOf m₀ 3088) (N := 3096)
     (d := (lowOf m₀ 3088).toNat + 1208) (s := (lowOf m₀ 3088).toNat + 2240)
@@ -6641,7 +6657,7 @@ theorem wLeafRunD {kw kc ks ku kf : Nat} {C : Int64 → Prop} {m₀ : MachineDat
   obtain ⟨m, pc⟩ := st
   cases h3
   -- L2 + memset344
-  refine (seg wCkL2 h1 h2).seq _ (fun st h => ?_) rfl
+  refine (seg (by decide +kernel) wCkL2 h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   refine (callSt 672 (A' := wLeafMid') (B := lowOf m₀ 3088) (N := 3096)
     (wl := 2240) (hi := 2584) (n := 344) (r := 0) (lo := 2240)
@@ -6669,7 +6685,7 @@ theorem wLeafRunD {kw kc ks ku kf : Nat} {C : Int64 → Prop} {m₀ : MachineDat
   obtain ⟨m, pc⟩ := st'
   cases h3
   -- L3 update20 seed
-  refine (seg wCkL3 h1 h2).seq _ (fun st h => ?_) rfl
+  refine (seg (by decide +kernel) wCkL3 h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   have hput : ∀ {p : Nat} {m : MachineData},
       Sat (wGeoD m₀ i x t) wLeafMid' m → posOf m (lowOf m₀ 3088 + 2240) = p →
@@ -6709,7 +6725,7 @@ theorem wLeafRunD {kw kc ks ku kf : Nat} {C : Int64 → Prop} {m₀ : MachineDat
   obtain ⟨m, pc⟩ := st
   cases h3
   -- L4 update22 staging
-  refine (seg wCkL4 h1 h2).seq _ (fun st h => ?_) rfl
+  refine (seg (by decide +kernel) wCkL4 h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   refine (callUp 672 (A' := wLeafMid') (B := lowOf m₀ 3088) (N := 3096)
     (r := 0) (lo := 2240) (p := 20) (n := 22)
@@ -6734,7 +6750,7 @@ theorem wLeafRunD {kw kc ks ku kf : Nat} {C : Int64 → Prop} {m₀ : MachineDat
   obtain ⟨m, pc⟩ := st
   cases h3
   -- L5 update800
-  refine (seg wCkL5 h1 h2).seq _ (fun st h => ?_) rfl
+  refine (seg (by decide +kernel) wCkL5 h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   refine (callUp 672 (A' := wLeafMid') (B := lowOf m₀ 3088) (N := 3096)
     (r := 0) (lo := 2240) (p := 42) (n := 800)
@@ -6759,7 +6775,7 @@ theorem wLeafRunD {kw kc ks ku kf : Nat} {C : Int64 → Prop} {m₀ : MachineDat
   obtain ⟨m, pc⟩ := st
   cases h3
   -- L6 finalize
-  refine (seg wCkL6 h1 h2).seq _ (fun st h => ?_) rfl
+  refine (seg (by decide +kernel) wCkL6 h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   refine (callFi (A' := wLeafEpi) (B := lowOf m₀ 3088) (N := 3096)
     (o := 2208) (r := 0) (lo := 2240) (p := 26) hf hc hs hG h3 h1 h2 rfl
@@ -6781,22 +6797,16 @@ theorem wLeafRunD {kw kc ks ku kf : Nat} {C : Int64 → Prop} {m₀ : MachineDat
   obtain ⟨m, pc⟩ := st
   cases h3
   -- L7 + epilogue
-  refine (seg wCkL7 h1 h2).seq _ (fun st h => ?_) rfl
+  refine (seg (by decide +kernel) wCkL7 h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   obtain ⟨m, pc⟩ := st
   have h3 := pcJ h3 (hw.label (j := 606) rfl)
   subst h3
-  refine (seg wCkEpi h1 h2).seq 0 (fun st h => ?_) ?_
+  refine (seg (by decide +kernel) wCkEpi h1 h2).seq 0 (fun st h => ?_) ?_
   · obtain ⟨⟨h1, h2⟩, h3⟩ := h
-    exact Run.done (wDoneOf h1 h2 h3 (by simp [wGeoD, wvD, wv'])
-      (by rw [low_add 3088 8 hstk]; simp) (by simp [wGeoD, wvD, wv']))
-  · unfold leafCostD
-    have u20 : upCost ((lowOf m₀ 3088).toNat + 2240) 0 20 (baseOf m₀ 6).toNat =
-        635 := up20 _ _ _
-    have u22 : upCost ((lowOf m₀ 3088).toNat + 2240) 20 22
-        ((lowOf m₀ 3088).toNat + 2008) = 645 := up22 _ _ _
-    rw [u20, u22]
-    omega
+    exact Run.done (wDoneOf (by simp [wGeoD, wvD, wv'])
+      (by rw [low_add 3088 8 hstk]; simp) (by simp [wGeoD, wvD, wv']) h1 h2 h3)
+  · omega
 
 
 end WotsLeaf
