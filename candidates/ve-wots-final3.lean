@@ -6565,6 +6565,7 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
       have h3 := pcJ h3 (hw.label (j := 247) rfl)
       subst h3
       rw [if_pos ht15]
+      unfold Run
       show (Sat (wGeoD m₀ i x (t + 1)) wStepD m ∧ Fr m₀ (WR m₀) m) ∧
         Host.addrOf (kw + 247) = Host.addrOf (kw + 247)
       exact ⟨⟨wSatSucc h1, h2⟩, rfl⟩
@@ -6572,6 +6573,7 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
         hw.label (j := 279) rfl] at h3
       subst h3
       rw [if_neg ht15]
+      unfold Run
       show (Sat (wGeoD m₀ i x (t + 1)) wStepD m ∧ Fr m₀ (WR m₀) m) ∧
         Host.addrOf (kw + 279) = Host.addrOf (kw + 279)
       exact ⟨⟨wSatSucc h1, h2⟩, rfl⟩
