@@ -6900,7 +6900,8 @@ theorem wCost_sub_wCostE (m : MachineData) (hm : WPre m)
   rw [wCost_eq m hm, wCostE_eq m hm]
   have h := low_toNat hm.1.1
   have h8 : 8 ∣ (rspOf m).toNat := by omega
-  simp [hsum, h8, hS]
+  simp only [hsum, h8, hS, if_true]
+  omega
 
 /-! ## None path (E4 + doneOf), pc 603 → Done in 10 -/
 
@@ -6919,7 +6920,7 @@ theorem wNoneRunE {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
     intro p hp
     obtain ⟨a, ha, b, n, hb, h1, h2⟩ := hp
     simp only [List.mem_cons, List.mem_singleton] at ha
-    rcases ha with rfl | rfl
+    rcases ha with rfl | rfl | ha
     · refine .inr ?_
       have hb' : b = lowOf m₀ 3088 ∧ n = 3096 := by
         have hreg : (wGeoF m₀).regions[0]? = some (lowOf m₀ 3088, 3096) := rfl
@@ -6934,6 +6935,7 @@ theorem wNoneRunE {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
       obtain ⟨rfl, rfl⟩ := hb'
       rw [inRange_iff hout.2.1]
       omega
+    · cases ha
   refine (segF (i := 603) (j := 615) _ hG hw (by decide +kernel) wE4check
     hm h0 nofun hC hW).seq 0 (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
@@ -7062,19 +7064,19 @@ def wTailOutE (i : Nat) : Abs :=
    ⟨0, 784, 8, .lit i⟩ :: ⟨0, 816, 8, .lit (5 * i)⟩ :: wBase4 ++ wDigitSlots⟩
 /-- Step entry 279: r13 = t (var 19), counter slot = t. -/
 def wStepDE : Abs :=
-  ⟨(.r13, .var 19) :: wStepRegs 680, ⟨0, 768, 8, .var 19⟩ :: wBaseSlotsE⟩
+  ⟨(.r13, .var 19) :: wStepRegs 680, wBaseSlotsE⟩
 /-- a1 call site 302: memset344 dst 1208. -/
 def wStepA1CallE : Abs :=
   ⟨[(.rdi, .ptr 0 1208), (.rsi, .lit 0), (.rdx, .lit 344), (.r13, .var 19)] ++
-    wStepRegs 672, ⟨0, 768, 8, .var 19⟩ :: wBaseSlotsE⟩
+    wStepRegs 672, wBaseSlotsE⟩
 /-- After memset: pos 1544 = 0 (Fill), r13 = t. -/
 def wStepA2E : Abs :=
   ⟨(.r13, .var 19) :: wStepRegs 680,
-   ⟨0, 1544, 8, .lit 0⟩ :: ⟨0, 768, 8, .var 19⟩ :: wBaseSlotsE⟩
+   ⟨0, 1544, 8, .lit 0⟩ :: wBaseSlotsE⟩
 /-- After a2 (pos 20, r15 = 20), at _8 365. -/
 def wStepBE : Abs :=
   ⟨(.r15, .lit 20) :: (.r13, .var 19) :: wStepRegs 680,
-   ⟨0, 1544, 8, .lit 20⟩ :: ⟨0, 768, 8, .var 19⟩ :: wBaseSlotsE⟩
+   ⟨0, 1544, 8, .lit 20⟩ :: wBaseSlotsE⟩
 /-- After b: counter t+1, r13 = 22, rbp = addr src 882, at _9 377. -/
 def wStepC1E : Abs :=
   ⟨[(.r15, .lit 20), (.r13, .lit 22), (.rbp, .ptr 0 882)] ++ wStepRegs 680,
@@ -7361,7 +7363,7 @@ theorem wSatSuccE {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
       rcases hw0 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
         rfl | rfl | rfl | rfl | rfl | rfl <;> simp
     · exact .inr ⟨j, hj, rfl⟩
-def wStepA2E' : Abs := ⟨wStepA2E.regs, ⟨0, 768, 8, .var 19⟩ :: wBaseSlotsE⟩
+def wStepA2E' : Abs := ⟨wStepA2E.regs, wBaseSlotsE⟩
 def wLeafMidE' : Abs := ⟨(wLeafPosE 0).regs, wLeafSlotsE⟩
 
 theorem wSvA1E : (survive [(0, 1208, 1552)] wStepA1CallE wStepA2E' &&
@@ -8093,10 +8095,40 @@ theorem wCkTailE : ∀ i, i < 40 → check wShE2 wWinE (wTailEE i)
 
 end WotsLeaf
 
+/-! Lane E probe v5 -/
+namespace WotsLeaf
+open NativeRustcX64 NativeRustcX64.Sym
+open _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime
+variable [Host]
+#eval check wShE2 wWinE (wHeadEE 21) ((wCode.drop 261).take 14) (wHeadOutE 21)
+#eval check wShE2 wWinE (wHeadEE 22) ((wCode.drop 261).take 14) (wHeadOutE 22)
+#eval (go wWinE ((wCode.drop 261).take 14) ((wHeadEE 22).toS wShE2) 0).map
+  (fun r => (r.2.1, r.2.2, r.1.mem, r.1.reg .r13, r.1.reg .rax))
+#eval (go wWinE ((wCode.drop 261).take 14) ((wHeadEE 39).toS wShE2) 0).map
+  (fun r => (r.2.1, r.2.2, r.1.mem, r.1.reg .r13, r.1.reg .rax))
+def wHeadFallE (i : Nat) : Abs :=
+  ⟨[(.rax, .lit i), (.r13, wDigitExpr (20 + i))] ++ wStepRegs 680,
+   ⟨0, 848, 4, .un .trunc .W32 (.un .bswap .W32 (.lit i))⟩ ::
+     ⟨0, 784, 8, .lit i⟩ :: ⟨0, 816, 8, .lit (5 * i)⟩ :: wBase4 ++ wDigitSlots⟩
+#eval check wShE2 wWinE (wHeadOutE 0) ((wCode.drop 275).take 4) (wHeadFallE 0)
+#eval check wShE2 wWinE (wHeadOutE 39) ((wCode.drop 275).take 4) (wHeadFallE 39)
+open Lean in
+#eval show MetaM Unit from do
+  let env ← getEnv
+  let names := env.constants.fold (init := ([] : List Name)) fun acc n _ =>
+    let s := n.toString.toLower
+    if (s.contains "spec" && !s.contains "sizeof" && !s.contains "specattr") ||
+        s.contains "keccak256" then n :: acc else acc
+  logInfo m!"SPEC NAMES {names}"
+#print axioms WotsLeaf.wStepRunD
+#print axioms WotsLeaf.wLeafRunD
+#print axioms WotsLeaf.wWinD_R
+#print axioms WotsLeaf.wWinE_R
+#print axioms WotsLeaf.leafCostD_eq
+#print axioms WotsLeaf.someCostE_eq
+#print axioms WotsLeaf.wCost_sub_wCostE
+#print axioms WotsLeaf.wNoneRunE
 #print axioms WotsLeaf.wStepRunE
 #print axioms WotsLeaf.wLeafRunE
-#print axioms WotsLeaf.wCkHeadE
-#print axioms WotsLeaf.wCkTailE
-#print axioms WotsLeaf.wGeoE_ok
-#print axioms WotsLeaf.wNoneRunE
-#print axioms WotsLeaf.leafCostD_eq
+#print axioms List.mem_singleton
+end WotsLeaf
