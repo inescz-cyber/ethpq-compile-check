@@ -4677,9 +4677,9 @@ theorem chain_sum (ds : List Nat) (s : Nat) (h : ∀ x ∈ ds, x ≤ 15) :
     simp only [List.map_cons, List.sum_cons, List.length_cons, List.count_cons]
     by_cases hx15 : x = 15
     · subst hx15
-      simp only [if_pos rfl, Nat.sub_self, Nat.zero_mul, zero_add] at hmul ⊢
+      simp at hmul ⊢
       omega
-    · simp only [if_neg hx15, if_neg (fun h15 : 15 = x => hx15 h15.symm)]
+    · simp [hx15]
       omega
 
 theorem chain_steps (ds : List Nat) (s : Nat) (h15 : ∀ x ∈ ds, x ≤ 15)
@@ -4853,7 +4853,7 @@ theorem digits_bridge (m : MachineData) (_hm : WPre m) :
     (digitsOf m).length = 40 ∧ (∀ x ∈ digitsOf m, x ≤ 15) := by
   simp only [digitsOf, _root_.Sphincs.digits, _root_.Sphincs.chainCount,
     HashSig.base2b, List.length_map, List.length_range]
-  refine ⟨rfl, fun x hx => ?_⟩
+  refine ⟨trivial, fun x hx => ?_⟩
   simp only [List.mem_map, List.mem_range] at hx
   obtain ⟨i, -, rfl⟩ := hx
   exact Nat.lt_succ_iff.mp (Nat.mod_lt _ (show 0 < 2 ^ 4 by decide))
@@ -4959,6 +4959,7 @@ theorem wExact {kc ks kk kh ku kf kw kt : Nat}
 `A = 7076`; `B` nested on `8 ∣ rsp` then `8 ∣ sig`, plus
 `4 * (40 - count 15)`. The `ht` hypothesis is the price of the
 dependency audit (see header). -/
+set_option maxHeartbeats 1600000 in
 theorem wots_exact {kc ks kk kh ku kf kw kt : Nat}
     (hc : Placed Common.Memcpy.code kc) (hs : Placed Common.Memset.code ks)
     (hk : Placed Common.KeccakF.code kk) (hh : Placed Common.Hash.code kh)
@@ -5011,7 +5012,27 @@ theorem wots_exact {kc ks kk kh ku kf kw kt : Nat}
               (HashSig.bigEndian 4 (reg m .r8).toNat)).count 15)
         else 7076) := by
   intro m hm
-  refine (wExact hc hs hk hh hu hf hw ht).final (fun _ => 61) 3088 ?_ ?_ ?_ m hm
+  refine Exact.final (k := kw)
+    (fs := [(wCode, kw), (Common.Hash.code, kh), (Common.Update.code, ku),
+      (Common.Finalize.code, kf), (Common.Memcpy.code, kc),
+      (Common.Memset.code, ks), (Common.KeccakF.code, kk)])
+    (P := WPre) (R := WR) (N := wCost) (N' := (fun m => if (_root_.Sphincs.digits (bytesOf m.dmem (reg m .rsi) 20)
+            ((bytesOf m.dmem (reg m .rdx) 1).getD 0 0).toNat
+            (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 8#64) 8).reverse)
+            (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 16#64) 4).reverse)
+            (bytesOf m.dmem (reg m .rcx) 20)
+            (HashSig.bigEndian 4 (reg m .r8).toNat)).sum = _root_.Sphincs.targetSum
+        then (if 8 ∣ (rspOf m).toNat then
+                (if 8 ∣ (reg m .r9).toNat then 1659024 else 1662525)
+              else 2239277) +
+            4 * (40 - (_root_.Sphincs.digits (bytesOf m.dmem (reg m .rsi) 20)
+              ((bytesOf m.dmem (reg m .rdx) 1).getD 0 0).toNat
+              (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 8#64) 8).reverse)
+              (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 16#64) 4).reverse)
+              (bytesOf m.dmem (reg m .rcx) 20)
+              (HashSig.bigEndian 4 (reg m .r8).toNat)).count 15)
+        else 7076))
+    (fun _ => 61) 3088 (wExact hc hs hk hh hu hf hw ht) ?_ ?_ ?_ m hm
   · intro f hf
     simp only [List.mem_cons, List.mem_singleton] at hf
     rcases hf with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> assumption
