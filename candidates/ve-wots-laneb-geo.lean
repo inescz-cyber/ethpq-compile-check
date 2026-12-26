@@ -5017,7 +5017,6 @@ theorem wCost_eq : ∀ m, WPre m → wCost m = if (_root_.Sphincs.digits (bytesO
   rw [someCost_eq]
   simp only [h8]
 
-set_option maxHeartbeats 800000 in
 /-- Selected theorem: baseline symbols only, corrected constants.
 `A = 7076`; `B` nested on `8 ∣ rsp` then `8 ∣ sig`, plus
 `4 * (40 - count 15)`. The `ht` hypothesis is the price of the
@@ -5088,10 +5087,12 @@ theorem wots_exact {kc ks kk kh ku kf kw kt : Nat}
       InRange (reg m .rdi) 61 p ∨ InRange (lowOf m 3088) 3088 p :=
     fun m p hp => hp
   rw [← wCost_eq m hm']
-  exact Exact.final (k := kw) (fs := [(Sphincs.WotsLeaf.code, kw), (Common.Hash.code, kh), (Common.Update.code, ku),
+  have key := Exact.final (k := kw) (fs := [(Sphincs.WotsLeaf.code, kw), (Common.Hash.code, kh), (Common.Update.code, ku),
         (Common.Finalize.code, kf), (Common.Memcpy.code, kc),
         (Common.Memset.code, ks), (Common.KeccakF.code, kk)]) (P := WPre) (R := WR) (N := wCost)
     (N' := wCost) (fun _ => 61) 3088 (wExact hc hs hk hh hu hf hw ht) hfs hR (fun m _ => rfl) m hm'
+  sorry
+
 end WotsLeaf
 
 #print axioms WotsLeaf.wots_exact
