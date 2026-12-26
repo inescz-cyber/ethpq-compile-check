@@ -411,9 +411,6 @@ theorem result [DecidableEq Query] [DecidableEq Address] [DecidableEq Y]
       unfold extractabilityInner SequentialCommitter.runFromEmpty
       rw [run_embed]
       simp only [bindOC, pureOC, bind_map_left, map_bind, map_pure]
-      apply bind_congr
-      rintro ⟨s, e⟩
-      rfl
     have hexp : exp model config rounds A₀.committer.State
           A₀.committer.initialState
           (fun round s => (fun p => (some (p.1, p.2.1), p.2.2)) <$>
