@@ -1288,6 +1288,9 @@ theorem result [Nonempty S]
 #print axioms interp_draws
 #print axioms ProbComp.lintegral_evalDist_length_cons_map
 #print axioms lintegral_id_evalDist_map_bind
+#print axioms lintegral_uniform_length_cons
+#print axioms ecount_query_draws_cons
+#print axioms ecount_draws_cons_pure
 #print axioms ecount_draws
 #print axioms draws_support
 #print axioms countP_altPool_eq_hitSet
