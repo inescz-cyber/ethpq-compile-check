@@ -6040,7 +6040,7 @@ theorem wWinD_R {m₀ : MachineData} {i x t : Nat}
 
 /-- Corrected SORRY-7 interface: last step pays jmp602 (+1), C covers
 callees, post Abs is wStepD in geo t+1 (tail entry when t+1 = 15). -/
-def WStepRunPropD {kw kc ks kk : Nat} (C : Int64 → Prop)
+abbrev WStepRunPropD {kw kc ks kk : Nat} (C : Int64 → Prop)
     (m₀ : MachineData) : Prop :=
   Placed wCode kw → Placed Common.Memcpy.code kc →
   Placed Common.Memset.code ks → Placed Common.KeccakF.code kk →
@@ -6067,7 +6067,7 @@ def leafCostD (m₀ : MachineData) : Nat :=
     upCost ((lowOf m₀ 3088).toNat + 2240) 42 800 ((lowOf m₀ 3088).toNat + 1208) +
     fiCost ((lowOf m₀ 3088).toNat + 296) ((lowOf m₀ 3088).toNat + 2240) 26)
 
-def WLeafRunPropD {kw kc ks kk ku kf : Nat} (C : Int64 → Prop)
+abbrev WLeafRunPropD {kw kc ks kk ku kf : Nat} (C : Int64 → Prop)
     (m₀ : MachineData) : Prop :=
   Placed wCode kw → Placed Common.Memcpy.code kc →
   Placed Common.Memset.code ks → Placed Common.KeccakF.code kk →
@@ -6179,7 +6179,8 @@ theorem wSatSucc {m₀ : MachineData} {i x t : Nat} {m : MachineData}
       simp only [wBaseSlots, wSaved, wGotF, List.mem_cons, List.mem_append,
         List.mem_singleton] at hw0
       simp only [List.mem_cons, List.mem_singleton]
-      tauto
+      rcases hw0 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+        rfl | rfl | rfl | rfl | rfl | rfl <;> simp
 def wStepA2' : Abs := ⟨wStepA2.regs, ⟨0, 768, 8, .var 19⟩ :: wBaseSlots⟩
 def wLeafMid' : Abs := ⟨(wLeafPos 0).regs, wLeafSlots⟩
 
@@ -6580,14 +6581,14 @@ theorem wLeafRunD {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
     obtain ⟨f, hf, hat⟩ := h
     refine hC pc ⟨f, ?_, hat⟩
     simp only [List.mem_cons, List.mem_singleton] at hf ⊢
-    tauto
+    rcases hf with rfl | rfl | rfl <;> simp
   have hCf : ∀ pc, AtL [(Common.Finalize.code, kf), (Common.Memcpy.code, kc),
       (Common.Memset.code, ks), (Common.KeccakF.code, kk)] pc → C pc := by
     intro pc h
     obtain ⟨f, hf, hat⟩ := h
     refine hC pc ⟨f, ?_, hat⟩
     simp only [List.mem_cons, List.mem_singleton] at hf ⊢
-    tauto
+    rcases hf with rfl | rfl | rfl <;> simp
   obtain ⟨⟨hstk, hrc, hout⟩, hseed, hkey, hmsg, hsig, ha1, ha2, ha3, ha4, ha5,
     ha6, ha7, hrcb, hrcout, hgot⟩ := hm₀
   have hB := low_toNat hstk
