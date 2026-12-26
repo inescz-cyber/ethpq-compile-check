@@ -6118,7 +6118,7 @@ theorem wSatSucc {m₀ : MachineData} {i x t : Nat} {m : MachineData}
     rcases hmem with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · have := h.regs .r13 _ rfl
       rw [this]
-      simp [wGeoD, wvD, Geo.env, Env.base, Sym.eval, BinOp.add.apply, addEval]
+      simp [addEval, wGeoD, wvD, Geo.env, Sym.eval, BitVec.ofNat_add]
     · exact h.regs .rbx _ rfl
     · exact h.regs .r12 _ rfl
     · exact h.regs .r14 _ rfl
@@ -6130,7 +6130,7 @@ theorem wSatSucc {m₀ : MachineData} {i x t : Nat} {m : MachineData}
       rw [show (wGeoD m₀ i x (t + 1)).base = (wGeoD m₀ i x t).base from rfl,
         this]
       congr 2
-      simp [wGeoD, wvD, Geo.env, Env.base, Sym.eval, BinOp.add.apply, addEval]
+      simp [addEval, wGeoD, wvD, Geo.env, Sym.eval, BitVec.ofNat_add]
     · have hw' : w ∈ wStepNext.slots := by
         simp only [wStepNext, List.mem_cons]
         exact .inr (.inr hw)
@@ -6143,8 +6143,8 @@ theorem wSatSucc {m₀ : MachineData} {i x t : Nat} {m : MachineData}
       simp only [wBaseSlots, wSaved, wGotF, List.mem_cons, List.mem_append,
         List.mem_singleton, List.not_mem_nil, or_false] at hw0
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
-      rcases hw0 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-        rfl | rfl | rfl | rfl <;> simp
+      rcases hw0 with h | h | h | h | h | h | h | h | h | h | h | h | h <;>
+        rw [h] <;> simp
 def wStepA2' : Abs := ⟨wStepA2.regs, ⟨0, 768, 8, .var 19⟩ :: wBaseSlots⟩
 def wLeafMid' : Abs := ⟨(wLeafPos 0).regs, wLeafSlots⟩
 
@@ -6219,7 +6219,7 @@ theorem wCkD2b2 : check wShD wWinD wStepD2Mid
 theorem wCkD2c : check wShD wWinD wStepD2Mid ((wCode.drop 470).take (475 - 470))
     wStepD2Call = some (.call "memcpy", 5) := by decide +kernel
 
-set_option maxHeartbeats 16000000 in
+set_option maxHeartbeats 8000000 in
 theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} :
     WStepRunPropD (kw := kw) (kc := kc) (ks := ks) (kk := kk) C m₀ := by
   intro hw hc hs hk hm₀ hC t i x m ht hi hx hm h0
@@ -6300,8 +6300,8 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
     generalize stCost ((lowOf m₀ 3088).toNat + 1040) 136 = c
     generalize cpCost ((lowOf m₀ 3088).toNat + 1040) ((lowOf m₀ 3088).toNat + 1408) 62 = d
     by_cases ht15 : t + 1 = 15
-    · rw [if_pos ht15]; omega
-    · rw [if_neg ht15]; omega
+    · rw [if_pos ht15]; ring
+    · rw [if_neg ht15]; ring
   -- a1 + memset344
   refine (seg (by decide +kernel) wCkA1 hm h0).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
@@ -6510,7 +6510,7 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
         ((wGeoD m₀ i x t).env m (Host.addrOf (kw + 602)).toBitVec) = true) ↔
         t + 1 ≠ 15 := by
       simp only [SBool.eval, eqEval]
-      simp [wGeoD, wvD, Geo.env, Env.base, Sym.eval, BinOp.add.apply, addEval]
+      simp [addEval, wGeoD, wvD, Geo.env, Sym.eval, BitVec.ofNat_add]
       omega
     simp only [PcOk] at h3
     by_cases ht15 : t + 1 = 15
@@ -6624,7 +6624,7 @@ theorem wLeafRunD {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
     have u22 : upCost ((lowOf m₀ 3088).toNat + 2240) 20 22
         ((lowOf m₀ 3088).toNat + 2008) = 168 := up22 _ _
     rw [u20, u20', u22]
-    omega
+    ring
   -- L1 + memcpy800 (src frame2240!)
   refine (seg (by decide +kernel) wCkL1 hm h0).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
@@ -6757,7 +6757,7 @@ theorem wLeafRunD {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
     (getPos (by omega) h1) (by omega)
     (mappedSub (h1.mapped 0 _ _ rfl) (by omega))
     (by unfold NoWrap; rw [t4]; omega) (by rw [t4]; omega)
-    hrc.1 hrc.2.1 hrc.2.2 (gc h1 (hmemC' 20 22 _)) gc2 gc3
+    hrc.1 hrc.2.1 hrc.2.2 (gc h1 (hmemC' 20 22 (.ptr 0 2008))) gc2 gc3
     hRup hCu wSvL4)).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
   have h1 := putPos h1 h4
@@ -6777,7 +6777,7 @@ theorem wLeafRunD {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
     (getPos (by omega) h1) (by omega)
     (mappedSub (h1.mapped 0 _ _ rfl) (by omega))
     (by unfold NoWrap; rw [t5]; omega) (by rw [t5]; omega)
-    hrc.1 hrc.2.1 hrc.2.2 (gc h1 (hmemC' 42 800 _)) gc2 gc3
+    hrc.1 hrc.2.1 hrc.2.2 (gc h1 (hmemC' 42 800 (.ptr 0 1208))) gc2 gc3
     hRup hCu wSvL5)).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
   have h1 := putPos h1 h4
