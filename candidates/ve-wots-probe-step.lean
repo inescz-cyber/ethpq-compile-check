@@ -6635,7 +6635,13 @@ theorem wLeafRunD {kw kc ks ku kf : Nat} {C : Int64 → Prop} {m₀ : MachineDat
     (upCost ((lowOf m₀ 3088).toNat + 2240) 20 22 ((lowOf m₀ 3088).toNat + 2008) + (4 +
     (upCost ((lowOf m₀ 3088).toNat + 2240) 42 800 ((lowOf m₀ 3088).toNat + 1208) + (3 +
     (fiCost ((lowOf m₀ 3088).toNat + 2240) 26 + (27 + (8 + 0)))))))))))))) ?_ ?_
-  · omega
+  · unfold leafCostD
+    have u20 : upCost ((lowOf m₀ 3088).toNat + 2240) 0 20 (baseOf m₀ 6).toNat =
+        635 := up20 _ _ _
+    have u22 : upCost ((lowOf m₀ 3088).toNat + 2240) 20 22
+        ((lowOf m₀ 3088).toNat + 2008) = 645 := up22 _ _ _
+    rw [u20, u22]
+    omega
   -- L1 + memcpy800 (src frame2240!)
   refine (seg (by decide +kernel) wCkL1 hm h0).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
