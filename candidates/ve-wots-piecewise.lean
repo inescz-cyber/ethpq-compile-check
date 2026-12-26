@@ -44,7 +44,7 @@ theorem wots_exact [Host] {kc ks kk kh ku kf kw : Nat}
         [(Common.KeccakF.code, kk)]
     Takes kw fs (fun _ => 61) 3088 Pre
       (fun m => if (_root_.Sphincs.digits (bytesOf m.dmem (reg m .rsi) 20)
-            ((bytesOf m.dmem (reg m .rdx) 1).getD 0).toNat
+            ((bytesOf m.dmem (reg m .rdx) 1).getD 0 0).toNat
             (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 8#64) 8).reverse)
             (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 16#64) 4).reverse)
             (bytesOf m.dmem (reg m .rcx) 20)
