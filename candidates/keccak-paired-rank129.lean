@@ -834,6 +834,15 @@ private def coreParamMap (F : Type*) [Field F] :
     funext p
     by_cases hp : p.2.1 = 0 <;> simp [hp]
 
+
+private lemma core3_delta : ∀ x y : Fin 5,
+    (x + 3 * y + 3) - (x + 3 * y) = 3 := by decide
+private lemma core3_y : ∀ x y : Fin 5, y = 2 * (x + 3 * y - x) := by decide
+private lemma core4_delta : ∀ x y : Fin 5,
+    (x + 3 * y + 1) - (x + 3 * y + 2) = 4 := by decide
+private lemma core4_y : ∀ x y : Fin 5,
+    y = 2 * (x + 3 * y + 2 - x) + 1 := by decide
+
 private lemma finrank_ker_le (F : Type*) [Field F] :
     Module.finrank F (LinearMap.ker (koszulMap F)) ≤ 50 := by
   have hinj : Function.Injective
@@ -847,26 +856,22 @@ private lemma finrank_ker_le (F : Type*) [Field F] :
     · obtain ⟨y, t⟩ := a
       obtain ⟨x, ax, bx⟩ := bp
       rcases hcore with ⟨hδ, hy⟩ | ⟨hδ, hy⟩
-      · have hax : ax = x + 3 * y := by rw [hy]; revert x ax; decide
+      · have hax : ax = x + 3 * y := by rw [hy]; have h : ∀ a b : Fin 5, a = b + 3 * (2 * (a - b)) := by decide; exact h ax x
         have hbx : bx = x + 3 * y + 3 := by
           have h1 : bx = ax + 3 := by rw [← hδ]; abel
           rw [h1, hax]
         subst hax hbx
-        rw [hcore_u y t _ (Or.inl ⟨by revert x y; decide, by
-              revert x y; decide⟩),
-          hcore_v y t _ (Or.inl ⟨by revert x y; decide, by
-              revert x y; decide⟩)]
+        rw [hcore_u y t _ (Or.inl ⟨core3_delta x y, core3_y x y⟩),
+          hcore_v y t _ (Or.inl ⟨core3_delta x y, core3_y x y⟩)]
         have h := congrFun huv (y, 0, x)
         simpa [coreParamMap] using h
-      · have hax : ax = x + 3 * y + 2 := by rw [hy]; revert x ax; decide
+      · have hax : ax = x + 3 * y + 2 := by rw [hy]; have h : ∀ a b : Fin 5, a = b + 3 * (2 * (a - b) + 1) + 2 := by decide; exact h ax x
         have hbx : bx = x + 3 * y + 1 := by
           have h1 : bx = ax + 4 := by rw [← hδ]; abel
-          rw [h1, hax]; revert x y; decide
+          rw [h1, hax]; have h : ∀ a b : Fin 5, a + 3 * b + 2 + 4 = a + 3 * b + 1 := by decide; exact h x y
         subst hax hbx
-        rw [hcore_u y t _ (Or.inr ⟨by revert x y; decide, by
-              revert x y; decide⟩),
-          hcore_v y t _ (Or.inr ⟨by revert x y; decide, by
-              revert x y; decide⟩)]
+        rw [hcore_u y t _ (Or.inr ⟨core4_delta x y, core4_y x y⟩),
+          hcore_v y t _ (Or.inr ⟨core4_delta x y, core4_y x y⟩)]
         have h := congrFun huv (y, 1, x)
         simpa [coreParamMap] using h
     · rw [hzero_u a bp hcore, hzero_v a bp hcore]
@@ -932,11 +937,11 @@ private lemma finrank_range_le_of_cp {F : Type*} [Field F] {r : ℕ}
           simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, hv,
             Pi.zero_apply, ← Finset.sum_mul]
           rw [Finset.sum_congr rfl (g := fun a =>
-            G t a * ((if a = a1 then (1 : F) else 0) * G t a2) -
-              G t a * ((if a = a2 then (1 : F) else 0) * G t a1))
+            G t a * ((if a = a1 then (1 : F) else 0) * G t a2) * H t c -
+              G t a * ((if a = a2 then (1 : F) else 0) * G t a1) * H t c)
             (fun a _ => by ring), Finset.sum_sub_distrib,
             Finset.sum_eq_single a1, Finset.sum_eq_single a2]
-          · simp [mul_comm]
+          · simp only [if_true, mul_one, one_mul]; ring
           · intro b _ hb; simp [hb]
           · intro hmem; exact absurd (Finset.mem_univ a2) hmem
           · intro b _ hb; simp [hb]
@@ -956,7 +961,8 @@ private lemma finrank_range_le_of_cp {F : Type*} [Field F] {r : ℕ}
             ∑ a ∈ Finset.univ \ {a0 t}, G t a • v t a = 0 := by
           have h1 := Finset.add_sum_erase Finset.univ
             (fun a => G t a • v t a) (Finset.mem_univ (a0 t))
-          rw [hrel, Finset.sdiff_singleton_eq_erase] at h1 ⊢
+          rw [hrel] at h1
+          rw [Finset.sdiff_singleton_eq_erase]
           exact h1
         have hveq : v t (a0 t) =
             (G t (a0 t))⁻¹ • (-∑ a ∈ Finset.univ \ {a0 t},
@@ -989,23 +995,22 @@ private lemma finrank_range_le_of_cp {F : Type*} [Field F] {r : ℕ}
           (∑ bp, lam (a, bp) * Tval F bp a' c) =
             ∑ t, (∑ bp, lam (a, bp) * f t bp) * G t a' * H t c := by
         intro a a' c
-        simp only [hT]
+        simp only [hT, Finset.mul_sum]
         rw [Finset.sum_comm]
         refine Finset.sum_congr rfl fun t _ => ?_
         rw [Finset.sum_mul, Finset.sum_mul]
         refine Finset.sum_congr rfl fun bp _ => by ring
-      have hR : ∀ t, (∑ a, (∑ bp, lam (a, bp) * f t bp) • v t a)
-            (a1, a2, c) =
+      have hR : ∀ t, (∑ a, ((∑ bp, lam (a, bp) * f t bp) • v t a)
+            (a1, a2, c)) =
           (∑ bp, lam (a1, bp) * f t bp) * G t a2 * H t c -
             (∑ bp, lam (a2, bp) * f t bp) * G t a1 * H t c := by
         intro t
-        simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, hv]
-        rw [← Finset.sum_mul, ← Finset.sum_mul,
-          Finset.sum_congr rfl (g := fun a =>
+        simp only [Pi.smul_apply, smul_eq_mul, hv]
+        rw [Finset.sum_congr rfl (g := fun a =>
             (∑ bp, lam (a, bp) * f t bp) *
-                ((if a = a1 then (1 : F) else 0) * G t a2) -
+                ((if a = a1 then (1 : F) else 0) * G t a2) * H t c -
               (∑ bp, lam (a, bp) * f t bp) *
-                ((if a = a2 then (1 : F) else 0) * G t a1))
+                ((if a = a2 then (1 : F) else 0) * G t a1) * H t c)
             (fun a _ => by ring),
           Finset.sum_sub_distrib, Finset.sum_eq_single a1,
           Finset.sum_eq_single a2]
@@ -1119,13 +1124,14 @@ private lemma cp_ext_iff {R : Type*} [CommRing R] (r : ℕ) :
       intro a b
       rw [hcp X Y (u.1, a, b), Finset.sum_mul, Finset.sum_mul]
       refine Finset.sum_congr rfl fun t _ => by ring
-    simp only [hterm, Finset.sum_comm (s := Finset.univ)
-      (t := Finset.univ)]
+    rw [Finset.sum_congr rfl (fun a _ =>
+      Finset.sum_congr rfl (fun b _ => hterm a b)),
+      Finset.sum_congr rfl (fun a _ => Finset.sum_comm),
+      Finset.sum_comm]
     refine Finset.sum_congr rfl fun t _ => ?_
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun a _ => ?_
     rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun b _ => by ring
 
 private lemma sandwich {R : Type*} [CommRing R] [Nontrivial R] :
     ∃ n, 129 ≤ n ∧ n ≤ 225 ∧ ∀ r,
