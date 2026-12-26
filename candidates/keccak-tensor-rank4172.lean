@@ -386,6 +386,13 @@ private lemma flatMap_flatMap' {α β γ : Type*} (l : List α)
   | nil => simp
   | cons a l ih => simp [List.flatMap_cons, ih]
 
+private lemma flatMap_map' {α β γ : Type*} (l : List α)
+    (f : α → β) (g : β → List γ) :
+    (l.map f).flatMap g = l.flatMap fun a => g (f a) := by
+  induction l with
+  | nil => simp
+  | cons a l ih => simp [List.flatMap_cons, ih]
+
 private lemma expand3 (A B C : List (Nat × ℤ)) (a b d : Nat)
     (ha : a < 25) (hb : b < 25) (hd : d < 64)
     (hA : ∀ p ∈ A, p.1 < 25) (hB : ∀ p ∈ B, p.1 < 25)
@@ -455,9 +462,17 @@ private lemma expand3 (A B C : List (Nat × ℤ)) (a b d : Nat)
     obtain ⟨p, hp, q, hq, rfl⟩ := he
     exact ⟨hA p hp, hB q hq⟩
   rw [key _ hl]
-  congr 1
+  apply congrArg List.sum
+  apply congrArg (List.map _)
   rw [flatMap_flatMap']
-  congr 1
+  apply List.flatMap_congr
+  intro p _
+  rw [flatMap_map']
+  apply List.flatMap_congr
+  intro q _
+  apply List.map_congr_left
+  intro r _
+  simp [mul_assoc]
 
 private lemma terms_bounds :
     ∀ t ∈ terms72, (∀ p ∈ t.1, p.1 < 25) ∧ (∀ p ∈ t.2.1, p.1 < 25) ∧
