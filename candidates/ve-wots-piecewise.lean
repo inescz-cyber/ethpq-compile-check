@@ -4503,6 +4503,305 @@ variable [Host]
 
 abbrev wCode : List Directive := Sphincs.WotsLeaf.code
 
+/-- Entry registers as variables, extending #5310's `mv`:
+0 out, 1 seed, 2 key, 3 msg, 4 rsp, 5-10 callee-saved, 11 return,
+12 signature, 13 counter. -/
+def wv (m : MachineData) : Nat → BitVec 64
+  | 12 => reg m .r9
+  | 13 => reg m .r8
+  | j => mv m 0 j
+
+/-- The precondition, exactly the selected theorem's `Pre` (round-constant
+contents included: without them the machine digits need not equal the
+specification digits). -/
+def WPre (m : MachineData) : Prop :=
+  let Buf (a : BitVec 64) (n : Nat) : Prop :=
+    Mapped m.dmem a n ∧ NoWrap a n ∧ Apart a n (rspOf m - BitVec.ofNat 64 3088) 3096
+  (StackOk m 3088 ∧ Buf rcAt 192 ∧ Buf (reg m .rdi) 61) ∧ Buf (reg m .rsi) 20 ∧
+    Buf (reg m .rdx) 24 ∧ Buf (reg m .rcx) 20 ∧ Buf (reg m .r9) 800 ∧
+    Apart (reg m .rdi) 61 (reg m .rsi) 20 ∧ Apart (reg m .rdi) 61 (reg m .rdx) 24 ∧
+    Apart (reg m .rdi) 61 (reg m .rcx) 20 ∧ Apart (reg m .rdi) 61 (reg m .r9) 800 ∧
+    Apart (reg m .rsi) 20 (reg m .rdx) 24 ∧ Apart (reg m .rsi) 20 (reg m .rcx) 20 ∧
+    Apart (reg m .rdx) 24 (reg m .rcx) 20 ∧
+    BytesAt m.dmem rcAt
+      (LeanVM.Parameters.keccakRC.flatMap LeanVM.Protocol.KeccakHash.wordBytes) ∧
+    Apart rcAt 192 (reg m .rdi) 61 ∧
+    GotAt m 3088 [(reg m .rdi, 61), (reg m .rsi, 20), (reg m .rdx, 24),
+      (reg m .rcx, 20), (reg m .r9, 800)] ["memcpy", "memset"]
+
+/-- Confinement region: the 61 output bytes and the 3088 stack bytes. -/
+def WR (m : MachineData) (p : BitVec 64) : Prop :=
+  InRange (reg m .rdi) 61 p ∨ InRange (lowOf m 3088) 3088 p
+
+/-- The specification digits of the entry state, extracted inline from
+seed/key/message/counter exactly as in the selected theorem. -/
+def digitsOf (m : MachineData) : List Nat :=
+  _root_.Sphincs.digits (bytesOf m.dmem (reg m .rsi) 20)
+    ((bytesOf m.dmem (reg m .rdx) 1).getD 0 0).toNat
+    (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 8#64) 8).reverse)
+    (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 16#64) 4).reverse)
+    (bytesOf m.dmem (reg m .rcx) 20)
+    (HashSig.bigEndian 4 (reg m .r8).toNat)
+
+/-! ## Costs -/
+
+/-- One chain step at stack bottom `F`: glue 156 plus callees. -/
+def stepCost (F : Nat) : Nat :=
+  156 + (stCost (F + 1208) 344 + 123 + 113 +
+    (cpCost (F + 2008) (F + 1208) 200 + stCost (F + 1040) 136 +
+      cpCost (F + 1040) (F + 1408) 62 + 6005))
+
+/-- The leaf at stack bottom `F`, signature at `S`: glue 68 plus callees. -/
+def leafCost (F S : Nat) : Nat :=
+  68 + (cpCost (F + 1208) S 800 + stCost (F + 2240) 344 +
+    upCost (F + 2240) 0 20 0 + upCost (F + 2240) 20 22 (F + 2008) +
+    upCost (F + 2240) 42 800 (F + 1208) + fiCost (F + 296) (F + 2240) 26)
+
+/-- The some-path total, `z` digits equal to 15. -/
+def someCost (F S z : Nat) : Nat :=
+  7066 + 81 + 40 * 26 + 4 * (40 - z) + 225 * stepCost F + leafCost F S
+
+/-- The exact step count of the entry state. -/
+def wCost (m : MachineData) : Nat :=
+  if (digitsOf m).sum = _root_.Sphincs.targetSum then
+    someCost (lowOf m 3088).toNat (reg m .r9).toNat ((digitsOf m).count 15)
+  else 7077
+
+theorem cpSmall {n : Nat} (hn : n ≠ 0) (h8 : ¬ 8 ∣ n) (a d : Nat) :
+    cpCost a d n = 13 + 5 * n := by
+  unfold cpCost
+  rw [ite_neg hn, ite_neg (by omega)]
+
+theorem stEval {F a n : Nat} (hn : n ≠ 0) (h8 : 8 ∣ n) (ha : 8 ∣ a ↔ 8 ∣ F) :
+    stCost a n = if 8 ∣ F then 13 + 4 * (n / 8) else 11 + 4 * n := by
+  unfold stCost
+  rw [ite_neg hn]
+  simp only [h8, ha, and_true]
+
+theorem cp200 (F : Nat) :
+    cpCost (F + 2008) (F + 1208) 200 = if 8 ∣ F then 137 else 1013 := by
+  unfold cpCost
+  rw [ite_neg (by decide)]
+  have h : (8 ∣ F + 2008 ∧ 8 ∣ F + 1208 ∧ 8 ∣ 200) ↔ 8 ∣ F := by omega
+  simp only [h]
+
+theorem cp800 (F S : Nat) :
+    cpCost (F + 1208) S 800 = if 8 ∣ F ∧ 8 ∣ S then 512 else 4013 := by
+  unfold cpCost
+  rw [ite_neg (by decide)]
+  have h : (8 ∣ F + 1208 ∧ 8 ∣ S ∧ 8 ∣ 800) ↔ 8 ∣ F ∧ 8 ∣ S := by omega
+  simp only [h]
+
+theorem hh66 (F : Nat) : hhCost (F + 1208) (F + 2240) 66 = 6714 := by
+  have hs : stCost (F + 1208 + 66) (136 - 66) = 291 := by
+    unfold stCost
+    rw [ite_neg (by decide), ite_neg (by omega)]
+  unfold hhCost
+  rw [hs, cpSmall (by decide) (by decide)]
+
+theorem up20 (a d : Nat) : upCost a 0 20 d = 158 := by
+  unfold upCost upL
+  rw [ite_pos (by decide), cpSmall (by decide) (by decide)]
+
+theorem up22 (a d : Nat) : upCost a 20 22 d = 168 := by
+  unfold upCost upL
+  rw [ite_pos (by decide), cpSmall (by decide) (by decide)]
+
+theorem up800 (F : Nat) : upCost (F + 2240) 42 800 (F + 1208) = 40628 := by
+  have c136 : cpCost (F + 2240 + 200) (F + 1208 + (136 - 42)) 136 = 693 := by
+    unfold cpCost
+    rw [ite_neg (by decide), ite_neg (by omega)]
+  unfold upCost upL
+  rw [ite_neg (by decide), cpSmall (by decide) (by decide), c136,
+    cpSmall (by decide) (by decide)]
+  decide
+
+theorem fi26 (F : Nat) :
+    fiCost (F + 296) (F + 2240) 26 = if 8 ∣ F then 6443 else 7793 := by
+  have c200 : cpCost (F + 296 + 144) (F + 2240) 200 =
+      if 8 ∣ F then 137 else 1013 := by
+    unfold cpCost
+    rw [ite_neg (by decide)]
+    have h : (8 ∣ F + 296 + 144 ∧ 8 ∣ F + 2240 ∧ 8 ∣ 200) ↔ 8 ∣ F := by omega
+    simp only [h]
+  unfold fiCost
+  rw [c200, stEval (by decide) (by decide) (by omega : 8 ∣ F + 296 + 8 ↔ 8 ∣ F),
+    cpSmall (by decide) (by decide)]
+  by_cases hF : 8 ∣ F <;> simp [hF]
+
+theorem stepCost_eq (F : Nat) :
+    stepCost F = if 8 ∣ F then 7123 else 9675 := by
+  unfold stepCost
+  rw [stEval (by decide) (by decide) (by omega : 8 ∣ F + 1208 ↔ 8 ∣ F), cp200 F,
+    stEval (by decide) (by decide) (by omega : 8 ∣ F + 1040 ↔ 8 ∣ F),
+    cpSmall (by decide) (by decide)]
+  by_cases hF : 8 ∣ F <;> simp [hF]
+
+theorem leafCost_eq (F S : Nat) :
+    leafCost F S =
+      if 8 ∣ F then (if 8 ∣ S then 48162 else 51663) else 54215 := by
+  unfold leafCost
+  rw [cp800 F S, stEval (by decide) (by decide) (by omega : 8 ∣ F + 2240 ↔ 8 ∣ F),
+    up20, up22, up800 F, fi26 F]
+  by_cases hF : 8 ∣ F <;> by_cases hS : 8 ∣ S <;> simp [hF, hS]
+
+theorem someCost_eq (F S z : Nat) :
+    someCost F S z =
+      (if 8 ∣ F then (if 8 ∣ S then 1659025 else 1662526) else 2239278) +
+        4 * (40 - z) := by
+  unfold someCost
+  rw [stepCost_eq F, leafCost_eq F S]
+  by_cases hF : 8 ∣ F <;> by_cases hS : 8 ∣ S <;> simp [hF, hS] <;> omega
+
+/-! ## Digit coupling
+
+The only data dependence: 225 chain steps from `Σx = 375`, and the
+4 steps skipped at each digit 15. -/
+
+theorem chain_sum (ds : List Nat) (s : Nat) (h : ∀ x ∈ ds, x ≤ 15) :
+    (ds.map fun x => (if x = 15 then 0 else 4) + (15 - x) * s).sum +
+        ds.sum * s + 4 * ds.count 15 =
+      ds.length * (4 + 15 * s) := by
+  induction ds with
+  | nil => simp
+  | cons x ds ih =>
+    have hx : x ≤ 15 := h x (by simp)
+    have ih' := ih (fun y hy => h y (by simp [hy]))
+    have hmul : (15 - x) * s + x * s = 15 * s := by
+      rw [← Nat.add_mul]
+      congr 1
+      omega
+    have e1 : (ds.length + 1) * (4 + 15 * s) =
+        ds.length * (4 + 15 * s) + (4 + 15 * s) := by
+      rw [Nat.add_mul, Nat.one_mul]
+    have e2 : (x + ds.sum) * s = x * s + ds.sum * s := Nat.add_mul _ _ _
+    simp only [List.map_cons, List.sum_cons, List.length_cons, List.count_cons]
+    by_cases hx15 : x = 15
+    · subst hx15
+      simp at hmul ⊢
+      omega
+    · simp [hx15]
+      omega
+
+theorem chain_steps (ds : List Nat) (s : Nat) (h15 : ∀ x ∈ ds, x ≤ 15)
+    (hlen : ds.length = 40) (hsum : ds.sum = 375) :
+    (ds.map fun x => (if x = 15 then 0 else 4) + (15 - x) * s).sum =
+      4 * (40 - ds.count 15) + 225 * s := by
+  have h := chain_sum ds s h15
+  rw [hlen, hsum] at h
+  have hc : ds.count 15 ≤ 40 := by
+    rw [← hlen]
+    exact List.count_le_length
+  omega
+
+/-! ## Geometries
+
+Region 0 is the whole 3088-byte stack plus the return slot (3096);
+the wots frame RSP is `ptr 0 680`, frame offset `o` is `ptr 0 (680 + o)`,
+callee stacks live below 680. Two geometries, because the precondition
+does not separate the signature from seed/key/message, nor the round
+constants from the inputs: encoding carries seed/key/message, the
+chain/leaf phase carries signature/output; round constants are a side
+fact (`BytesAt` + apart from output and stack, so `Fr` preserves them),
+never a region. GOT slots are regions in both. -/
+
+def wGeoE (m : MachineData) : Geo :=
+  ⟨[(lowOf m 3088, 3096), (gotAddr "memset", 8), (reg m .rsi, 20),
+    (reg m .rdx, 24), (reg m .rcx, 20), (gotAddr "memcpy", 8)], wv m,
+   [1, 2, 3, 4, 5]⟩
+
+def wShE : Shape :=
+  { sizes := [3096, 8, 20, 24, 20, 8], ro := [1, 2, 3, 4, 5],
+    gots := [("memset", 1), ("memcpy", 5)] }
+
+def wGeoF (m : MachineData) : Geo :=
+  ⟨[(lowOf m 3088, 3096), (gotAddr "memset", 8), (reg m .r9, 800),
+    (gotAddr "memcpy", 8), (reg m .rdi, 61), (reg m .rdx, 24),
+    (reg m .rsi, 20)], wv m, [1, 2, 3, 5, 6]⟩
+
+def wShF : Shape :=
+  { sizes := [3096, 8, 800, 8, 61, 24, 20], ro := [1, 2, 3, 5, 6],
+    gots := [("memset", 1), ("memcpy", 3)] }
+
+/-- Callee-saved pushes and the return slot, at their frame offsets
+(`680 + 2360 = 3040` upwards). -/
+def wSaved : List Write :=
+  [⟨0, 3040, 8, .var 5⟩, ⟨0, 3048, 8, .var 7⟩, ⟨0, 3056, 8, .var 8⟩,
+   ⟨0, 3064, 8, .var 9⟩, ⟨0, 3072, 8, .var 10⟩, ⟨0, 3080, 8, .var 6⟩,
+   ⟨0, 3088, 8, .var 11⟩]
+
+def wGotE : List Write := [⟨1, 0, 8, .label "memset"⟩, ⟨5, 0, 8, .label "memcpy"⟩]
+def wGotF : List Write := [⟨1, 0, 8, .label "memset"⟩, ⟨3, 0, 8, .label "memcpy"⟩]
+
+/-- Entry facts. -/
+def wIn : Abs :=
+  ⟨(.rdi, .var 0) :: (.rsi, .ptr 2 0) :: (.rdx, .ptr 3 0) :: (.rcx, .ptr 4 0) ::
+    (.r8, .var 13) :: (.r9, .var 12) :: (.rsp, .ptr 0 3088) :: keep.tail,
+   ⟨0, 3088, 8, .var 11⟩ :: wGotE⟩
+
+/-- After E0, at the `hash` call: RDI = encoding out (`680+528`),
+RSI = input (`680+1560`), RDX = 66; spills out/seed/key/layer/tree/leaf
+at frame 184/192/80/7/224/180. Slot values that are loads of the input
+regions are written as the corresponding region loads; the exact `Sym`
+forms are fixed at the first decide probe. -/
+def wE0 : Abs :=
+  ⟨[(.rdi, .ptr 0 1208), (.rsi, .ptr 0 2240), (.rdx, .lit 66),
+    (.r15, .ptr 0 1208), (.rsp, .ptr 0 672)],
+   ⟨0, 864, 8, .var 0⟩ :: ⟨0, 872, 8, .ptr 2 0⟩ :: ⟨0, 760, 8, .ptr 3 0⟩ ::
+     ⟨0, 1032, 8, .var 12⟩ :: wSaved ++ wGotE⟩
+
+/-- After E1+E2 prefix `j` (0 ≤ j ≤ 20): digits `2j` written at frame
+1560.., RAX = 2j+1, R15 = encoding + j. Digit byte writes are the
+nibble loads of the encoding; their `Sym` forms are probe-fixed. -/
+def wE2 (j : Nat) : Abs :=
+  ⟨[(.rax, .lit (2 * j + 1)), (.r15, .ptr 0 (1208 + j)), (.rsp, .ptr 0 680)],
+   wSaved ++ wGotE⟩
+
+/-- After E3, at `jne .LBB12_24`: R13 is the nested-add sum expression
+over the 40 digit loads (form probe-fixed), digit words spilled at
+frame 48..352. -/
+def wE3 : Abs :=
+  ⟨[(.rsp, .ptr 0 680)], wSaved ++ wGotE⟩
+
+/-- Some-path head after F0 setup, at `.LBB12_4` for chain `i`:
+RBX = memset GOT, R12 = memcpy GOT, R14 = hasher buffer (`680+728`),
+digits at frame 8..48, address material at 144/152/160. -/
+def wHead (i : Nat) : Abs :=
+  ⟨[(.rax, .lit i), (.rbx, .label "memset"), (.r12, .label "memcpy"),
+    (.r14, .ptr 0 1408), (.rsp, .ptr 0 680)],
+   wSaved ++ wGotF⟩
+
+/-- Chain-step head at `.LBB12_6`, step counter `t` in R13 and frame 88,
+current digest at frame 112/120/128, seed pointer at frame 192. -/
+def wStep (t : Nat) : Abs :=
+  ⟨[(.r13, .lit t), (.rbx, .label "memset"), (.r12, .label "memcpy"),
+    (.r14, .ptr 0 1408), (.rsp, .ptr 0 680)],
+   ⟨0, 872, 8, .var 1⟩ :: wSaved ++ wGotF⟩
+
+/-- Leaf head at `.LBB12_23`. -/
+def wLeaf : Abs :=
+  ⟨[(.rsp, .ptr 0 680)], wSaved ++ wGotF⟩
+
+/-- At the final `ret`, either path. -/
+def wEnd : Abs :=
+  ⟨[(.rsp, .ptr 0 3088)], ⟨0, 3088, 8, .var 11⟩ :: wSaved⟩
+
+def wOut : Abs := ⟨(.rsp, .ptr 0 3096) :: keep.tail, []⟩
+
+/-- None-epilogue entry in `wGeoF`: output pointer spilled at frame 184. -/
+def wNone : Abs :=
+  ⟨[(.rsp, .ptr 0 680)], ⟨0, 864, 8, .ptr 4 0⟩ :: wSaved ++ wGotF⟩
+
+/-- Some-path setup entry in `wGeoF`, just after the E3 branch. -/
+def wSome : Abs :=
+  ⟨[(.rsp, .ptr 0 680)], ⟨0, 760, 8, .ptr 5 0⟩ :: wSaved ++ wGotF⟩
+
+/-! ## Segment targets E0-E4 (encoding + none epilogue)
+
+Windows: E0-E3 write only the frame `[(0, 680, 3088)]` (E1's hash also
+its stack below 680, so its call window is `[(0, 0, 3088)]`); E4 adds
+the output byte `[(4, 0, 1)]` in `wGeoF`. -/
+
 theorem wE0check : check wShE [(0, 672, 3088)] wIn ((wCode.drop 0).take (44 - 0)) wE0 =
     some (.call Common.Hash.entryLabel, 43) := by decide +kernel
 
@@ -4538,6 +4837,32 @@ theorem wE3check : check wShE [(0, 680, 3088)] (wE2 20)
 theorem wE4check : check wShF [(0, 680, 3088), (4, 0, 1)] wNone
     ((wCode.drop 603).take (615 - 603)) wOut = some (.ret (.var 11), 10) := by
   decide +kernel
+
+/-- Digit shape: length 40, entries ≤ 15, definitional from
+`Sphincs.digits = base2b _ 4 chainCount` (each entry is `_ % 2 ^ 4`);
+`WPre` is not needed. This closes SORRY-5 as stated, but it is NOT the
+functional bridge the composition still needs (66 input bytes =
+`seed ‖ address ‖ message ‖ counter`, E2 nibbles = `digitsOf m`, E3
+sum expression evaluates to `(digitsOf m).sum`, `jne` iff sum ≠ 375):
+that remains open inside SORRY-12. -/
+theorem digits_bridge (m : MachineData) (_hm : WPre m) :
+    (digitsOf m).length = 40 ∧ (∀ x ∈ digitsOf m, x ≤ 15) := by
+  simp only [digitsOf, _root_.Sphincs.digits, _root_.Sphincs.chainCount,
+    HashSig.base2b, List.length_map, List.length_range]
+  refine ⟨trivial, fun x hx => ?_⟩
+  simp only [List.mem_map, List.mem_range] at hx
+  obtain ⟨i, -, rfl⟩ := hx
+  exact Nat.lt_succ_iff.mp (Nat.mod_lt _ (show 0 < 2 ^ 4 by decide))
+
+/-! ## Segment targets F (some path)
+
+F0 setup 81 + outer head/tail 13 + 13 per chain; one chain step
+`stepCost F`; leaf `leafCost F S`. Windows `[(0, 0, 3088)]`, leaf adds
+`[(4, 0, 61)]`. Indirect calls `*%rbx`/`*%r12` are `callP`/`callF`
+against `entries` once the segment exit is `.call "memset"` /
+`.call "memcpy"` and the Abs register facts pin RBX/R12 to the GOT
+slots (callee-saved across the other calls, reloaded in the dead
+absorb blocks and at `.LBB12_20`). -/
 
 theorem wF0check : check wShF [(0, 680, 3088)] wSome
     ((wCode.drop 165).take (246 - 165)) (wHead 0) = some (.jump ".LWotsLeaf_4", 81) := by
