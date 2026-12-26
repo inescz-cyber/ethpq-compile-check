@@ -5690,8 +5690,11 @@ theorem wRunCostsB {I : MachineState → Prop} {P : Nat → MachineData → Prop
             rw [e] at h
             exact h)
           _ _ (wRunCostsB r (i + 1) m' h1'
-            (fun k hk m'' hm'' => hstep (k + 1) (by omega) m''
-              (by rw [show i + (k + 1) = i + 1 + k from by omega]; exact hm'')))
+            (fun k hk m'' hm'' => by
+              have hrun := hstep (k + 1) (by omega) m''
+                (by rw [show i + (k + 1) = i + 1 + k from by omega]; exact hm'')
+              rw [show i + (k + 1) = i + 1 + k from by omega] at hrun
+              exact hrun))
       exact hrest
 
 /-! ## Replacement statements SORRY-7/8 as interfaces
@@ -5701,6 +5704,7 @@ Abs). These are the exact forms the composition consumes; proving
 them is the segment work (subsegment `check`s + `callSt 672` /
 `callCp' 672` / `callKf' 672` / `callUp 672` / `callFi`). -/
 
+set_option maxHeartbeats 800000 in
 theorem wChainComp {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
     {ds : List Nat} {cost : Nat → Nat}
     (hstep : ∀ (i : Nat) (m : MachineData), i < 40 →
@@ -5752,6 +5756,7 @@ branch-resolved pc. `hNone` is E4 (10) + `wDoneOf`; `hSome` is F0
 (81) + `wChainComp` + leaf. The branch on the digit sum and the
 total arithmetic are proved here. -/
 
+set_option maxHeartbeats 800000 in
 theorem wExactComp {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
     {ds : List Nat} {N : Nat}
     (htotSome : ds.sum = 375 → 7067 + N = wCost m₀)
@@ -5794,12 +5799,6 @@ theorem wExactComp {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
       exact hNone m' h1 h2 hsum
     exact Run.cast (htotNone hsum) (@Run.bind _ _ _ _ hP 7067 _ hEnc)
 
-end WotsLeaf` of the final section (reopens the namespace, like the
-lane C helpers). Everything here is sorry-free; the remaining work is
-
-namespace WotsLeaf
-open NativeRustcX64 NativeRustcX64.Sym
-open _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime
 end WotsLeaf
 
 #print axioms WotsLeaf.wGeoF'_ok
