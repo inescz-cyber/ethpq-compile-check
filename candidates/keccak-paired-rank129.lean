@@ -869,6 +869,7 @@ private lemma finrank_ker_le (F : Type*) [Field F] :
           coreParamMap, LinearMap.coe_mk, AddHom.coe_mk,
           Bool.false_eq_true, if_false] at h
         exact h
+      · dsimp only at hδ hy
         have hax : ax = x + 3 * y + 2 := by
           rw [hy]
           have h : ∀ a b : Fin 5,
