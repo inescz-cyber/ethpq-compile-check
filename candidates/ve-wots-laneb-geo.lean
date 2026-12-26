@@ -5073,10 +5073,7 @@ theorem wots_exact {kc ks kk kh ku kf kw kt : Nat}
               (HashSig.bigEndian 4 (reg m .r8).toNat)).count 15)
         else 7076) := by
   intro Takes Buf rc Frame Pre fs m hm
-  obtain ⟨⟨hstk, hrc, hout⟩, hseed, hkey, hmsg, hsig, a1, a2, a3, a4, a5, a6, a7,
-    hbytes, harc, hgot⟩ := hm
-  have hm' : WPre m := ⟨⟨hstk, hrc, hout⟩, hseed, hkey, hmsg, hsig, a1, a2, a3, a4,
-    a5, a6, a7, hbytes, harc, hgot⟩
+  have hm' : WPre m := hm
   have hfs : ∀ f ∈ [(Sphincs.WotsLeaf.code, kw), (Common.Hash.code, kh), (Common.Update.code, ku),
         (Common.Finalize.code, kf), (Common.Memcpy.code, kc),
         (Common.Memset.code, ks), (Common.KeccakF.code, kk)], Placed f.1 f.2 := by
