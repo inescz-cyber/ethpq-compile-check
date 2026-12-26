@@ -149,7 +149,7 @@ theorem runCommitments_padded_stopped {config : Configuration Cfg Address}
     (A : StopAdv Cfg Query Address Y config) (tag₀ : Cfg) (root₀ : Y)
     (rounds firstRound : ℕ) (s : A.St) (k : ℕ)
     (e : ExtractorState Cfg Query Address Y config) :
-    (paddedAdversary ⟨St, init, commit, opening⟩ tag₀ root₀).committer.runCommitments rounds firstRound
+    (paddedAdversary A tag₀ root₀).committer.runCommitments rounds firstRound
         (s, some k) e =
       pure ((s, some (k + rounds)),
         { cumulativeLog := e.cumulativeLog
@@ -165,7 +165,7 @@ theorem runCommitments_padded_stopped {config : Configuration Cfg Address}
   | succ rounds ih =>
       simp only [SequentialCommitter.runCommitments, paddedAdversary,
         OracleComp.withQueryLog_pure, pure_bind]
-      show (paddedAdversary ⟨St, init, commit, opening⟩ tag₀ root₀).committer.runCommitments rounds
+      show (paddedAdversary A tag₀ root₀).committer.runCommitments rounds
             (firstRound + 1) (s, some (k + 1)) (e.record tag₀ [] root₀) = _
       rw [ih]
       simp only [ExtractorState.record, List.replicate_succ, List.append_assoc,
@@ -181,11 +181,11 @@ theorem runCommitments_padded_running {config : Configuration Cfg Address}
     (A : StopAdv Cfg Query Address Y config) (tag₀ : Cfg) (root₀ : Y)
     (rounds firstRound : ℕ) (s : A.St)
     (e : ExtractorState Cfg Query Address Y config) :
-    (paddedAdversary ⟨St, init, commit, opening⟩ tag₀ root₀).committer.runCommitments rounds firstRound
+    (paddedAdversary A tag₀ root₀).committer.runCommitments rounds firstRound
         (s, none) e =
       (fun p : A.St × ExtractorState Cfg Query Address Y config × Option ℕ =>
         (((p.1, p.2.2), padState tag₀ root₀ (p.2.2.getD 0) p.2.1) :
-          (paddedAdversary ⟨St, init, commit, opening⟩ tag₀ root₀).committer.State ×
+          (paddedAdversary A tag₀ root₀).committer.State ×
             ExtractorState Cfg Query Address Y config)) <$>
         run A.St A.commit rounds firstRound s e := by
   induction rounds generalizing firstRound s e with
@@ -200,7 +200,7 @@ theorem runCommitments_padded_running {config : Configuration Cfg Address}
       rintro ⟨⟨out, s'⟩, log⟩
       cases out with
       | none =>
-          show (paddedAdversary ⟨St, init, commit, opening⟩ tag₀ root₀).committer.runCommitments rounds
+          show (paddedAdversary A tag₀ root₀).committer.runCommitments rounds
                 (firstRound + 1) (s', some 1) (e.record tag₀ log root₀) =
               (fun p : A.St × ExtractorState Cfg Query Address Y config ×
                   Option ℕ =>
@@ -225,7 +225,7 @@ theorem extractabilityInner_padded [DecidableEq Y]
     (model : MerkleTreeExtractability.NodeQueryModel Query Address Y)
     (config : Configuration Cfg Address) (rounds : ℕ)
     (A : StopAdv Cfg Query Address Y config) (tag₀ : Cfg) (root₀ : Y) :
-    extractabilityInner model config rounds (paddedAdversary ⟨St, init, commit, opening⟩ tag₀ root₀) =
+    extractabilityInner model config rounds (paddedAdversary A tag₀ root₀) =
       (fun p : Transcript Cfg Query Address Y config × Option ℕ =>
         { p.1 with
           extractorState :=
@@ -236,7 +236,7 @@ theorem extractabilityInner_padded [DecidableEq Y]
           pureOC (Transcript.mk p.2.1 attempts q.2, p.2.2)) := by
   unfold extractabilityInner
     SequentialCommitter.runFromEmpty
-  rw [show (paddedAdversary ⟨St, init, commit, opening⟩ tag₀ root₀).committer.initialState =
+  rw [show (paddedAdversary A tag₀ root₀).committer.initialState =
         (A.init, none) from rfl,
     runCommitments_padded_running]
   simp only [bindOC, pureOC, bind_map_left, map_bind, map_pure]
