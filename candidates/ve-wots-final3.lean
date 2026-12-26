@@ -6145,7 +6145,7 @@ theorem wSatSucc {m₀ : MachineData} {i x t : Nat} {m : MachineData}
       simp only [wBaseSlots, wSaved, wGotF, List.mem_cons, List.mem_append,
         List.mem_singleton, List.not_mem_nil, or_false] at hw0
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
-      exact hw0.elim (fun hw0 => hw0.elim (fun hh => Or.inl (by rw [hh])) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inl (by rw [hh]))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inl (by rw [hh])))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inl (by rw [hh]))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hh])))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hh]))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hh])))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hh]))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hh])))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hh]))))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hh])))))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hh]))))))))))))) (fun hw0 => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [h])))))))))))))))))))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hh]))))))))))))))) (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hh])))))))))))))))))
+      exact hw0.elim (fun hw0 => hw0.elim (fun hh => Or.inl (by rw [hh])) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inl (by rw [hh]))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inl (by rw [hh])))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inl (by rw [hh]))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hh])))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hh]))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hh])))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hh]))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hh])))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hh]))))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hh])))))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hh]))))))))))))) (fun hw0 => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hh])))))))))))))))))))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hh]))))))))))))))) (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by rw [hh])))))))))))))))))
 def wStepA2' : Abs := ⟨wStepA2.regs, ⟨0, 768, 8, .var 19⟩ :: wBaseSlots⟩
 def wLeafMid' : Abs := ⟨(wLeafPos 0).regs, wLeafSlots⟩
 
@@ -6226,7 +6226,7 @@ theorem wStepCostId (a b c : Nat) :
     (23 + (a + (12 + (5 + (7 + (2 + (5 + (123 + (5 + (4 + (3 + (7 + (2 + (5 + (113 + (5 + (4 + (5 + (b + (2 + (6 + (c + (4 + (323 + (38 + (6005 + (12 + 0)))))))))))))))))))))))))) = 156 + (a + 123 + 113 + (b + c + 323 + 6005)) + 0) := by
   omega
 
-set_option maxHeartbeats 16000000 in
+set_option maxHeartbeats 8000000 in
 theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} :
     WStepRunPropD (kw := kw) (kc := kc) (ks := ks) (kk := kk) C m₀ := by
   intro hw hc hs hk hm₀ hC t i x m ht hi hx hm h0
@@ -6307,8 +6307,16 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
     generalize stCost ((lowOf m₀ 3088).toNat + 1040) 136 = c
     generalize cpCost ((lowOf m₀ 3088).toNat + 1040) ((lowOf m₀ 3088).toNat + 1408) 62 = d
     by_cases ht15 : t + 1 = 15
-    · rw [if_pos ht15]; exact (wStepCostId a b c).1
-    · rw [if_neg ht15]; exact (wStepCostId a b c).2
+    · rw [if_pos ht15]
+      clear seg pcT pcF pcJ hW wStack hC hCw hCc hCs hCk ec es ek hG hm h0
+        hw hc hs hk hstk hrc hout hseed hkey hmsg hsig hrcb hgot hB hnw at'
+        c22 c20 c62 ht hi hx d ht15
+      omega
+    · rw [if_neg ht15]
+      clear seg pcT pcF pcJ hW wStack hC hCw hCc hCs hCk ec es ek hG hm h0
+        hw hc hs hk hstk hrc hout hseed hkey hmsg hsig hrcb hgot hB hnw at'
+        c22 c20 c62 ht hi hx d ht15
+      omega
   -- a1 + memset344
   refine (seg (by decide +kernel) wCkA1 hm h0).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
