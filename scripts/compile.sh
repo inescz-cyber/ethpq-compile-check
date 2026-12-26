@@ -27,6 +27,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "wave2-ve-wots-whnf" ] && CANDIDATE="ve-wots-probe-whnf" # ve wots laneB2 whnf probe alias
 [ "$CANDIDATE" = "wave2-ve-wots-final2" ] && CANDIDATE="ve-wots-final2" # ve wots ronde2 final2 alias
 [ "$CANDIDATE" = "wave2-ve-wots-chain" ] && CANDIDATE="ve-wots-probe-chain" # ve wots laneE chain alias
+[ "$CANDIDATE" = "wave2-ve-wots-final3" ] && CANDIDATE="ve-wots-final3" # ve wots ronde3 final3 alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
@@ -605,7 +606,7 @@ elif [ "$CANDIDATE" = "ve-childrenproven" ]; then
     LEAN_NUM_THREADS=1 timeout 2400 lake env lean --trust=0 "candidates/${CANDIDATE}.lean" 2>&1 | tee -a "$LOG"; CODE=${PIPESTATUS[0]}
     echo "--- candidate exit=$CODE $(date +%s)" | tee -a "$LOG"
   fi
-elif [ "$CANDIDATE" = "ve-wots-piecewise" ] || [ "$CANDIDATE" = "ve-wots-laneb-geo" ] || [ "$CANDIDATE" = "ve-wots-lanec-comp" ] || [ "$CANDIDATE" = "ve-wots-probe-idx" ] || [ "$CANDIDATE" = "ve-wots-probe-whnf" ] || [ "$CANDIDATE" = "ve-wots-probe-comp" ] || [ "$CANDIDATE" = "ve-wots-final2" ] || [ "$CANDIDATE" = "ve-wots-probe-step" ]; then
+elif [ "$CANDIDATE" = "ve-wots-piecewise" ] || [ "$CANDIDATE" = "ve-wots-laneb-geo" ] || [ "$CANDIDATE" = "ve-wots-lanec-comp" ] || [ "$CANDIDATE" = "ve-wots-probe-idx" ] || [ "$CANDIDATE" = "ve-wots-probe-whnf" ] || [ "$CANDIDATE" = "ve-wots-probe-comp" ] || [ "$CANDIDATE" = "ve-wots-final2" ] || [ "$CANDIDATE" = "ve-wots-probe-step" ] || [ "$CANDIDATE" = "ve-wots-final3" ]; then
   echo "=== clone leanVM ce9d18fe Spec+Bridge closure" | tee -a "$LOG"
   rm -rf .compile-out/leanvm-wots
   git clone --no-checkout https://github.com/leanEthereum/leanVM .compile-out/leanvm-wots >>"$LOG" 2>&1
