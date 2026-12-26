@@ -35,6 +35,7 @@ on:
           - wave3-keccak-linear
           - ve-childrenproven
           - wave2-ve-probe-comp
+          - wave2-ve-wots-step
       expect:
         description: Expected result (auto = neg-* must fail)
         required: true
