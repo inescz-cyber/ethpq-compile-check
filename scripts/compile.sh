@@ -17,6 +17,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "wave3-keccak-sponge" ] && CANDIDATE="pqtheory-cubic-centre" # pqtheory cubic centre alias
 [ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="pqs-merkle-rand" # pqs merkle rand alias
 [ "$CANDIDATE" = "neg-2058-poseidon" ] && CANDIDATE="pqs-coordfork" # pqs coordfork alias
+[ "$CANDIDATE" = "wave3-keccak-linear" ] && CANDIDATE="pqtheory-tensorfold-sharp" # pqtheory tensorfold sharp alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
@@ -56,7 +57,20 @@ run_lean() {
 }
 
 CODE=0
-if [ "$CANDIDATE" = "pqs-uniform-preimage" ]; then
+if [ "$CANDIDATE" = "pqtheory-tensorfold-sharp" ]; then
+  echo "=== isolated ArkLib@08dd9464 build BinaryTensorFoldAgreement" | tee -a "$LOG"
+  rm -rf /tmp/arklib-pin
+  git clone --filter=blob:none https://github.com/Verified-zkEVM/ArkLib /tmp/arklib-pin >>"$LOG" 2>&1
+  git -C /tmp/arklib-pin checkout -q 08dd9464aa25b80202f3877103676d59f24aa013 >>"$LOG" 2>&1
+  (cd /tmp/arklib-pin && timeout 3000 lake build ArkLib.Data.CodingTheory.ProximityGenerator.BinaryTensorFoldAgreement) >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- arklib-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    (cd /tmp/arklib-pin && timeout 900 lake env lean --trust=0 "$OLDPWD/candidates/${CANDIDATE}.lean") >>"$LOG" 2>&1
+    CODE=$?
+    echo "--- candidate exit=$CODE" | tee -a "$LOG"
+  fi
+el [ "$CANDIDATE" = "pqs-uniform-preimage" ]; then
   echo "=== build VCVio.OracleComp.Constructions.UniformPreimage" | tee -a "$LOG"
   timeout 3600 lake build VCVio.OracleComp.Constructions.UniformPreimage >>"$LOG" 2>&1
   CODE=$?
