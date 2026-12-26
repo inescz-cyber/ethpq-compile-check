@@ -4847,7 +4847,7 @@ theorem probe12 {kc ks kk kh ku kf kw : Nat}
   exact probe9 h
     (by
       intro f hf
-      simp only [List.mem_cons, List.mem_singleton] at hf
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hf
       rcases hf with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> assumption)
     (fun m hm => wCostEqStub m hm) m hm'
 
@@ -4945,7 +4945,7 @@ theorem probe14 {kc ks kk kh ku kf kw : Nat}
         (Common.Memcpy.code, kc), (Common.Memset.code, ks),
         (Common.KeccakF.code, kk)], Placed f.1 f.2 := by
     intro f hf
-    simp only [List.mem_cons, List.mem_singleton] at hf
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hf
     rcases hf with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> assumption
   have hN := fun m hm => wCostEqStub m hm
   revert h hN
@@ -4967,6 +4967,7 @@ theorem probe15unfold (m : MachineData) :
       someCost (lowOf m 3088).toNat (reg m .r9).toNat ((digitsOf m).count 15)
     else 7077 := by
   unfold wCostI
+  rfl
 
 theorem probe15 {kw : Nat} {fs : List (List Directive × Nat)}
     {N' : MachineData → Nat}
@@ -5062,6 +5063,69 @@ theorem probe18 {kw : Nat} {fs : List (List Directive × Nat)}
   Exact.final (fun _ => 61) 3088 h hfs (fun _ _ hp => hp) hN m hm
 
 
+-- PROBE 19: let-Takes goal (fs/N' variable) via generalize wCost + probe0.
+theorem probe19 {kw : Nat} {fs : List (List Directive × Nat)}
+    {N' : MachineData → Nat}
+    (h : Exact (Host.addrOf kw) (AtL fs) WPre WR wCost)
+    (hfs : ∀ f ∈ fs, Placed f.1 f.2)
+    (hN : ∀ m, WPre m → wCost m = N' m) :
+    let Takes (k : Nat) (fs : List (List Directive × Nat)) (w : MachineData → Nat) (s : Nat)
+        (P : MachineData → Prop) (N : MachineData → Nat) : Prop := ∀ m, P m →
+      let Confined (st : MachineState) : Prop := SameOutside m.dmem st.data.dmem fun p =>
+        InRange (reg m .rdi) (w m) p ∨ InRange (rspOf m - BitVec.ofNat 64 s) s p
+      Nat.repeat (fun (ih : MachineState → Prop) st =>
+          (∃ f ∈ fs, ∃ j i, f.1[j]? = some (.instr i) ∧ st.pc = Host.addrOf (f.2 + j)) ∧
+            Confined st ∧ step1 Host.exe st ih) (N m)
+        (fun st => st.pc = retOf m ∧ rspOf st.data = rspOf m + 8#64 ∧ Saved m st.data ∧
+          Confined st ∧ ∀ P' Q, Spec (Host.addrOf k) P' Q → P' m →
+            Host.exe.directivesAtAddress (retOf m) = [] → Q m st.data) ⟨m, Host.addrOf k⟩
+    Takes kw fs (fun _ => 61) 3088 WPre N' := by
+  intro Takes m hm
+  revert h hN
+  generalize wCost = N
+  intro h hN
+  exact probe0 h hfs (fun _ _ hp => hp) hN m hm
+
+
+-- PROBE 20: concrete fs list, N' variable, generalize wCost + probe0.
+theorem probe20 {kc ks kk kh ku kf kw : Nat}
+    {N' : MachineData → Nat}
+    (h : Exact (Host.addrOf kw) (AtL [(Sphincs.WotsLeaf.code, kw), (Common.Hash.code, kh),
+        (Common.Update.code, ku), (Common.Finalize.code, kf),
+        (Common.Memcpy.code, kc), (Common.Memset.code, ks),
+        (Common.KeccakF.code, kk)]) WPre WR wCost)
+    (hfs : ∀ f ∈ [(Sphincs.WotsLeaf.code, kw), (Common.Hash.code, kh),
+        (Common.Update.code, ku), (Common.Finalize.code, kf),
+        (Common.Memcpy.code, kc), (Common.Memset.code, ks),
+        (Common.KeccakF.code, kk)], Placed f.1 f.2)
+    (hN : ∀ m, WPre m → wCost m = N' m) (m : MachineData) (hm : WPre m) :
+    Nat.repeat (fun (ih : MachineState → Prop) st =>
+        (∃ f ∈ [(Sphincs.WotsLeaf.code, kw), (Common.Hash.code, kh),
+        (Common.Update.code, ku), (Common.Finalize.code, kf),
+        (Common.Memcpy.code, kc), (Common.Memset.code, ks),
+        (Common.KeccakF.code, kk)], ∃ j i, f.1[j]? = some (.instr i) ∧
+          st.pc = Host.addrOf (f.2 + j)) ∧
+          SameOutside m.dmem st.data.dmem (fun p =>
+            InRange (reg m .rdi) 61 p ∨
+              InRange (rspOf m - BitVec.ofNat 64 3088) 3088 p) ∧
+          step1 Host.exe st ih) (N' m)
+      (fun st => st.pc = retOf m ∧ rspOf st.data = rspOf m + 8#64 ∧
+          Saved m st.data ∧
+          SameOutside m.dmem st.data.dmem (fun p =>
+            InRange (reg m .rdi) 61 p ∨
+              InRange (rspOf m - BitVec.ofNat 64 3088) 3088 p) ∧
+          ∀ P' Q, Spec (Host.addrOf kw) P' Q → P' m →
+            Host.exe.directivesAtAddress (retOf m) = [] → Q m st.data)
+      ⟨m, Host.addrOf kw⟩ :=
+by
+  revert h hN
+  generalize wCost = N
+  intro h hN
+  exact Exact.final (fun _ => 61) 3088 h hfs (fun _ _ hp => hp) hN m hm
+
+
+
+
 end WotsProbeWhnf
 
 #print axioms WotsProbeWhnf.probe0
@@ -5085,3 +5149,5 @@ end WotsProbeWhnf
 #print axioms WotsProbeWhnf.probe16
 #print axioms WotsProbeWhnf.probe17
 #print axioms WotsProbeWhnf.probe18
+#print axioms WotsProbeWhnf.probe19
+#print axioms WotsProbeWhnf.probe20
