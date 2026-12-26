@@ -4706,25 +4706,55 @@ def wNone : Abs :=
 def wSome : Abs :=
   ⟨[(.rsp, .ptr 0 680)], wSaved ++ wGotF⟩
 
-/-! ## Lane A probe 6 -/
-def comp {α : Type} [Repr α] (a : α) : String := (toString (repr a)).replace "\n" " "
-def exitOf (Sh : Shape) (W : List (Nat × Nat × Nat)) (A : Abs) (i j : Nat) : String :=
-  match go W ((wCode.drop i).take (j - i)) (A.toS Sh) 0 with
-  | some (_, x, c) => s!"{comp x}/{c}"
-  | none => "none"
-def opStr (p : Directive × Nat) : String :=
-  match p.1 with
-  | .label l => s!"{p.2}:label {l}"
-  | .instr (.regular _ _ op) => s!"{p.2}:{(comp op)}"
-  | .instr _ => s!"{p.2}:instr-other"
-  | _ => s!"{p.2}:other"
-def dirRange (i j : Nat) : String :=
-  String.intercalate " | " (((wCode.drop i).take (j - i)).zipIdx i |>.map opStr)
-def wShF' : Shape := { wShF with aliases := [(0, 3, 4, 0), (12, 3, 2, 0)] }
-def wNone' : Abs :=
-  ⟨[(.rsp, .ptr 0 680)], ⟨0, 864, 8, .var 0⟩ :: wSaved ++ wGotF⟩
-#eval IO.println s!"E4bisect {([606,607,608,614,615].map fun j => (j, exitOf wShF' [(0, 680, 3088), (4, 0, 1)] wNone' 603 j))}"
-#eval IO.println s!"F0bisect {([226,227,228,229,230,231,232,233,234,235].map fun j => (j, exitOf wShF [(0, 680, 3088)] wSome 165 j))}"
-#eval IO.println s!"DIR225_246 {dirRange 225 246}"
+/-! ## Lane A probe 7 final decide -/
+def wE0' : Abs :=
+  ⟨[(.rdi, .ptr 0 1208), (.rsi, .ptr 0 2240), (.rdx, .lit 66),
+    (.r15, .ptr 0 1208), (.rsp, .ptr 0 672)],
+   ⟨0, 864, 8, .var 0⟩ :: ⟨0, 872, 8, .ptr 2 0⟩ :: ⟨0, 760, 8, .ptr 3 0⟩ ::
+     ⟨0, 1032, 8, .var 12⟩ :: wSaved ++ wGotE⟩
+def wShF' : Shape :=
+  { sizes := [3096, 8, 800, 8, 61, 24, 20], ro := [1, 2, 3, 5, 6],
+    gots := [("memset", 1), ("memcpy", 3)] }
+def wSome' : Abs :=
+  ⟨[(.rsp, .ptr 0 680)], ⟨0, 760, 8, .ptr 5 0⟩ :: wSaved ++ wGotF⟩
+theorem wE0check' : check wShE [(0, 672, 3088)] wIn ((wCode.drop 0).take (44 - 0)) wE0' =
+    some (.call Common.Hash.entryLabel, 43) := by decide +kernel
+theorem wE2check' : ∀ t, t < 20 → ∃ c : SBool, check wShE [(0, 680, 3088)] (wE2 t)
+    ((wCode.drop 46).take (57 - 46)) (wE2 (t + 1)) = some (.cond c ".LWotsLeaf_1", 10)
+  | 0, _ => ⟨.lit true, by decide +kernel⟩
+  | 1, _ => ⟨.lit true, by decide +kernel⟩
+  | 2, _ => ⟨.lit true, by decide +kernel⟩
+  | 3, _ => ⟨.lit true, by decide +kernel⟩
+  | 4, _ => ⟨.lit true, by decide +kernel⟩
+  | 5, _ => ⟨.lit true, by decide +kernel⟩
+  | 6, _ => ⟨.lit true, by decide +kernel⟩
+  | 7, _ => ⟨.lit true, by decide +kernel⟩
+  | 8, _ => ⟨.lit true, by decide +kernel⟩
+  | 9, _ => ⟨.lit true, by decide +kernel⟩
+  | 10, _ => ⟨.lit true, by decide +kernel⟩
+  | 11, _ => ⟨.lit true, by decide +kernel⟩
+  | 12, _ => ⟨.lit true, by decide +kernel⟩
+  | 13, _ => ⟨.lit true, by decide +kernel⟩
+  | 14, _ => ⟨.lit true, by decide +kernel⟩
+  | 15, _ => ⟨.lit true, by decide +kernel⟩
+  | 16, _ => ⟨.lit true, by decide +kernel⟩
+  | 17, _ => ⟨.lit true, by decide +kernel⟩
+  | 18, _ => ⟨.lit true, by decide +kernel⟩
+  | 19, _ => ⟨.lit false, by decide +kernel⟩
+def wSumC : SBool := (.not (.cmp .eq .W64 (.bin .add .W64 (.bin .add .W64 (.bin .add .W64 (.bin .add .W64 (.bin .add .W64 (.bin .add .W64 (.bin .add .W64 (.bin .add .W64 (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2241 1)) (.un (.zext .W8) .W32 (.load 0 2240 1))) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2242 1)) (.un (.zext .W8) .W32 (.load 0 2243 1)))) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2246 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2244 1)) (.un (.zext .W8) .W32 (.load 0 2245 1))))) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2250 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2249 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2247 1)) (.un (.zext .W8) .W32 (.load 0 2248 1)))))) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2255 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2254 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2253 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2251 1)) (.un (.zext .W8) .W32 (.load 0 2252 1))))))) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2261 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2260 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2259 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2258 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2257 1)) (.un (.zext .W8) .W32 (.load 0 2256 1)))))))) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2268 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2267 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2266 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2265 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2264 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2262 1)) (.un (.zext .W8) .W32 (.load 0 2263 1))))))))) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2276 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2275 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2274 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2273 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2272 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2271 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2269 1)) (.un (.zext .W8) .W32 (.load 0 2270 1)))))))))) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2279 1)) (.bin .add .W64 (.un (.zext .W8) .W32 (.load 0 2277 1)) (.un (.zext .W8) .W32 (.load 0 2278 1))))) (.lit 375)))
+theorem wE3check' : check wShE [(0, 680, 3088)] (wE2 20)
+    ((wCode.drop 57).take (165 - 57)) wE3 = some (.cond wSumC ".LWotsLeaf_24", 108) := by
+  decide +kernel
+theorem wE4check' : check wShF' [(0, 680, 3088), (4, 0, 1)] wNone
+    ((wCode.drop 603).take (615 - 603)) wOut = some (.ret (.var 11), 10) := by
+  decide +kernel
+theorem wF0check' : check wShF' [(0, 680, 3088)] wSome'
+    ((wCode.drop 165).take (246 - 165)) (wHead 0) = some (.jump ".LWotsLeaf_4", 81) := by
+  decide +kernel
+#print axioms wE0check'
+#print axioms wE2check'
+#print axioms wE3check'
+#print axioms wE4check'
+#print axioms wF0check'
 
 end WotsLeaf
