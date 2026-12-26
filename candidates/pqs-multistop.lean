@@ -245,11 +245,12 @@ private theorem runStopping_embedStopping {config : Configuration Cfg Address}
         (p.1, p.2, none)) <$>
         A₀.committer.runCommitments rounds firstRound s e := by
   induction rounds generalizing firstRound s e with
-  | zero => simp [runStopping, SequentialCommitter.runCommitments]
+  | zero =>
+      simp only [runStopping, SequentialCommitter.runCommitments, map_pure]
   | succ rounds ih =>
       simp only [runStopping, SequentialCommitter.runCommitments, embedStopping]
       rw [withQueryLog_map]
-      simp only [map_bind, bind_map]
+      simp only [map_bind, Function.comp_def]
       apply bind_congr
       rintro ⟨⟨tag, root, s'⟩, log⟩
       exact ih (firstRound + 1) s' (e.record tag log root)
@@ -313,8 +314,9 @@ theorem result [DecidableEq Query] [DecidableEq Address] [DecidableEq Y]
           exact IsTotalQueryBound.mono trivial (Nat.zero_le _)
       | none =>
           simp only [paddedAdversary]
-          exact (isQueryBound_map_iff (A.commit round s) _ _
-            (fun _ => True) (fun _ => True)).mpr (hcommit round s)
+          exact (isQueryBound_map_iff (A.commit round s) _
+            (phaseQueryBound round) (fun _ b => 0 < b)
+            (fun _ b => b - 1)).mpr (hcommit round s)
     have hpad_opening : ∀ (st : A.State × Option ℕ)
         (e : ExtractorState Cfg Query Address Y config),
         IsTotalQueryBound ((paddedAdversary A tag₀ root₀).opening st e)
@@ -342,7 +344,7 @@ theorem result [DecidableEq Query] [DecidableEq Address] [DecidableEq Y]
       unfold extractabilityExperiment stoppingExperiment
         OracleSpec.withCacheOverlay
       rw [extractabilityInner_padded]
-      simp [StateT.run'_eq, map_map]
+      simp [StateT.run'_eq, Functor.map_map]
     rw [hexp, prEvent_map]
     exact prEvent_mono _ _ _ fun p hp =>
       hasAnyDisagreement_padState model tag₀ root₀ (p.2.getD 0) p.1 hp
@@ -352,7 +354,6 @@ theorem result [DecidableEq Query] [DecidableEq Address] [DecidableEq Y]
         (fun t : Transcript Cfg Query Address Y config => (t, none)) <$>
           extractabilityInner model config rounds A₀ := by
       unfold stoppingInner extractabilityInner SequentialCommitter.runFromEmpty
-        embedStopping
       rw [runStopping_embedStopping]
       simp only [map_bind, bind_map]
       apply bind_congr
@@ -364,7 +365,7 @@ theorem result [DecidableEq Query] [DecidableEq Address] [DecidableEq Y]
       unfold stoppingExperiment extractabilityExperiment
         OracleSpec.withCacheOverlay
       rw [hinner]
-      simp [StateT.run'_eq, map_map]
+      simp [StateT.run'_eq, Functor.map_map]
     rw [hexp, prEvent_map]
 
 end Contribution
