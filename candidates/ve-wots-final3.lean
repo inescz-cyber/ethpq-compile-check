@@ -6145,7 +6145,7 @@ theorem wSatSucc {m₀ : MachineData} {i x t : Nat} {m : MachineData}
       simp only [wBaseSlots, wSaved, wGotF, List.mem_cons, List.mem_append,
         List.mem_singleton, List.not_mem_nil, or_false] at hw0
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
-      exact hw0.elim (fun hw0 => hw0.elim (fun hh => Or.inl (congrArg Write.v hh)) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inl (congrArg Write.v hh))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inl (congrArg Write.v hh)))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh)))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh)))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh)))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh))))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh)))))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh))))))))))))) (fun hw0 => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh)))))))))))))))))))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh))))))))))))))) (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh)))))))))))))))))
+      exact hw0.elim (fun hw0 => hw0.elim (fun hh => Or.inl (congrArg Write.v hh)) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inl (congrArg Write.v hh))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inl (congrArg Write.v hh)))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh)))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh)))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh)))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh))))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh)))))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh))))))))))))) (fun hw0 => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh)))))))))))))))))))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh))))))))))))))) (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ((congrArg Write.v hh)))))))))))))))))
 def wStepA2' : Abs := ⟨wStepA2.regs, ⟨0, 768, 8, .var 19⟩ :: wBaseSlots⟩
 def wLeafMid' : Abs := ⟨(wLeafPos 0).regs, wLeafSlots⟩
 
@@ -6230,6 +6230,7 @@ attribute [local irreducible]
   _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.Run
 
 set_option maxHeartbeats 8000000 in
+set_option maxRecDepth 8192 in
 theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} :
     WStepRunPropD (kw := kw) (kc := kc) (ks := ks) (kk := kk) C m₀ := by
   intro hw hc hs hk hm₀ hC t i x m ht hi hx hm h0
@@ -6374,7 +6375,10 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
       (at' 882 (by omega)))
     (congrArg BitVec.toNat (h1.regs .rdx (.lit 22) rfl)) rfl rfl (by omega)
     (by omega) (by omega)
-    (by rw [h1.regs .rsi (.ptr 0 882) rfl]
+    (by have hrsi : reg st.data .rsi =
+            lowOf m₀ 3088 + BitVec.ofNat 64 882 :=
+          h1.regs .rsi (.ptr 0 882) rfl
+        rw [hrsi]
         exact mappedSub (h1.mapped 0 _ _ rfl) (by omega))
     (by omega) (by omega) (by omega) (wStack (by omega)) hCc
     wSvC1).seq _ (fun st h => ?_) rfl
@@ -6420,7 +6424,10 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
       (at' 1176 (by omega)))
     (congrArg BitVec.toNat (h1.regs .rdx (.lit 20) rfl)) rfl rfl (by omega)
     (by omega) (by omega)
-    (by rw [h1.regs .rsi (.ptr 0 1176) rfl]
+    (by have hrsi : reg st.data .rsi =
+            lowOf m₀ 3088 + BitVec.ofNat 64 1176 :=
+          h1.regs .rsi (.ptr 0 1176) rfl
+        rw [hrsi]
         exact mappedSub (h1.mapped 0 _ _ rfl) (by omega))
     (by omega) (by omega) (by omega) (wStack (by omega)) hCc
     wSvD2).seq _ (fun st h => ?_) rfl
