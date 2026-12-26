@@ -5017,6 +5017,7 @@ theorem wCost_eq : ∀ m, WPre m → wCost m = if (_root_.Sphincs.digits (bytesO
   rw [someCost_eq]
   simp only [h8]
 
+set_option maxHeartbeats 800000 in
 /-- Selected theorem: baseline symbols only, corrected constants.
 `A = 7076`; `B` nested on `8 ∣ rsp` then `8 ∣ sig`, plus
 `4 * (40 - count 15)`. The `ht` hypothesis is the price of the
