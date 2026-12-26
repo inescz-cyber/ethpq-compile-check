@@ -256,7 +256,7 @@ private lemma chi_lambda_identity {R : Type*} [CommRing R] [CharP R 2]
         Wpair R (x, ax, bx) (y, ay, by_) (z, az, bz) *
           cond (A.bit (bitIndex ax ay az)) 1 0 *
           cond (A.bit (bitIndex bx by_ bz)) 1 0 := by
-  rw [bit_chi, xy_1, xy_2, cond_chi_char2,
+  rw [bit_chi, cond_chi_char2,
     lambda_kernel_identity A (x + 1) y z,
     lambda_kernel_identity A (x + 2) y z, Finset.sum_mul_sum]
   refine congrArg _ (Finset.sum_congr rfl fun ax _ ↦
@@ -350,7 +350,7 @@ private lemma upper225 {R : Type*} [CommRing R] :
     rw [cond_and_mul]
   · intro p _ hp
     by_cases hx : X.1 = p.1 <;> by_cases hy : Y.1 = p.2
-    · exact absurd (Prod.ext hx hy) hp
+    · exact absurd (Prod.ext hx.symm hy.symm) hp
     · refine Finset.sum_eq_zero fun k _ ↦ ?_
       simp [g', hy]
     · refine Finset.sum_eq_zero fun k _ ↦ ?_
@@ -413,18 +413,367 @@ private lemma Tbool_forces {bp : Fin 5 × Fin 5 × Fin 5}
   obtain ⟨hx, hy, hb1, hb2⟩ :=
     d12Of_inj bp.1 a.1 x0 y0 b1' b2' b1 b2 (Prod.ext hd1.symm hd2.symm)
   subst hb1 hb2
+  rw [hx, hy] at hax hbx
   exact ⟨hx, hy, hax, hbx⟩
 
--- decide performance probes (temporary)
-private lemma probe_entry : ∀ x ax : Fin 5,
-    Tbool (x, ax, ax + 1) (2 * (ax - x) + 1, 0)
-      (d12Of x (2 * (ax - x) + 1) true true) = true := by decide
 
-private lemma probe_lhs : ∀ x ax x' ax' bx' : Fin 5,
+private lemma pivot_zero {F : Type*} [Field F]
+    {lam : (Fin 5 × Fin 5) × (Fin 5 × Fin 5 × Fin 5) → F}
+    (hlam : ∀ a1 a2 c,
+      (∑ bp, lam (a1, bp) * Tval F bp a2 c) =
+        ∑ bp, lam (a2, bp) * Tval F bp a1 c)
+    {a1 a2 : Fin 5 × Fin 5} {c : Fin 64 × Fin 64}
+    {bp : Fin 5 × Fin 5 × Fin 5}
+    (hentry : Tbool bp a2 c = true)
+    (hlhs : ∀ bp', bp' ≠ bp → Tbool bp' a2 c = true → lam (a1, bp') = 0)
+    (hrhs : ∀ bp', Tbool bp' a1 c = true → lam (a2, bp') = 0) :
+    lam (a1, bp) = 0 := by
+  have h := hlam a1 a2 c
+  rw [Finset.sum_eq_single bp] at h
+  · rw [Finset.sum_eq_zero] at h
+    · simpa [Tval, hentry] using h
+    · intro bp' _
+      by_cases hb : Tbool bp' a1 c = true
+      · rw [hrhs bp' hb, zero_mul]
+      · simp [Tval, Bool.not_eq_true] at hb ⊢
+        rw [hb]; simp
+  · intro bp' _ hne
+    by_cases hb : Tbool bp' a2 c = true
+    · rw [hlhs bp' hne hb, zero_mul]
+    · simp [Tval, Bool.not_eq_true] at hb ⊢
+      rw [hb]; simp
+  · intro hmem
+    exact absurd (Finset.mem_univ bp) hmem
+
+private lemma pivot_eq {F : Type*} [Field F]
+    {lam : (Fin 5 × Fin 5) × (Fin 5 × Fin 5 × Fin 5) → F}
+    (hlam : ∀ a1 a2 c,
+      (∑ bp, lam (a1, bp) * Tval F bp a2 c) =
+        ∑ bp, lam (a2, bp) * Tval F bp a1 c)
+    {a1 a2 : Fin 5 × Fin 5} {c : Fin 64 × Fin 64}
+    {bp : Fin 5 × Fin 5 × Fin 5}
+    (hentry1 : Tbool bp a1 c = true)
+    (hentry2 : Tbool bp a2 c = true)
+    (hlhs : ∀ bp', bp' ≠ bp → Tbool bp' a2 c = true → lam (a1, bp') = 0)
+    (hrhs : ∀ bp', bp' ≠ bp → Tbool bp' a1 c = true → lam (a2, bp') = 0) :
+    lam (a1, bp) = lam (a2, bp) := by
+  have h := hlam a1 a2 c
+  rw [Finset.sum_eq_single bp, Finset.sum_eq_single bp] at h
+  · simpa [Tval, hentry1, hentry2] using h
+  · intro bp' _ hne
+    by_cases hb : Tbool bp' a1 c = true
+    · rw [hrhs bp' hne hb, zero_mul]
+    · simp [Tval, Bool.not_eq_true] at hb ⊢
+      rw [hb]; simp
+  · intro hmem
+    exact absurd (Finset.mem_univ bp) hmem
+  · intro bp' _ hne
+    by_cases hb : Tbool bp' a2 c = true
+    · rw [hlhs bp' hne hb, zero_mul]
+    · simp [Tval, Bool.not_eq_true] at hb ⊢
+      rw [hb]; simp
+  · intro hmem
+    exact absurd (Finset.mem_univ bp) hmem
+
+/-- Core columns: the two all/all blocks whose Y-row equals the
+diagonal slice row.  Exactly 50 kernel parameters survive. -/
+private def coreCol (a : Fin 5 × Fin 5) (bp : Fin 5 × Fin 5 × Fin 5) :
+    Prop :=
+  (bp.2.2 - bp.2.1 = 3 ∧ a.1 = 2 * (bp.2.1 - bp.1)) ∨
+  (bp.2.2 - bp.2.1 = 4 ∧ a.1 = 2 * (bp.2.1 - bp.1) + 1)
+
+private lemma supp_d1_plus : ∀ x ax x' ax' bx' : Fin 5,
     Tbool (x', ax', bx') (2 * (ax - x) + 1, 0)
       (d12Of x (2 * (ax - x) + 1) true true) = true →
     (x', ax', bx') = (x, ax, ax + 1) := by decide
 
+private lemma entry_d1_plus : ∀ x ax : Fin 5,
+    Tbool (x, ax, ax + 1) (2 * (ax - x) + 1, 0)
+      (d12Of x (2 * (ax - x) + 1) true true) = true := by decide
+
+private lemma supp_d1_minus : ∀ x ax x' ax' bx' : Fin 5,
+    Tbool (x', ax', bx') (2 * (ax - x), x + 3)
+      (d12Of x (2 * (ax - x)) false false) = true →
+    (x', ax', bx') = (x, ax, ax + 1) := by decide
+
+private lemma entry_d1_minus : ∀ x ax : Fin 5,
+    Tbool (x, ax, ax + 1) (2 * (ax - x), x + 3)
+      (d12Of x (2 * (ax - x)) false false) = true := by decide
+
+private lemma supp_d3 : ∀ x ax x' ax' bx' : Fin 5,
+    Tbool (x', ax', bx') (2 * (ax - x), x + 2)
+      (d12Of x (2 * (ax - x)) false true) = true →
+    (x', ax', bx') = (x, ax, ax + 3) := by decide
+
+private lemma entry_d3 : ∀ x ax : Fin 5,
+    Tbool (x, ax, ax + 3) (2 * (ax - x), x + 2)
+      (d12Of x (2 * (ax - x)) false true) = true := by decide
+
+private lemma supp_d4 : ∀ x ax x' ax' bx' : Fin 5,
+    Tbool (x', ax', bx') (2 * (ax - x) + 1, x + 1)
+      (d12Of x (2 * (ax - x) + 1) true false) = true →
+    (x', ax', bx') = (x, ax, ax + 4) := by decide
+
+private lemma entry_d4 : ∀ x ax : Fin 5,
+    Tbool (x, ax, ax + 4) (2 * (ax - x) + 1, x + 1)
+      (d12Of x (2 * (ax - x) + 1) true false) = true := by decide
+
+private lemma supp_d0_e1 : ∀ x ax x' ax' bx' : Fin 5,
+    Tbool (x', ax', bx') (2 * (ax - x) + 3, x + 1)
+      (d12Of x (2 * (ax - x) + 3) false false) = true →
+    (x', ax', bx') = (x, ax, ax) ∨ (x', ax', bx') = (x, ax - 1, ax) := by
+  decide
+
+private lemma entry_d0_e1 : ∀ x ax : Fin 5,
+    Tbool (x, ax, ax) (2 * (ax - x) + 3, x + 1)
+      (d12Of x (2 * (ax - x) + 3) false false) = true := by decide
+
+private lemma supp_d0_e2 : ∀ x ax x' ax' bx' : Fin 5,
+    Tbool (x', ax', bx') (2 * (ax - x) + 1, x + 2)
+      (d12Of x (2 * (ax - x) + 1) true false) = true →
+    (x', ax', bx') = (x, ax, ax) ∨ (x', ax', bx') = (x, ax, ax - 1) := by
+  decide
+
+private lemma entry_d0_e2 : ∀ x ax : Fin 5,
+    Tbool (x, ax, ax) (2 * (ax - x) + 1, x + 2)
+      (d12Of x (2 * (ax - x) + 1) true false) = true := by decide
+
+private lemma supp_d2_e1 : ∀ x ax x' ax' bx' : Fin 5,
+    Tbool (x', ax', bx') (2 * (ax - x), x + 2)
+      (d12Of x (2 * (ax - x)) false false) = true →
+    (x', ax', bx') = (x, ax, ax + 2) ∨
+    (x', ax', bx') = (x, ax, ax + 1) := by decide
+
+private lemma entry_d2_e1 : ∀ x ax : Fin 5,
+    Tbool (x, ax, ax + 2) (2 * (ax - x), x + 2)
+      (d12Of x (2 * (ax - x)) false false) = true := by decide
+
+private lemma supp_d2_e2 : ∀ x ax x' ax' bx' : Fin 5,
+    Tbool (x', ax', bx') (2 * (ax - x) + 3, x + 1)
+      (d12Of x (2 * (ax - x) + 3) false true) = true →
+    (x', ax', bx') = (x, ax, ax + 2) ∨
+    (x', ax', bx') = (x, ax - 1, ax + 2) := by decide
+
+private lemma entry_d2_e2 : ∀ x ax : Fin 5,
+    Tbool (x, ax, ax + 2) (2 * (ax - x) + 3, x + 1)
+      (d12Of x (2 * (ax - x) + 3) false true) = true := by decide
+
+private lemma supp_core_d3 : ∀ x ax s x' ax' bx' : Fin 5,
+    Tbool (x', ax', bx') (2 * (ax - x), s)
+      (d12Of x (2 * (ax - x)) false true) = true →
+    (x', ax', bx') = (x, ax, ax + 3) ∨
+    (x', ax', bx') = (x, ax + 1, ax + 3) := by decide
+
+private lemma entry_core_d3 : ∀ x ax s : Fin 5,
+    Tbool (x, ax, ax + 3) (2 * (ax - x), s)
+      (d12Of x (2 * (ax - x)) false true) = true := by decide
+
+private lemma supp_core_d4 : ∀ x ax s x' ax' bx' : Fin 5,
+    Tbool (x', ax', bx') (2 * (ax - x) + 1, s)
+      (d12Of x (2 * (ax - x) + 1) true false) = true →
+    (x', ax', bx') = (x, ax, ax + 4) ∨
+    (x', ax', bx') = (x, ax, ax) := by decide
+
+private lemma entry_core_d4 : ∀ x ax s : Fin 5,
+    Tbool (x, ax, ax + 4) (2 * (ax - x) + 1, s)
+      (d12Of x (2 * (ax - x) + 1) true false) = true := by decide
+
+/-- Kernel peeling: every non-core coefficient vanishes, and core
+coefficients are constant along the diagonal slice.  The pivot in
+each `δ = bx - ax` class is a singleton (or two-point) support row
+of the restricted tensor; the opposite side is empty by the
+Y-row mismatch, except in the core case where the extra support
+point lies in an already-killed class. -/
+private lemma kernel_peel {F : Type*} [Field F]
+    {lam : (Fin 5 × Fin 5) × (Fin 5 × Fin 5 × Fin 5) → F}
+    (hlam : ∀ a1 a2 c,
+      (∑ bp, lam (a1, bp) * Tval F bp a2 c) =
+        ∑ bp, lam (a2, bp) * Tval F bp a1 c) :
+    (∀ a bp, ¬ coreCol a bp → lam (a, bp) = 0) ∧
+    (∀ y t bp, coreCol (y, t) bp → lam ((y, t), bp) = lam ((y, 4), bp)) := by
+  -- Stage 1: δ = 1, and non-core δ = 3, 4.
+  have stage1_d1 : ∀ (a : Fin 5 × Fin 5) (bp : Fin 5 × Fin 5 × Fin 5),
+      bp.2.2 - bp.2.1 = 1 → lam (a, bp) = 0 := by
+    intro ⟨y, t⟩ ⟨x, ax, bx⟩ hδ
+    have hbx : bx = ax + 1 := by rw [← hδ]; abel
+    subst hbx
+    by_cases hy : y = 2 * (ax - x) + 1
+    · refine pivot_zero hlam (a2 := (2 * (ax - x), x + 3))
+        (c := d12Of x (2 * (ax - x)) false false) (entry_d1_minus x ax) ?_ ?_
+      · intro bp' hne hb
+        obtain ⟨x', ax', bx'⟩ := bp'
+        exact absurd (supp_d1_minus x ax x' ax' bx' hb) hne
+      · intro bp' hb
+        obtain ⟨-, hy', -, -⟩ := Tbool_forces hb
+        rw [hy] at hy'
+        exact absurd hy'.symm (by revert ax x; decide)
+    · refine pivot_zero hlam (a2 := (2 * (ax - x) + 1, 0))
+        (c := d12Of x (2 * (ax - x) + 1) true true) (entry_d1_plus x ax) ?_ ?_
+      · intro bp' hne hb
+        obtain ⟨x', ax', bx'⟩ := bp'
+        exact absurd (supp_d1_plus x ax x' ax' bx' hb) hne
+      · intro bp' hb
+        obtain ⟨-, hy', -, -⟩ := Tbool_forces hb
+        exact absurd hy' hy
+  have stage1_d3 : ∀ (a : Fin 5 × Fin 5) (bp : Fin 5 × Fin 5 × Fin 5),
+      bp.2.2 - bp.2.1 = 3 → a.1 ≠ 2 * (bp.2.1 - bp.1) →
+      lam (a, bp) = 0 := by
+    intro ⟨y, t⟩ ⟨x, ax, bx⟩ hδ hy
+    have hbx : bx = ax + 3 := by rw [← hδ]; abel
+    subst hbx
+    refine pivot_zero hlam (a2 := (2 * (ax - x), x + 2))
+      (c := d12Of x (2 * (ax - x)) false true) (entry_d3 x ax) ?_ ?_
+    · intro bp' hne hb
+      obtain ⟨x', ax', bx'⟩ := bp'
+      exact absurd (supp_d3 x ax x' ax' bx' hb) hne
+    · intro bp' hb
+      obtain ⟨-, hy', -, -⟩ := Tbool_forces hb
+      exact absurd hy' hy
+  have stage1_d4 : ∀ (a : Fin 5 × Fin 5) (bp : Fin 5 × Fin 5 × Fin 5),
+      bp.2.2 - bp.2.1 = 4 → a.1 ≠ 2 * (bp.2.1 - bp.1) + 1 →
+      lam (a, bp) = 0 := by
+    intro ⟨y, t⟩ ⟨x, ax, bx⟩ hδ hy
+    have hbx : bx = ax + 4 := by rw [← hδ]; abel
+    subst hbx
+    refine pivot_zero hlam (a2 := (2 * (ax - x) + 1, x + 1))
+      (c := d12Of x (2 * (ax - x) + 1) true false) (entry_d4 x ax) ?_ ?_
+    · intro bp' hne hb
+      obtain ⟨x', ax', bx'⟩ := bp'
+      exact absurd (supp_d4 x ax x' ax' bx' hb) hne
+    · intro bp' hb
+      obtain ⟨-, hy', -, -⟩ := Tbool_forces hb
+      exact absurd hy' hy
+  -- Stage 2a: δ = 0.
+  have stage_d0 : ∀ (a : Fin 5 × Fin 5) (bp : Fin 5 × Fin 5 × Fin 5),
+      bp.2.2 - bp.2.1 = 0 → lam (a, bp) = 0 := by
+    intro ⟨y, t⟩ ⟨x, ax, bx⟩ hδ
+    have hbx : bx = ax := by
+      have := sub_eq_zero.mp hδ; exact this
+    subst hbx
+    by_cases hy : y = 2 * (ax - x) + 1
+    · refine pivot_zero hlam (a2 := (2 * (ax - x) + 3, x + 1))
+        (c := d12Of x (2 * (ax - x) + 3) false false)
+        (entry_d0_e1 x ax) ?_ ?_
+      · intro bp' hne hb
+        obtain ⟨x', ax', bx'⟩ := bp'
+        rcases supp_d0_e1 x ax x' ax' bx' hb with h | h
+        · exact absurd h hne
+        · rw [h]
+          exact stage1_d1 _ _ (by revert ax; decide)
+      · intro bp' hb
+        obtain ⟨-, hy', -, -⟩ := Tbool_forces hb
+        rw [hy] at hy'
+        exact absurd hy'.symm (by revert ax x; decide)
+    · refine pivot_zero hlam (a2 := (2 * (ax - x) + 1, x + 2))
+        (c := d12Of x (2 * (ax - x) + 1) true false)
+        (entry_d0_e2 x ax) ?_ ?_
+      · intro bp' hne hb
+        obtain ⟨x', ax', bx'⟩ := bp'
+        rcases supp_d0_e2 x ax x' ax' bx' hb with h | h
+        · exact absurd h hne
+        · rw [h]
+          exact stage1_d4 _ _ (by revert ax; decide) (by
+            simp only []
+            exact hy)
+      · intro bp' hb
+        obtain ⟨-, hy', -, -⟩ := Tbool_forces hb
+        exact absurd hy' hy
+  -- Stage 2b: δ = 2.
+  have stage_d2 : ∀ (a : Fin 5 × Fin 5) (bp : Fin 5 × Fin 5 × Fin 5),
+      bp.2.2 - bp.2.1 = 2 → lam (a, bp) = 0 := by
+    intro ⟨y, t⟩ ⟨x, ax, bx⟩ hδ
+    have hbx : bx = ax + 2 := by rw [← hδ]; abel
+    subst hbx
+    by_cases hy : y = 2 * (ax - x) + 3
+    · refine pivot_zero hlam (a2 := (2 * (ax - x), x + 2))
+        (c := d12Of x (2 * (ax - x)) false false)
+        (entry_d2_e1 x ax) ?_ ?_
+      · intro bp' hne hb
+        obtain ⟨x', ax', bx'⟩ := bp'
+        rcases supp_d2_e1 x ax x' ax' bx' hb with h | h
+        · exact absurd h hne
+        · rw [h]
+          exact stage1_d1 _ _ (by revert ax; decide)
+      · intro bp' hb
+        obtain ⟨-, hy', -, -⟩ := Tbool_forces hb
+        rw [hy] at hy'
+        exact absurd hy'.symm (by revert ax x; decide)
+    · refine pivot_zero hlam (a2 := (2 * (ax - x) + 3, x + 1))
+        (c := d12Of x (2 * (ax - x) + 3) false true)
+        (entry_d2_e2 x ax) ?_ ?_
+      · intro bp' hne hb
+        obtain ⟨x', ax', bx'⟩ := bp'
+        rcases supp_d2_e2 x ax x' ax' bx' hb with h | h
+        · exact absurd h hne
+        · rw [h]
+          refine stage1_d3 _ _ (by revert ax; decide) ?_
+          intro hcon
+          apply hy
+          have : 2 * (ax - 1 - x) = 2 * (ax - x) + 3 := by
+            revert ax x; decide
+          rw [this] at hcon
+          exact hcon
+      · intro bp' hb
+        obtain ⟨-, hy', -, -⟩ := Tbool_forces hb
+        exact absurd hy' hy
+  constructor
+  · intro a bp hcore
+    have hδ : bp.2.2 - bp.2.1 = 0 ∨ bp.2.2 - bp.2.1 = 1 ∨
+        bp.2.2 - bp.2.1 = 2 ∨ bp.2.2 - bp.2.1 = 3 ∨
+        bp.2.2 - bp.2.1 = 4 := by
+      generalize bp.2.2 - bp.2.1 = d
+      revert d; decide
+    rcases hδ with h | h | h | h | h
+    · exact stage_d0 a bp h
+    · exact stage1_d1 a bp h
+    · exact stage_d2 a bp h
+    · refine stage1_d3 a bp h ?_
+      intro hy
+      exact hcore (Or.inl ⟨h, hy⟩)
+    · refine stage1_d4 a bp h ?_
+      intro hy
+      exact hcore (Or.inr ⟨h, hy⟩)
+  · intro y t ⟨x, ax, bx⟩ hcore
+    rcases hcore with ⟨hδ, hy⟩ | ⟨hδ, hy⟩
+    · have hbx : bx = ax + 3 := by rw [← hδ]; abel
+      subst hbx hy
+      refine pivot_eq hlam (a1 := (2 * (ax - x), t))
+        (a2 := (2 * (ax - x), 4))
+        (c := d12Of x (2 * (ax - x)) false true)
+        (entry_core_d3 x ax t) (entry_core_d3 x ax 4) ?_ ?_
+      · intro bp' hne hb
+        obtain ⟨x', ax', bx'⟩ := bp'
+        rcases supp_core_d3 x ax 4 x' ax' bx' hb with h | h
+        · exact absurd h hne
+        · rw [h]
+          exact stage_d2 _ _ (by revert ax; decide)
+      · intro bp' hne hb
+        obtain ⟨x', ax', bx'⟩ := bp'
+        rcases supp_core_d3 x ax t x' ax' bx' hb with h | h
+        · exact absurd h hne
+        · rw [h]
+          exact stage_d2 _ _ (by revert ax; decide)
+    · have hbx : bx = ax + 4 := by rw [← hδ]; abel
+      subst hbx hy
+      refine pivot_eq hlam (a1 := (2 * (ax - x) + 1, t))
+        (a2 := (2 * (ax - x) + 1, 4))
+        (c := d12Of x (2 * (ax - x) + 1) true false)
+        (entry_core_d4 x ax t) (entry_core_d4 x ax 4) ?_ ?_
+      · intro bp' hne hb
+        obtain ⟨x', ax', bx'⟩ := bp'
+        rcases supp_core_d4 x ax 4 x' ax' bx' hb with h | h
+        · exact absurd h hne
+        · rw [h]
+          exact stage_d0 _ _ (by revert ax; decide)
+      · intro bp' hne hb
+        obtain ⟨x', ax', bx'⟩ := bp'
+        rcases supp_core_d4 x ax t x' ax' bx' hb with h | h
+        · exact absurd h hne
+        · rw [h]
+          exact stage_d0 _ _ (by revert ax; decide)
+
 end Contribution
 
+#print axioms Contribution.kernel_peel
 #print axioms Contribution.upper225
+#print axioms Contribution.chi_lambda_identity
