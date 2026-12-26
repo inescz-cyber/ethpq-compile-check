@@ -457,8 +457,7 @@ private lemma expand3 (A B C : List (Nat × ℤ)) (a b d : Nat)
   rw [key _ hl]
   congr 1
   rw [flatMap_flatMap']
-  congr 1 with p _ q _ r _
-  simp [mul_assoc]
+  congr 1
 
 private lemma terms_bounds :
     ∀ t ∈ terms72, (∀ p ∈ t.1, p.1 < 25) ∧ (∀ p ∈ t.2.1, p.1 < 25) ∧
