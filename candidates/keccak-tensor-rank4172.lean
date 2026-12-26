@@ -358,9 +358,9 @@ private lemma expand2 (A B : List (Nat × ℤ)) (a b : Nat) :
           fun e => if e.1 = (a, b) then e.2 else 0).sum := by
       rw [List.map_map]
       by_cases hp : p.1 = a
-      · have : (B.map fun q =>
-            (fun e : (Nat × Nat) × ℤ => if e.1 = (a, b) then e.2 else 0)
-              ((p.1, q.1), p.2 * q.2)) =
+      · have : (B.map ((fun e : (Nat × Nat) × ℤ =>
+              if e.1 = (a, b) then e.2 else 0) ∘
+              fun q => ((p.1, q.1), p.2 * q.2))) =
             B.map fun q => p.2 * (if q.1 = b then q.2 else 0) := by
           apply List.map_congr_left
           intro q _
@@ -368,6 +368,7 @@ private lemma expand2 (A B : List (Nat × ℤ)) (a b : Nat) :
         rw [this, List.sum_map_mul_left]
         simp [hp, fac]
       · simp only [hp, if_false, zero_mul]
+        symm
         apply List.sum_eq_zero
         intro x hx
         simp only [List.mem_map] at hx
@@ -377,6 +378,13 @@ private lemma expand2 (A B : List (Nat × ℤ)) (a b : Nat) :
       simp [fac]
     rw [hfac, add_mul, head, ih]
     simp [List.flatMap_cons, List.map_append, List.sum_append]
+
+private lemma flatMap_flatMap' {α β γ : Type*} (l : List α)
+    (f : α → List β) (g : β → List γ) :
+    (l.flatMap f).flatMap g = l.flatMap fun a => (f a).flatMap g := by
+  induction l with
+  | nil => simp
+  | cons a l ih => simp [List.flatMap_cons, ih]
 
 private lemma expand3 (A B C : List (Nat × ℤ)) (a b d : Nat)
     (ha : a < 25) (hb : b < 25) (hd : d < 64)
@@ -407,17 +415,19 @@ private lemma expand3 (A B C : List (Nat × ℤ)) (a b d : Nat)
         by_cases heq : e.1 = (a, b)
         · have h1 : e.1.1 = a := by rw [heq]
           have h2 : e.1.2 = b := by rw [heq]
-          have hmap : (C.map fun r =>
-              (fun x : Nat × ℤ =>
-                if x.1 = (a * 25 + b) * 64 + d then x.2 else 0)
-                ((e.1.1 * 25 + e.1.2) * 64 + r.1, e.2 * r.2)) =
+          have hmap : (C.map ((fun x : Nat × ℤ =>
+              if x.1 = (a * 25 + b) * 64 + d then x.2 else 0) ∘
+              fun r => ((e.1.1 * 25 + e.1.2) * 64 + r.1, e.2 * r.2))) =
               C.map fun r => e.2 * (if r.1 = d then r.2 else 0) := by
             apply List.map_congr_left
             intro r hr
             have hr64 := hC r hr
-            by_cases hr1 : r.1 = d <;> simp [h1, h2, hr1]
-            · omega
-            · intro hcode; apply hr1; omega
+            by_cases hr1 : r.1 = d
+            · simp [h1, h2, hr1]
+            · have hne : ¬ ((e.1.1 * 25 + e.1.2) * 64 + r.1 =
+                  (a * 25 + b) * 64 + d) :=
+                fun hcode => hr1 (by omega)
+              simp [h1, h2, hr1, hne]
           rw [hmap, List.sum_map_mul_left]
           simp [heq, fac]
         · simp only [heq, if_false, zero_mul]
@@ -427,7 +437,6 @@ private lemma expand3 (A B C : List (Nat × ℤ)) (a b d : Nat)
           simp only [List.mem_map] at hx
           obtain ⟨r, hr, rfl⟩ := hx
           have hr64 := hC r hr
-          simp only []
           rw [if_neg]
           intro hcode
           apply heq
@@ -445,7 +454,7 @@ private lemma expand3 (A B C : List (Nat × ℤ)) (a b d : Nat)
     exact ⟨hA p hp, hB q hq⟩
   rw [key _ hl]
   congr 1
-  rw [List.flatMap_flatMap]
+  rw [flatMap_flatMap']
   apply List.flatMap_congr
   intro p _
   rw [List.flatMap_map]
@@ -688,7 +697,9 @@ private lemma no_forty_terms {S : Type*} [CommRing S] [Nontrivial S]
     rw [Matrix.mul_apply]
     simp only [hC, hG]
     rw [hrep e d]
-    by_cases hed : e = d <;> simp [hed]
+    by_cases hed : e = d
+    · subst hed; simp
+    · simp [hed]
   have hGC : G * C = 1 := mul_eq_one_comm.mp hCG
   have key : ∀ (a b : Fin 25) (w : Fin 40 → S),
       (∀ e, ∑ i, c i e * (u i a * v i b) = w e) →
