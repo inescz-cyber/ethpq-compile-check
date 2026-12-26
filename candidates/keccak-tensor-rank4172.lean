@@ -484,31 +484,32 @@ private lemma sum_indicator_count (l : List (Nat × ℤ))
     · by_cases hc : e.1 = code <;> simp [hc] <;> omega
     · by_cases hc : e.1 = code <;> simp [hc] <;> omega
 
+set_option maxRecDepth 10000 in
 private lemma expanded_signs : ∀ e ∈ expanded, e.2 = 1 ∨ e.2 = -1 := by
   decide
 
-private lemma sorted_perm :
-    posCodes.mergeSort (· ≤ ·) = (tcodes ++ negCodes).mergeSort (· ≤ ·) := by
+set_option maxRecDepth 10000 in
+private lemma pos_perm : List.Perm posCodes (tcodes ++ negCodes) := by
   decide
-
-private lemma pos_perm : posCodes ~ tcodes ++ negCodes := by
-  have h1 := List.mergeSort_perm (· ≤ ·) posCodes
-  have h2 := List.mergeSort_perm (· ≤ ·) (tcodes ++ negCodes)
-  exact h1.symm.trans (by rw [sorted_perm]; exact h2)
 
 private lemma expanded_sum_eq_tcodes (code : Nat) :
     (expanded.map fun e => if e.1 = code then e.2 else 0).sum =
       (tcodes.count code : ℤ) := by
   rw [sum_indicator_count expanded expanded_signs code]
-  have hcount : posCodes.count code = tcodes.count code + negCodes.count code := by
-    have h := pos_perm.count_eq code
-    rwa [List.count_append] at h
-  have : (posCodes.count code : ℤ) =
+  have hcount : posCodes.count code =
+      tcodes.count code + negCodes.count code := by
+    have hcoe : (posCodes : Multiset Nat) =
+        ((tcodes ++ negCodes) : Multiset Nat) := Quotient.sound pos_perm
+    have h := congrArg (Multiset.count code) hcoe
+    simpa [List.count_append] using h
+  have hcast : (posCodes.count code : ℤ) =
       (tcodes.count code : ℤ) + (negCodes.count code : ℤ) := by
     exact_mod_cast hcount
-  unfold posCodes negCodes at this ⊢
+  show ((posCodes.count code : ℤ) - (negCodes.count code : ℤ)) =
+    (tcodes.count code : ℤ)
   omega
 
+set_option maxRecDepth 10000 in
 private lemma tcodes_nodup : tcodes.Nodup := by decide
 
 private lemma hcodes_filter : ∀ X Y : Fin 5 × Fin 5,
@@ -539,7 +540,7 @@ private lemma mem_tcodes_iff (X Y : Fin 5 × Fin 5) (d : Fin 64) :
         code / 64 = (X.1.val * 5 + X.2.val) * 25 +
           (Y.1.val * 5 + Y.2.val)).map (· % 64) := by
       rw [List.mem_map]
-      exact ⟨_, List.mem_filter.mpr ⟨hmem, hdiv⟩, hmod⟩
+      exact ⟨_, List.mem_filter.mpr ⟨hmem, by simp [hdiv]⟩, hmod⟩
     rw [← h] at hmem2
     simp only [List.mem_map, List.mem_filter, List.mem_finRange, true_and] at hmem2
     obtain ⟨d', hd', hval⟩ := hmem2
@@ -553,6 +554,8 @@ private lemma mem_tcodes_iff (X Y : Fin 5 × Fin 5) (d : Fin 64) :
     rw [h] at hmem2
     simp only [List.mem_map, List.mem_filter] at hmem2
     obtain ⟨code, ⟨hcode, hdiv⟩, hmod⟩ := hmem2
+    have hdiv' : code / 64 = (X.1.val * 5 + X.2.val) * 25 +
+        (Y.1.val * 5 + Y.2.val) := by simpa using hdiv
     have heq : code = ((X.1.val * 5 + X.2.val) * 25 +
         (Y.1.val * 5 + Y.2.val)) * 64 + d.val := by
       have hd : d.val < 64 := d.isLt
@@ -598,7 +601,9 @@ private lemma sum_fin_get {α : Type*} (l : List α) (F : α → ℤ) :
   induction l with
   | nil => simp
   | cons a l ih =>
-    rw [List.length_cons, Fin.sum_univ_succ]
+    show (∑ t : Fin (l.length + 1), F ((a :: l).get t)) =
+      ((a :: l).map F).sum
+    rw [Fin.sum_univ_succ]
     simp [ih]
 
 private lemma terms72_length : terms72.length = 72 := by decide
@@ -677,7 +682,9 @@ private lemma no_forty_terms {S : Type*} [CommRing S] [Nontrivial S]
     fun i d => u i (rep d).1 * v i (rep d).2 with hG
   have hCG : C * G = 1 := by
     ext e d
-    by_cases hed : e = d <;> simp [Matrix.mul_apply, hed, hrep e d]
+    simp only [Matrix.mul_apply, hC, hG]
+    rw [hrep e d]
+    by_cases hed : e = d <;> simp [hed]
   have hGC : G * C = 1 := mul_eq_one_comm.mp hCG
   have key : ∀ (a b : Fin 25) (w : Fin 40 → S),
       (∀ e, ∑ i, c i e * (u i a * v i b) = w e) →
@@ -685,7 +692,7 @@ private lemma no_forty_terms {S : Type*} [CommRing S] [Nontrivial S]
     intro a b w hw i
     have h1 : (fun i => u i a * v i b)
         = Matrix.mulVec G (Matrix.mulVec C fun i => u i a * v i b) := by
-      rw [← Matrix.mulVec_mulVec, hGC, Matrix.one_mulVec]
+      rw [Matrix.mulVec_mulVec, hGC, Matrix.one_mulVec]
     have h2 : Matrix.mulVec C (fun i => u i a * v i b) = w := by
       ext e
       simp [Matrix.mulVec, dotProduct, hC, hw e]
@@ -718,7 +725,8 @@ private lemma no_forty_terms {S : Type*} [CommRing S] [Nontrivial S]
     simpa [pow_two] using hdet
   have hone : (1 : S) = ∑ i, c i d0 * G i d0 := by
     have h := congrFun (congrFun hCG d0) d0
-    simpa [Matrix.mul_apply, hC] using h.symm
+    simp only [Matrix.mul_apply, hC, Matrix.one_apply_eq] at h
+    exact h.symm
   have hnil : IsNilpotent (∑ i, c i d0 * G i d0) := by
     apply isNilpotent_sum
     intro i _
@@ -824,10 +832,22 @@ private lemma lower41 {R : Type*} [CommRing R] [Nontrivial R] (r : ℕ)
     simp
   · intro e
     rw [hval 4 0 e, hw_decide.2.1 e.val e.isLt]
-    by_cases he : e = 0 <;> simp [he]
+    by_cases he : e = 0
+    · simp [he]
+    · have hv : (e.val == 0) = false := by
+        rw [beq_eq_false_iff_ne]
+        intro hvv
+        exact he (Fin.ext hvv)
+      simp [he, hv]
   · intro e
     rw [hval 4 1 e, hw_decide.2.2 e.val e.isLt]
-    by_cases he : e = 0 <;> simp [he]
+    by_cases he : e = 0
+    · simp [he]
+    · have hv : (e.val == 0) = false := by
+        rw [beq_eq_false_iff_ne]
+        intro hvv
+        exact he (Fin.ext hvv)
+      simp [he, hv]
   · decide
 
 /-! ## Terminal extension and the common minimum -/
