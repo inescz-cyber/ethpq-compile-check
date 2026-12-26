@@ -5072,22 +5072,7 @@ theorem wots_exact {kc ks kk kh ku kf kw kt : Nat}
               (bytesOf m.dmem (reg m .rcx) 20)
               (HashSig.bigEndian 4 (reg m .r8).toNat)).count 15)
         else 7076) := by
-  refine fun m hm => ?_
-  obtain ⟨⟨hstk, hrc, hout⟩, hseed, hkey, hmsg, hsig, a1, a2, a3, a4, a5, a6, a7,
-    hbytes, harc, hgot⟩ := hm
-  have hm' : WPre m := ⟨⟨hstk, hrc, hout⟩, hseed, hkey, hmsg, hsig, a1, a2, a3, a4,
-    a5, a6, a7, hbytes, harc, hgot⟩
-  have hfs : ∀ f ∈ [(Sphincs.WotsLeaf.code, kw), (Common.Hash.code, kh), (Common.Update.code, ku),
-        (Common.Finalize.code, kf), (Common.Memcpy.code, kc),
-        (Common.Memset.code, ks), (Common.KeccakF.code, kk)], Placed f.1 f.2 := by
-    intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-    rcases hf with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> assumption
-  have hR : ∀ m p, WR m p →
-      InRange (reg m .rdi) 61 p ∨ InRange (lowOf m 3088) 3088 p :=
-    fun m p hp => hp
   sorry
-
 end WotsLeaf
 
 #print axioms WotsLeaf.wots_exact
