@@ -175,7 +175,7 @@ private theorem runCommitments_padded_running {config : Configuration Cfg Addres
         runStopping A rounds firstRound s e := by
   induction rounds generalizing firstRound s e with
   | zero =>
-      simp [SequentialCommitter.runCommitments, runStopping, padState_zero]
+      show pure ((s, none), e) = pure ((s, none), e); rfl
   | succ rounds ih =>
       simp only [SequentialCommitter.runCommitments, runStopping, paddedAdversary]
       rw [withQueryLog_map]
@@ -184,6 +184,12 @@ private theorem runCommitments_padded_running {config : Configuration Cfg Addres
       rintro ⟨⟨out, s'⟩, log⟩
       cases out with
       | none =>
+          show (paddedAdversary A tag₀ root₀).committer.runCommitments rounds
+                (firstRound + 1) (s', some 1) (e.record tag₀ log root₀) =
+              (fun p : A.State × ExtractorState Cfg Query Address Y config ×
+                  Option ℕ =>
+                ((p.1, p.2.2), padState tag₀ root₀ (p.2.2.getD 0) p.2.1)) <$>
+                pure (s', extendLog e log, some (rounds + 1))
           rw [runCommitments_padded_stopped]
           simp [padState, extendLog, ExtractorState.record, List.replicate_succ,
             List.append_assoc]
@@ -210,7 +216,7 @@ private theorem extractabilityInner_padded [DecidableEq Y]
   rw [show (paddedAdversary A tag₀ root₀).committer.initialState =
         (A.initialState, none) from rfl,
     runCommitments_padded_running]
-  simp only [bind_map_left, map_bind, map_pure]
+  simp only [map_eq_bind_pure_comp, bind_assoc, pure_bind, Function.comp_def]
   apply bind_congr
   rintro ⟨s, e, m⟩
   simp only [paddedAdversary, stripState_padState]
@@ -358,7 +364,7 @@ theorem result [DecidableEq Query] [DecidableEq Address] [DecidableEq Y]
       rw [show (embedStopping A₀).initialState =
             A₀.committer.initialState from rfl,
         runStopping_embedStopping]
-      simp only [bind_map_left, map_bind, map_pure]
+      simp only [map_eq_bind_pure_comp, bind_assoc, pure_bind, Function.comp_def]
       apply bind_congr
       rintro ⟨s, e⟩
       rfl
