@@ -5973,7 +5973,7 @@ def wStepNext : Abs :=
 def wTailD : Abs := wStepNext
 /-- Head entry: rax = i, digit slot at 688+i. -/
 def wHeadD (i : Nat) : Abs :=
-  ⟨[(.rax, .var 15)] ++ wStepRegs 680,
+  ⟨[(.rax, .lit i)] ++ wStepRegs 680,
    ⟨0, 688 + i, 1, .var 14⟩ :: wBaseSlots⟩
 /-- Head exit x<15 (275..279 fall): r13 = digit expr, chain store at 848. -/
 def wHeadOut : Abs :=
@@ -5981,12 +5981,13 @@ def wHeadOut : Abs :=
 
 /-! ## Leaf Abs chain. rbx = sig staging 1208, r15 = hasher 2240. -/
 def wLeafSlots : List Write :=
-  ⟨0, 864, 8, .ptr 4 0⟩ :: ⟨0, 1032, 8, .ptr 2 0⟩ :: wSaved ++ wGotF
+  ⟨0, 864, 8, .ptr 4 0⟩ :: ⟨0, 872, 8, .ptr 6 0⟩ :: ⟨0, 1032, 8, .ptr 2 0⟩ ::
+    wSaved ++ wGotF
 def wLeafD : Abs :=
   ⟨[(.rbx, .label "memset"), (.r12, .label "memcpy"), (.rsp, .ptr 0 680)],
    wLeafSlots⟩
 def wLeafL1Call : Abs :=
-  ⟨[(.rdi, .ptr 0 1208), (.rsi, .ptr 2 0), (.rdx, .lit 800), (.rbx, .ptr 0 1208),
+  ⟨[(.rdi, .ptr 0 1208), (.rsi, .ptr 0 2240), (.rdx, .lit 800), (.rbx, .ptr 0 1208),
     (.r12, .label "memcpy"), (.rsp, .ptr 0 672)], wLeafSlots⟩
 def wLeafMid : Abs :=
   ⟨[(.rbx, .ptr 0 1208), (.r12, .label "memcpy"), (.rsp, .ptr 0 680)],
@@ -6026,33 +6027,27 @@ def goD (i j : Nat) (A : Abs) :=
       (Reg64.r12, x.1.reg .r12), (Reg64.r13, x.1.reg .r13), (Reg64.r14, x.1.reg .r14),
       (Reg64.r15, x.1.reg .r15)], x.1.mem)
 #eval ("CK a1", chkD 279 303 wStepD wStepA1Call)
-#eval ("CK a2", chkD 303 315 wStepA2 wStepB)
-#eval ("CK b", chkD 365 371 wStepB wStepC1)
-#eval ("CK c1", chkD 377 392 wStepC1 wStepC1Call)
-#eval ("CK c1b", chkD 392 397 wStepC1b wStepC2)
-#eval ("CK c2", chkD 372 377 wStepC2 wStepD1)
-#eval ("CK d1", chkD 451 455 wStepD1 wStepD2)
-#eval ("CK d2", chkD 460 475 wStepD2 wStepD2Call)
-#eval ("CK d2b", chkD 475 480 wStepD2b wStepD3)
-#eval ("CK d3", chkD 455 460 wStepD3 wStepE1)
+#eval ("GO c1a", goD 377 385 wStepC1)
+#eval ("GO c1b2", goD 385 387 wStepC1)
+#eval ("GO d2a", goD 460 468 wStepD2)
 #eval ("CK e1", chkD 534 540 wStepE1 wStepE1Call)
-#eval ("CK e2a", chkD 540 542 wStepE2 wStepE2)
 #eval ("CK e2b", chkD 542 548 wStepE2 wStepE2Call)
 #eval ("CK e3", chkD 548 552 wStepE3 wStepE3Call)
 #eval ("CK e4", chkD 552 590 wStepE4 wStepE4Call)
-#eval ("CK e5", chkD 590 602 wStepE5 wStepNext)
-#eval ("CK jmp602", chkD 602 603 wStepNext wTailD)
 #eval ("GO head0", goD 261 275 (wHeadD 0))
-#eval ("GO headx", goD 275 279 wHeadOut)
-#eval ("GO tail", goD 247 261 wTailD)
+#eval ("GO head39", goD 261 275 (wHeadD 39))
+def wTailLit (i : Nat) : Abs :=
+  ⟨wStepRegs 680, ⟨0,784,8,.lit i⟩ :: ⟨0,816,8,.lit (5*i)⟩ ::
+    ⟨0,760,8,.ptr 5 0⟩ :: ⟨0,864,8,.ptr 4 0⟩ :: ⟨0,872,8,.ptr 6 0⟩ ::
+    ⟨0,1032,8,.ptr 2 0⟩ :: wSaved ++ wGotF⟩
+#eval ("GO tail0", goD 247 261 (wTailLit 0))
+#eval ("GO tail39", goD 247 261 (wTailLit 39))
 #eval ("CK L1", chkD 618 624 wLeafD wLeafL1Call)
 #eval ("CK L2", chkD 624 637 wLeafMid wLeafL2Call)
 #eval ("CK L3", chkD 637 641 (wLeafPos 0) (wLeafUpCall 0 20 (.ptr 6 0)))
 #eval ("CK L4", chkD 641 645 (wLeafPos 20) (wLeafUpCall 20 22 (.ptr 0 2008)))
 #eval ("CK L5", chkD 645 649 (wLeafPos 42) (wLeafUpCall 42 800 (.ptr 0 1208)))
 #eval ("CK L6", chkD 649 652 (wLeafPos 26) wLeafFiCall)
-#eval ("CK L7", chkD 652 679 wLeafEpi wLeafEpi)
-#eval ("CK epi", chkD 606 615 wLeafEpi wOut)
 def survD (W : List (Nat × Nat × Nat)) (A A' : Abs) :=
   survive W A A' && winOk wShD W && slotsIn wShD A
 def wStepA2' : Abs := ⟨wStepA2.regs, ⟨0,768,8,.var 19⟩ :: wBaseSlots⟩
@@ -6061,13 +6056,8 @@ def wLeafMid' : Abs := ⟨(wLeafPos 0).regs, wLeafSlots⟩
 #eval ("SV c1", survD [(0,1428,1450)] wStepC1Call wStepC1b)
 #eval ("SV d2", survD [(0,1450,1470)] wStepD2Call wStepD2b)
 #eval ("SV e1", survD [(0,2008,2208)] wStepE1Call wStepE2)
-#eval ("SV e2", survD [(0,1040,1176)] wStepE2Call wStepE3)
-#eval ("SV e3", survD [(0,1040,1102)] wStepE3Call wStepE4)
-#eval ("SV e4", survD [(0,384,672),(0,1040,1240)] wStepE4Call wStepE5)
-#eval ("SV L1", survD [(0,1208,2008)] wLeafL1Call wLeafMid)
+#eval ("SV e4", survD [(0,384,672),(0,2008,2208)] wStepE4Call wStepE5)
 #eval ("SV L2", survD [(0,2240,2584)] wLeafL2Call wLeafMid')
 #eval ("SV L3", survD [(0,272,672),(0,2240,2584)] (wLeafUpCall 0 20 (.ptr 6 0)) wLeafMid')
-#eval ("SV L6", survD [(0,0,672),(0,2208,2240)] wLeafFiCall wLeafEpi)
-#eval ("GEODOK axioms probe", wGeoD_ok)
 end WotsLeaf
 #print axioms WotsLeaf.wGeoD_ok
