@@ -5086,7 +5086,6 @@ theorem wots_exact {kc ks kk kh ku kf kw kt : Nat}
   have hR : ∀ m p, WR m p →
       InRange (reg m .rdi) 61 p ∨ InRange (lowOf m 3088) 3088 p :=
     fun m p hp => hp
-  rw [← wCost_eq m hm']
   have key := Exact.final (k := kw) (fs := [(Sphincs.WotsLeaf.code, kw), (Common.Hash.code, kh), (Common.Update.code, ku),
         (Common.Finalize.code, kf), (Common.Memcpy.code, kc),
         (Common.Memset.code, ks), (Common.KeccakF.code, kk)]) (P := WPre) (R := WR) (N := wCost)
