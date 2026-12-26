@@ -397,14 +397,14 @@ private theorem ecount_draws (τ : (ι → S) → Resp) (V : (ι → S) → Resp
   | zero =>
       intro r pool hpool
       obtain rfl : pool = [] := List.length_eq_zero_iff.mp hpool
-      cases r <;> simp only [draws, ecount_pure, ProbComp.drawUntil_nil,
-        map_pure, evalDist_pure, MeasureTheory.lintegral_dirac, List.length_nil,
+      cases r <;> rw [draws, ecount_pure, ProbComp.drawUntil_nil, map_pure,
+        evalDist_pure, MeasureTheory.lintegral_dirac, List.length_nil,
         Nat.cast_zero]
   | succ n ih =>
       intro r pool hpool
       cases r with
       | zero =>
-          simp only [draws, ecount_pure, ProbComp.drawUntil_zero, map_pure,
+          rw [draws, ecount_pure, ProbComp.drawUntil_zero, map_pure,
             evalDist_pure, MeasureTheory.lintegral_dirac, List.length_nil,
             Nat.cast_zero]
       | succ r =>
@@ -436,8 +436,7 @@ private theorem ecount_draws (τ : (ι → S) → Resp) (V : (ι → S) → Resp
             intro i
             have hi : (i : ℕ) < (x :: xs).length := i.isLt
             have hlen : ((x :: xs).eraseIdx i).length = n := by
-              rw [List.length_eraseIdx_of_lt hi]
-              simp only [List.length_cons] at hpool ⊢
+              rw [List.length_eraseIdx_of_lt hi, List.length_cons] at hpool ⊢
               omega
             rw [ecount_bind, ecount_queryTable, interp_queryTable, map_pure]
             rw [show (∫⁻ r, r ∂𝒟[(pure
@@ -499,7 +498,7 @@ private theorem ecount_draws (τ : (ι → S) → Resp) (V : (ι → S) → Resp
             lintegral_evalDist_bind_of_discrete _ _
               (g := fun m : ℕ => (m : ℝ≥0∞)) Measurable.of_discrete]
           refine lintegral_congr fun i => ?_
-          simp only [Function.comp_apply, evalDist_pure,
+          rw [Function.comp_apply, evalDist_pure,
             MeasureTheory.lintegral_dirac]
           rw [ProbComp.lintegral_evalDist_length_cons_map, add_comm]
 
@@ -1192,9 +1191,6 @@ theorem result [Nonempty S]
 #print axioms prEvent_program_fixed
 #print axioms ecount_program_fixed
 #print axioms ecount_draws_negHypergeom
-#print axioms SigmaProtocol.coordExtractOp
-#print axioms coordForkOpT
-#print axioms coordForkOp
 #print axioms cost_coordExtractOp_eq
 #print axioms success_program_averaged
 #print axioms ecount_draws_all_accept
