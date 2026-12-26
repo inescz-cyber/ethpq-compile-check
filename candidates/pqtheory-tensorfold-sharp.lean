@@ -51,7 +51,6 @@ private theorem zeroCode_levelWitness :
           have h3 : u₀ b i = 0 := by
             have := h1
             rw [← hxy] at this
-            simp only [smul_eq_mul] at this
             have : ((1 - r) + r) * u₀ b i = 0 := by linear_combination this
             simpa using this
           exact h3
@@ -59,7 +58,6 @@ private theorem zeroCode_levelWitness :
       · rw [← hxy]
         have := h1
         rw [← hxy] at this
-        simp only [smul_eq_mul] at this
         have h3 : ((1 - r) + r) * u₀ b i = 0 := by linear_combination this
         simpa using h3
     calc ∑ i : E, (Finset.univ.filter fun r => P r i).card
@@ -207,7 +205,7 @@ private theorem good_iff :
                 (fun leaf => u b (Fin.cons true leaf))) ∧
             TensorFoldFamilyGood (zeroCode_levelWitness (E := E))
               (Fin.tail r)
-              (fun p leaf => if p.2 then u p.1 (Fin.cons true leaf)
+              (fun (p : β × Bool) leaf => if p.2 then u p.1 (Fin.cons true leaf)
                 else u p.1 (Fin.cons false leaf)) := by
         constructor
         · intro hg
@@ -348,7 +346,7 @@ theorem result (E : Finset F) (h : ℕ) :
         (tensorFoldBad hlevel u).card + (Fintype.card F - E.card) ^ h =
           (Fintype.card F) ^ h := by
   classical
-  refine ⟨zeroCode_levelWitness, fun leaf s =>
+  refine ⟨zeroCode_levelWitness (E := E), fun (leaf : Fin h → Bool) (s : E) =>
     ∏ j, (if leaf j then 1 - (s : F) else -(s : F)), ?_, ?_⟩
   · ext r
     have hgood := good_iff (E := E) (β := Unit) (fun (_ : Unit) (_ : E) => (1 : F))
