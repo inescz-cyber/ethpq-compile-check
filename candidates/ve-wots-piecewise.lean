@@ -4706,18 +4706,25 @@ def wNone : Abs :=
 def wSome : Abs :=
   ⟨[(.rsp, .ptr 0 680)], wSaved ++ wGotF⟩
 
-/-! ## Lane A probe 5 -/
+/-! ## Lane A probe 6 -/
 def comp {α : Type} [Repr α] (a : α) : String := (toString (repr a)).replace "\n" " "
 def exitOf (Sh : Shape) (W : List (Nat × Nat × Nat)) (A : Abs) (i j : Nat) : String :=
   match go W ((wCode.drop i).take (j - i)) (A.toS Sh) 0 with
   | some (_, x, c) => s!"{comp x}/{c}"
   | none => "none"
+def opStr (p : Directive × Nat) : String :=
+  match p.1 with
+  | .label l => s!"{p.2}:label {l}"
+  | .instr (.regular _ _ op) => s!"{p.2}:{(comp op)}"
+  | .instr _ => s!"{p.2}:instr-other"
+  | _ => s!"{p.2}:other"
+def dirRange (i j : Nat) : String :=
+  String.intercalate " | " (((wCode.drop i).take (j - i)).zipIdx i |>.map opStr)
 def wShF' : Shape := { wShF with aliases := [(0, 3, 4, 0), (12, 3, 2, 0)] }
 def wNone' : Abs :=
   ⟨[(.rsp, .ptr 0 680)], ⟨0, 864, 8, .var 0⟩ :: wSaved ++ wGotF⟩
-#eval IO.println s!"E4go {exitOf wShF' [(0, 680, 3088), (4, 0, 1)] wNone' 603 615}"
-#eval IO.println s!"E4check' {comp (check wShF' [(0, 680, 3088), (4, 0, 1)] wNone' ((wCode.drop 603).take (615 - 603)) wOut)}"
-#eval IO.println s!"F0bisect {([175,185,195,205,215,225,235,243,244,245,246].map fun j => (j, exitOf wShF [(0, 680, 3088)] wSome 165 j))}"
-#eval IO.println s!"F0bisect2 {((List.range 82).map fun k => (165 + k, exitOf wShF [(0, 680, 3088)] wSome 165 (165 + k)) |>.filter fun p => p.2 == "none" |>.take 3)}"
+#eval IO.println s!"E4bisect {([606,607,608,614,615].map fun j => (j, exitOf wShF' [(0, 680, 3088), (4, 0, 1)] wNone' 603 j))}"
+#eval IO.println s!"F0bisect {([226,227,228,229,230,231,232,233,234,235].map fun j => (j, exitOf wShF [(0, 680, 3088)] wSome 165 j))}"
+#eval IO.println s!"DIR225_246 {dirRange 225 246}"
 
 end WotsLeaf
