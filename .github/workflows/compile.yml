@@ -20,6 +20,7 @@ on:
           - revisi-1593
           - capacity-zero
           - wave2-ve-norm-one
+          - wave2-ve-laneb-geo
           - wave2-keccak-monomial
           - wave2-theory-noncollinear
           - wave2-pqevm-logstep
