@@ -179,7 +179,7 @@ private theorem runCommitments_padded_running {config : Configuration Cfg Addres
   | succ rounds ih =>
       simp only [SequentialCommitter.runCommitments, runStopping, paddedAdversary]
       rw [withQueryLog_map]
-      simp only [map_bind, bind_map]
+      simp only [bind_map_left, map_bind, map_pure]
       apply bind_congr
       rintro ⟨⟨out, s'⟩, log⟩
       cases out with
@@ -210,7 +210,7 @@ private theorem extractabilityInner_padded [DecidableEq Y]
   rw [show (paddedAdversary A tag₀ root₀).committer.initialState =
         (A.initialState, none) from rfl,
     runCommitments_padded_running]
-  simp only [map_bind, bind_map]
+  simp only [bind_map_left, map_bind, map_pure]
   apply bind_congr
   rintro ⟨s, e, m⟩
   simp only [paddedAdversary, stripState_padState]
@@ -251,7 +251,7 @@ private theorem runStopping_embedStopping {config : Configuration Cfg Address}
   | succ rounds ih =>
       simp only [runStopping, SequentialCommitter.runCommitments, embedStopping]
       rw [withQueryLog_map]
-      simp only [map_bind, bind_map, Function.comp_def]
+      simp only [bind_map_left, map_bind, map_pure]
       apply bind_congr
       rintro ⟨⟨tag, root, s'⟩, log⟩
       exact ih (firstRound + 1) s' (e.record tag log root)
@@ -358,7 +358,7 @@ theorem result [DecidableEq Query] [DecidableEq Address] [DecidableEq Y]
       rw [show (embedStopping A₀).initialState =
             A₀.committer.initialState from rfl,
         runStopping_embedStopping]
-      simp only [map_bind, bind_map]
+      simp only [bind_map_left, map_bind, map_pure]
       apply bind_congr
       rintro ⟨s, e⟩
       rfl
