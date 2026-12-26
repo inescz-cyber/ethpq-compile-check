@@ -8143,7 +8143,7 @@ theorem wLeafRunE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
             Option.getD_some]
           rw [show BitVec.ofInt 64 3096 = BitVec.ofNat 64 (3088 + 8) from rfl,
             low_add m₀ 3088 8])
-      (by simp [wGeoChainE, wvD, wv', wv, mv, Geo.env]) h1 h2 h3
+      (by simp [wGeoChainE, wvE, wvD, wv', wv, mv, Geo.env]) h1 h2 h3
   · omega
 
 
@@ -8286,7 +8286,7 @@ theorem segMatch {G : Geo} {Sh : Shape} {A A' : Abs} {W : List (Nat × Nat × Na
         have hwf := hG.wf hm ret
         obtain ⟨c', hc', hr⟩ := goSound (env := G.env m ret) hwf (I := In C m₀ R)
           ((F.drop i).take (j - i)) (k + i) (A.toS Sh) 0 c m (infixAt hp hj)
-          hlen hg (by rw [hlen]; exact hret) (hm.match hG hst ret)
+          hlen hg (fun l hl => by rw [hlen]; exact hret l hl) (hm.match hG hst ret)
           (fun t q ht m' hs => by
             rw [List.getElem?_take] at ht
             by_cases hlt : t < j - i
@@ -8295,10 +8295,12 @@ theorem segMatch {G : Geo} {Sh : Shape} {A A' : Abs} {W : List (Nat × Nat × Na
                 fun p hp => (hs p fun h' => hp (hW p h')).trans (h0.same p hp)⟩
             · rw [ite_neg hlt] at ht; cases ht)
         rw [Nat.zero_add] at hc'
-        refine ⟨S, hg, hc' ▸ Run.mono (fun _ h => h) (fun st ⟨hs, hp⟩ => ?_) _ _ hr⟩
-        exact ⟨⟨⟨leavesSound hG hm hs hl1,
-          h0.trans (goMem hwf hs hl2) (hs.kept_ro hwf) hW⟩, hp⟩, hs,
-          goMem hwf hs hl2⟩
+        refine ⟨S, hg, ?_⟩
+        rw [hc']
+        exact Run.mono (fun _ h => h) (fun st ⟨hs, hp⟩ =>
+          ⟨⟨⟨leavesSound hG hm hs hl1,
+            h0.trans (goMem hwf hs hl2) (hs.kept_ro hwf) hW⟩, hp⟩, hs,
+            goMem hwf hs hl2⟩) _ _ hr
 
 /-- Transfer `Sat` between geometries with the same regions, given
 register/slot value correspondences. -/
@@ -8313,33 +8315,73 @@ theorem satTransfer {G G' : Geo} {A A' : Abs} {m : MachineData}
     obtain ⟨u, hu, he⟩ := hr r v hv
     rw [h.regs r u hu, he]
   slots w hw j hj := by
-    obtain ⟨u, hu, rfl, rfl, rfl, he⟩ := hs w hw
+    obtain ⟨u, hu, hr1, hr2, hr3, he⟩ := hs w hw
     have hbase : G'.base = G.base := by
       funext r
       unfold Geo.base
       rw [hreg]
-    have := h.slots u hu j hj
-    rwa [hbase, he] at this ⊢
+    have hslot := h.slots u hu j (hr3.symm ▸ hj)
+    rw [hbase, ← hr1, ← hr2, he]
+    exact hslot
   mapped r b n hb := h.mapped r b n (by rw [← hreg]; exact hb)
 
 /-! ## Chain transfers and per-chain run -/
 
 def wHeadFallE (i : Nat) : Abs :=
   ⟨[(.r13, wDigitExpr (20 + i))] ++ wStepRegs 680,
-   ⟨0, 848, 4, .un .trunc .W32 (.un .bswap .W32 (.lit i))⟩ ::
+   ⟨0, 848, 4, .lit (i * 16777216)⟩ ::
      ⟨0, 784, 8, .lit i⟩ :: ⟨0, 816, 8, .lit (5 * i)⟩ :: wBase4 ++ wDigitSlots⟩
 
-#eval (go wWinE ((wCode.drop 275).take (279 - 275)) ((wHeadOutE 0).toS wShE2) 0).map
-  fun r => (r.2.1, r.2.2, r.1.mem, r.1.regs)
-#eval (go wWinE ((wCode.drop 275).take (279 - 275)) ((wHeadOutE 1).toS wShE2) 0).map
-  fun r => (r.2.1, r.2.2, r.1.mem)
-#eval check wShE2 wWinE (wHeadOutE 0) ((wCode.drop 275).take (279 - 275)) (wHeadFallE 0)
+theorem wCkHeadFallE : ∀ i, i < 40 → check wShE2 wWinE (wHeadOutE i)
+    ((wCode.drop 275).take (279 - 275)) (wHeadFallE i) = some (.fall, 4)
+  | 0, _ => by decide +kernel
+  | 1, _ => by decide +kernel
+  | 2, _ => by decide +kernel
+  | 3, _ => by decide +kernel
+  | 4, _ => by decide +kernel
+  | 5, _ => by decide +kernel
+  | 6, _ => by decide +kernel
+  | 7, _ => by decide +kernel
+  | 8, _ => by decide +kernel
+  | 9, _ => by decide +kernel
+  | 10, _ => by decide +kernel
+  | 11, _ => by decide +kernel
+  | 12, _ => by decide +kernel
+  | 13, _ => by decide +kernel
+  | 14, _ => by decide +kernel
+  | 15, _ => by decide +kernel
+  | 16, _ => by decide +kernel
+  | 17, _ => by decide +kernel
+  | 18, _ => by decide +kernel
+  | 19, _ => by decide +kernel
+  | 20, _ => by decide +kernel
+  | 21, _ => by decide +kernel
+  | 22, _ => by decide +kernel
+  | 23, _ => by decide +kernel
+  | 24, _ => by decide +kernel
+  | 25, _ => by decide +kernel
+  | 26, _ => by decide +kernel
+  | 27, _ => by decide +kernel
+  | 28, _ => by decide +kernel
+  | 29, _ => by decide +kernel
+  | 30, _ => by decide +kernel
+  | 31, _ => by decide +kernel
+  | 32, _ => by decide +kernel
+  | 33, _ => by decide +kernel
+  | 34, _ => by decide +kernel
+  | 35, _ => by decide +kernel
+  | 36, _ => by decide +kernel
+  | 37, _ => by decide +kernel
+  | 38, _ => by decide +kernel
+  | 39, _ => by decide +kernel
+  | _ + 40, h => absurd h (by omega)
 
 theorem wDigitExpr_eval {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
     {m : MachineData} {ret : BitVec 64} (hi : i < 40) :
     (wDigitExpr (20 + i)).eval ((wGeoChainE m₀ ds i x t).env m ret) =
       BitVec.ofNat 64 (ds.getD i 0) := by
-  simp [wDigitExpr, wGeoChainE, wvE, Geo.env, Sym.eval, hi]
+  have hb : 20 ≤ 20 + i ∧ 20 + i < 60 := by omega
+  simp [wDigitExpr, wGeoChainE, wvE, Geo.env, Sym.eval, hb]
 
 theorem wHeadCond_eval {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
     {m : MachineData} {ret : BitVec 64} (hi : i < 40)
@@ -8399,25 +8441,12 @@ theorem wE3bcheck : check wShE [(0, 680, 3088)] (wE2b 20)
     some (.cond wSumC ".LWotsLeaf_24", 108) := by decide +kernel
 
 
-#check @PcOk
-#check @Match
-#check @Match.mem
-#check @Match.regs
-#check @Match.known
-#check @goSound
-#check @leavesSound
-#check @goMem
-#check @entries
-#check @callF
-#check @segF
-#check @hhExact
-#check @exact_time
-
 #print axioms wStepRunE
 #print axioms wLeafRunE
-#print axioms wCkHeadE
-#print axioms wCkTailE
 #print axioms wNoneRunE
 #print axioms segMatch
 #print axioms satTransfer
+#print axioms wCkHeadFallE
+#print axioms wDigitExpr_eval
+#print axioms wHeadCond_eval
 end WotsLeaf
