@@ -4706,20 +4706,28 @@ def wNone : Abs :=
 def wSome : Abs :=
   ⟨[(.rsp, .ptr 0 680)], wSaved ++ wGotF⟩
 
-/-! ## Lane A probe 2 -/
+/-! ## Lane A probe 3 compact -/
 def allRegs : List Reg64 := [.rax, .rbx, .rcx, .rdx, .rsi, .rdi, .rbp, .rsp,
   .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
+def comp {α : Type} [Repr α] (a : α) : String := (repr a).replace "\n" " "
 def dumpGo (Sh : Shape) (W : List (Nat × Nat × Nat)) (A : Abs) (i j : Nat) : String :=
   match go W ((wCode.drop i).take (j - i)) (A.toS Sh) 0 with
-  | some (S, x, c) => s!"exit={repr x} steps={c} regs={repr (allRegs.map fun r => (r, S.reg r))} mem={repr S.mem} known={repr S.known}"
+  | some (S, x, c) => s!"exit={comp x} steps={c} regs={comp (allRegs.map fun r => (r, S.reg r))} mem={comp S.mem} known={comp S.known}"
   | none => "none"
+def opStr (p : Directive × Nat) : String :=
+  match p.1 with
+  | .label l => s!"{p.2}:label {l}"
+  | .instr (.regular _ _ op) => s!"{p.2}:{(comp op)}"
+  | .instr _ => s!"{p.2}:instr-other"
+  | _ => s!"{p.2}:other"
+def dirRange (i j : Nat) : String :=
+  String.intercalate " | " (((wCode.drop i).take (j - i)).zipIdx i |>.map opStr)
 #eval IO.println s!"E0_44 {dumpGo wShE [(0, 680, 3088)] wIn 0 44}"
-#eval IO.println s!"E0_43 {dumpGo wShE [(0, 680, 3088)] wIn 0 43}"
-#eval IO.println s!"E0_45 {dumpGo wShE [(0, 680, 3088)] wIn 0 45}"
-#eval IO.println s!"E0check44 {repr (check wShE [(0, 680, 3088)] wIn ((wCode.drop 0).take 44) wE0)}"
-#eval IO.println s!"DIR40_58 {repr ((wCode.drop 40).take 18)}"
-#eval IO.println s!"DIR150_175 {repr ((wCode.drop 150).take 25)}"
-#eval IO.println s!"DIR240_285 {repr ((wCode.drop 240).take 45)}"
-#eval IO.println s!"DIR600_683 {repr ((wCode.drop 600).take 83)}"
+#eval IO.println s!"E0check44 {comp (check wShE [(0, 680, 3088)] wIn ((wCode.drop 0).take 44) wE0)}"
+#eval IO.println s!"DIR42_52 {dirRange 42 52}"
+#eval IO.println s!"DIR158_172 {dirRange 158 172}"
+#eval IO.println s!"DIR243_266 {dirRange 243 266}"
+#eval IO.println s!"DIR600_622 {dirRange 600 622}"
+#eval IO.println s!"DIR674_683 {dirRange 674 683}"
 
 end WotsLeaf
