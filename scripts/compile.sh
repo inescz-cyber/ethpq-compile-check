@@ -18,6 +18,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="keccak-tensor-rank4172" # keccak tensor rank 41-72 alias
 [ "$CANDIDATE" = "wave3-keccak-linear" ] && CANDIDATE="pqtheory-tensorfold-sharp" # pqtheory tensorfold sharp alias
 [ "$CANDIDATE" = "neg-2058-poseidon" ] && CANDIDATE="pqs-multistop" # pqs multistop alias
+[ "$CANDIDATE" = "wave2-ve-norm-one" ] && CANDIDATE="ve-wots-piecewise" # ve wots elaboration alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
@@ -586,6 +587,31 @@ elif [ "$CANDIDATE" = "ve-childrenproven" ]; then
     free -m | head -3
     echo "--- candidate start $(date +%s)" | tee -a "$LOG"
     LEAN_NUM_THREADS=1 timeout 2400 lake env lean --trust=0 "candidates/${CANDIDATE}.lean" 2>&1 | tee -a "$LOG"; CODE=${PIPESTATUS[0]}
+    echo "--- candidate exit=$CODE $(date +%s)" | tee -a "$LOG"
+  fi
+elif [ "$CANDIDATE" = "ve-wots-piecewise" ]; then
+  echo "=== clone leanVM ce9d18fe Spec+Bridge closure" | tee -a "$LOG"
+  rm -rf .compile-out/leanvm-wots
+  git clone --no-checkout https://github.com/leanEthereum/leanVM .compile-out/leanvm-wots >>"$LOG" 2>&1
+  CODE=$?
+  if [ $CODE -eq 0 ]; then
+    git -C .compile-out/leanvm-wots checkout ce9d18fe2679781bd3e575182234dc4372b176ea >>"$LOG" 2>&1
+    CODE=$?
+  fi
+  UP=$PWD/.compile-out/leanvm-wots/formal
+  if [ $CODE -eq 0 ]; then
+    echo "--- lake build Spec.Schemes.LeanSphincs start $(date +%s)" | tee -a "$LOG"
+    timeout 2400 bash -c "cd $UP/Spec && lake build Spec.Schemes.LeanSphincs" >>"$LOG" 2>&1; CODE=$?
+    echo "--- spec-build exit=$CODE $(date +%s)" | tee -a "$LOG"
+  fi
+  if [ $CODE -eq 0 ]; then
+    echo "--- lake build Bridge modules start $(date +%s)" | tee -a "$LOG"
+    timeout 2400 bash -c "cd $UP/Bridge && lake build Bridge.NativeRustcX64.Code.Sphincs Bridge.NativeRustcX64.Code.Common.Program Bridge.NativeRustcX64.Rodata.Names Bridge.Elf.X64.Spec.Got" >>"$LOG" 2>&1; CODE=$?
+    echo "--- bridge-build exit=$CODE $(date +%s)" | tee -a "$LOG"
+  fi
+  if [ $CODE -eq 0 ]; then
+    echo "--- candidate start $(date +%s)" | tee -a "$LOG"
+    LEAN_PATH="$UP/Spec/.lake/build/lib/lean:$UP/Spec/.lake/build/lib:$UP/Bridge/.lake/build/lib/lean:$UP/Bridge/.lake/build/lib:$UP:${LEAN_PATH:-}" timeout 1200 bash -c "cd $UP/Bridge && lake env lean --trust=0 $PWD/candidates/ve-wots-piecewise.lean" >>"$LOG" 2>&1; CODE=$?
     echo "--- candidate exit=$CODE $(date +%s)" | tee -a "$LOG"
   fi
 else
