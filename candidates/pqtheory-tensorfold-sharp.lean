@@ -240,16 +240,6 @@ private theorem good_iff :
               (fun b => binaryTensorFold (Fin.tail r)
                 (fun leaf => u b (Fin.cons true leaf)))
               hnot (c := fun _ => 0) (fun _ => Submodule.zero_mem _) ?_
-          · -- Agreement at least one: coordinate `⟨s0, hs0⟩`.
-            refine Finset.one_le_card.mpr ⟨⟨s0, hs0⟩, ?_⟩
-            rw [mem_familyAgreementSet]
-            intro b
-            have e0 := hw false b ⟨s0, hs0⟩
-            have e1 := hw true b ⟨s0, hs0⟩
-            simp only [Bool.false_eq_true, if_false, if_true] at e0 e1
-            simp only [binaryLineFold, smul_eq_mul, Pi.zero_apply]
-            rw [e0, e1]
-            ring
           · -- Coordinate `⟨s0, hs0⟩` is in the left agreement set, hence in
             -- both child agreement sets, contradicting nonvanishing.
             have hmem : (⟨s0, hs0⟩ : E) ∈
@@ -373,7 +363,7 @@ theorem result (E : Finset F) (h : ℕ) :
       push_neg
       rfl
     rw [hbad]
-    have hsplit := Finset.filter_card_add_filter_neg_card_eq_card
+    have hsplit := Finset.card_filter_add_card_filter_not
       (s := (Finset.univ : Finset (Fin h → F)))
       (p := fun r => ∃ j, r j ∈ E)
     have hgoodcard : (Finset.univ.filter
