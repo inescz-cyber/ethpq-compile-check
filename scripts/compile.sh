@@ -18,6 +18,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="pqs-merkle-rand" # pqs merkle rand alias
 [ "$CANDIDATE" = "neg-2058-poseidon" ] && CANDIDATE="pqs-coordfork" # pqs coordfork alias
 [ "$CANDIDATE" = "wave3-keccak-linear" ] && CANDIDATE="pqtheory-tensorfold-sharp" # pqtheory tensorfold sharp alias
+[ "$CANDIDATE" = "neg-2058-poseidon" ] && CANDIDATE="pqs-multistop" # pqs coordfork alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
@@ -161,6 +162,14 @@ elif [ "$CANDIDATE" = "pqs-coordfork" ]; then
   timeout 3600 lake build VCVio.CryptoFoundations.CoordinateFork.Extraction VCVio.OracleComp.QueryTracking.ExpectedQueryCount >>"$LOG" 2>&1
   CODE=$?
   echo "--- coordfork-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
+elif [ "$CANDIDATE" = "pqs-multistop" ]; then
+  echo "=== build VCVio.CryptoFoundations.MerkleTree.MultiExtractability.StrongBound" | tee -a "$LOG"
+  timeout 3600 lake build VCVio.CryptoFoundations.MerkleTree.MultiExtractability.StrongBound >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- multistop-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
     run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
