@@ -16,9 +16,8 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "wave3-keccak-rounditer" ] && CANDIDATE="pqs-shortwalk" # pqs shortwalk alias
 [ "$CANDIDATE" = "wave3-keccak-sponge" ] && CANDIDATE="pqtheory-cubic-centre" # pqtheory cubic centre alias
 [ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="pqs-merkle-rand" # pqs merkle rand alias
-[ "$CANDIDATE" = "neg-2058-poseidon" ] && CANDIDATE="pqs-coordfork" # pqs coordfork alias
 [ "$CANDIDATE" = "wave3-keccak-linear" ] && CANDIDATE="pqtheory-tensorfold-sharp" # pqtheory tensorfold sharp alias
-[ "$CANDIDATE" = "neg-2058-poseidon" ] && CANDIDATE="pqs-multistop" # pqs coordfork alias
+[ "$CANDIDATE" = "neg-2058-poseidon" ] && CANDIDATE="pqs-multistop" # pqs multistop alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
