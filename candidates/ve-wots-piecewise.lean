@@ -4772,7 +4772,9 @@ def cls (x : Directive) : String :=
     let imm := ((r.splitOn "ConstExpr.int64 ").getD 1 "").takeWhile (fun c => c.isDigit || c == '-')
     op ++ " " ++ lab ++ " imm=" ++ imm
   | _ => "OTHER " ++ (reprStr x).take 60
-#eval IO.println (String.intercalate "\n" ((wCode.mapIdx fun i x => toString i ++ " " ++ cls x).filter (fun s => true)))
+#eval String.intercalate "\n" ((wCode.mapIdx fun i x => toString i ++ " " ++ cls x).drop 240 |>.take 120)
+#eval String.intercalate "\n" ((wCode.mapIdx fun i x => toString i ++ " " ++ cls x).drop 360 |>.take 120)
+#eval String.intercalate "\n" ((wCode.mapIdx fun i x => toString i ++ " " ++ cls x).drop 480)
 def goC (i j : Nat) (A : Abs) : Option (String × Nat) :=
   (go [(0,680,3088),(4,0,61)] ((wCode.drop i).take (j-i)) (A.toS wShF') 0).map
     fun x => (reprStr x.2.1, x.2.2)
