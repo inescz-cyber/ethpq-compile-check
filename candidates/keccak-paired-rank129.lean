@@ -251,20 +251,23 @@ private lemma chi_lambda_identity {R : Type*} [CommRing R] [CharP R 2]
         (bitIndex x y z)) (1 : R) 0 =
       cond ((lambda A).bit (bitIndex x y z)) 1 0 +
       cond ((lambda A).bit (bitIndex (x + 2) y z)) 1 0 +
-      ∑ ax : Fin 5, ∑ ay : Fin 5, ∑ az : Fin 64,
-      ∑ bx : Fin 5, ∑ by_ : Fin 5, ∑ bz : Fin 64,
+      ∑ ax : Fin 5, ∑ bx : Fin 5, ∑ ay : Fin 5,
+      ∑ by_ : Fin 5, ∑ az : Fin 64, ∑ bz : Fin 64,
         Wpair R (x, ax, bx) (y, ay, by_) (z, az, bz) *
           cond (A.bit (bitIndex ax ay az)) 1 0 *
           cond (A.bit (bitIndex bx by_ bz)) 1 0 := by
   rw [bit_chi, cond_chi_char2,
     lambda_kernel_identity A (x + 1) y z,
     lambda_kernel_identity A (x + 2) y z, Finset.sum_mul_sum]
-  refine congrArg _ (Finset.sum_congr rfl fun ax _ ↦
-    Finset.sum_congr rfl fun ay _ ↦ Finset.sum_congr rfl fun az _ ↦ ?_)
+  refine congrArg _ (Finset.sum_congr rfl fun ax _ ↦ ?_)
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun bx _ ↦ ?_
+  rw [Finset.sum_mul_sum]
+  refine Finset.sum_congr rfl fun ay _ ↦ ?_
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun by_ _ ↦ ?_
+  rw [Finset.sum_mul_sum]
+  refine Finset.sum_congr rfl fun az _ ↦ ?_
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun bz _ ↦ ?_
   unfold Wpair
@@ -578,6 +581,19 @@ private lemma entry_core_d4 : ∀ x ax s : Fin 5,
     Tbool (x, ax, ax + 4) (2 * (ax - x) + 1, s)
       (d12Of x (2 * (ax - x) + 1) true false) = true := by decide
 
+
+private lemma fin5_ne1 : ∀ a b : Fin 5, 2 * (a - b) + 1 ≠ 2 * (a - b) := by decide
+private lemma fin5_ne2 : ∀ a b : Fin 5, 2 * (a - b) + 1 ≠ 2 * (a - b) + 3 := by decide
+private lemma fin5_ne3 : ∀ a b : Fin 5, 2 * (a - b) + 3 ≠ 2 * (a - b) := by decide
+private lemma delta_a_sub_a_sub1 : ∀ a : Fin 5, a - (a - 1) = 1 := by decide
+private lemma delta_add1 : ∀ a : Fin 5, (a + 1) - a = 1 := by decide
+private lemma delta_sub1 : ∀ a : Fin 5, (a - 1) - a = 4 := by decide
+private lemma delta_d3other : ∀ a : Fin 5, (a + 2) - (a - 1) = 3 := by decide
+private lemma delta_core3 : ∀ a : Fin 5, (a + 3) - (a + 1) = 2 := by decide
+private lemma delta_self : ∀ a : Fin 5, a - a = 0 := by decide
+private lemma fin5_shift : ∀ a b : Fin 5,
+    2 * (a - 1 - b) = 2 * (a - b) + 3 := by decide
+
 /-- Kernel peeling: every non-core coefficient vanishes, and core
 coefficients are constant along the diagonal slice.  The pivot in
 each `δ = bx - ax` class is a singleton (or two-point) support row
@@ -606,7 +622,7 @@ private lemma kernel_peel {F : Type*} [Field F]
       · intro bp' hb
         obtain ⟨-, hy', -, -⟩ := Tbool_forces hb
         rw [hy] at hy'
-        exact absurd hy'.symm (by revert ax x; decide)
+        exact absurd hy'.symm (fin5_ne1 ax x)
     · refine pivot_zero hlam (a2 := (2 * (ax - x) + 1, 0))
         (c := d12Of x (2 * (ax - x) + 1) true true) (entry_d1_plus x ax) ?_ ?_
       · intro bp' hne hb
@@ -659,11 +675,11 @@ private lemma kernel_peel {F : Type*} [Field F]
         rcases supp_d0_e1 x ax x' ax' bx' hb with h | h
         · exact absurd h hne
         · rw [h]
-          exact stage1_d1 _ _ (by revert ax; decide)
+          exact stage1_d1 _ _ (delta_a_sub_a_sub1 ax)
       · intro bp' hb
         obtain ⟨-, hy', -, -⟩ := Tbool_forces hb
         rw [hy] at hy'
-        exact absurd hy'.symm (by revert ax x; decide)
+        exact absurd hy'.symm (fin5_ne2 ax x)
     · refine pivot_zero hlam (a2 := (2 * (ax - x) + 1, x + 2))
         (c := d12Of x (2 * (ax - x) + 1) true false)
         (entry_d0_e2 x ax) ?_ ?_
@@ -672,7 +688,7 @@ private lemma kernel_peel {F : Type*} [Field F]
         rcases supp_d0_e2 x ax x' ax' bx' hb with h | h
         · exact absurd h hne
         · rw [h]
-          exact stage1_d4 _ _ (by revert ax; decide) (by
+          exact stage1_d4 _ _ (delta_sub1 ax) (by
             simp only []
             exact hy)
       · intro bp' hb
@@ -693,11 +709,11 @@ private lemma kernel_peel {F : Type*} [Field F]
         rcases supp_d2_e1 x ax x' ax' bx' hb with h | h
         · exact absurd h hne
         · rw [h]
-          exact stage1_d1 _ _ (by revert ax; decide)
+          exact stage1_d1 _ _ (delta_add1 ax)
       · intro bp' hb
         obtain ⟨-, hy', -, -⟩ := Tbool_forces hb
         rw [hy] at hy'
-        exact absurd hy'.symm (by revert ax x; decide)
+        exact absurd hy'.symm (fin5_ne3 ax x)
     · refine pivot_zero hlam (a2 := (2 * (ax - x) + 3, x + 1))
         (c := d12Of x (2 * (ax - x) + 3) false true)
         (entry_d2_e2 x ax) ?_ ?_
@@ -706,11 +722,10 @@ private lemma kernel_peel {F : Type*} [Field F]
         rcases supp_d2_e2 x ax x' ax' bx' hb with h | h
         · exact absurd h hne
         · rw [h]
-          refine stage1_d3 _ _ (by revert ax; decide) ?_
+          refine stage1_d3 _ _ (delta_d3other ax) ?_
           intro hcon
           apply hy
-          have : 2 * (ax - 1 - x) = 2 * (ax - x) + 3 := by
-            revert ax x; decide
+          have : 2 * (ax - 1 - x) = 2 * (ax - x) + 3 := fin5_shift ax x
           rw [this] at hcon
           exact hcon
       · intro bp' hb
@@ -746,13 +761,13 @@ private lemma kernel_peel {F : Type*} [Field F]
         rcases supp_core_d3 x ax 4 x' ax' bx' hb with h | h
         · exact absurd h hne
         · rw [h]
-          exact stage_d2 _ _ (by revert ax; decide)
+          exact stage_d2 _ _ (delta_core3 ax)
       · intro bp' hne hb
         obtain ⟨x', ax', bx'⟩ := bp'
         rcases supp_core_d3 x ax t x' ax' bx' hb with h | h
         · exact absurd h hne
         · rw [h]
-          exact stage_d2 _ _ (by revert ax; decide)
+          exact stage_d2 _ _ (delta_core3 ax)
     · have hbx : bx = ax + 4 := by rw [← hδ]; abel
       subst hbx hy
       refine pivot_eq hlam (a1 := (2 * (ax - x) + 1, t))
@@ -764,16 +779,444 @@ private lemma kernel_peel {F : Type*} [Field F]
         rcases supp_core_d4 x ax 4 x' ax' bx' hb with h | h
         · exact absurd h hne
         · rw [h]
-          exact stage_d0 _ _ (by revert ax; decide)
+          exact stage_d0 _ _ (delta_self ax)
       · intro bp' hne hb
         obtain ⟨x', ax', bx'⟩ := bp'
         rcases supp_core_d4 x ax t x' ax' bx' hb with h | h
         · exact absurd h hne
         · rw [h]
-          exact stage_d0 _ _ (by revert ax; decide)
+          exact stage_d0 _ _ (delta_self ax)
+
+
+/-! ## Koszul dimension count: rank at least 3075, each term at most 24 -/
+
+private def koszulMap (F : Type*) [Field F] :
+    ((Fin 5 × Fin 5) × (Fin 5 × Fin 5 × Fin 5) → F) →ₗ[F]
+      ((Fin 5 × Fin 5) × (Fin 5 × Fin 5) × (Fin 64 × Fin 64) → F) where
+  toFun lam := fun p =>
+    (∑ bp, lam (p.1, bp) * Tval F bp p.2.1 p.2.2) -
+      ∑ bp, lam (p.2.1, bp) * Tval F bp p.1 p.2.2
+  map_add' lam1 lam2 := by
+    funext p
+    simp only [Pi.add_apply, add_mul, Finset.sum_add_distrib]
+    abel
+  map_smul' c lam := by
+    funext p
+    simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+    rw [mul_sub, Finset.mul_sum, Finset.mul_sum]
+    congr 1 <;> refine Finset.sum_congr rfl fun bp _ => by ring
+
+private lemma ker_equation {F : Type*} [Field F]
+    {lam : (Fin 5 × Fin 5) × (Fin 5 × Fin 5 × Fin 5) → F}
+    (h : lam ∈ LinearMap.ker (koszulMap F)) :
+    ∀ a1 a2 c,
+      (∑ bp, lam (a1, bp) * Tval F bp a2 c) =
+        ∑ bp, lam (a2, bp) * Tval F bp a1 c := by
+  intro a1 a2 c
+  have h0 := LinearMap.mem_ker.mp h
+  have := congrFun h0 (a1, a2, c)
+  simp only [koszulMap, LinearMap.coe_mk, AddHom.coe_mk, Pi.zero_apply] at this
+  exact sub_eq_zero.mp this
+
+/-- The 50 surviving core parameters, indexed by `(y, side, x)`. -/
+private def coreParamMap (F : Type*) [Field F] :
+    ((Fin 5 × Fin 5) × (Fin 5 × Fin 5 × Fin 5) → F) →ₗ[F]
+      (Fin 5 × Fin 2 × Fin 5 → F) where
+  toFun lam := fun p =>
+    if p.2.1 = 0 then lam ((p.1, 4), (p.2.2, p.2.2 + 3 * p.1,
+      p.2.2 + 3 * p.1 + 3))
+    else lam ((p.1, 4), (p.2.2, p.2.2 + 3 * p.1 + 2,
+      p.2.2 + 3 * p.1 + 1))
+  map_add' lam1 lam2 := by
+    funext p
+    by_cases hp : p.2.1 = 0 <;> simp [hp]
+  map_smul' c lam := by
+    funext p
+    by_cases hp : p.2.1 = 0 <;> simp [hp]
+
+private lemma finrank_ker_le (F : Type*) [Field F] :
+    Module.finrank F (LinearMap.ker (koszulMap F)) ≤ 50 := by
+  have hinj : Function.Injective
+      ((coreParamMap F).comp (LinearMap.ker (koszulMap F)).subtype) := by
+    intro u v huv
+    apply Subtype.ext
+    funext ⟨a, bp⟩
+    obtain ⟨hzero_u, hcore_u⟩ := kernel_peel (ker_equation u.2)
+    obtain ⟨hzero_v, hcore_v⟩ := kernel_peel (ker_equation v.2)
+    by_cases hcore : coreCol a bp
+    · obtain ⟨y, t⟩ := a
+      obtain ⟨x, ax, bx⟩ := bp
+      rcases hcore with ⟨hδ, hy⟩ | ⟨hδ, hy⟩
+      · have hax : ax = x + 3 * y := by rw [hy]; revert x ax; decide
+        have hbx : bx = x + 3 * y + 3 := by
+          have h1 : bx = ax + 3 := by rw [← hδ]; abel
+          rw [h1, hax]
+        subst hax hbx
+        rw [hcore_u y t _ (Or.inl ⟨by revert x y; decide, by
+              revert x y; decide⟩),
+          hcore_v y t _ (Or.inl ⟨by revert x y; decide, by
+              revert x y; decide⟩)]
+        have h := congrFun huv (y, 0, x)
+        simpa [coreParamMap] using h
+      · have hax : ax = x + 3 * y + 2 := by rw [hy]; revert x ax; decide
+        have hbx : bx = x + 3 * y + 1 := by
+          have h1 : bx = ax + 4 := by rw [← hδ]; abel
+          rw [h1, hax]; revert x y; decide
+        subst hax hbx
+        rw [hcore_u y t _ (Or.inr ⟨by revert x y; decide, by
+              revert x y; decide⟩),
+          hcore_v y t _ (Or.inr ⟨by revert x y; decide, by
+              revert x y; decide⟩)]
+        have h := congrFun huv (y, 1, x)
+        simpa [coreParamMap] using h
+    · rw [hzero_u a bp hcore, hzero_v a bp hcore]
+  calc Module.finrank F (LinearMap.ker (koszulMap F))
+      ≤ Module.finrank F (Fin 5 × Fin 2 × Fin 5 → F) :=
+        LinearMap.finrank_le_finrank_of_injective hinj
+    _ = 50 := by simp [Module.finrank_pi]
+
+private lemma finrank_range_le_of_cp {F : Type*} [Field F] {r : ℕ}
+    (f g : Fin r → (Fin 5 × Fin 5 × Fin 5) → F)
+    (h : Fin r → (Fin 64 × Fin 64 × Fin 64) → F)
+    (hcp : ∀ X Y Z, Wpair F X Y Z = ∑ t, f t X * g t Y * h t Z) :
+    Module.finrank F (LinearMap.range (koszulMap F)) ≤ 24 * r := by
+  classical
+  -- Restricted factors on the diagonal slice.
+  set G : Fin r → (Fin 5 × Fin 5) → F :=
+    fun t a => g t (a.1, a.2, a.2) with hG
+  set H : Fin r → (Fin 64 × Fin 64) → F :=
+    fun t c => h t (0, -c.1, -c.2) with hH
+  have hT : ∀ bp a c, Tval F bp a c =
+      ∑ t, f t bp * G t a * H t c := by
+    intro bp a c
+    have h1 := hcp bp (a.1, a.2, a.2) (0, -c.1, -c.2)
+    rw [Wpair_eq] at h1
+    simp only [zero_sub, neg_neg] at h1
+    rw [← h1]
+    rfl
+  -- Wedge vectors, one per term and slice point.
+  set v : Fin r → (Fin 5 × Fin 5) →
+      ((Fin 5 × Fin 5) × (Fin 5 × Fin 5) × (Fin 64 × Fin 64) → F) :=
+    fun t a p =>
+      ((if a = p.1 then (1 : F) else 0) * G t p.2.1 -
+        (if a = p.2.1 then 1 else 0) * G t p.1) * H t p.2.2 with hv
+  -- A distinguished slice point per term where `G t` may be nonzero.
+  set a0 : Fin r → (Fin 5 × Fin 5) := fun t =>
+    if hex : ∃ a, G t a ≠ 0 then Classical.choose hex else (0, 0) with ha0
+  have ha0_spec : ∀ t, G t (a0 t) ≠ 0 ∨ ∀ a, G t a = 0 := by
+    intro t
+    by_cases hex : ∃ a, G t a ≠ 0
+    · left
+      have : a0 t = Classical.choose hex := dif_pos hex
+      rw [this]
+      exact Classical.choose_spec hex
+    · right
+      intro a
+      by_contra hne
+      exact hex ⟨a, hne⟩
+  -- The spanning set: wedge vectors away from the distinguished point.
+  set S : Set ((Fin 5 × Fin 5) × (Fin 5 × Fin 5) ×
+      (Fin 64 × Fin 64) → F) :=
+    Set.range (fun p : Fin r × Fin 24 =>
+      v p.1 ((Fintype.equivFinOfCardEq (α := {a : Fin 5 × Fin 5 //
+        a ≠ a0 p.1}) (by simp [Fintype.card_subtype_compl])).symm p.2).1)
+    with hS
+  have hv_mem : ∀ t a, v t a ∈ Submodule.span F S := by
+    intro t a
+    by_cases ha : a = a0 t
+    · subst ha
+      rcases ha0_spec t with hne | hall
+      · -- Relation `∑ a, G t a • v t a = 0` solves for `v t (a0 t)`.
+        have hrel : (∑ a, G t a • v t a) = 0 := by
+          funext ⟨a1, a2, c⟩
+          simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, hv,
+            Pi.zero_apply, ← Finset.sum_mul]
+          rw [Finset.sum_congr rfl (g := fun a =>
+            G t a * ((if a = a1 then (1 : F) else 0) * G t a2) -
+              G t a * ((if a = a2 then (1 : F) else 0) * G t a1))
+            (fun a _ => by ring), Finset.sum_sub_distrib,
+            Finset.sum_eq_single a1, Finset.sum_eq_single a2]
+          · simp [mul_comm]
+          · intro b _ hb; simp [hb]
+          · intro hmem; exact absurd (Finset.mem_univ a2) hmem
+          · intro b _ hb; simp [hb]
+          · intro hmem; exact absurd (Finset.mem_univ a1) hmem
+        have hmem : (∑ a ∈ Finset.univ \ {a0 t}, G t a • v t a) ∈
+            Submodule.span F S := by
+          refine Submodule.sum_mem _ fun a ha => ?_
+          refine Submodule.smul_mem _ _ ?_
+          have hane : a ≠ a0 t := by
+            simpa using (Finset.mem_sdiff.mp ha).2
+          refine Submodule.subset_span ⟨(t,
+            Fintype.equivFinOfCardEq (α := {a : Fin 5 × Fin 5 //
+              a ≠ a0 t}) (by simp [Fintype.card_subtype_compl])
+              ⟨a, hane⟩), ?_⟩
+          simp
+        have hsum : G t (a0 t) • v t (a0 t) +
+            ∑ a ∈ Finset.univ \ {a0 t}, G t a • v t a = 0 := by
+          have h1 := Finset.add_sum_erase Finset.univ
+            (fun a => G t a • v t a) (Finset.mem_univ (a0 t))
+          rw [hrel, Finset.sdiff_singleton_eq_erase] at h1 ⊢
+          exact h1
+        have hveq : v t (a0 t) =
+            (G t (a0 t))⁻¹ • (-∑ a ∈ Finset.univ \ {a0 t},
+              G t a • v t a) := by
+          have h2 : G t (a0 t) • v t (a0 t) =
+              -∑ a ∈ Finset.univ \ {a0 t}, G t a • v t a :=
+            eq_neg_of_add_eq_zero_left hsum
+          calc v t (a0 t) = (G t (a0 t))⁻¹ • (G t (a0 t) • v t (a0 t)) := by
+                rw [smul_smul, inv_mul_cancel₀ hne, one_smul]
+            _ = _ := by rw [h2]
+        rw [hveq]
+        exact Submodule.smul_mem _ _ (Submodule.neg_mem _ hmem)
+      · have hv0 : v t (a0 t) = 0 := by
+          funext ⟨a1, a2, c⟩
+          simp [hv, hall a1, hall a2]
+        rw [hv0]
+        exact Submodule.zero_mem _
+    · refine Submodule.subset_span ⟨(t,
+        Fintype.equivFinOfCardEq (α := {a : Fin 5 × Fin 5 //
+          a ≠ a0 t}) (by simp [Fintype.card_subtype_compl])
+          ⟨a, ha⟩), ?_⟩
+      simp
+  -- Every Koszul image is a combination of wedge vectors.
+  have hrange : LinearMap.range (koszulMap F) ≤ Submodule.span F S := by
+    rintro w ⟨lam, rfl⟩
+    have hK : koszulMap F lam =
+        ∑ t, ∑ a, (∑ bp, lam (a, bp) * f t bp) • v t a := by
+      funext ⟨a1, a2, c⟩
+      have hL : ∀ (a a' : Fin 5 × Fin 5) (c : Fin 64 × Fin 64),
+          (∑ bp, lam (a, bp) * Tval F bp a' c) =
+            ∑ t, (∑ bp, lam (a, bp) * f t bp) * G t a' * H t c := by
+        intro a a' c
+        simp only [hT]
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun t _ => ?_
+        rw [Finset.sum_mul, Finset.sum_mul]
+        refine Finset.sum_congr rfl fun bp _ => by ring
+      have hR : ∀ t, (∑ a, (∑ bp, lam (a, bp) * f t bp) • v t a)
+            (a1, a2, c) =
+          (∑ bp, lam (a1, bp) * f t bp) * G t a2 * H t c -
+            (∑ bp, lam (a2, bp) * f t bp) * G t a1 * H t c := by
+        intro t
+        simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, hv]
+        rw [← Finset.sum_mul, ← Finset.sum_mul,
+          Finset.sum_congr rfl (g := fun a =>
+            (∑ bp, lam (a, bp) * f t bp) *
+                ((if a = a1 then (1 : F) else 0) * G t a2) -
+              (∑ bp, lam (a, bp) * f t bp) *
+                ((if a = a2 then (1 : F) else 0) * G t a1))
+            (fun a _ => by ring),
+          Finset.sum_sub_distrib, Finset.sum_eq_single a1,
+          Finset.sum_eq_single a2]
+        · simp
+        · intro b _ hb; simp [hb]
+        · intro hmem; exact absurd (Finset.mem_univ a2) hmem
+        · intro b _ hb; simp [hb]
+        · intro hmem; exact absurd (Finset.mem_univ a1) hmem
+      simp only [koszulMap, LinearMap.coe_mk, AddHom.coe_mk,
+        Finset.sum_apply]
+      rw [hL a1 a2 c, hL a2 a1 c, Finset.sum_congr rfl
+        (fun t _ => hR t), Finset.sum_sub_distrib]
+    rw [hK]
+    exact Submodule.sum_mem _ fun t _ =>
+      Submodule.sum_mem _ fun a _ =>
+        Submodule.smul_mem _ _ (hv_mem t a)
+  calc Module.finrank F (LinearMap.range (koszulMap F))
+      ≤ Module.finrank F (Submodule.span F S) :=
+        Submodule.finrank_mono hrange
+    _ ≤ S.toFinset.card := finrank_span_le_card S
+    _ ≤ 24 * r := by
+        rw [Set.toFinset_card]
+        refine (Fintype.card_range_le _).trans_eq ?_
+        simp [Nat.mul_comm]
+
+private lemma lower129_field {F : Type*} [Field F] {r : ℕ}
+    (f g : Fin r → (Fin 5 × Fin 5 × Fin 5) → F)
+    (h : Fin r → (Fin 64 × Fin 64 × Fin 64) → F)
+    (hcp : ∀ X Y Z, Wpair F X Y Z = ∑ t, f t X * g t Y * h t Z) :
+    129 ≤ r := by
+  have hrn := LinearMap.finrank_range_add_finrank_ker (koszulMap F)
+  have hdom : Module.finrank F
+      ((Fin 5 × Fin 5) × (Fin 5 × Fin 5 × Fin 5) → F) = 3125 := by
+    simp [Module.finrank_pi]
+  have hker := finrank_ker_le F
+  have hrange := finrank_range_le_of_cp f g h hcp
+  by_contra hlt
+  push_neg at hlt
+  have h24 : 24 * r ≤ 24 * 128 :=
+    Nat.mul_le_mul_left 24 (by omega)
+  omega
+
+private lemma lower129 {R : Type*} [CommRing R] [Nontrivial R] {r : ℕ}
+    (f g : Fin r → (Fin 5 × Fin 5 × Fin 5) → R)
+    (h : Fin r → (Fin 64 × Fin 64 × Fin 64) → R)
+    (hcp : ∀ X Y Z, Wpair R X Y Z = ∑ t, f t X * g t Y * h t Z) :
+    129 ≤ r := by
+  obtain ⟨M, hM⟩ := Ideal.exists_maximal R
+  letI := hM
+  letI := Ideal.Quotient.field M
+  set φ := Ideal.Quotient.mk M with hφ
+  refine lower129_field (fun t X => φ (f t X)) (fun t Y => φ (g t Y))
+    (fun t Z => φ (h t Z)) fun X Y Z => ?_
+  have hW : Wpair (R ⧸ M) X Y Z = φ (Wpair R X Y Z) := by
+    unfold Wpair
+    cases lamBit (X.1 + 1) X.2.1 Y.1 Y.2.1 Z.1 Z.2.1 <;>
+    cases lamBit (X.1 + 2) X.2.2 Y.1 Y.2.2 Z.1 Z.2.2 <;> simp
+  rw [hW, hcp X Y Z, map_sum]
+  refine Finset.sum_congr rfl fun t _ => by
+    simp [map_mul]
+
+/-! ## Terminal extension and the common minimum -/
+
+private lemma sum_fin_pad {R : Type*} [AddCommMonoid R] {k r : ℕ}
+    (hkr : k ≤ r) (f : Fin k → R) :
+    (∑ t : Fin r, if h : t.val < k then f ⟨t.val, h⟩ else 0) =
+      ∑ s : Fin k, f s := by
+  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ
+    (fun t : Fin r ↦ t.val < k)]
+  have hzero :
+      (∑ t ∈ Finset.univ.filter (fun t : Fin r ↦ ¬ t.val < k),
+        if h : t.val < k then f ⟨t.val, h⟩ else 0) = 0 :=
+    Finset.sum_eq_zero fun t ht ↦ by simp [(Finset.mem_filter.mp ht).2]
+  rw [hzero, add_zero]
+  refine Finset.sum_bij (fun t ht ↦ (⟨t.val, (Finset.mem_filter.mp ht).2⟩ : Fin k))
+    (fun _ _ ↦ Finset.mem_univ _)
+    (fun _ _ _ _ h ↦ Fin.ext (by simpa using h))
+    (fun s _ ↦ ⟨⟨s.val, lt_of_lt_of_le s.isLt hkr⟩,
+      Finset.mem_filter.mpr ⟨Finset.mem_univ _, s.isLt⟩, Fin.ext rfl⟩)
+    (fun t ht ↦ by simp [(Finset.mem_filter.mp ht).2])
+
+private lemma cp_ext_iff {R : Type*} [CommRing R] (r : ℕ) :
+    (∃ (f g : Fin r → (Fin 5 × Fin 5 × Fin 5) → R)
+      (w : Fin r → (Fin 64 × (Fin 64 → R) × (Fin 64 → R)) → R),
+      ∀ X Y u, (∑ a : Fin 64, ∑ b : Fin 64,
+          Wpair R X Y (u.1, a, b) * u.2.1 a * u.2.2 b) =
+        ∑ t, f t X * g t Y * w t u) ↔
+    (∃ (f g : Fin r → (Fin 5 × Fin 5 × Fin 5) → R)
+      (h : Fin r → (Fin 64 × Fin 64 × Fin 64) → R),
+      ∀ X Y Z, Wpair R X Y Z = ∑ t, f t X * g t Y * h t Z) := by
+  constructor
+  · rintro ⟨f, g, w, hcp⟩
+    refine ⟨f, g, fun t Z => w t (Z.1,
+      fun a => if a = Z.2.1 then 1 else 0,
+      fun b => if b = Z.2.2 then 1 else 0), fun X Y Z => ?_⟩
+    have hL := hcp X Y (Z.1, fun a => if a = Z.2.1 then (1 : R) else 0,
+      fun b => if b = Z.2.2 then (1 : R) else 0)
+    rw [Finset.sum_eq_single Z.2.1, Finset.sum_eq_single Z.2.2] at hL
+    · simpa using hL
+    · intro b _ hb; simp [hb]
+    · intro hmem; exact absurd (Finset.mem_univ Z.2.2) hmem
+    · intro a _ ha
+      refine Finset.sum_eq_zero fun b _ => by simp [ha]
+    · intro hmem; exact absurd (Finset.mem_univ Z.2.1) hmem
+  · rintro ⟨f, g, h, hcp⟩
+    refine ⟨f, g, fun t u => ∑ a : Fin 64, ∑ b : Fin 64,
+      h t (u.1, a, b) * u.2.1 a * u.2.2 b, fun X Y u => ?_⟩
+    have hterm : ∀ a b : Fin 64,
+        Wpair R X Y (u.1, a, b) * u.2.1 a * u.2.2 b =
+          ∑ t, f t X * g t Y * (h t (u.1, a, b) * u.2.1 a * u.2.2 b) := by
+      intro a b
+      rw [hcp X Y (u.1, a, b), Finset.sum_mul, Finset.sum_mul]
+      refine Finset.sum_congr rfl fun t _ => by ring
+    simp only [hterm, Finset.sum_comm (s := Finset.univ)
+      (t := Finset.univ)]
+    refine Finset.sum_congr rfl fun t _ => ?_
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun b _ => by ring
+
+private lemma sandwich {R : Type*} [CommRing R] [Nontrivial R] :
+    ∃ n, 129 ≤ n ∧ n ≤ 225 ∧ ∀ r,
+      ((∃ (f g : Fin r → (Fin 5 × Fin 5 × Fin 5) → R)
+        (h : Fin r → (Fin 64 × Fin 64 × Fin 64) → R),
+        ∀ X Y Z, Wpair R X Y Z = ∑ t, f t X * g t Y * h t Z) ↔ n ≤ r) ∧
+      ((∃ (f g : Fin r → (Fin 5 × Fin 5 × Fin 5) → R)
+        (w : Fin r → (Fin 64 × (Fin 64 → R) × (Fin 64 → R)) → R),
+        ∀ X Y u, (∑ a : Fin 64, ∑ b : Fin 64,
+            Wpair R X Y (u.1, a, b) * u.2.1 a * u.2.2 b) =
+          ∑ t, f t X * g t Y * w t u) ↔ n ≤ r) := by
+  classical
+  let P : ℕ → Prop := fun r =>
+    ∃ (f g : Fin r → (Fin 5 × Fin 5 × Fin 5) → R)
+      (h : Fin r → (Fin 64 × Fin 64 × Fin 64) → R),
+      ∀ X Y Z, Wpair R X Y Z = ∑ t, f t X * g t Y * h t Z
+  have hex : ∃ r, P r := ⟨225, upper225⟩
+  have hpad : ∀ {r : ℕ}, Nat.find hex ≤ r → P r := by
+    intro r hle
+    obtain ⟨f, g, h, hcp⟩ := Nat.find_spec hex
+    refine ⟨fun t X => if ht : t.val < Nat.find hex then
+        f ⟨t.val, ht⟩ X else 0,
+      fun t Y => if ht : t.val < Nat.find hex then
+        g ⟨t.val, ht⟩ Y else 0,
+      fun t Z => if ht : t.val < Nat.find hex then
+        h ⟨t.val, ht⟩ Z else 0, fun X Y Z => ?_⟩
+    rw [hcp X Y Z,
+      ← sum_fin_pad hle (fun t => f t X * g t Y * h t Z)]
+    apply Finset.sum_congr rfl
+    intro t _
+    by_cases ht : t.val < Nat.find hex <;> simp [ht]
+  refine ⟨Nat.find hex, ?_, Nat.find_min' hex upper225, fun r => ⟨?_, ?_⟩⟩
+  · obtain ⟨f, g, h, hcp⟩ := Nat.find_spec hex
+    exact lower129 f g h hcp
+  · constructor
+    · intro hPr
+      exact Nat.find_min' hex hPr
+    · exact hpad
+  · rw [cp_ext_iff]
+    constructor
+    · intro hPr
+      exact Nat.find_min' hex hPr
+    · exact hpad
+
+/-- The paired chi-lambda wiring tensor of a full Keccak round,
+grouped as `X = (x, ax, bx)`, `Y = (y, ay, by)`, `Z = (z, az, bz)`:
+the product of the lambda singleton bits at output lanes `x + 1`
+and `x + 2`.  In characteristic two it is exactly the quadratic
+part of the EthLib `chi ∘ lambda` bit.  Over every nontrivial
+commutative ring its coordinate-separable term count has a minimum
+`n` with `129 ≤ n ≤ 225`, and the same minimum governs the terminal
+extension `K` that sums both input depths against two independent
+weight vectors, the paired evaluator form used by Keccak GKR layer
+reductions.  This sharpens the lower end of the previously merged
+interval `[125, 225]` past the flattening bound 125: restricting to
+the diagonal Y-slice `ay = by`, a Koszul flattening has rank at
+least 3075 (kernel at most the 50 core parameters, by explicit
+pivot peeling in each `bx - ax` class), while each separable term
+contributes at most 24.  The exact minimum inside `[129, 225]`
+remains open. -/
+theorem result (R : Type) [CommRing R] :
+    (∀ [CharP R 2] (s : State) (x y : Fin 5) (z : Fin 64),
+      cond ((EthLib.Cryptography.Hash.Keccak.chi (lambda s)).bit
+          (bitIndex x y z)) (1 : R) 0 =
+        cond ((lambda s).bit (bitIndex x y z)) 1 0 +
+        cond ((lambda s).bit (bitIndex (x + 2) y z)) 1 0 +
+        ∑ ax : Fin 5, ∑ bx : Fin 5, ∑ ay : Fin 5,
+        ∑ by_ : Fin 5, ∑ az : Fin 64, ∑ bz : Fin 64,
+          (cond (lamBit (x + 1) ax y ay z az) 1 0 *
+            cond (lamBit (x + 2) bx y by_ z bz) 1 0) *
+            cond (s.bit (bitIndex ax ay az)) 1 0 *
+            cond (s.bit (bitIndex bx by_ bz)) 1 0) ∧
+    (∀ [Nontrivial R],
+      let X := Fin 5 × Fin 5 × Fin 5
+      let Z := Fin 64 × Fin 64 × Fin 64
+      let W : X → X → Z → R := fun X Y Z =>
+        cond (lamBit (X.1 + 1) X.2.1 Y.1 Y.2.1 Z.1 Z.2.1) 1 0 *
+        cond (lamBit (X.1 + 2) X.2.2 Y.1 Y.2.2 Z.1 Z.2.2) 1 0
+      let K : X → X → (Fin 64 × (Fin 64 → R) × (Fin 64 → R)) → R :=
+        fun X Y u => ∑ a : Fin 64, ∑ b : Fin 64,
+          W X Y (u.1, a, b) * u.2.1 a * u.2.2 b
+      let cp : ∀ {J : Type}, (X → X → J → R) → ℕ → Prop :=
+        fun {J} H r => ∃ (f g : Fin r → X → R) (h : Fin r → J → R),
+          ∀ x y z, H x y z = ∑ t, f t x * g t y * h t z
+      ∃ n, 129 ≤ n ∧ n ≤ 225 ∧ ∀ r, (cp W r ↔ n ≤ r) ∧ (cp K r ↔ n ≤ r)) := by
+  refine ⟨fun s x y z => ?_, ?_⟩
+  · have h := chi_lambda_identity (R := R) s x y z
+    simpa [Wpair, mul_assoc] using h
+  · intro _
+    exact sandwich
 
 end Contribution
 
-#print axioms Contribution.kernel_peel
-#print axioms Contribution.upper225
-#print axioms Contribution.chi_lambda_identity
+#print axioms Contribution.result
