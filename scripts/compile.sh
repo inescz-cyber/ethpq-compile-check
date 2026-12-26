@@ -70,7 +70,7 @@ if [ "$CANDIDATE" = "pqtheory-tensorfold-sharp" ]; then
     CODE=$?
     echo "--- candidate exit=$CODE" | tee -a "$LOG"
   fi
-el [ "$CANDIDATE" = "pqs-uniform-preimage" ]; then
+elif [ "$CANDIDATE" = "pqs-uniform-preimage" ]; then
   echo "=== build VCVio.OracleComp.Constructions.UniformPreimage" | tee -a "$LOG"
   timeout 3600 lake build VCVio.OracleComp.Constructions.UniformPreimage >>"$LOG" 2>&1
   CODE=$?
