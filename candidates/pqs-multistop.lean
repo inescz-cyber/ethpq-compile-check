@@ -188,7 +188,6 @@ private theorem runCommitments_padded_running {config : Configuration Cfg Addres
   | zero =>
       simp only [SequentialCommitter.runCommitments, runStopping, map_pure,
         Option.getD_none, padState_zero]
-      rfl
   | succ rounds ih =>
       simp only [SequentialCommitter.runCommitments, runStopping, paddedAdversary]
       rw [withQueryLog_map]
