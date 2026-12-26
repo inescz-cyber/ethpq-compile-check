@@ -6547,11 +6547,9 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
         (.bin .add .W64 (.var 19) (.lit 1)) (.lit 15))).eval
         ((wGeoD m₀ i x t).env m (Host.addrOf (kw + 602)).toBitVec) = true) ↔
         t + 1 ≠ 15 := by
-      simp only [SBool.eval, eqEval]
+      show (!_) = true ↔ t + 1 ≠ 15
+      rw [eqEval]
       simp [addEval, wGeoD, wvD, Geo.env, Sym.eval, BitVec.ofNat_add]
-      unfold CmpOp.eq.apply BinOp.add.apply
-      simp [BitVec.ofNat_add, BitVec.ofNat_eq_ofNat_iff]
-      omega
     simp only [PcOk] at h3
     by_cases ht15 : t + 1 = 15
     · rw [if_neg (by simp [hcond, ht15]), if_pos ht15]
@@ -6908,9 +6906,6 @@ end WotsLeaf
 #print axioms WotsLeaf.wExact
 #print axioms WotsLeaf.wSatSucc
 #print axioms WotsLeaf.wStepCostId
-#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.segF
-#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.callSt
-#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.entries
 #print axioms WotsLeaf.wFinalAux
 #print axioms WotsLeaf.wChainComp
 #print axioms WotsLeaf.wExactComp
@@ -6918,3 +6913,7 @@ end WotsLeaf
 #print axioms WotsLeaf.wCost_eq
 #print axioms WotsLeaf.someCost_eq
 #print axioms WotsLeaf.leafCost_eq
+#print axioms WotsLeaf.wWinD_R
+#print axioms WotsLeaf.wBaseEval
+#print axioms WotsLeaf.wCkC1c
+#print axioms WotsLeaf.wCkD2c
