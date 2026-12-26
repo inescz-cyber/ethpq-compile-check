@@ -6119,6 +6119,7 @@ theorem wSatSucc {m₀ : MachineData} {i x t : Nat} {m : MachineData}
     · have := h.regs .r13 _ rfl
       rw [this]
       simp [addEval, wGeoD, wvD, Geo.env, Sym.eval, BitVec.ofNat_add]
+      rfl
     · exact h.regs .rbx _ rfl
     · exact h.regs .r12 _ rfl
     · exact h.regs .r14 _ rfl
@@ -6131,6 +6132,7 @@ theorem wSatSucc {m₀ : MachineData} {i x t : Nat} {m : MachineData}
         this]
       congr 2
       simp [addEval, wGeoD, wvD, Geo.env, Sym.eval, BitVec.ofNat_add]
+      rfl
     · have hw' : w ∈ wStepNext.slots := by
         simp only [wStepNext, List.mem_cons]
         exact .inr (.inr hw)
@@ -6143,8 +6145,8 @@ theorem wSatSucc {m₀ : MachineData} {i x t : Nat} {m : MachineData}
       simp only [wBaseSlots, wSaved, wGotF, List.mem_cons, List.mem_append,
         List.mem_singleton, List.not_mem_nil, or_false] at hw0
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
-      rcases hw0 with h | h | h | h | h | h | h | h | h | h | h | h | h <;>
-        rw [h] <;> simp
+      rcases hw0 with hw1 | hw1 | hw1 | hw1 | hw1 | hw1 | hw1 | hw1 | hw1 |
+        hw1 | hw1 | hw1 | hw1 <;> rw [hw1] <;> simp
 def wStepA2' : Abs := ⟨wStepA2.regs, ⟨0, 768, 8, .var 19⟩ :: wBaseSlots⟩
 def wLeafMid' : Abs := ⟨(wLeafPos 0).regs, wLeafSlots⟩
 
@@ -6300,8 +6302,8 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
     generalize stCost ((lowOf m₀ 3088).toNat + 1040) 136 = c
     generalize cpCost ((lowOf m₀ 3088).toNat + 1040) ((lowOf m₀ 3088).toNat + 1408) 62 = d
     by_cases ht15 : t + 1 = 15
-    · rw [if_pos ht15]; ring
-    · rw [if_neg ht15]; ring
+    · rw [if_pos ht15]; omega
+    · rw [if_neg ht15]; omega
   -- a1 + memset344
   refine (seg (by decide +kernel) wCkA1 hm h0).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
@@ -6624,7 +6626,11 @@ theorem wLeafRunD {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
     have u22 : upCost ((lowOf m₀ 3088).toNat + 2240) 20 22
         ((lowOf m₀ 3088).toNat + 2008) = 168 := up22 _ _
     rw [u20, u20', u22]
-    ring
+    generalize cpCost ((lowOf m₀ 3088).toNat + 1208) ((lowOf m₀ 3088).toNat + 2240) 800 = a
+    generalize stCost ((lowOf m₀ 3088).toNat + 2240) 344 = b
+    generalize upCost ((lowOf m₀ 3088).toNat + 2240) 42 800 ((lowOf m₀ 3088).toNat + 1208) = c
+    generalize fiCost ((lowOf m₀ 3088).toNat + 296) ((lowOf m₀ 3088).toNat + 2240) 26 = d
+    omega
   -- L1 + memcpy800 (src frame2240!)
   refine (seg (by decide +kernel) wCkL1 hm h0).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
@@ -6857,3 +6863,10 @@ end WotsLeaf
 #print axioms WotsLeaf.wCkD2c
 #print axioms WotsLeaf.wSvC1
 #print axioms WotsLeaf.wSvD2
+#print axioms WotsLeaf.wFinalAux
+#print axioms WotsLeaf.wChainComp
+#print axioms WotsLeaf.wExactComp
+#print axioms WotsLeaf.wSomeTotal
+#print axioms WotsLeaf.wCost_eq
+#print axioms WotsLeaf.someCost_eq
+#print axioms WotsLeaf.leafCost_eq
