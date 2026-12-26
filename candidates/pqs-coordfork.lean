@@ -385,6 +385,25 @@ private theorem interp_draws (τ : (ι → S) → Resp) (V : (ι → S) → Resp
           simp only [interp_pure]
           simp [map_eq_bind_clean_prob, map_map_clean_prob, bind_map_left]
 
+
+private theorem probe_final {n : ℕ} (y : S) (f : Fin (n + 1) → ℝ≥0∞)
+    (g : Fin (n + 1) → ProbComp (List S))
+    (hf : ∀ i, f i = 1 + ∫⁻ m, (m : ℝ≥0∞) ∂𝒟[List.length <$> g i]) :
+    ∫⁻ r, r ∂𝒟[f <$> $[0..n]] =
+      ∫⁻ m, (m : ℝ≥0∞) ∂𝒟[List.length <$>
+        ($[0..n] >>= fun i => (fun z => y :: z) <$> g i)] := by
+  rw [map_bind]
+  let _ : MeasurableSpace (Fin (n + 1)) := ⊤
+  let _ : DiscreteMeasurableSpace (Fin (n + 1)) := ⟨fun _ => trivial⟩
+  rw [map_eq_bind_clean_prob,
+    lintegral_evalDist_bind_of_discrete _ _
+      (g := fun n : ℝ≥0∞ => n) measurable_id,
+    lintegral_evalDist_bind_of_discrete _ _
+      (g := fun m : ℕ => (m : ℝ≥0∞)) Measurable.of_discrete]
+  refine lintegral_congr fun i => ?_
+  rw [Function.comp_apply, evalDist_pure, MeasureTheory.lintegral_dirac,
+    hf i, ProbComp.lintegral_evalDist_length_cons_map, add_comm]
+
 private theorem ecount_draws (τ : (ι → S) → Resp) (V : (ι → S) → Resp → Bool)
     (c₀ : ι → S) (j : ι) :
     ∀ (n r : ℕ) (pool : List S), pool.length = n →
@@ -1180,6 +1199,7 @@ theorem result [Nonempty S]
 #print axioms interp_draws
 #print axioms ProbComp.lintegral_evalDist_length_cons_map
 #print axioms lintegral_id_evalDist_map_bind
+#print axioms probe_final
 #print axioms ecount_draws
 #print axioms draws_support
 #print axioms countP_altPool_eq_hitSet
