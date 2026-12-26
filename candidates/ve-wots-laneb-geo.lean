@@ -5072,7 +5072,7 @@ theorem wots_exact {kc ks kk kh ku kf kw kt : Nat}
               (bytesOf m.dmem (reg m .rcx) 20)
               (HashSig.bigEndian 4 (reg m .r8).toNat)).count 15)
         else 7076) := by
-  intro m hm
+  refine fun m hm => ?_
   obtain ⟨⟨hstk, hrc, hout⟩, hseed, hkey, hmsg, hsig, a1, a2, a3, a4, a5, a6, a7,
     hbytes, harc, hgot⟩ := hm
   have hm' : WPre m := ⟨⟨hstk, hrc, hout⟩, hseed, hkey, hmsg, hsig, a1, a2, a3, a4,
