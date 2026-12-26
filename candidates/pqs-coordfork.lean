@@ -1192,10 +1192,9 @@ theorem result [Nonempty S]
 #print axioms prEvent_program_fixed
 #print axioms ecount_program_fixed
 #print axioms ecount_draws_negHypergeom
-#print axioms map_bind
-#print axioms bind_congr
-#print axioms evalDist_map_const
-#print axioms lintegral_congr
+#print axioms SigmaProtocol.coordExtractOp
+#print axioms coordForkOpT
+#print axioms coordForkOp
 #print axioms cost_coordExtractOp_eq
 #print axioms success_program_averaged
 #print axioms ecount_draws_all_accept
