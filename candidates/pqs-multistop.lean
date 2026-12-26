@@ -207,8 +207,8 @@ theorem runCommitments_padded_running {config : Configuration Cfg Address}
         runStop A rounds firstRound s e := by
   induction rounds generalizing firstRound s e with
   | zero =>
-      simp only [SequentialCommitter.runCommitments, runStop_zero, map_pure,
-        Option.getD_none, padState_zero]
+      simp only [SequentialCommitter.runCommitments, runStop_zero, pureOC,
+        map_pure, Option.getD_none, padState_zero]
   | succ rounds ih =>
       simp only [SequentialCommitter.runCommitments, runStop_succ, paddedAdversary, bindOC, pureOC]
       rw [withQueryLog_map]
@@ -256,10 +256,11 @@ theorem extractabilityInner_padded [DecidableEq Y]
   rw [show (paddedAdversary A tag₀ root₀).committer.initialState =
         (A.init, none) from rfl,
     runCommitments_padded_running]
-  simp only [bind_map_left, map_bind, map_pure]
+  simp only [bindOC, pureOC, bind_map_left, map_bind, map_pure]
   apply bind_congr
   rintro ⟨s, e, m⟩
-  simp only [paddedAdversary, stripState_padState]
+  simp only [paddedAdversary, stripState_padState, bindOC, pureOC, map_bind,
+    map_pure]
 
 /-- Dummy checkpoints cannot erase a disagreement: every recorded checkpoint
 of the stopping transcript remains recorded, with the same cumulative log,
