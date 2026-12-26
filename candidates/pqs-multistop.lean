@@ -207,6 +207,7 @@ private theorem runCommitments_padded_running {config : Configuration Cfg Addres
             List.append_nil]
           rw [show 1 + rounds = rounds + 1 by omega]
           simp only [List.singleton_append]
+          rfl
       | some p =>
           obtain ⟨tag, root⟩ := p
           exact ih (firstRound + 1) s' (e.record tag log root)
@@ -236,16 +237,12 @@ private theorem extractabilityInner_padded [DecidableEq Y]
         ((paddedAdversary A tag₀ root₀).opening (s, m)
           (padState tag₀ root₀ (m.getD 0) e)).withQueryLog
       let att ← verifyOpeningClaims model claims
-      pure ({ extractorState := padState tag₀ root₀ (m.getD 0) e,
-        attempts := att, terminalSuffix := ts } :
-        Transcript Cfg Query Address Y config)) =
+      pure (Transcript.mk (padState tag₀ root₀ (m.getD 0) e) att ts)) =
     (do
       let (s, e, m) ← runStopping A rounds 0 A.initialState ExtractorState.empty
       let (claims, ts) ← (A.opening s e).withQueryLog
       let att ← verifyOpeningClaims model claims
-      pure ({ extractorState := padState tag₀ root₀ (m.getD 0) e,
-        attempts := att, terminalSuffix := ts } :
-        Transcript Cfg Query Address Y config))
+      pure (Transcript.mk (padState tag₀ root₀ (m.getD 0) e) att ts))
   apply bind_congr
   rintro ⟨s, e, m⟩
   simp only [paddedAdversary, stripState_padState]
@@ -398,17 +395,13 @@ theorem result [DecidableEq Query] [DecidableEq Address] [DecidableEq Y]
           let (claims, ts) ←
             ((embedStopping A₀).opening s e).withQueryLog
           let att ← verifyOpeningClaims model claims
-          pure (({ extractorState := e, attempts := att,
-            terminalSuffix := ts } :
-            Transcript Cfg Query Address Y config), none)) =
+          pure (Transcript.mk e att ts, none)) =
         (do
           let (s, e) ← A₀.committer.runCommitments rounds 0
             A₀.committer.initialState ExtractorState.empty
           let (claims, ts) ← (A₀.opening s e).withQueryLog
           let att ← verifyOpeningClaims model claims
-          pure (({ extractorState := e, attempts := att,
-            terminalSuffix := ts } :
-            Transcript Cfg Query Address Y config), none))
+          pure (Transcript.mk e att ts, none))
       apply bind_congr
       rintro ⟨s, e⟩
       rfl
