@@ -8,11 +8,11 @@ open OracleComp OracleSpec MerkleTreeMultiExtractability
 variable {Cfg Query Address Y : Type}
 
 abbrev Cf (Cfg Address : Type) := Configuration Cfg Address
-abbrev ES {Cfg Query Address Y : Type} (config : Cf Cfg Address) :=
+abbrev ES {Cfg Address : Type} (Query Y : Type) (config : Cf Cfg Address) :=
   ExtractorState Cfg Query Address Y config
-abbrev OC {Cfg Query Address Y : Type} (config : Cf Cfg Address) :=
+abbrev OC {Cfg Address : Type} (Query Y : Type) (config : Cf Cfg Address) :=
   OpeningClaim Query Y config
-abbrev TR {Cfg Query Address Y : Type} (config : Cf Cfg Address) :=
+abbrev TR {Cfg Address : Type} (Query Y : Type) (config : Cf Cfg Address) :=
   Transcript Cfg Query Address Y config
 abbrev NQM (Query Address Y : Type) :=
   MerkleTreeExtractability.NodeQueryModel Query Address Y
@@ -36,12 +36,12 @@ structure StopAdv (Cfg Query Address Y : Type)
   St : Type
   init : St
   commit : ℕ → St → OracleComp (Query →ₒ Y) (Option (Cfg × Y) × St)
-  opening : St → ES config → OracleComp (Query →ₒ Y) (List (OC config))
+  opening : St → ES Query Y config → OracleComp (Query →ₒ Y) (List (OC Query Y config))
 
 abbrev ResTy {config : Cf Cfg Address} (A : StopAdv Cfg Query Address Y config) :=
-  A.St × ES config × Option ℕ
+  A.St × ES Query Y config × Option ℕ
 abbrev RunTy {config : Cf Cfg Address} (A : StopAdv Cfg Query Address Y config) :=
-  ℕ → A.St → ES config → OracleComp (Query →ₒ Y) (ResTy A)
+  ℕ → A.St → ES Query Y config → OracleComp (Query →ₒ Y) (ResTy A)
 
 /-- Run at most `rounds` commitment phases, exiting to the terminal phase as
 soon as the adversary stops. The third component reports how many dummy
@@ -63,12 +63,12 @@ def runStop {config : Cf Cfg Address}
 
 theorem runStop_zero {config : Cf Cfg Address}
     (A : StopAdv Cfg Query Address Y config) (firstRound : ℕ) (s : A.St)
-    (e : ES config) :
+    (e : ES Query Y config) :
     runStop A 0 firstRound s e = pureOC (s, e, none) := rfl
 
 theorem runStop_succ {config : Cf Cfg Address}
     (A : StopAdv Cfg Query Address Y config) (rounds firstRound : ℕ) (s : A.St)
-    (e : ES config) :
+    (e : ES Query Y config) :
     runStop A (rounds + 1) firstRound s e =
       bindOC ((A.commit firstRound s).withQueryLog) fun p =>
         Option.rec
@@ -85,7 +85,7 @@ def stopExp [DecidableEq Query] [DecidableEq Y]
     (model : NQM Query Address Y)
     (config : Cf Cfg Address) (rounds : ℕ)
     (A : StopAdv Cfg Query Address Y config) :
-    OracleComp (Query →ₒ Y) (TR config × Option ℕ) :=
+    OracleComp (Query →ₒ Y) (TR Query Y config × Option ℕ) :=
   (Query →ₒ Y).withCacheOverlay ∅
     (bindOC (runStop A rounds 0 A.init ExtractorState.empty) fun p =>
       bindOC ((A.opening p.1 p.2.1).withQueryLog) fun q =>
@@ -348,7 +348,7 @@ theorem result [DecidableEq Query] [DecidableEq Address] [DecidableEq Y]
             terminalQueryBound) : ENNReal) * (Nat.card Y : ENNReal)⁻¹ ∧
     ∀ A₀ : Adversary Cfg Query Address Y config,
       stopExp model config rounds (embedStop A₀) =
-        (fun t : TR config => (t, none)) <$>
+        (fun t : TR Query Y config => (t, none)) <$>
           extractabilityExperiment model config rounds A₀ := by
   constructor
   · -- Clause 1: couple to the padded fixed-horizon adversary.
@@ -403,7 +403,7 @@ theorem result [DecidableEq Query] [DecidableEq Address] [DecidableEq Y]
         bindOC (((embedStop A₀).opening p.1 p.2.1).withQueryLog) fun q =>
           bindOC (verifyOpeningClaims model q.1) fun attempts =>
             pureOC (Transcript.mk p.2.1 attempts q.2, p.2.2)) =
-        (fun t : TR config => (t, none)) <$>
+        (fun t : TR Query Y config => (t, none)) <$>
           extractabilityInner model config rounds A₀ := by
       unfold extractabilityInner SequentialCommitter.runFromEmpty
       rw [show (embedStop A₀).init =
@@ -414,7 +414,7 @@ theorem result [DecidableEq Query] [DecidableEq Address] [DecidableEq Y]
       rintro ⟨s, e⟩
       rfl
     have hexp : stopExp model config rounds (embedStop A₀) =
-        (fun t : TR config => (t, none)) <$>
+        (fun t : TR Query Y config => (t, none)) <$>
           extractabilityExperiment model config rounds A₀ := by
       unfold stopExp extractabilityExperiment
         OracleSpec.withCacheOverlay
