@@ -153,10 +153,14 @@ private theorem runCommitments_padded_stopped {config : Configuration Cfg Addres
             List.replicate rounds
               ⟨tag₀, { root := root₀, cumulativeLog := e.cumulativeLog }⟩ }) := by
   induction rounds generalizing firstRound k e with
-  | zero => simp [SequentialCommitter.runCommitments]
+  | zero =>
+      cases e
+      simp [SequentialCommitter.runCommitments]
   | succ rounds ih =>
       simp only [SequentialCommitter.runCommitments, paddedAdversary,
-        OracleComp.withQueryLog_pure, bind_pure_comp]
+        OracleComp.withQueryLog_pure, pure_bind]
+      show (paddedAdversary A tag₀ root₀).committer.runCommitments rounds
+            (firstRound + 1) (s, some (k + 1)) (e.record tag₀ [] root₀) = _
       rw [ih]
       simp [ExtractorState.record, List.replicate_succ, List.append_assoc,
         Nat.add_assoc]
@@ -175,7 +179,8 @@ private theorem runCommitments_padded_running {config : Configuration Cfg Addres
         runStopping A rounds firstRound s e := by
   induction rounds generalizing firstRound s e with
   | zero =>
-      show pure ((s, none), e) = pure ((s, none), e); rfl
+      show (pure ((s, none), e) : OracleComp (Query →ₒ Y) _) =
+          pure ((s, none), e); rfl
   | succ rounds ih =>
       simp only [SequentialCommitter.runCommitments, runStopping, paddedAdversary]
       rw [withQueryLog_map]
@@ -192,7 +197,7 @@ private theorem runCommitments_padded_running {config : Configuration Cfg Addres
                 pure (s', extendLog e log, some (rounds + 1))
           rw [runCommitments_padded_stopped]
           simp [padState, extendLog, ExtractorState.record, List.replicate_succ,
-            List.append_assoc]
+            List.append_assoc, Nat.add_comm 1 rounds]
       | some p =>
           obtain ⟨tag, root⟩ := p
           exact ih (firstRound + 1) s' (e.record tag log root)
@@ -217,6 +222,7 @@ private theorem extractabilityInner_padded [DecidableEq Y]
         (A.initialState, none) from rfl,
     runCommitments_padded_running]
   simp only [map_eq_bind_pure_comp, bind_assoc, pure_bind, Function.comp_def]
+  rw [bind_assoc]
   apply bind_congr
   rintro ⟨s, e, m⟩
   simp only [paddedAdversary, stripState_padState]
@@ -365,6 +371,7 @@ theorem result [DecidableEq Query] [DecidableEq Address] [DecidableEq Y]
             A₀.committer.initialState from rfl,
         runStopping_embedStopping]
       simp only [map_eq_bind_pure_comp, bind_assoc, pure_bind, Function.comp_def]
+      rw [bind_assoc]
       apply bind_congr
       rintro ⟨s, e⟩
       rfl
