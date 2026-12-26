@@ -6551,6 +6551,10 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
       rw [eqEval]
       simp only [addEval, wGeoD, wvD, Geo.env, Sym.eval, BitVec.ofNat_add,
         BitVec.toNat_ofNat]
+      have hadd : BinOp.add.apply Width.W64 (BitVec.ofNat 64 t) 1#64 =
+          BitVec.ofNat 64 (t + 1) := rfl
+      rw [hadd]
+      simp only [BitVec.toNat_ofNat]
       simp
       omega
     simp only [PcOk] at h3
