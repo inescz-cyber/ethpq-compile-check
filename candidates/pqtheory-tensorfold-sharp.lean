@@ -155,7 +155,7 @@ private theorem good_iff :
       -- Child coefficient family and its nonvanishing invariant.
       let c' : β × Bool → E → F := fun p s =>
         c p.1 s * (if p.2 then 1 - (s : F) else -(s : F))
-      have hc' : ∀ s : E, ∃ p, c' p s ≠ 0 := by
+      have hc' : ∀ s : E, ∃ p : β × Bool, c' p s ≠ 0 := by
         intro s
         obtain ⟨b, hb⟩ := hc s
         by_cases hs : (s : F) = 0
@@ -179,7 +179,7 @@ private theorem good_iff :
             simp only [Fin.cons_zero, Fin.cons_succ, if_true]
             simp [c', hp]
             ring
-      have htail := ih c' hc' (Fin.tail r)
+      have htail := ih (β := β × Bool) c' hc' (Fin.tail r)
         (fun (p : β × Bool) leaf => if p.2 then u p.1 (Fin.cons true leaf)
           else u p.1 (Fin.cons false leaf)) hu'
       -- Child folded words at the root.
@@ -365,7 +365,7 @@ theorem result (E : Finset F) (h : ℕ) :
     rw [hbad]
     have hsplit := Finset.card_filter_add_card_filter_not
       (s := (Finset.univ : Finset (Fin h → F)))
-      (p := fun r => ∃ j, r j ∈ E)
+      (p := fun r : Fin h → F => ∃ j, r j ∈ E)
     have hgoodcard : (Finset.univ.filter
         (fun r => ¬ ∃ j, r j ∈ E)).card =
         (Fintype.card F - E.card) ^ h := by
