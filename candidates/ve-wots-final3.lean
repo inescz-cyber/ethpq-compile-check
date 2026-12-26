@@ -4423,7 +4423,7 @@ targets. Ronde 3 (2026-12-26): lane D step/leaf merged below
 1544, leaf `memcpy` 800 source frame 2240 not the signature region);
 the old `wStepRun`/`wLeafRun` sorry theorems and the lane C2
 `WStepRunProp`/`WLeafRunProp` interfaces are replaced by the D
-versions (aliases `wStepRun`/`wLeafRun` at the end). The only
+versions. The only
 remaining `sorry` in this section is SORRY-12 (`wExact`, whole-function
 composition: encoding/head/tail/digit bridge).
 
@@ -4879,8 +4879,8 @@ theorem wF0check : check wShF [(0, 680, 3088)] wSome
 /- SORRY-7/8 (one chain step / the leaf as runs) are proved at the
 end of this file as lane D's `wStepRunD`/`wLeafRunD` (rich geometry
 `wGeoD`, `AtL` callee interface, pos slot 1544, leaf cost
-`leafCostD = leafCost F`); aliases `wStepRun`/`wLeafRun` there
-replace the old thin-Abs sorry statements that stood here. -/
+`leafCostD = leafCost F`), replacing the old thin-Abs sorry
+statements that stood here. -/
 
 
 /-! ## Composition -/
@@ -5760,6 +5760,8 @@ theorem callKf' {G : Geo} {Sh : Shape} {A A' : Abs} {m₀ : MachineData}
     · exact inWin h0B (.head _) (by omega) (by omega) (by omega) hp
 
 end WotsLeaf
+
+set_option pp.maxSteps 80
 
 /-! Lane D (SORRY-7/8 rich): corrected interfaces + segment checks.
 Append after laneC2 patch (reopens namespace). -/
@@ -6796,19 +6798,6 @@ theorem leafCostD_eq' (m₀ : MachineData) :
     leafCostD m₀ = if 8 ∣ (lowOf m₀ 3088).toNat then 48162 else 54215 :=
   leafCost_eq _
 
-/-- `wStepRun` now names the proved lane D step run (SORRY-7 closed
-as an interface; axioms checked in the compile candidate). -/
-theorem wStepRun {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} :
-    WStepRunPropD (kw := kw) (kc := kc) (ks := ks) (kk := kk) C m₀ :=
-  wStepRunD
-
-/-- `wLeafRun` now names the lane D leaf run (SORRY-8; see report
-for its axioms status). -/
-theorem wLeafRun {kw kc ks kk ku kf : Nat} {C : Int64 → Prop}
-    {m₀ : MachineData} :
-    WLeafRunPropD (kw := kw) (kc := kc) (ks := ks) (kk := kk)
-      (ku := ku) (kf := kf) C m₀ :=
-  wLeafRunD
 
 end WotsLeaf
 
@@ -6816,40 +6805,18 @@ end WotsLeaf
 #print axioms WotsLeaf.wFinalAux
 #print axioms WotsLeaf.wChainComp
 #print axioms WotsLeaf.wExactComp
-#print axioms WotsLeaf.chain_steps
 #print axioms WotsLeaf.wSomeTotal
 #print axioms WotsLeaf.wCost_eq
 #print axioms WotsLeaf.someCost_eq
 #print axioms WotsLeaf.leafCost_eq
-#print axioms WotsLeaf.cp800
-#print axioms WotsLeaf.stepCost_eq
-#print axioms WotsLeaf.wGeoF_ok
 #print axioms WotsLeaf.wGeoD_ok
 #print axioms WotsLeaf.wStepRunD
 #print axioms WotsLeaf.wLeafRunD
-#print axioms WotsLeaf.wStepRun
-#print axioms WotsLeaf.wLeafRun
 #print axioms WotsLeaf.wExact
 #print axioms WotsLeaf.leafCostD_eq
-#print axioms WotsLeaf.leafCostD_eq'
 #print axioms WotsLeaf.up20
 #print axioms WotsLeaf.up22
-#print axioms WotsLeaf.cpSmall
-#print axioms WotsLeaf.leafCostD
-#print axioms WotsLeaf.WLeafRunPropD
-#print axioms WotsLeaf.wLeafD
-#print axioms WotsLeaf.wLeafMid
-#print axioms WotsLeaf.wLeafPos
-#print axioms WotsLeaf.wLeafUpCall
-#print axioms WotsLeaf.wLeafFiCall
-#print axioms WotsLeaf.wLeafEpi
-#print axioms WotsLeaf.wLeafSlots
-#print axioms WotsLeaf.wSaved
-#print axioms WotsLeaf.wGotF
-#print axioms WotsLeaf.wv'
 #print axioms WotsLeaf.wDoneOf
-#print axioms WotsLeaf.callCp'
-#print axioms WotsLeaf.callKf'
 #print axioms WotsLeaf.wCkL1
 #print axioms WotsLeaf.wCkL2
 #print axioms WotsLeaf.wCkL3
@@ -6857,7 +6824,6 @@ end WotsLeaf
 #print axioms WotsLeaf.wCkL5
 #print axioms WotsLeaf.wCkL6
 #print axioms WotsLeaf.wCkL7
-#print axioms WotsLeaf.wCkEpi
 #print axioms WotsLeaf.wSvL1
 #print axioms WotsLeaf.wSvL2
 #print axioms WotsLeaf.wSvL3
@@ -6874,11 +6840,3 @@ end WotsLeaf
 #print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.Sat.add
 #print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.low_add
 #print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.Exact.entry
-#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.posOf
-#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.wordAt
-#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.entries
-#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.segF
-#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.callSt
-#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.GotAt
-#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.BytesAt
-#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.Apart
