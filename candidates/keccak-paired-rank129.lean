@@ -817,18 +817,18 @@ private lemma ker_equation {F : Type*} [Field F]
 /-- The 50 surviving core parameters, indexed by `(y, side, x)`. -/
 private def coreParamMap (F : Type*) [Field F] :
     ((Fin 5 × Fin 5) × (Fin 5 × Fin 5 × Fin 5) → F) →ₗ[F]
-      (Fin 5 × Fin 2 × Fin 5 → F) where
+      (Fin 5 × Bool × Fin 5 → F) where
   toFun lam := fun p =>
-    if p.2.1 = 0 then lam ((p.1, 4), (p.2.2, p.2.2 + 3 * p.1,
-      p.2.2 + 3 * p.1 + 3))
-    else lam ((p.1, 4), (p.2.2, p.2.2 + 3 * p.1 + 2,
+    if p.2.1 then lam ((p.1, 4), (p.2.2, p.2.2 + 3 * p.1 + 2,
       p.2.2 + 3 * p.1 + 1))
+    else lam ((p.1, 4), (p.2.2, p.2.2 + 3 * p.1,
+      p.2.2 + 3 * p.1 + 3))
   map_add' lam1 lam2 := by
     funext p
-    by_cases hp : p.2.1 = 0 <;> simp [hp]
+    cases hp : p.2.1 <;> simp [hp]
   map_smul' c lam := by
     funext p
-    by_cases hp : p.2.1 = 0 <;> simp [hp]
+    cases hp : p.2.1 <;> simp [hp]
 
 
 private lemma core3_delta : ∀ x y : Fin 5,
@@ -863,11 +863,10 @@ private lemma finrank_ker_le (F : Type*) [Field F] :
         subst hax hbx
         rw [hcore_u y t _ (Or.inl ⟨core3_delta x y, core3_y x y⟩),
           hcore_v y t _ (Or.inl ⟨core3_delta x y, core3_y x y⟩)]
-        have h := congrFun huv (y, 0, x)
+        have h := congrFun huv (y, false, x)
         simp only [LinearMap.comp_apply, Submodule.subtype_apply,
-          coreParamMap, LinearMap.coe_mk, AddHom.coe_mk] at h
-        change u.1 ((y, 4), (x, x + 3 * y, x + 3 * y + 3)) =
-          v.1 ((y, 4), (x, x + 3 * y, x + 3 * y + 3)) at h
+          coreParamMap, LinearMap.coe_mk, AddHom.coe_mk,
+          Bool.false_eq_true, if_false] at h
         exact h
       · dsimp only at hδ hy
         have hax : ax = x + 3 * y + 2 := by
@@ -884,15 +883,13 @@ private lemma finrank_ker_le (F : Type*) [Field F] :
         subst hax hbx
         rw [hcore_u y t _ (Or.inr ⟨core4_delta x y, core4_y x y⟩),
           hcore_v y t _ (Or.inr ⟨core4_delta x y, core4_y x y⟩)]
-        have h := congrFun huv (y, 1, x)
+        have h := congrFun huv (y, true, x)
         simp only [LinearMap.comp_apply, Submodule.subtype_apply,
-          coreParamMap, LinearMap.coe_mk, AddHom.coe_mk] at h
-        change u.1 ((y, 4), (x, x + 3 * y + 2, x + 3 * y + 1)) =
-          v.1 ((y, 4), (x, x + 3 * y + 2, x + 3 * y + 1)) at h
+          coreParamMap, LinearMap.coe_mk, AddHom.coe_mk, if_true] at h
         exact h
     · rw [hzero_u a bp hcore, hzero_v a bp hcore]
   calc Module.finrank F (LinearMap.ker (koszulMap F))
-      ≤ Module.finrank F (Fin 5 × Fin 2 × Fin 5 → F) :=
+      ≤ Module.finrank F (Fin 5 × Bool × Fin 5 → F) :=
         LinearMap.finrank_le_finrank_of_injective hinj
     _ = 50 := by simp [Module.finrank_pi]
 
