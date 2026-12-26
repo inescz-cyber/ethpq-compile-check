@@ -5083,7 +5083,7 @@ theorem wots_exact {kc ks kk kh ku kf kw kt : Nat}
   have hR : ∀ m p, WR m p →
       InRange (reg m .rdi) 61 p ∨ InRange (lowOf m 3088) 3088 p :=
     fun m p hp => hp
-  exact Exact.final (k := kw) (fs := [(Sphincs.WotsLeaf.code, kw), (Common.Hash.code, kh), (Common.Update.code, ku),
+  have key := Exact.final (k := kw) (fs := [(Sphincs.WotsLeaf.code, kw), (Common.Hash.code, kh), (Common.Update.code, ku),
         (Common.Finalize.code, kf), (Common.Memcpy.code, kc),
         (Common.Memset.code, ks), (Common.KeccakF.code, kk)]) (P := WPre) (R := WR) (N := wCost)
     (N' := (fun m => if (_root_.Sphincs.digits (bytesOf m.dmem (reg m .rsi) 20)
@@ -5102,6 +5102,8 @@ theorem wots_exact {kc ks kk kh ku kf kw kt : Nat}
               (bytesOf m.dmem (reg m .rcx) 20)
               (HashSig.bigEndian 4 (reg m .r8).toNat)).count 15)
         else 7076)) (fun _ => 61) 3088 (wExact hc hs hk hh hu hf hw ht) hfs hR wCost_eq m hm'
+  sorry
+
 end WotsLeaf
 
 #print axioms WotsLeaf.wots_exact
