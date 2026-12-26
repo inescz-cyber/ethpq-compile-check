@@ -232,6 +232,21 @@ private theorem good_iff :
               (fun leaf => u b (Fin.cons true leaf))) := by
           intro s0 hs0
           by_contra hnot
+          have hagree : 1 ≤ (familyAgreementSet (fun _ : β => (0 : E → F))
+              (fun b => binaryLineFold s0
+                (binaryTensorFold (Fin.tail r)
+                  (fun leaf => u b (Fin.cons false leaf)))
+                (binaryTensorFold (Fin.tail r)
+                  (fun leaf => u b (Fin.cons true leaf))))).card := by
+            refine Finset.one_le_card.mpr ⟨⟨s0, hs0⟩, ?_⟩
+            rw [mem_familyAgreementSet]
+            intro b
+            have e0 := hw false b ⟨s0, hs0⟩
+            have e1 := hw true b ⟨s0, hs0⟩
+            simp only [Bool.false_eq_true, if_false, if_true] at e0 e1
+            simp only [binaryLineFold, smul_eq_mul, Pi.zero_apply]
+            rw [e0, e1]
+            ring
           -- Decomposition at challenge `s0` for the zero family.
           obtain ⟨c₀, c₁, hc₀, hc₁, -, hset⟩ :=
             levelExceptional_good (zeroCode_levelWitness (E := E))
@@ -239,62 +254,61 @@ private theorem good_iff :
                 (fun leaf => u b (Fin.cons false leaf)))
               (fun b => binaryTensorFold (Fin.tail r)
                 (fun leaf => u b (Fin.cons true leaf)))
-              hnot (c := fun _ => 0) (fun _ => Submodule.zero_mem _) ?_
-          · -- Coordinate `⟨s0, hs0⟩` is in the left agreement set, hence in
-            -- both child agreement sets, contradicting nonvanishing.
-            have hmem : (⟨s0, hs0⟩ : E) ∈
-                familyAgreementSet (fun _ : β => (0 : E → F))
-                  (fun b => binaryLineFold s0
-                    (binaryTensorFold (Fin.tail r)
-                      (fun leaf => u b (Fin.cons false leaf)))
-                    (binaryTensorFold (Fin.tail r)
-                      (fun leaf => u b (Fin.cons true leaf)))) := by
-              rw [mem_familyAgreementSet]
-              intro b
-              have e0 := hw false b ⟨s0, hs0⟩
-              have e1 := hw true b ⟨s0, hs0⟩
-              simp only [Bool.false_eq_true, if_false, if_true] at e0 e1
-              simp only [binaryLineFold, smul_eq_mul, Pi.zero_apply]
-              rw [e0, e1]
-              ring
-            rw [hset] at hmem
-            obtain ⟨hmem0, hmem1⟩ := Finset.mem_inter.mp hmem
-            rw [mem_familyAgreementSet] at hmem0
-            obtain ⟨b, hb⟩ := hc ⟨s0, hs0⟩
+              hnot (c := fun _ => 0) (fun _ => Submodule.zero_mem _) hagree
+          -- both child agreement sets, contradicting nonvanishing.
+          have hmem : (⟨s0, hs0⟩ : E) ∈
+              familyAgreementSet (fun _ : β => (0 : E → F))
+                (fun b => binaryLineFold s0
+                  (binaryTensorFold (Fin.tail r)
+                    (fun leaf => u b (Fin.cons false leaf)))
+                  (binaryTensorFold (Fin.tail r)
+                    (fun leaf => u b (Fin.cons true leaf)))) := by
+            rw [mem_familyAgreementSet]
+            intro b
             have e0 := hw false b ⟨s0, hs0⟩
             have e1 := hw true b ⟨s0, hs0⟩
             simp only [Bool.false_eq_true, if_false, if_true] at e0 e1
-            have hz0 : (0 : F) =
-                (c b ⟨s0, hs0⟩ * (-s0)) *
-                  ∏ j, (Fin.tail r j - s0) := by
-              have hc₀0 : c₀ b = 0 := by simpa using hc₀ b
-              have := hmem0 b
-              rw [hc₀0] at this
-              simpa [e0] using this
-            have hz1 : (0 : F) =
-                (c b ⟨s0, hs0⟩ * (1 - s0)) *
-                  ∏ j, (Fin.tail r j - s0) := by
-              rw [mem_familyAgreementSet] at hmem1
-              have hc₁0 : c₁ b = 0 := by simpa using hc₁ b
-              have := hmem1 b
-              rw [hc₁0] at this
-              simpa [e1] using this
-            have hP' := hP ⟨s0, hs0⟩
-            have hs00 : s0 = 0 := by
-              rcases mul_eq_zero.mp hz0.symm with h | h
-              · rcases mul_eq_zero.mp h with h | h
-                · exact absurd h hb
-                · simpa using h.symm
-              · exact absurd h hP'
-            have hs01 : s0 = 1 := by
-              rcases mul_eq_zero.mp hz1.symm with h | h
-              · rcases mul_eq_zero.mp h with h | h
-                · exact absurd h hb
-                · have : (1 : F) - s0 = 0 := h
-                  exact (sub_eq_zero.mp this).symm
-              · exact absurd h hP'
-            rw [hs00] at hs01
-            exact zero_ne_one hs01
+            simp only [binaryLineFold, smul_eq_mul, Pi.zero_apply]
+            rw [e0, e1]
+            ring
+          rw [hset] at hmem
+          obtain ⟨hmem0, hmem1⟩ := Finset.mem_inter.mp hmem
+          rw [mem_familyAgreementSet] at hmem0
+          obtain ⟨b, hb⟩ := hc ⟨s0, hs0⟩
+          have e0 := hw false b ⟨s0, hs0⟩
+          have e1 := hw true b ⟨s0, hs0⟩
+          simp only [Bool.false_eq_true, if_false, if_true] at e0 e1
+          have hz0 : (0 : F) =
+              (c b ⟨s0, hs0⟩ * (-s0)) *
+                ∏ j, (Fin.tail r j - s0) := by
+            have hc₀0 : c₀ b = 0 := by simpa using hc₀ b
+            have := hmem0 b
+            rw [hc₀0] at this
+            simpa [e0] using this
+          have hz1 : (0 : F) =
+              (c b ⟨s0, hs0⟩ * (1 - s0)) *
+                ∏ j, (Fin.tail r j - s0) := by
+            rw [mem_familyAgreementSet] at hmem1
+            have hc₁0 : c₁ b = 0 := by simpa using hc₁ b
+            have := hmem1 b
+            rw [hc₁0] at this
+            simpa [e1] using this
+          have hP' := hP ⟨s0, hs0⟩
+          have hs00 : s0 = 0 := by
+            rcases mul_eq_zero.mp hz0.symm with h | h
+            · rcases mul_eq_zero.mp h with h | h
+              · exact absurd h hb
+              · simpa using h.symm
+            · exact absurd h hP'
+          have hs01 : s0 = 1 := by
+            rcases mul_eq_zero.mp hz1.symm with h | h
+            · rcases mul_eq_zero.mp h with h | h
+              · exact absurd h hb
+              · have : (1 : F) - s0 = 0 := h
+                exact (sub_eq_zero.mp this).symm
+            · exact absurd h hP'
+          rw [hs00] at hs01
+          exact zero_ne_one hs01
         have hexc : levelExceptional (zeroCode_levelWitness (E := E))
             (fun b => binaryTensorFold (Fin.tail r)
               (fun leaf => u b (Fin.cons false leaf)))
@@ -363,9 +377,12 @@ theorem result (E : Finset F) (h : ℕ) :
       push_neg
       rfl
     rw [hbad]
-    have hsplit := Finset.card_filter_add_card_filter_not
-      (s := (Finset.univ : Finset (Fin h → F)))
-      (p := fun r : Fin h → F => ∃ j, r j ∈ E)
+    have hsplit : (Finset.univ.filter
+          (fun r : Fin h → F => ∃ j, r j ∈ E)).card +
+        (Finset.univ.filter
+          (fun r : Fin h → F => ¬ ∃ j, r j ∈ E)).card =
+        (Finset.univ : Finset (Fin h → F)).card :=
+      Finset.card_filter_add_card_filter_not _ _
     have hgoodcard : (Finset.univ.filter
         (fun r => ¬ ∃ j, r j ∈ E)).card =
         (Fintype.card F - E.card) ^ h := by
