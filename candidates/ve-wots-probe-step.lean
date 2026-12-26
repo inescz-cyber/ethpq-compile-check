@@ -6834,3 +6834,8 @@ end WotsLeaf
 #print axioms WotsLeaf.wGeoD_ok
 #print axioms WotsLeaf.wCkL3
 #print axioms WotsLeaf.wSvL3
+#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.callUp
+#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.callFi
+#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.entries
+#print axioms WotsLeaf.callCp'
+#print axioms WotsLeaf.callKf'
