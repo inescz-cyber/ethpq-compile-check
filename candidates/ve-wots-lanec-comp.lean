@@ -5239,13 +5239,15 @@ theorem callKf' {G : Geo} {Sh : Shape} {A A' : Abs} {m₀ : MachineData}
     · unfold Apart; rw [ta]; omega
   · rintro p (hp | hp)
     · rw [rd] at hp
-      exact inWin hB' (.tail _ (.head _)) (by rw [ta]; omega) (by rw [ta]; omega)
-        (by rw [ta]; omega) hp
-    · exact inWin h0B (.head _) (by omega) (by rw [tsl] at hp; omega)
-        (by rw [tsl] at hp; omega) hp
+      exact inWin hB' (.tail _ (.head _))
+        (by rw [toNat_add_ofNat _ _ (by omega)]; omega)
+        (by rw [toNat_add_ofNat _ _ (by omega)]; omega)
+        (by rw [toNat_add_ofNat _ _ (by omega)]; omega) hp
+    · exact inWin h0B (.head _) (by omega) (by omega) (by omega) hp
 
 end WotsLeaf
 
+#print axioms WotsLeaf.chain_steps
 #print axioms WotsLeaf.hh66'
 #print axioms WotsLeaf.fi26'
 #print axioms WotsLeaf.wWinStack
