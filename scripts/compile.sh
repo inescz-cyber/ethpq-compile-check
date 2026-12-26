@@ -19,6 +19,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "wave3-keccak-linear" ] && CANDIDATE="pqtheory-tensorfold-sharp" # pqtheory tensorfold sharp alias
 [ "$CANDIDATE" = "neg-2058-poseidon" ] && CANDIDATE="pqs-multistop" # pqs multistop alias
 [ "$CANDIDATE" = "wave2-ve-norm-one" ] && CANDIDATE="ve-wots-piecewise" # ve wots elaboration alias
+[ "$CANDIDATE" = "go-ve-challengeof" ] && CANDIDATE="ve-wots-lanec-comp" # ve wots laneC alias
 [ "$CANDIDATE" = "wave2-ve-laneb-geo" ] && CANDIDATE="ve-wots-laneb-geo" # ve wots laneB geo alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
@@ -590,7 +591,7 @@ elif [ "$CANDIDATE" = "ve-childrenproven" ]; then
     LEAN_NUM_THREADS=1 timeout 2400 lake env lean --trust=0 "candidates/${CANDIDATE}.lean" 2>&1 | tee -a "$LOG"; CODE=${PIPESTATUS[0]}
     echo "--- candidate exit=$CODE $(date +%s)" | tee -a "$LOG"
   fi
-elif [ "$CANDIDATE" = "ve-wots-piecewise" ] || [ "$CANDIDATE" = "ve-wots-laneb-geo" ]; then
+elif [ "$CANDIDATE" = "ve-wots-piecewise" ] || [ "$CANDIDATE" = "ve-wots-laneb-geo" ] || [ "$CANDIDATE" = "ve-wots-lanec-comp" ]; then
   echo "=== clone leanVM ce9d18fe Spec+Bridge closure" | tee -a "$LOG"
   rm -rf .compile-out/leanvm-wots
   git clone --no-checkout https://github.com/leanEthereum/leanVM .compile-out/leanvm-wots >>"$LOG" 2>&1
