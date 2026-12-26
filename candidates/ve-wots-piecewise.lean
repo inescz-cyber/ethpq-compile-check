@@ -4498,6 +4498,8 @@ namespace WotsLeaf
 open NativeRustcX64 NativeRustcX64.Sym
 open _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime
 
+variable [Host]
+
 abbrev wCode : List Directive := Sphincs.WotsLeaf.code
 
 /-- Entry registers as variables, extending #5310's `mv`:
@@ -4534,7 +4536,7 @@ def WR (m : MachineData) (p : BitVec 64) : Prop :=
 seed/key/message/counter exactly as in the selected theorem. -/
 def digitsOf (m : MachineData) : List Nat :=
   _root_.Sphincs.digits (bytesOf m.dmem (reg m .rsi) 20)
-    ((bytesOf m.dmem (reg m .rdx) 1).getD 0).toNat
+    ((bytesOf m.dmem (reg m .rdx) 1).getD 0 0).toNat
     (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 8#64) 8).reverse)
     (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 16#64) 4).reverse)
     (bytesOf m.dmem (reg m .rcx) 20)
@@ -4581,7 +4583,6 @@ theorem cp200 (F : Nat) :
   rw [ite_neg (by decide)]
   have h : (8 ∣ F + 2008 ∧ 8 ∣ F + 1208 ∧ 8 ∣ 200) ↔ 8 ∣ F := by omega
   simp only [h]
-  by_cases hF : 8 ∣ F <;> simp [hF]
 
 theorem cp800 (F S : Nat) :
     cpCost (F + 1208) S 800 = if 8 ∣ F ∧ 8 ∣ S then 512 else 4013 := by
@@ -4589,7 +4590,6 @@ theorem cp800 (F S : Nat) :
   rw [ite_neg (by decide)]
   have h : (8 ∣ F + 1208 ∧ 8 ∣ S ∧ 8 ∣ 800) ↔ 8 ∣ F ∧ 8 ∣ S := by omega
   simp only [h]
-  by_cases hFS : 8 ∣ F ∧ 8 ∣ S <;> simp [hFS]
 
 theorem hh66 (F : Nat) : hhCost (F + 1208) (F + 2240) 66 = 6714 := by
   have hs : stCost (F + 1208 + 66) (136 - 66) = 291 := by
@@ -4623,7 +4623,6 @@ theorem fi26 (F : Nat) :
     rw [ite_neg (by decide)]
     have h : (8 ∣ F + 2208 + 144 ∧ 8 ∣ F + 2240 ∧ 8 ∣ 200) ↔ 8 ∣ F := by omega
     simp only [h]
-    by_cases hF : 8 ∣ F <;> simp [hF]
   unfold fiCost
   rw [c200, stEval (by decide) (by decide) (by omega : 8 ∣ F + 2208 + 8 ↔ 8 ∣ F),
     cpSmall (by decide) (by decide)]
@@ -4663,7 +4662,7 @@ theorem chain_sum (ds : List Nat) (s : Nat) (h : ∀ x ∈ ds, x ≤ 15) :
         ds.sum * s + 4 * ds.count 15 =
       ds.length * (4 + 15 * s) := by
   induction ds with
-  | nil => rfl
+  | nil => simp
   | cons x ds ih =>
     have hx : x ≤ 15 := h x (by simp)
     have ih' := ih (fun y hy => h y (by simp [hy]))
@@ -4671,8 +4670,17 @@ theorem chain_sum (ds : List Nat) (s : Nat) (h : ∀ x ∈ ds, x ≤ 15) :
       rw [← Nat.add_mul]
       congr 1
       omega
+    have e1 : (ds.length + 1) * (4 + 15 * s) =
+        ds.length * (4 + 15 * s) + (4 + 15 * s) := by
+      rw [Nat.add_mul, Nat.one_mul]
+    have e2 : (x + ds.sum) * s = x * s + ds.sum * s := Nat.add_mul _ _ _
     simp only [List.map_cons, List.sum_cons, List.length_cons, List.count_cons]
-    by_cases hx15 : x = 15 <;> simp [hx15] <;> omega
+    by_cases hx15 : x = 15
+    · subst hx15
+      simp only [if_pos rfl, Nat.sub_self, Nat.zero_mul, zero_add] at hmul ⊢
+      omega
+    · simp only [if_neg hx15, if_neg (fun h15 : 15 = x => hx15 h15.symm)]
+      omega
 
 theorem chain_steps (ds : List Nat) (s : Nat) (h15 : ∀ x ∈ ds, x ≤ 15)
     (hlen : ds.length = 40) (hsum : ds.sum = 375) :
@@ -4725,7 +4733,7 @@ def wGotF : List Write := [⟨1, 0, 8, .label "memset"⟩, ⟨3, 0, 8, .label "m
 
 /-- Entry facts. -/
 def wIn : Abs :=
-  ⟨(.rdi, .var 0) :: (.rsi, .var 1) :: (.rdx, .var 2) :: (.rcx, .var 3) ::
+  ⟨(.rdi, .var 0) :: (.rsi, .ptr 2 0) :: (.rdx, .ptr 3 0) :: (.rcx, .ptr 4 0) ::
     (.r8, .var 13) :: (.r9, .var 12) :: (.rsp, .ptr 0 3088) :: keep.tail,
    ⟨0, 3088, 8, .var 11⟩ :: wGotE⟩
 
@@ -4737,7 +4745,7 @@ forms are fixed at the first decide probe. -/
 def wE0 : Abs :=
   ⟨[(.rdi, .ptr 0 1208), (.rsi, .ptr 0 2240), (.rdx, .lit 66),
     (.r15, .ptr 0 1208), (.rsp, .ptr 0 680)],
-   ⟨0, 864, 8, .var 0⟩ :: ⟨0, 872, 8, .var 1⟩ :: ⟨0, 760, 8, .var 2⟩ ::
+   ⟨0, 864, 8, .var 0⟩ :: ⟨0, 872, 8, .ptr 2 0⟩ :: ⟨0, 760, 8, .ptr 3 0⟩ ::
      wSaved ++ wGotE⟩
 
 /-- After E1+E2 prefix `j` (0 ≤ j ≤ 20): digits `2j` written at frame
@@ -4780,7 +4788,7 @@ def wOut : Abs := ⟨(.rsp, .ptr 0 3096) :: keep.tail, []⟩
 
 /-- None-epilogue entry in `wGeoF`: output pointer spilled at frame 184. -/
 def wNone : Abs :=
-  ⟨[(.rsp, .ptr 0 680)], ⟨0, 864, 8, .var 0⟩ :: wSaved ++ wGotF⟩
+  ⟨[(.rsp, .ptr 0 680)], ⟨0, 864, 8, .ptr 4 0⟩ :: wSaved ++ wGotF⟩
 
 /-- Some-path setup entry in `wGeoF`, just after the E3 branch. -/
 def wSome : Abs :=
@@ -4792,15 +4800,21 @@ Windows: E0-E3 write only the frame `[(0, 680, 3088)]` (E1's hash also
 its stack below 680, so its call window is `[(0, 0, 3088)]`); E4 adds
 the output byte `[(4, 0, 1)]` in `wGeoF`. -/
 
-/-- E0: entry → `call hash`, 43 steps. SORRY-1: decide target. -/
+/-- E0: entry → `call hash`, 43 steps. SORRY-1 OPEN: proof is
+`⟨j, by decide +kernel, by decide +kernel⟩` (#5310 `hhA` shape) once the
+first decide probe fixes `j` (directive index of the call, labels and
+`.p2align` counted) and confirms the `wSaved` order and spill offsets
+in `wE0`; neither is in the local sources, so no index is guessed. -/
 theorem wE0check : ∃ j, j ≤ wCode.length ∧
     check wShE [(0, 680, 3088)] wIn ((wCode.drop 0).take j) wE0 =
       some (.call Common.Hash.entryLabel, 43) := by
   sorry
 
 /-- E2: nibble loop, `mov` + 20 iterations of 10, exit RAX = 41.
-SORRY-2: decide target, universally quantified over the prefix as in
-#5310's `kfB`. -/
+SORRY-2 OPEN: proof is the `kfB` pattern (match `t` on 0..19, each
+`by decide +kernel`, exit condition per `t`) once the probe fixes the
+loop-body indices `i j`; the preceding `mov $1` step is not in this
+segment and must be charged by the composition. -/
 theorem wE2check : ∃ i j, i ≤ j ∧ j ≤ wCode.length ∧
     ∀ t, t < 20 → ∃ c : SBool, check wShE [(0, 680, 3088)] (wE2 t)
       ((wCode.drop i).take (j - i)) (wE2 (t + 1)) =
@@ -4810,28 +4824,39 @@ theorem wE2check : ∃ i j, i ≤ j ∧ j ≤ wCode.length ∧
 /-- E3: sum unroll + `cmp $375` + `jne`, 108 steps, in 4 groups of
 10 digits to bound `leaves`/`slotOk` over the write log. The exit
 condition's `Sym` is the nested-add digit expression; its evaluation
-is the bridge lemma below. SORRY-3: decide targets. -/
+is the bridge lemma below. SORRY-3 OPEN: `⟨i, j, _, _, c, by
+decide +kernel⟩` once the probe fixes `i j` and the exact nested-add
+`c`; splitting into 4 groups (as the header plan says) changes the
+statement, so it is not done blind. -/
 theorem wE3check : ∃ i j, i ≤ j ∧ j ≤ wCode.length ∧
     ∃ c : SBool, check wShE [(0, 680, 3088)] (wE2 20)
       ((wCode.drop i).take (j - i)) wE3 = some (.cond c ".LBB12_24", 108) := by
   sorry
 
 /-- E4: none epilogue `.LBB12_24` → `ret`, 10 steps, window adds the
-output byte. SORRY-4: decide target. -/
+output byte. SORRY-4 OPEN: `⟨i, j, _, _, by decide +kernel⟩` once the
+probe fixes the `.LBB12_24` directive index and confirms the pop order
+against `wSaved`/`wOut`. -/
 theorem wE4check : ∃ i j, i ≤ j ∧ j ≤ wCode.length ∧
     check wShF [(0, 680, 3088), (4, 0, 1)] wNone ((wCode.drop i).take (j - i)) wOut =
       some (.ret (.var 11), 10) := by
   sorry
 
-/-- Functional bridge: the 66 input bytes built by E0 are
-`seed ‖ address ‖ message ‖ counter`, the hash output nibbles written
-by E2 are `digitsOf m`, and the E3 sum expression evaluates to
-`(digitsOf m).sum`; hence the `jne` branch is taken iff the sum is not
-375, and the digit list has length 40, entries ≤ 15, and the count of
-15s that B charges for. SORRY-5: the encoding/hash/digits bridge. -/
-theorem digits_bridge (m : MachineData) (hm : WPre m) :
+/-- Digit shape: length 40, entries ≤ 15, definitional from
+`Sphincs.digits = base2b _ 4 chainCount` (each entry is `_ % 2 ^ 4`);
+`WPre` is not needed. This closes SORRY-5 as stated, but it is NOT the
+functional bridge the composition still needs (66 input bytes =
+`seed ‖ address ‖ message ‖ counter`, E2 nibbles = `digitsOf m`, E3
+sum expression evaluates to `(digitsOf m).sum`, `jne` iff sum ≠ 375):
+that remains open inside SORRY-12. -/
+theorem digits_bridge (m : MachineData) (_hm : WPre m) :
     (digitsOf m).length = 40 ∧ (∀ x ∈ digitsOf m, x ≤ 15) := by
-  sorry
+  simp only [digitsOf, _root_.Sphincs.digits, _root_.Sphincs.chainCount,
+    HashSig.base2b, List.length_map, List.length_range]
+  refine ⟨rfl, fun x hx => ?_⟩
+  simp only [List.mem_map, List.mem_range] at hx
+  obtain ⟨i, -, rfl⟩ := hx
+  exact Nat.lt_succ_iff.mp (Nat.mod_lt _ (show 0 < 2 ^ 4 by decide))
 
 /-! ## Segment targets F (some path)
 
@@ -4855,7 +4880,7 @@ next head at `t + 1`, or to `.LBB12_22` when `t + 1 = 15`, in exactly
 `callSt` memset 344 + segF (5 + 23) + `callCp` memcpy 22 + segF (26) +
 `callCp` memcpy 20 + segF (67 with `callCp` 200, `callSt` 136,
 `callCp` 62, `callKf` interleaved). SORRY-7. -/
-theorem wStepRun [Host] {kw : Nat} (hw : Placed wCode kw)
+theorem wStepRun {kw : Nat} (hw : Placed wCode kw)
     {kc ks kk : Nat} (hc : Placed Common.Memcpy.code kc)
     (hs : Placed Common.Memset.code ks) (hk : Placed Common.KeccakF.code kk)
     {C : Int64 → Prop} {m₀ m : MachineData} (hm₀ : WPre m₀) {t : Nat} (ht : t < 15)
@@ -4872,7 +4897,7 @@ steps. The `update`/`finalize` calls are the `exact_time` components
 (converted by `run_of_repeat`) or `callUp`/`callFi` on the internal
 `upExact`/`fiExact`; `memcpy` 800 and `memset` 344 are `callCp`/`callSt`
 on `entries`. SORRY-8. -/
-theorem wLeafRun [Host] {kw : Nat} (hw : Placed wCode kw)
+theorem wLeafRun {kw : Nat} (hw : Placed wCode kw)
     {kc ks kk ku kf : Nat} (hc : Placed Common.Memcpy.code kc)
     (hs : Placed Common.Memset.code ks) (hk : Placed Common.KeccakF.code kk)
     (hu : Placed Common.Update.code ku) (hf : Placed Common.Finalize.code kf)
@@ -4890,7 +4915,7 @@ theorem wLeafRun [Host] {kw : Nat} (hw : Placed wCode kw)
 /-- `Nat.repeat` form (the shape of `exact_time`'s components) back to
 `Run`, so a component of the dependency's selected theorem can be used
 genuinely for a callee call. -/
-theorem run_of_repeat [Host] {I P : MachineState → Prop} :
+theorem run_of_repeat {I P : MachineState → Prop} :
     ∀ (n : Nat) (s : MachineState),
       Nat.repeat (fun ih st => I st ∧ step1 Host.exe st ih) n P s → Run I P n s
   | 0, _, h => h
@@ -4916,7 +4941,7 @@ segF groups, branch by `digits_bridge`; none: E4 segF + `doneOf`;
 some: F0, induction over the 40 digits with `wStepRun` and
 `chain_steps` for the total, `wLeafRun` (epilogue included).
 SORRY-12: the composition. -/
-theorem wExact [Host] {kc ks kk kh ku kf kw kt : Nat}
+theorem wExact {kc ks kk kh ku kf kw kt : Nat}
     (hc : Placed Common.Memcpy.code kc) (hs : Placed Common.Memset.code ks)
     (hk : Placed Common.KeccakF.code kk) (hh : Placed Common.Hash.code kh)
     (hu : Placed Common.Update.code ku) (hf : Placed Common.Finalize.code kf)
@@ -4934,7 +4959,7 @@ theorem wExact [Host] {kc ks kk kh ku kf kw kt : Nat}
 `A = 7076`; `B` nested on `8 ∣ rsp` then `8 ∣ sig`, plus
 `4 * (40 - count 15)`. The `ht` hypothesis is the price of the
 dependency audit (see header). -/
-theorem wots_exact [Host] {kc ks kk kh ku kf kw kt : Nat}
+theorem wots_exact {kc ks kk kh ku kf kw kt : Nat}
     (hc : Placed Common.Memcpy.code kc) (hs : Placed Common.Memset.code ks)
     (hk : Placed Common.KeccakF.code kk) (hh : Placed Common.Hash.code kh)
     (hu : Placed Common.Update.code ku) (hf : Placed Common.Finalize.code kf)
@@ -4970,7 +4995,7 @@ theorem wots_exact [Host] {kc ks kk kh ku kf kw kt : Nat}
         [(Common.KeccakF.code, kk)]
     Takes kw fs (fun _ => 61) 3088 Pre
       (fun m => if (_root_.Sphincs.digits (bytesOf m.dmem (reg m .rsi) 20)
-            ((bytesOf m.dmem (reg m .rdx) 1).getD 0).toNat
+            ((bytesOf m.dmem (reg m .rdx) 1).getD 0 0).toNat
             (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 8#64) 8).reverse)
             (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 16#64) 4).reverse)
             (bytesOf m.dmem (reg m .rcx) 20)
@@ -4979,14 +5004,14 @@ theorem wots_exact [Host] {kc ks kk kh ku kf kw kt : Nat}
                 (if 8 ∣ (reg m .r9).toNat then 1659024 else 1662525)
               else 2239277) +
             4 * (40 - (_root_.Sphincs.digits (bytesOf m.dmem (reg m .rsi) 20)
-              ((bytesOf m.dmem (reg m .rdx) 1).getD 0).toNat
+              ((bytesOf m.dmem (reg m .rdx) 1).getD 0 0).toNat
               (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 8#64) 8).reverse)
               (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 16#64) 4).reverse)
               (bytesOf m.dmem (reg m .rcx) 20)
               (HashSig.bigEndian 4 (reg m .r8).toNat)).count 15)
         else 7076) := by
   intro m hm
-  refine (wExact hc hs hk hh hu hf hw ht).final (fun _ => 61) 3088 ?_ ?_ m hm
+  refine (wExact hc hs hk hh hu hf hw ht).final (fun _ => 61) 3088 ?_ ?_ ?_ m hm
   · intro f hf
     simp only [List.mem_cons, List.mem_singleton] at hf
     rcases hf with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> assumption
