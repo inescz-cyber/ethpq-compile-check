@@ -5990,6 +5990,7 @@ theorem wWinD_R {m₀ : MachineData} {i x t : Nat}
       rw [hreg] at hb; cases hb; exact ⟨rfl, rfl⟩
     obtain ⟨rfl, rfl⟩ := hb'
     rw [inRange_iff (by omega)]
+    dsimp only at h1 h2
     omega
   · refine .inl ?_
     have hb' : b = reg m₀ .rdi ∧ n = 61 := by
@@ -5997,6 +5998,7 @@ theorem wWinD_R {m₀ : MachineData} {i x t : Nat}
       rw [hreg] at hb; cases hb; exact ⟨rfl, rfl⟩
     obtain ⟨rfl, rfl⟩ := hb'
     rw [inRange_iff hout]
+    dsimp only at h1 h2
     omega
 
 /-- Corrected SORRY-7 interface: last step pays jmp602 (+1), C covers
@@ -6105,8 +6107,8 @@ theorem wBaseEval {m₀ : MachineData} {i x t t' : Nat} {m : MachineData}
   rcases hv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl <;> simp [wGeoD, wvD, wv', Geo.env]
 
-/-- Step exit Abs in geo t transfers to wStepD in geo t+1. -/
 set_option maxRecDepth 8192 in
+/-- Step exit Abs in geo t transfers to wStepD in geo t+1. -/
 theorem wSatSucc {m₀ : MachineData} {i x t : Nat} {m : MachineData}
     (h : Sat (wGeoD m₀ i x t) wStepNext m) :
     Sat (wGeoD m₀ i x (t + 1)) wStepD m := by
@@ -6121,8 +6123,8 @@ theorem wSatSucc {m₀ : MachineData} {i x t : Nat} {m : MachineData}
     · exact h.regs .r12 _ rfl
     · exact h.regs .r14 _ rfl
     · exact h.regs .rsp _ rfl
-  · simp only [wStepD, wBaseSlots, List.mem_cons] at hw
-    rcases hw with rfl | hw
+  · rcases (by simpa [wStepD] using hw :
+        w = ⟨0, 768, 8, .var 19⟩ ∨ w ∈ wBaseSlots) with rfl | hw
     · have := h.slots _ (by simp [wStepNext]) j hj
       rw [show (wGeoD m₀ i x (t + 1)).base = (wGeoD m₀ i x t).base from rfl,
         this]
@@ -6216,10 +6218,12 @@ theorem wCkD2b2 : check wShD wWinD wStepD2Mid
 theorem wCkD2c : check wShD wWinD wStepD2Mid ((wCode.drop 470).take (475 - 470))
     wStepD2Call = some (.call "memcpy", 5) := by decide +kernel
 
-#eval check wShD wWinD wStepC1Mid ((wCode.drop 387).take (392 - 387)) wStepC1Call
-#eval check wShD wWinD wStepD2Mid ((wCode.drop 470).take (475 - 470)) wStepD2Call
+#eval (wCode.drop 387).take 6
+#eval go wWinD ((wCode.drop 387).take (392 - 387)) (wStepC1Mid.toS wShD) 0 |>.map fun r => (r.2.1, r.2.2)
+#eval (wCode.drop 470).take 6
+#eval go wWinD ((wCode.drop 470).take (475 - 470)) (wStepD2Mid.toS wShD) 0 |>.map fun r => (r.2.1, r.2.2)
 
-set_option maxHeartbeats 800000 in
+set_option maxHeartbeats 3200000 in
 theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} :
     WStepRunPropD (kw := kw) (kc := kc) (ks := ks) (kk := kk) C m₀ := by
   intro hw hc hs hk hm₀ hC t i x m ht hi hx hm h0
@@ -6527,6 +6531,7 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
 -- Ronde 3: raised from lane D's 800000 while diagnosing the
 -- unsolved-goal error in this proof (see ronde3 report).
 set_option maxHeartbeats 3200000 in
+set_option maxRecDepth 8192 in
 theorem wLeafRunD {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : MachineData} :
     WLeafRunPropD (kw := kw) (kc := kc) (ks := ks) (kk := kk) (ku := ku) (kf := kf) C m₀ := by
   intro hw hc hs hk hu hf hm₀ hC i x t m hi hx ht hm h0
@@ -6554,7 +6559,7 @@ theorem wLeafRunD {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
     obtain ⟨f, hf, hat⟩ := h
     refine hC pc ⟨f, ?_, hat⟩
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hf ⊢
-    rcases hf with rfl | rfl | rfl <;> simp
+    rcases hf with rfl | rfl | rfl | rfl <;> simp
   obtain ⟨⟨hstk, hrc, hout⟩, hseed, hkey, hmsg, hsig, ha1, ha2, ha3, ha4, ha5,
     ha6, ha7, hrcb, hrcout, hgot⟩ := hm₀
   have hB := low_toNat hstk
@@ -6634,7 +6639,7 @@ theorem wLeafRunD {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
     (congrArg BitVec.toNat (h1.regs .rdx (.lit 800) rfl)) rfl rfl (by omega)
     (by omega) (by omega)
     (by have h := h1.regs .rsi (.ptr 0 2240) rfl
-        simpa [wGeoD, wGeoF, Geo.env, Geo.base] using
+        simpa [wGeoD, wGeoF, Geo.env, Geo.base, Sym.eval] using
           mappedSub (h1.mapped 0 _ _ rfl) (show 2240 + 800 ≤ 3096 by omega))
     (by omega) (by omega) (by omega) (wStack (by omega)) hCc
     wSvL1).seq _ (fun st h => ?_) rfl
@@ -6719,12 +6724,15 @@ theorem wLeafRunD {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
     (d := reg m₀ .rsi) eu hG h3 h1 h2 rfl (by omega) (by omega) (by omega)
     (h1.regs .rsp (.ptr 0 672) rfl) (h1.regs .rdi (.ptr 0 2240) rfl)
     (by have h := h1.regs .rsi (.ptr 6 0) rfl
-        simpa [wGeoD, wGeoF, Geo.env, Geo.base] using h)
+        simpa [wGeoD, wGeoF, Geo.env, Geo.base, Sym.eval] using h)
     (congrArg BitVec.toNat (h1.regs .rdx (.lit 20) rfl))
     (getPos (by omega) h1) (by omega)
     (fun j hj => h2.kept _ (hseed.1 j hj)) hseed.2.1
     (by have ha := hseed.2.2
         unfold Apart at ha
+        have hlow : (lowOf m₀ 3088).toNat + 3088 = (rspOf m₀).toNat := hB
+        show (lowOf m₀ 3088).toNat + 2240 + 344 ≤ (reg m₀ .rsi).toNat ∨
+          (reg m₀ .rsi).toNat + 20 ≤ (lowOf m₀ 3088).toNat + 2240
         omega)
     hrc.1 hrc.2.1 hrc.2.2 (gc h1 hmemC) gc2 gc3
     hRup hCu wSvL3).seq _ (fun st h => ?_) rfl
@@ -6834,22 +6842,11 @@ theorem wLeafRun {kw kc ks kk ku kf : Nat} {C : Int64 → Prop}
 end WotsLeaf
 
 #print axioms WotsLeaf.wots_exact
-#print axioms WotsLeaf.wFinalAux
-#print axioms WotsLeaf.wChainComp
-#print axioms WotsLeaf.wExactComp
-#print axioms WotsLeaf.wSomeTotal
-#print axioms WotsLeaf.wCost_eq
-#print axioms WotsLeaf.someCost_eq
-#print axioms WotsLeaf.leafCost_eq
-#print axioms WotsLeaf.wGeoD_ok
 #print axioms WotsLeaf.wStepRunD
 #print axioms WotsLeaf.wLeafRunD
 #print axioms WotsLeaf.wStepRun
 #print axioms WotsLeaf.wLeafRun
 #print axioms WotsLeaf.wExact
-#print axioms WotsLeaf.leafCostD_eq
 #print axioms WotsLeaf.wWinD_R
 #print axioms WotsLeaf.wBaseEval
 #print axioms WotsLeaf.wSatSucc
-#print axioms WotsLeaf.wCkC1c
-#print axioms WotsLeaf.wCkD2c
