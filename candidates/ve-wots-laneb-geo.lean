@@ -5077,7 +5077,7 @@ theorem wots_exact {kc ks kk kh ku kf kw kt : Nat}
     hbytes, harc, hgot⟩ := hm
   have hm' : WPre m := ⟨⟨hstk, hrc, hout⟩, hseed, hkey, hmsg, hsig, a1, a2, a3, a4,
     a5, a6, a7, hbytes, harc, hgot⟩
-  have hfs : ∀ f ∈ [(wCode, kw), (Common.Hash.code, kh), (Common.Update.code, ku),
+  have hfs : ∀ f ∈ [(Sphincs.WotsLeaf.code, kw), (Common.Hash.code, kh), (Common.Update.code, ku),
         (Common.Finalize.code, kf), (Common.Memcpy.code, kc),
         (Common.Memset.code, ks), (Common.KeccakF.code, kk)], Placed f.1 f.2 := by
     intro f hf
@@ -5087,7 +5087,7 @@ theorem wots_exact {kc ks kk kh ku kf kw kt : Nat}
       InRange (reg m .rdi) 61 p ∨ InRange (lowOf m 3088) 3088 p :=
     fun m p hp => hp
   rw [← wCost_eq m hm']
-  exact Exact.final (k := kw) (fs := [(wCode, kw), (Common.Hash.code, kh), (Common.Update.code, ku),
+  exact Exact.final (k := kw) (fs := [(Sphincs.WotsLeaf.code, kw), (Common.Hash.code, kh), (Common.Update.code, ku),
         (Common.Finalize.code, kf), (Common.Memcpy.code, kc),
         (Common.Memset.code, ks), (Common.KeccakF.code, kk)]) (P := WPre) (R := WR) (N := wCost)
     (N' := wCost) (fun _ => 61) 3088 (wExact hc hs hk hh hu hf hw ht) hfs hR (fun m _ => rfl) m hm'
