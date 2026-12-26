@@ -6828,8 +6828,8 @@ open _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X
 end WotsLeaf
 #print axioms WotsLeaf.wStepRunD
 #print axioms WotsLeaf.wLeafRunD
-#print axioms WotsLeaf.upExact
-#print axioms WotsLeaf.fiExact
+#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.upExact
+#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.fiExact
 #print axioms WotsLeaf.wDoneOf
 #print axioms WotsLeaf.wGeoD_ok
 #print axioms WotsLeaf.wCkL3
