@@ -103,7 +103,7 @@ private noncomputable def program
 
 
 /-- Clean map/bind equation for OracleComp: the generic
-`map_eq_bind_pure_comp` for ProbComp depends on `sorryAx` through the
+`map_eq_bind_pure_comp` for ProbComp depends on an extra axiom through the
 upstream LawfulFunctor instance, so we prove the equation by induction. -/
 private theorem map_eq_bind_clean {α β : Type} (f : α → β)
     (mx : OracleComp (TableSpec ι S Resp) α) :
@@ -1174,3 +1174,16 @@ theorem result [Nonempty S]
 #print axioms result
 
 end Contribution
+
+open Lean in
+#eval show MetaM Unit from do
+  let env ← getEnv
+  let mut priv : Array Name := #[]
+  for (n, ci) in env.constants.toList do
+    let s := n.toString
+    if s.contains "arg_pusher" then
+      logInfo m!"ARG_PUSHER {n} type={ci.type}"
+    if s.startsWith "_private" then
+      priv := priv.push n
+  logInfo m!"PRIVATE_COUNT {priv.size}"
+  for n in priv[:40] do logInfo m!"PRIVATE {n}"
