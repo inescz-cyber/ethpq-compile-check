@@ -504,8 +504,8 @@ theorem ecount_draws (τ : (ι → S) → Resp) (V : (ι → S) → Resp → Boo
   | zero =>
       intro r pool hpool
       obtain rfl : pool = [] := List.length_eq_zero_iff.mp hpool
-      cases r <;> rw [draws_zero, draws_nil, ecount_pure, ProbComp.drawUntil_nil, map_pure,
-        evalDist_pure, MeasureTheory.lintegral_dirac, List.length_nil,
+      cases r <;> simp only [draws_zero, draws_nil, ecount_pure, ProbComp.drawUntil_nil,
+        map_pure, evalDist_pure, MeasureTheory.lintegral_dirac, List.length_nil,
         Nat.cast_zero]
   | succ n ih =>
       intro r pool hpool
