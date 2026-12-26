@@ -5542,6 +5542,7 @@ theorem wChainComp {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
       (fun i => Host.addrOf (kw + (if i = 40 then 618 else 261)))
       cost 40 0 m ⟨hm, h0⟩
       (fun k hk m' hm' => by
+        simp only [Nat.zero_add] at hm' ⊢
         have hrun := hstep k m' hk hm'.1 hm'.2
         refine Run.mono (fun _ h => h) (fun st h => ⟨⟨h.1.1, h.1.2⟩, ?_⟩) _ _ hrun
         by_cases h1 : k + 1 = 40
