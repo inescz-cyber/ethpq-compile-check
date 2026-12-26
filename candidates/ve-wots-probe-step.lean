@@ -5801,67 +5801,65 @@ theorem wExactComp {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
 end WotsLeaf
 
 
-/-! Lane D probe v1: directive dump + go/check subsegments step/leaf. -/
+/-! Lane D probe v2 compact. -/
 namespace WotsLeaf
 open NativeRustcX64 NativeRustcX64.Sym
 open _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime
 variable [Host]
-#print SState
-#check @stepD
-#print Exit
-#check @PcOk
-#check @allRegs
-def dDump (lo hi : Nat) : List (Nat × String) :=
-  (wCode.mapIdx fun i x => (i, x)).filter (fun q => lo ≤ q.1 && q.1 < hi)
-    |>.map fun q => (q.1, reprStr q.2)
-#eval ("DIR 247-315", dDump 247 315)
-#eval ("DIR 365-397", dDump 365 397)
-#eval ("DIR 451-480", dDump 451 480)
-#eval ("DIR 534-603", dDump 534 603)
-#eval ("DIR 603-683", dDump 603 683)
 def wWinD : List (Nat × Nat × Nat) := [(0,680,3088),(4,0,61)]
-def goD (i j : Nat) (A : Abs) :=
-  (go wWinD ((wCode.drop i).take (j-i)) (A.toS wShF') 0).map
-    fun x => (x.2.1, x.2.2, x.1.mem, x.1.known)
+def goC (i j : Nat) (A : Abs) : Option (Exit × Nat) :=
+  (go wWinD ((wCode.drop i).take (j-i)) (A.toS wShF') 0).map fun x => (x.2.1, x.2.2)
+def goR (i j : Nat) (A : Abs) :=
+  (go wWinD ((wCode.drop i).take (j-i)) (A.toS wShF') 0).map fun x =>
+    (x.2.1, x.2.2, [(.rax, x.1.reg .rax), (.rbx, x.1.reg .rbx), (.rcx, x.1.reg .rcx),
+      (.rdx, x.1.reg .rdx), (.rsi, x.1.reg .rsi), (.rdi, x.1.reg .rdi),
+      (.rbp, x.1.reg .rbp), (.rsp, x.1.reg .rsp), (.r8, x.1.reg .r8),
+      (.r9, x.1.reg .r9), (.r10, x.1.reg .r10), (.r11, x.1.reg .r11),
+      (.r12, x.1.reg .r12), (.r13, x.1.reg .r13), (.r14, x.1.reg .r14),
+      (.r15, x.1.reg .r15)], x.1.mem)
 def withSlot (A : Abs) (w : Write) : Abs := { A with slots := w :: A.slots }
 def stepPos (t p : Nat) : Abs := withSlot (wStepRich t 0 0) ⟨0,1744,8,.lit p⟩
-def stepPos2 (t p q : Nat) : Abs :=
-  withSlot (withSlot (wStepRich t 0 0) ⟨0,1744,8,.lit p⟩) ⟨0,1544,8,.lit q⟩
 def leafPos (p : Nat) : Abs := withSlot wLeafRich ⟨0,2576,8,.lit p⟩
-#eval ("GO a1 279-303 rich", goD 279 303 (wStepRich 0 0 0))
-#eval ("GO a2 303-315 rich", goD 303 315 (wStepRich 0 0 0))
-#eval ("GO a2 pos0", goD 303 315 (stepPos 0 0))
-#eval ("GO a2 pos20", goD 303 315 (stepPos 0 20))
-#eval ("GO a2 pos1544=0", goD 303 315 (stepPos2 0 0 0))
-#eval ("GO b 365-371 rich", goD 365 371 (wStepRich 0 0 0))
-#eval ("GO c1a 377-392 rich", goD 377 392 (wStepRich 0 0 0))
-#eval ("GO c1a pos20", goD 377 392 (stepPos 0 20))
-#eval ("GO c1b 392-397 rich", goD 392 397 (wStepRich 0 0 0))
-#eval ("GO c1b pos42", goD 392 397 (stepPos 0 42))
-#eval ("GO c2 372-377 rich", goD 372 377 (wStepRich 0 0 0))
-#eval ("GO c2 pos42", goD 372 377 (stepPos 0 42))
-#eval ("GO d1 451-455 rich", goD 451 455 (wStepRich 0 0 0))
-#eval ("GO d2a 460-475 rich", goD 460 475 (wStepRich 0 0 0))
-#eval ("GO d2a pos42", goD 460 475 (stepPos 0 42))
-#eval ("GO d2b 475-480 pos62", goD 475 480 (stepPos 0 62))
-#eval ("GO d3 455-460 pos62", goD 455 460 (stepPos 0 62))
-#eval ("GO e1 534-540 rich", goD 534 540 (wStepRich 0 0 0))
-#eval ("GO e1 pos62", goD 534 540 (stepPos 0 62))
-#eval ("GO e2 540-548 pos62", goD 540 548 (stepPos 0 62))
-#eval ("GO e3 548-552 pos62", goD 548 552 (stepPos 0 62))
-#eval ("GO e4 552-590 pos62", goD 552 590 (stepPos 0 62))
-#eval ("GO e5 590-602 t0", goD 590 602 (stepPos 0 62))
-#eval ("GO e5last 590-603 t14", goD 590 603 (stepPos 14 62))
-#eval ("GO leaf1 618-624", goD 618 624 wLeafRich)
-#eval ("GO leaf2 624-637", goD 624 637 wLeafRich)
-#eval ("GO leaf3 637-641 pos0", goD 637 641 (leafPos 0))
-#eval ("GO leaf4 641-645 pos20", goD 641 645 (leafPos 20))
-#eval ("GO leaf5 645-649 pos42", goD 645 649 (leafPos 42))
-#eval ("GO leaf6 649-652 pos26", goD 649 652 (leafPos 26))
-#eval ("GO leaf7 652-679 rich", goD 652 679 wLeafRich)
-#eval ("GO leaf7 pos26", goD 652 679 (leafPos 26))
-#eval ("GO epi 606-615 rich", goD 606 615 wLeafRich)
-#eval ("GO head 261-275 rich", goD 261 275 (wHeadRich 0 0))
-#eval ("GO headx 275-279 rich", goD 275 279 (wHeadRich 0 0))
-#eval ("GO tail 247-261 rich", goD 247 261 (wTailRich 0 0))
+#eval ("A1", goR 279 303 (wStepRich 0 0 0))
+#eval ("A2rich", goC 303 315 (wStepRich 0 0 0))
+#eval ("A2pos0", goR 303 315 (stepPos 0 0))
+#eval ("B", goR 365 371 (wStepRich 0 0 0))
+#eval ("C1a", goR 377 392 (stepPos 0 20))
+#eval ("C1b", goR 392 397 (stepPos 0 42))
+#eval ("C2", goR 372 377 (stepPos 0 42))
+#eval ("D1", goR 451 455 (stepPos 0 42))
+#eval ("D2a", goR 460 475 (stepPos 0 42))
+#eval ("D2b", goR 475 480 (stepPos 0 62))
+#eval ("D3", goR 455 460 (stepPos 0 62))
+#eval ("E1", goR 534 540 (stepPos 0 62))
+#eval ("E2bis", [(540,542),(540,544),(540,546),(540,548),(542,548)].map fun r => (r, goC r.1 r.2 (stepPos 0 62)))
+#eval ("E3", goR 548 552 (stepPos 0 62))
+#eval ("E4bis", [(552,560),(552,570),(552,580),(552,590),(560,590),(570,590),(580,590)].map fun r => (r, goC r.1 r.2 (stepPos 0 62)))
+#eval ("E5t0", goR 590 602 (stepPos 0 62))
+#eval ("E5t14", goC 590 602 (stepPos 14 62))
+#eval ("JMP602", goC 602 603 (stepPos 14 62))
+#eval ("L1", goR 618 624 wLeafRich)
+#eval ("L2", goR 624 637 wLeafRich)
+#eval ("L3", goR 637 641 (leafPos 0))
+#eval ("L4", goR 641 645 (leafPos 20))
+#eval ("L5", goR 645 649 (leafPos 42))
+#eval ("L6", goR 649 652 (leafPos 26))
+#eval ("L7", goC 652 679 wLeafRich)
+#eval ("EPI", goR 606 615 wLeafRich)
+#eval ("HEAD", goR 261 275 (wHeadRich 0 0))
+#eval ("HEADX", goR 275 279 (wHeadRich 0 0))
+#eval ("TAIL0", goR 247 261 (wTailRich 0 0))
+#eval ("TAIL39", goC 247 261 (wTailRich 39 0))
+def dLine (lo hi : Nat) : String :=
+  String.intercalate " | " ((wCode.mapIdx fun i x => (i, x)).filter
+    (fun q => lo ≤ q.1 && q.1 < hi) |>.map fun q =>
+    toString q.1 ++ ":" ++ String.ofList ((reprStr q.2).toList.take 220))
+#eval ("DIR247", dLine 247 279)
+#eval ("DIR279", dLine 279 315)
+#eval ("DIR365", dLine 365 397)
+#eval ("DIR451", dLine 451 480)
+#eval ("DIR534", dLine 534 570)
+#eval ("DIR570", dLine 570 603)
+#eval ("DIR603", dLine 603 645)
+#eval ("DIR645", dLine 645 683)
 end WotsLeaf
