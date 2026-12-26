@@ -6145,7 +6145,7 @@ theorem wSatSucc {m₀ : MachineData} {i x t : Nat} {m : MachineData}
       simp only [wBaseSlots, wSaved, wGotF, List.mem_cons, List.mem_append,
         List.mem_singleton, List.not_mem_nil, or_false] at hw0
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
-      exact hw0.elim (fun hw0 => hw0.elim (fun hh => Or.inl (congrArg Write.v hh)) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inl (congrArg Write.v hh))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inl (congrArg Write.v hh)))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh)))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh)))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh)))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh))))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh)))))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh))))))))))))) (fun hw0 => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh)))))))))))))))))))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh))))))))))))))) (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ((congrArg Write.v hh)))))))))))))))))
+      exact hw0.elim (fun hw0 => hw0.elim (fun hh => Or.inl (congrArg Write.v hh)) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inl (congrArg Write.v hh))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inl (congrArg Write.v hh)))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh)))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh)))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh)))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh))))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh)))))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh))))))))))))) (fun hw0 => fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh)))))))))))))))))))))))))) (fun hw0 => hw0.elim (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg Write.v hh))))))))))))))) (fun hh => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ((congrArg Write.v hh)))))))))))))))))
 def wStepA2' : Abs := ⟨wStepA2.regs, ⟨0, 768, 8, .var 19⟩ :: wBaseSlots⟩
 def wLeafMid' : Abs := ⟨(wLeafPos 0).regs, wLeafSlots⟩
 
@@ -6458,7 +6458,10 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
       (at' 1208 (by omega)))
     (congrArg BitVec.toNat (h1.regs .rdx (.lit 200) rfl)) rfl rfl (by omega)
     (by omega) (by omega)
-    (by rw [h1.regs .rsi (.ptr 0 1208) rfl]
+    (by have hrsi : reg st.data .rsi =
+            lowOf m₀ 3088 + BitVec.ofNat 64 1208 :=
+          h1.regs .rsi (.ptr 0 1208) rfl
+        rw [hrsi]
         exact mappedSub (h1.mapped 0 _ _ rfl) (by omega))
     (by omega) (by omega) (by omega) (wStack (by omega)) hCc
     wSvE1).seq _ (fun st h => ?_) rfl
@@ -6498,7 +6501,10 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
       (at' 1408 (by omega)))
     (congrArg BitVec.toNat (h1.regs .rdx (.lit 62) rfl)) rfl rfl (by omega)
     (by omega) (by omega)
-    (by rw [h1.regs .rsi (.ptr 0 1408) rfl]
+    (by have hrsi : reg st.data .rsi =
+            lowOf m₀ 3088 + BitVec.ofNat 64 1408 :=
+          h1.regs .rsi (.ptr 0 1408) rfl
+        rw [hrsi]
         exact mappedSub (h1.mapped 0 _ _ rfl) (by omega))
     (by omega) (by omega) (by omega) (wStack (by omega)) hCc
     wSvE3).seq _ (fun st h => ?_) rfl
@@ -6512,8 +6518,11 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
     (r := 0) (lo := 2008) ek hG h3 h1 h2 rfl (by omega) (by omega)
     (h1.regs .rsp (.ptr 0 672) rfl) rfl (h1.regs .rdi (.ptr 0 2008) rfl)
     (by omega) (by omega) hrc.1 hrc.2.1 hrc.2.2
-    (by unfold Apart at hrc ⊢; omega)
-    (by intro p hp; rcases hp with hp | hp <;> exact wStack (by omega) p hp)
+    (by have ha := hrc.2.2
+        unfold Apart at ha ⊢
+        have hf : (rspOf m₀ - 3088#64).toNat = (lowOf m₀ 3088).toNat := rfl
+        omega)
+    (wStack (by omega))
     hCk wSvE4).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   obtain ⟨m, pc⟩ := st
@@ -6528,7 +6537,6 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
         t + 1 ≠ 15 := by
       simp only [SBool.eval, eqEval]
       simp [addEval, wGeoD, wvD, Geo.env, Sym.eval, BitVec.ofNat_add]
-      omega
     simp only [PcOk] at h3
     by_cases ht15 : t + 1 = 15
     · rw [if_neg (by simp [hcond, ht15]), if_pos ht15]
