@@ -410,7 +410,7 @@ theorem result [DecidableEq Query] [DecidableEq Address] [DecidableEq Y]
       rw [show (embedStop A₀).init =
             A₀.committer.initialState from rfl,
         runStop_embedStop]
-      simp only [bind_map_left, map_bind, map_pure]
+      simp only [bindOC, pureOC, bind_map_left, map_bind, map_pure]
       apply bind_congr
       rintro ⟨s, e⟩
       rfl
