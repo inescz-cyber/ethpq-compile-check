@@ -260,15 +260,12 @@ private lemma chi_lambda_identity {R : Type*} [CommRing R] [CharP R 2]
     lambda_kernel_identity A (x + 1) y z,
     lambda_kernel_identity A (x + 2) y z, Finset.sum_mul_sum]
   refine congrArg _ (Finset.sum_congr rfl fun ax _ ↦ ?_)
-  rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun bx _ ↦ ?_
   rw [Finset.sum_mul_sum]
   refine Finset.sum_congr rfl fun ay _ ↦ ?_
-  rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun by_ _ ↦ ?_
   rw [Finset.sum_mul_sum]
   refine Finset.sum_congr rfl fun az _ ↦ ?_
-  rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun bz _ ↦ ?_
   unfold Wpair
   ring
@@ -622,7 +619,7 @@ private lemma kernel_peel {F : Type*} [Field F]
       · intro bp' hb
         obtain ⟨-, hy', -, -⟩ := Tbool_forces hb
         rw [hy] at hy'
-        exact absurd hy'.symm (fin5_ne1 ax x)
+        exact fin5_ne1 ax x hy'
     · refine pivot_zero hlam (a2 := (2 * (ax - x) + 1, 0))
         (c := d12Of x (2 * (ax - x) + 1) true true) (entry_d1_plus x ax) ?_ ?_
       · intro bp' hne hb
@@ -679,7 +676,7 @@ private lemma kernel_peel {F : Type*} [Field F]
       · intro bp' hb
         obtain ⟨-, hy', -, -⟩ := Tbool_forces hb
         rw [hy] at hy'
-        exact absurd hy'.symm (fin5_ne2 ax x)
+        exact fin5_ne2 ax x hy'
     · refine pivot_zero hlam (a2 := (2 * (ax - x) + 1, x + 2))
         (c := d12Of x (2 * (ax - x) + 1) true false)
         (entry_d0_e2 x ax) ?_ ?_
@@ -713,7 +710,7 @@ private lemma kernel_peel {F : Type*} [Field F]
       · intro bp' hb
         obtain ⟨-, hy', -, -⟩ := Tbool_forces hb
         rw [hy] at hy'
-        exact absurd hy'.symm (fin5_ne3 ax x)
+        exact fin5_ne3 ax x hy'
     · refine pivot_zero hlam (a2 := (2 * (ax - x) + 3, x + 1))
         (c := d12Of x (2 * (ax - x) + 3) false true)
         (entry_d2_e2 x ax) ?_ ?_
@@ -856,7 +853,8 @@ private lemma finrank_ker_le (F : Type*) [Field F] :
     · obtain ⟨y, t⟩ := a
       obtain ⟨x, ax, bx⟩ := bp
       rcases hcore with ⟨hδ, hy⟩ | ⟨hδ, hy⟩
-      · have hax : ax = x + 3 * y := by rw [hy]; have h : ∀ a b : Fin 5, a = b + 3 * (2 * (a - b)) := by decide; exact h ax x
+      · dsimp only at hδ hy
+        have hax : ax = x + 3 * y := by rw [hy]; have h : ∀ a b : Fin 5, a = b + 3 * (2 * (a - b)) := by decide; exact h ax x
         have hbx : bx = x + 3 * y + 3 := by
           have h1 : bx = ax + 3 := by rw [← hδ]; abel
           rw [h1, hax]
@@ -864,8 +862,12 @@ private lemma finrank_ker_le (F : Type*) [Field F] :
         rw [hcore_u y t _ (Or.inl ⟨core3_delta x y, core3_y x y⟩),
           hcore_v y t _ (Or.inl ⟨core3_delta x y, core3_y x y⟩)]
         have h := congrFun huv (y, 0, x)
-        simpa [coreParamMap] using h
-      · have hax : ax = x + 3 * y + 2 := by rw [hy]; have h : ∀ a b : Fin 5, a = b + 3 * (2 * (a - b) + 1) + 2 := by decide; exact h ax x
+        simp only [LinearMap.comp_apply, Submodule.subtype_apply,
+          coreParamMap, LinearMap.coe_mk, AddHom.coe_mk] at h
+        rw [if_pos rfl] at h
+        exact h
+      · dsimp only at hδ hy
+        have hax : ax = x + 3 * y + 2 := by rw [hy]; have h : ∀ a b : Fin 5, a = b + 3 * (2 * (a - b) + 1) + 2 := by decide; exact h ax x
         have hbx : bx = x + 3 * y + 1 := by
           have h1 : bx = ax + 4 := by rw [← hδ]; abel
           rw [h1, hax]; have h : ∀ a b : Fin 5, a + 3 * b + 2 + 4 = a + 3 * b + 1 := by decide; exact h x y
@@ -873,7 +875,10 @@ private lemma finrank_ker_le (F : Type*) [Field F] :
         rw [hcore_u y t _ (Or.inr ⟨core4_delta x y, core4_y x y⟩),
           hcore_v y t _ (Or.inr ⟨core4_delta x y, core4_y x y⟩)]
         have h := congrFun huv (y, 1, x)
-        simpa [coreParamMap] using h
+        simp only [LinearMap.comp_apply, Submodule.subtype_apply,
+          coreParamMap, LinearMap.coe_mk, AddHom.coe_mk] at h
+        rw [if_neg (by decide)] at h
+        exact h
     · rw [hzero_u a bp hcore, hzero_v a bp hcore]
   calc Module.finrank F (LinearMap.ker (koszulMap F))
       ≤ Module.finrank F (Fin 5 × Fin 2 × Fin 5 → F) :=
