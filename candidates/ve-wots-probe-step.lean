@@ -6016,52 +6016,31 @@ namespace WotsLeaf
 open NativeRustcX64 NativeRustcX64.Sym
 open _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime
 variable [Host]
-#print PcOk
-#check @GotAt
-#print GotAt
-#check @Placed.label
 def wWinD : List (Nat × Nat × Nat) := [(0,680,3088),(4,0,61)]
-def chkD (i j : Nat) (A A' : Abs) := check wShD wWinD A ((wCode.drop i).take (j-i)) A'
-#eval ("CK a1", chkD 279 303 wStepD wStepA1Call)
-#eval ("CK a2", chkD 303 315 wStepA2 wStepB)
-#eval ("CK b", chkD 365 371 wStepB wStepC1)
-#eval ("CK c1", chkD 377 392 wStepC1 wStepC1Call)
-#eval ("CK c1b", chkD 392 397 wStepC1b wStepC2)
-#eval ("CK c2", chkD 372 377 wStepC2 wStepD1)
-#eval ("CK d1", chkD 451 455 wStepD1 wStepD2)
-#eval ("CK d2", chkD 460 475 wStepD2 wStepD2Call)
-#eval ("CK d2b", chkD 475 480 wStepD2b wStepD3)
-#eval ("CK d3", chkD 455 460 wStepD3 wStepE1)
-#eval ("CK e1", chkD 534 540 wStepE1 wStepE1Call)
-#eval ("CK e2a", chkD 540 542 wStepE2 wStepE2)
-#eval ("CK e2b", chkD 542 548 wStepE2 wStepE2Call)
-#eval ("CK e3", chkD 548 552 wStepE3 wStepE3Call)
-#eval ("CK e4", chkD 552 590 wStepE4 wStepE4Call)
-#eval ("CK e5", chkD 590 602 wStepE5 wStepNext)
-#eval ("CK jmp602", chkD 602 603 wStepNext wTailD)
-#eval ("CK head0", chkD 261 275 (wHeadD 0) wHeadOut)
-#eval ("CK head39", chkD 261 275 (wHeadD 39) wHeadOut)
-#eval ("CK headx", chkD 275 279 wHeadOut wStepD)
-#eval ("CK tail", chkD 247 261 wTailD wHeadOut)
-#eval ("CK L1", chkD 618 624 wLeafD wLeafL1Call)
-#eval ("CK L2", chkD 624 637 wLeafMid wLeafL2Call)
-#eval ("CK L3", chkD 637 641 (wLeafPos 0) (wLeafUpCall 0 20 (.ptr 6 0)))
-#eval ("CK L4", chkD 641 645 (wLeafPos 20) (wLeafUpCall 20 22 (.ptr 0 2008)))
-#eval ("CK L5", chkD 645 649 (wLeafPos 42) (wLeafUpCall 42 800 (.ptr 0 1208)))
-#eval ("CK L6", chkD 649 652 (wLeafPos 26) wLeafFiCall)
-#eval ("CK L7", chkD 652 679 wLeafEpi wLeafEpi)
-#eval ("CK epi", chkD 606 615 wLeafEpi wOut)
-def survD (W : List (Nat × Nat × Nat)) (A A' : Abs) :=
-  survive W A A' && winOk wShD W && slotsIn wShD A
-#eval ("SV a1 memset344", survD [(0,1208,1552)] wStepA1Call wStepA2)
-#eval ("SV c1 memcpy22", survD [(0,748,770)] wStepC1Call wStepC1b)
-#eval ("SV d2 memcpy20", survD [(0,770,790)] wStepD2Call wStepD2b)
-#eval ("SV e1 memcpy200", survD [(0,812,1012)] wStepE1Call wStepE2)
-#eval ("SV e2 memset136", survD [(0,1040,1176)] wStepE2Call wStepE3)
-#eval ("SV e3 memcpy62", survD [(0,1040,1102)] wStepE3Call wStepE4)
-#eval ("SV e4 keccak", survD [(0,384,672),(0,1040,1240)] wStepE4Call wStepE5)
-#eval ("SV L1 memcpy800", survD [(0,1208,2008)] wLeafL1Call wLeafMid)
-#eval ("SV L2 memset344", survD [(0,2240,2584)] wLeafL2Call (wLeafPos 0))
-#eval ("SV L3 up", survD [(0,272,672),(0,2240,2584)] (wLeafUpCall 0 20 (.ptr 6 0)) (wLeafPos 0))
-#eval ("SV L6 fi", survD [(0,0,672),(0,2208,2240)] wLeafFiCall wLeafEpi)
+def goD (i j : Nat) (A : Abs) :=
+  (go wWinD ((wCode.drop i).take (j-i)) (A.toS wShD) 0).map fun x =>
+    (x.2.1, x.2.2, [(Reg64.rax, x.1.reg .rax), (Reg64.rbx, x.1.reg .rbx),
+      (Reg64.rcx, x.1.reg .rcx), (Reg64.rdx, x.1.reg .rdx), (Reg64.rsi, x.1.reg .rsi),
+      (Reg64.rdi, x.1.reg .rdi), (Reg64.rbp, x.1.reg .rbp), (Reg64.rsp, x.1.reg .rsp),
+      (Reg64.r12, x.1.reg .r12), (Reg64.r13, x.1.reg .r13), (Reg64.r14, x.1.reg .r14),
+      (Reg64.r15, x.1.reg .r15)], x.1.mem)
+def chkMin (i j : Nat) (A : Abs) := check wShD wWinD A ((wCode.drop i).take (j-i)) ⟨[], []⟩
+#eval ("GO a1", goD 279 303 wStepD)
+#eval ("MIN a1", chkMin 279 303 wStepD)
+#eval ("GO c1", goD 377 392 wStepC1)
+#eval ("MIN c1", chkMin 377 392 wStepC1)
+#eval ("GO e1", goD 534 540 wStepE1)
+#eval ("GO e2b", goD 542 548 wStepE2)
+#eval ("GO e4bis", [(552,554),(552,556),(552,560),(554,590)].map fun r =>
+  (r, (go wWinD ((wCode.drop r.1).take (r.2-r.1)) (wStepE4.toS wShD) 0).map
+    fun x => (x.2.1, x.2.2)))
+#eval ("GO head0", goD 261 275 (wHeadD 0))
+#eval ("MIN head0", chkMin 261 275 (wHeadD 0))
+#eval ("GO headx", goD 275 279 wHeadOut)
+#eval ("GO tail", goD 247 261 wTailD)
+#eval ("GO L1", goD 618 624 wLeafD)
+#eval ("MIN L1", chkMin 618 624 wLeafD)
+#eval ("GO L2", goD 624 637 wLeafMid)
+#eval ("GO L3", goD 637 641 (wLeafPos 0))
+#eval ("GO L6", goD 649 652 (wLeafPos 26))
 end WotsLeaf
