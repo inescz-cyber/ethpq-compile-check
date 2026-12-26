@@ -5021,7 +5021,6 @@ theorem wCost_eq : ∀ m, WPre m → wCost m = (fun m => if (_root_.Sphincs.digi
 `A = 7076`; `B` nested on `8 ∣ rsp` then `8 ∣ sig`, plus
 `4 * (40 - count 15)`. The `ht` hypothesis is the price of the
 dependency audit (see header). -/
-set_option maxHeartbeats 800000 in
 theorem wots_exact {kc ks kk kh ku kf kw kt : Nat}
     (hc : Placed Common.Memcpy.code kc) (hs : Placed Common.Memset.code ks)
     (hk : Placed Common.KeccakF.code kk) (hh : Placed Common.Hash.code kh)
@@ -5074,6 +5073,10 @@ theorem wots_exact {kc ks kk kh ku kf kw kt : Nat}
               (HashSig.bigEndian 4 (reg m .r8).toNat)).count 15)
         else 7076) := by
   intro m hm
+  obtain ⟨⟨hstk, hrc, hout⟩, hseed, hkey, hmsg, hsig, a1, a2, a3, a4, a5, a6, a7,
+    hbytes, harc, hgot⟩ := hm
+  have hm' : WPre m := ⟨⟨hstk, hrc, hout⟩, hseed, hkey, hmsg, hsig, a1, a2, a3, a4,
+    a5, a6, a7, hbytes, harc, hgot⟩
   have hfs : ∀ f ∈ [(wCode, kw), (Common.Hash.code, kh), (Common.Update.code, ku),
         (Common.Finalize.code, kf), (Common.Memcpy.code, kc),
         (Common.Memset.code, ks), (Common.KeccakF.code, kk)], Placed f.1 f.2 := by
@@ -5101,7 +5104,7 @@ theorem wots_exact {kc ks kk kh ku kf kw kt : Nat}
               (HashSig.ofBigEndian (bytesOf m.dmem (reg m .rdx + 16#64) 4).reverse)
               (bytesOf m.dmem (reg m .rcx) 20)
               (HashSig.bigEndian 4 (reg m .r8).toNat)).count 15)
-        else 7076)) (fun _ => 61) 3088 (wExact hc hs hk hh hu hf hw ht) hfs hR wCost_eq m hm
+        else 7076)) (fun _ => 61) 3088 (wExact hc hs hk hh hu hf hw ht) hfs hR wCost_eq m hm'
 end WotsLeaf
 
 #print axioms WotsLeaf.wots_exact
