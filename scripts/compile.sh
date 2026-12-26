@@ -611,7 +611,9 @@ elif [ "$CANDIDATE" = "ve-wots-piecewise" ]; then
   fi
   if [ $CODE -eq 0 ]; then
     echo "--- candidate start $(date +%s)" | tee -a "$LOG"
-    LEAN_PATH="$UP/Spec/.lake/build/lib/lean:$UP/Spec/.lake/build/lib:$UP/Bridge/.lake/build/lib/lean:$UP/Bridge/.lake/build/lib:$UP:${LEAN_PATH:-}" timeout 1200 bash -c "cd $UP/Bridge && lake env lean --trust=0 $PWD/candidates/ve-wots-piecewise.lean" >>"$LOG" 2>&1; CODE=$?
+    EXTRA=$(find $UP -type d -path "*/.lake/build/lib/lean" | tr '\n' ':')
+    echo "--- extra lean path: $EXTRA" | tee -a "$LOG"
+    LEAN_PATH="${EXTRA}$UP:${LEAN_PATH:-}" timeout 1200 bash -c "cd $UP/Bridge && lake env lean --trust=0 $PWD/candidates/ve-wots-piecewise.lean" >>"$LOG" 2>&1; CODE=$?
     echo "--- candidate exit=$CODE $(date +%s)" | tee -a "$LOG"
   fi
 else
