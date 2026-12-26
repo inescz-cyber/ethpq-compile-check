@@ -468,10 +468,6 @@ private lemma expand3 (A B C : List (Nat × ℤ)) (a b d : Nat)
   apply List.flatMap_congr
   intro p _
   rw [flatMap_map']
-  apply List.flatMap_congr
-  intro q _
-  apply List.map_congr_left
-  intro r _
 
 private lemma terms_bounds :
     ∀ t ∈ terms72, (∀ p ∈ t.1, p.1 < 25) ∧ (∀ p ∈ t.2.1, p.1 < 25) ∧
