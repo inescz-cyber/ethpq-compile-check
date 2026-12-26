@@ -5085,7 +5085,7 @@ theorem wWinStack {m₀ : MachineData} {G : Geo} {lo hi : Nat}
     (p : BitVec 64) (hp : Win G.regions [(0, lo, hi)] p) : WR m₀ p := by
   refine .inr ?_
   rw [hG] at hp
-  have h := winLow (n := 3088) hnw (by simp [Nat.ble_eq, hhi]) p hp
+  have h := winLow (n := 3088) (by omega) (by simp [Nat.ble_eq, hhi]) p hp
   rw [inRange_iff (by omega)] at h ⊢
   omega
 
