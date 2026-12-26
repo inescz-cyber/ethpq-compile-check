@@ -390,12 +390,6 @@ theorem result (E : Finset F) (h : ℕ) :
           Fintype.piFinset (fun _ : Fin h => Eᶜ) := by
         ext r
         simp [Fintype.mem_piFinset]
-        push_neg
-        constructor
-        · intro hr j
-          exact Finset.mem_compl.mpr (hr j)
-        · intro hr j
-          exact Finset.mem_compl.mp (hr j)
       rw [hpi, Fintype.card_piFinset]
       simp [Finset.card_compl]
     have htotal : (Finset.univ : Finset (Fin h → F)).card =
