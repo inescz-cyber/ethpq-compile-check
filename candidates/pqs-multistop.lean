@@ -232,7 +232,15 @@ private theorem extractabilityInner_padded [DecidableEq Y]
   rw [show (paddedAdversary A tag₀ root₀).committer.initialState =
         (A.initialState, none) from rfl,
     runCommitments_padded_running]
-  simp only [bind_map_left, map_bind, map_pure]
+  show (runStopping A rounds 0 A.initialState ExtractorState.empty >>= fun p =>
+      ((paddedAdversary A tag₀ root₀).opening (p.1, p.2.2)
+        (padState tag₀ root₀ (p.2.2.getD 0) p.2.1)).withQueryLog >>= fun q =>
+      verifyOpeningClaims model q.1 >>= fun att =>
+      pure (Transcript.mk (padState tag₀ root₀ (p.2.2.getD 0) p.2.1) att q.2)) =
+    (runStopping A rounds 0 A.initialState ExtractorState.empty >>= fun p =>
+      (A.opening p.1 p.2.1).withQueryLog >>= fun q =>
+      verifyOpeningClaims model q.1 >>= fun att =>
+      pure (Transcript.mk (padState tag₀ root₀ (p.2.2.getD 0) p.2.1) att q.2))
   apply bind_congr
   rintro ⟨s, e, m⟩
   simp only [paddedAdversary, stripState_padState]
@@ -379,7 +387,16 @@ theorem result [DecidableEq Query] [DecidableEq Address] [DecidableEq Y]
       rw [show (embedStopping A₀).initialState =
             A₀.committer.initialState from rfl,
         runStopping_embedStopping]
-      simp only [bind_map_left, map_bind, map_pure]
+      show (A₀.committer.runCommitments rounds 0 A₀.committer.initialState
+            ExtractorState.empty >>= fun p =>
+          ((embedStopping A₀).opening p.1 p.2).withQueryLog >>= fun q =>
+          verifyOpeningClaims model q.1 >>= fun att =>
+          pure (Transcript.mk p.2 att q.2, none)) =
+        (A₀.committer.runCommitments rounds 0 A₀.committer.initialState
+            ExtractorState.empty >>= fun p =>
+          (A₀.opening p.1 p.2).withQueryLog >>= fun q =>
+          verifyOpeningClaims model q.1 >>= fun att =>
+          pure (Transcript.mk p.2 att q.2, none))
       apply bind_congr
       rintro ⟨s, e⟩
       rfl
