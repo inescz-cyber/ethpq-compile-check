@@ -5,6 +5,7 @@ import EthLib.Cryptography.Proofs.Hash.Keccak.Linear
 import EthLib.Cryptography.Proofs.Hash.Keccak.BitsPermutation
 import Mathlib.Tactic
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.RingTheory.Nilpotent.Basic
 
 set_option autoImplicit false
@@ -597,7 +598,7 @@ private lemma sum_fin_get {α : Type*} (l : List α) (F : α → ℤ) :
   induction l with
   | nil => simp
   | cons a l ih =>
-    rw [Fin.sum_univ_succ]
+    rw [List.length_cons, Fin.sum_univ_succ]
     simp [ih]
 
 private lemma terms72_length : terms72.length = 72 := by decide
@@ -636,7 +637,10 @@ private lemma upper72 {R : Type*} [CommRing R] :
           fac t.2.1 (Y.1.val * 5 + Y.2.val) *
           fac t.2.2 (Z.1 - Z.2).val)
       rw [← h]
-      exact Equiv.sum_comp (finCongr terms72_length.symm) _
+      exact Equiv.sum_comp (finCongr terms72_length.symm)
+        (fun s => fac (terms72.get s).1 (X.1.val * 5 + X.2.val) *
+          fac (terms72.get s).2.1 (Y.1.val * 5 + Y.2.val) *
+          fac (terms72.get s).2.2 (Z.1 - Z.2).val)
     rw [step1, terms_sum _ _ _ ha hb hd, expanded_sum_eq_tcodes,
       tcodes_count]
   rw [Tlam_eq_lamBool]
@@ -673,16 +677,16 @@ private lemma no_forty_terms {S : Type*} [CommRing S] [Nontrivial S]
     fun i d => u i (rep d).1 * v i (rep d).2 with hG
   have hCG : C * G = 1 := by
     ext e d
-    simp [Matrix.mul_apply, hC, hG, hrep e d]
-  have hGC : G * C = 1 := Matrix.mul_eq_one_comm.mp hCG
+    by_cases hed : e = d <;> simp [Matrix.mul_apply, hed, hrep e d]
+  have hGC : G * C = 1 := mul_eq_one_comm.mp hCG
   have key : ∀ (a b : Fin 25) (w : Fin 40 → S),
       (∀ e, ∑ i, c i e * (u i a * v i b) = w e) →
       ∀ i, u i a * v i b = ∑ e, G i e * w e := by
     intro a b w hw i
     have h1 : (fun i => u i a * v i b)
-        = G *ᵥ (C *ᵥ fun i => u i a * v i b) := by
+        = Matrix.mulVec G (Matrix.mulVec C fun i => u i a * v i b) := by
       rw [← Matrix.mulVec_mulVec, hGC, Matrix.one_mulVec]
-    have h2 : C *ᵥ (fun i => u i a * v i b) = w := by
+    have h2 : Matrix.mulVec C (fun i => u i a * v i b) = w := by
       ext e
       simp [Matrix.mulVec, dotProduct, hC, hw e]
     have h3 := congrFun h1 i
@@ -805,7 +809,7 @@ private lemma lower41 {R : Type*} [CommRing R] [Nontrivial R] (r : ℕ)
     have hT := hpad (dec25 a) (dec25 b) (offsetFin e.val, 0)
     rw [Tlam_eq_lamBool] at hT
     simp only [sub_zero] at hT
-    rw [← hT]
+    rw [hT]
     apply Finset.sum_congr rfl
     intro i _
     simp [hu, hv, hc]
@@ -814,16 +818,16 @@ private lemma lower41 {R : Type*} [CommRing R] [Nontrivial R] (r : ℕ)
   · intro e d
     rw [hval (repFin d.val).1 (repFin d.val).2 e,
       hrep_decide e.val e.isLt d.val d.isLt]
-    by_cases hed : e = d <;> simp [hed, Fin.ext_iff]
+    by_cases hed : e = d <;> simp [hed]
   · intro e
     rw [hval 0 1 e, hw_decide.1 e.val e.isLt]
     simp
   · intro e
     rw [hval 4 0 e, hw_decide.2.1 e.val e.isLt]
-    by_cases he : e = 0 <;> simp [he, Fin.ext_iff]
+    by_cases he : e = 0 <;> simp [he]
   · intro e
     rw [hval 4 1 e, hw_decide.2.2 e.val e.isLt]
-    by_cases he : e = 0 <;> simp [he, Fin.ext_iff]
+    by_cases he : e = 0 <;> simp [he]
   · decide
 
 /-! ## Terminal extension and the common minimum -/
@@ -853,6 +857,9 @@ private lemma cp_ext_iff {R : Type*} [CommRing R] (r : ℕ) :
     rw [Finset.sum_congr rfl (g := fun c =>
       (∑ t, f t X * g t Y * h t (w.1, c)) * w.2 c)
       (fun c _ => by rw [hcp X Y (w.1, c)])]
+    change (∑ c : Fin 64, (∑ t, f t X * g t Y * h t (w.1, c)) * w.2 c) =
+      ∑ t, f t X * g t Y * (∑ c : Fin 64, h t (w.1, c) * w.2 c)
+    simp only [Finset.sum_mul]
     rw [Finset.sum_comm]
     apply Finset.sum_congr rfl
     intro t _
@@ -947,7 +954,8 @@ theorem result (R : Type) [CommRing R] :
         fun {J} H r => ∃ (f g : Fin r → X → R) (h : Fin r → J → R),
           ∀ x y z, H x y z = ∑ t, f t x * g t y * h t z
       ∃ n, 41 ≤ n ∧ n ≤ 72 ∧ ∀ r, (cp T r ↔ n ≤ r) ∧ (cp L r ↔ n ≤ r)) := by
-  refine ⟨fun s x y z => lambda_kernel_identity s x y z, fun _ => ?_⟩
+  refine ⟨fun s x y z => lambda_kernel_identity s x y z, ?_⟩
+  intro _
   exact sandwich
 
 end Contribution
