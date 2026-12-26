@@ -6533,8 +6533,8 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil,
           or_false] at ha
         rcases ha with rfl | rfl
-        · exact wStack (by omega) p ⟨(0, 384, 672), by simp, b, n, hb, h1, h2⟩
-        · exact wStack (by omega) p ⟨(0, 2008, 2208), by simp, b, n, hb, h1, h2⟩)
+        · exact wStack (lo := 384) (hi := 672) (by omega) p ⟨(0, 384, 672), by simp, b, n, hb, h1, h2⟩
+        · exact wStack (lo := 2008) (hi := 2208) (by omega) p ⟨(0, 2008, 2208), by simp, b, n, hb, h1, h2⟩)
     hCk wSvE4).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   obtain ⟨m, pc⟩ := st
@@ -6549,6 +6549,7 @@ theorem wStepRunD {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData} 
         t + 1 ≠ 15 := by
       simp only [SBool.eval, eqEval]
       simp [addEval, wGeoD, wvD, Geo.env, Sym.eval, BitVec.ofNat_add]
+      constructor <;> intro h <;> simp_all [CmpOp.eq.apply, BinOp.add.apply]
     simp only [PcOk] at h3
     by_cases ht15 : t + 1 = 15
     · rw [if_neg (by simp [hcond, ht15]), if_pos ht15]
@@ -6858,7 +6859,10 @@ theorem wLeafRunD {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
         have hj : j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 := by omega
         rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
           simp [wGeoD, wvD, wv', wv, mv])
-      (by rw [low_add 3088 8 hstk]; simp)
+      (by simp only [wGeoD, wGeoF, Geo.base, List.getElem?_cons_zero, Option.map_some,
+          Option.getD_some]
+        rw [show BitVec.ofInt 64 3096 = BitVec.ofNat 64 (3088 + 8) from rfl,
+          low_add m₀ 3088 8])
       (by simp [wGeoD, wvD, wv', wv, mv, Geo.env]) h1 h2 h3
   · omega
 
