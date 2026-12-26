@@ -6839,3 +6839,22 @@ end WotsLeaf
 #print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.entries
 #print axioms WotsLeaf.callCp'
 #print axioms WotsLeaf.callKf'
+#print axioms WotsLeaf.wCkL1
+#print axioms WotsLeaf.wCkL2
+#print axioms WotsLeaf.wCkL4
+#print axioms WotsLeaf.wCkL5
+#print axioms WotsLeaf.wCkL6
+#print axioms WotsLeaf.wCkL7
+#print axioms WotsLeaf.wCkEpi
+#print axioms WotsLeaf.wSvL1
+#print axioms WotsLeaf.wSvL2
+#print axioms WotsLeaf.wSvL4
+#print axioms WotsLeaf.wSvL5
+#print axioms WotsLeaf.wSvL6
+#print axioms WotsLeaf.up20
+#print axioms WotsLeaf.up22
+#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.bytesAtWord
+#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.posSlot
+#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.posOfSlot
+#print axioms _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.segF
+
