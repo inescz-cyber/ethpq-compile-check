@@ -899,8 +899,8 @@ private theorem cost_coordExtractOp_eq
     rw [coordExtractOp, map_bind, map_eq_bind_clean_prob (f := Prod.snd)
         (mx := coordForkOpT (σ.verify x pc) k P),
       evalDist_bind_of_discrete, evalDist_bind_of_discrete]
-    exact congrArg (Measure.bind _) (funext fun r => by
-      rw [hbranch r]; simp only [map_pure])
+    exact congrArg (Measure.bind _) (funext fun r =>
+      (hbranch r).trans (by simp only [map_pure]))
   rw [hlaw, coordForkOpT, map_bind,
     lintegral_evalDist_bind_of_discrete _ _ Measurable.of_discrete]
   refine lintegral_congr fun τ => ?_
