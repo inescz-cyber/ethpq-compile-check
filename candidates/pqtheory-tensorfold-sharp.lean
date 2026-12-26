@@ -240,6 +240,16 @@ private theorem good_iff :
               (fun b => binaryTensorFold (Fin.tail r)
                 (fun leaf => u b (Fin.cons true leaf)))
               hnot (c := fun _ => 0) (fun _ => Submodule.zero_mem _) ?_
+          · -- Agreement at least one: coordinate `⟨s0, hs0⟩`.
+            refine Finset.one_le_card.mpr ⟨⟨s0, hs0⟩, ?_⟩
+            rw [mem_familyAgreementSet]
+            intro b
+            have e0 := hw false b ⟨s0, hs0⟩
+            have e1 := hw true b ⟨s0, hs0⟩
+            simp only [Bool.false_eq_true, if_false, if_true] at e0 e1
+            simp only [binaryLineFold, smul_eq_mul, Pi.zero_apply]
+            rw [e0, e1]
+            ring
           · -- Coordinate `⟨s0, hs0⟩` is in the left agreement set, hence in
             -- both child agreement sets, contradicting nonvanishing.
             have hmem : (⟨s0, hs0⟩ : E) ∈
@@ -295,23 +305,13 @@ private theorem good_iff :
               · exact absurd h hP'
             rw [hs00] at hs01
             exact zero_ne_one hs01
-          · -- Agreement at least one: coordinate `⟨s0, hs0⟩`.
-            refine Finset.one_le_card.mpr ⟨⟨s0, hs0⟩, ?_⟩
-            rw [mem_familyAgreementSet]
-            intro b
-            have e0 := hw false b ⟨s0, hs0⟩
-            have e1 := hw true b ⟨s0, hs0⟩
-            simp only [Bool.false_eq_true, if_false, if_true] at e0 e1
-            simp only [binaryLineFold, smul_eq_mul, Pi.zero_apply]
-            rw [e0, e1]
-            ring
         have hexc : levelExceptional (zeroCode_levelWitness (E := E))
             (fun b => binaryTensorFold (Fin.tail r)
               (fun leaf => u b (Fin.cons false leaf)))
             (fun b => binaryTensorFold (Fin.tail r)
               (fun leaf => u b (Fin.cons true leaf))) = E :=
-          Finset.eq_of_subset_of_card_le hEsub
-            (levelExceptional_card_le _ _ _)
+          (Finset.eq_of_subset_of_card_le hEsub
+            (levelExceptional_card_le _ _ _)).symm
         constructor
         · rintro ⟨hroot, -⟩ j
           rw [hexc] at hroot
@@ -359,8 +359,9 @@ theorem result (E : Finset F) (h : ℕ) :
     push_neg
     rfl
   · have hbad : tensorFoldBad (zeroCode_levelWitness (E := E))
-        (fun leaf s => ∏ j, (if leaf j then 1 - (s : F) else -(s : F))) =
-        Finset.univ.filter (fun r => ∃ j, r j ∈ E) := by
+        (fun (leaf : Fin h → Bool) (s : E) =>
+          ∏ j, (if leaf j then 1 - (s : F) else -(s : F))) =
+        Finset.univ.filter (fun r : Fin h → F => ∃ j, r j ∈ E) := by
       ext r
       have hgood := good_iff (E := E) (β := Unit) (fun (_ : Unit) (_ : E) => (1 : F))
         (fun s => ⟨(), one_ne_zero⟩) h r
