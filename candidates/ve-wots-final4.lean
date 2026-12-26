@@ -8286,7 +8286,7 @@ theorem segMatch {G : Geo} {Sh : Shape} {A A' : Abs} {W : List (Nat × Nat × Na
         have hwf := hG.wf hm ret
         obtain ⟨c', hc', hr⟩ := goSound (env := G.env m ret) hwf (I := In C m₀ R)
           ((F.drop i).take (j - i)) (k + i) (A.toS Sh) 0 c m (infixAt hp hj)
-          hlen hg (fun l hl => by rw [hlen]; exact hret l hl) (hm.match hG hst ret)
+          hlen hg (fun l hl => hret l hl) (hm.match hG hst ret)
           (fun t q ht m' hs => by
             rw [List.getElem?_take] at ht
             by_cases hlt : t < j - i
@@ -8295,7 +8295,8 @@ theorem segMatch {G : Geo} {Sh : Shape} {A A' : Abs} {W : List (Nat × Nat × Na
                 fun p hp => (hs p fun h' => hp (hW p h')).trans (h0.same p hp)⟩
             · rw [ite_neg hlt] at ht; cases ht)
         rw [Nat.zero_add] at hc'
-        refine ⟨S, hg, ?_⟩
+        refine ⟨S, ?_, ?_⟩
+        · rw [hg]
         rw [hc']
         exact Run.mono (fun _ h => h) (fun st ⟨hs, hp⟩ =>
           ⟨⟨⟨leavesSound hG hm hs hl1,
@@ -8321,7 +8322,7 @@ theorem satTransfer {G G' : Geo} {A A' : Abs} {m : MachineData}
       unfold Geo.base
       rw [hreg]
     have hslot := h.slots u hu j (hr3.symm ▸ hj)
-    rw [hbase, ← hr1, ← hr2, he]
+    rw [hbase, ← hr1, ← hr2, ← he]
     exact hslot
   mapped r b n hb := h.mapped r b n (by rw [← hreg]; exact hb)
 
@@ -8377,18 +8378,19 @@ theorem wCkHeadFallE : ∀ i, i < 40 → check wShE2 wWinE (wHeadOutE i)
   | _ + 40, h => absurd h (by omega)
 
 theorem wDigitExpr_eval {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
-    {m : MachineData} {ret : BitVec 64} (hi : i < 40) :
+    {m : MachineData} {ret : BitVec 64} (hi : i < 40)
+    (hx : ds.getD i 0 ≤ 15) :
     (wDigitExpr (20 + i)).eval ((wGeoChainE m₀ ds i x t).env m ret) =
       BitVec.ofNat 64 (ds.getD i 0) := by
   have hb : 20 ≤ 20 + i ∧ 20 + i < 60 := by omega
-  simp [wDigitExpr, wGeoChainE, wvE, Geo.env, Sym.eval, hb]
+  simp [wDigitExpr, wGeoChainE, wvE, Geo.env, Sym.eval, hb, UnOp.apply, Width.bits]
 
 theorem wHeadCond_eval {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
     {m : MachineData} {ret : BitVec 64} (hi : i < 40)
     (hx : ds.getD i 0 ≤ 15) :
     (wHeadCond (20 + i)).eval ((wGeoChainE m₀ ds i x t).env m ret) =
       decide (ds.getD i 0 = 15) := by
-  simp [wHeadCond, wDigitExpr_eval hi, SBool.eval, Sym.eval]
+  simp [wHeadCond, wDigitExpr_eval hi hx, SBool.eval, Sym.eval]
   omega
 
 namespace WotsLeaf
