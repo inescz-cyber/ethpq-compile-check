@@ -28,6 +28,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "wave2-ve-wots-final2" ] && CANDIDATE="ve-wots-final2" # ve wots ronde2 final2 alias
 [ "$CANDIDATE" = "wave2-ve-wots-chain" ] && CANDIDATE="ve-wots-probe-chain" # ve wots laneE chain alias
 [ "$CANDIDATE" = "wave2-ve-wots-final3" ] && CANDIDATE="ve-wots-final3" # ve wots ronde3 final3 alias
+[ "$CANDIDATE" = "wave2-ve-wots-final4" ] && CANDIDATE="ve-wots-final4" # ve wots ronde4 final4 alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
@@ -464,6 +465,11 @@ elif [ "$CANDIDATE" = "ve-tablesumcheck-zip" ]; then
   fi
   if [ $CODE -eq 0 ]; then
     export LEAN_PATH="$PWD/$UP:${LEAN_PATH:-}"
+    if [ "$CANDIDATE" = "ve-wots-final4" ]; then
+      echo "--- lake build lean_sig_asm spec modules start $(date +%s)" | tee -a "$LOG"
+      timeout 2400 bash -c "cd $UP/Proofs/lean_sig_asm && lake build NativeRustcX64.Hasher.Hash NativeRustcX64.Mem.Memcpy NativeRustcX64.Mem.Memset NativeRustcX64.KeccakF.Spec" >>"$LOG" 2>&1; CODE=$?
+      echo "--- sigasm-build exit=$CODE $(date +%s)" | tee -a "$LOG"
+    fi
     echo "--- candidate start $(date +%s)" | tee -a "$LOG"
     timeout 900 lake env lean --trust=0 -R "$UP" "candidates/${CANDIDATE}.lean" >>"$LOG" 2>&1; CODE=$?; echo "--- candidate exit=$CODE $(date +%s)" | tee -a "$LOG"
   fi
@@ -606,7 +612,7 @@ elif [ "$CANDIDATE" = "ve-childrenproven" ]; then
     LEAN_NUM_THREADS=1 timeout 2400 lake env lean --trust=0 "candidates/${CANDIDATE}.lean" 2>&1 | tee -a "$LOG"; CODE=${PIPESTATUS[0]}
     echo "--- candidate exit=$CODE $(date +%s)" | tee -a "$LOG"
   fi
-elif [ "$CANDIDATE" = "ve-wots-piecewise" ] || [ "$CANDIDATE" = "ve-wots-laneb-geo" ] || [ "$CANDIDATE" = "ve-wots-lanec-comp" ] || [ "$CANDIDATE" = "ve-wots-probe-idx" ] || [ "$CANDIDATE" = "ve-wots-probe-whnf" ] || [ "$CANDIDATE" = "ve-wots-probe-comp" ] || [ "$CANDIDATE" = "ve-wots-final2" ] || [ "$CANDIDATE" = "ve-wots-probe-step" ] || [ "$CANDIDATE" = "ve-wots-final3" ] || [ "$CANDIDATE" = "ve-wots-probe-chain" ]; then
+elif [ "$CANDIDATE" = "ve-wots-piecewise" ] || [ "$CANDIDATE" = "ve-wots-laneb-geo" ] || [ "$CANDIDATE" = "ve-wots-lanec-comp" ] || [ "$CANDIDATE" = "ve-wots-probe-idx" ] || [ "$CANDIDATE" = "ve-wots-probe-whnf" ] || [ "$CANDIDATE" = "ve-wots-probe-comp" ] || [ "$CANDIDATE" = "ve-wots-final2" ] || [ "$CANDIDATE" = "ve-wots-probe-step" ] || [ "$CANDIDATE" = "ve-wots-final3" ] || [ "$CANDIDATE" = "ve-wots-probe-chain" ] || [ "$CANDIDATE" = "ve-wots-final4" ]; then
   echo "=== clone leanVM ce9d18fe Spec+Bridge closure" | tee -a "$LOG"
   rm -rf .compile-out/leanvm-wots
   git clone --no-checkout https://github.com/leanEthereum/leanVM .compile-out/leanvm-wots >>"$LOG" 2>&1
