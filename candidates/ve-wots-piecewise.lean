@@ -4709,7 +4709,7 @@ def wSome : Abs :=
 /-! ## Lane A probe 3 compact -/
 def allRegs : List Reg64 := [.rax, .rbx, .rcx, .rdx, .rsi, .rdi, .rbp, .rsp,
   .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
-def comp {α : Type} [Repr α] (a : α) : String := (repr a).replace "\n" " "
+def comp {α : Type} [Repr α] (a : α) : String := (toString (repr a)).replace "\n" " "
 def dumpGo (Sh : Shape) (W : List (Nat × Nat × Nat)) (A : Abs) (i j : Nat) : String :=
   match go W ((wCode.drop i).take (j - i)) (A.toS Sh) 0 with
   | some (S, x, c) => s!"exit={comp x} steps={c} regs={comp (allRegs.map fun r => (r, S.reg r))} mem={comp S.mem} known={comp S.known}"
@@ -4729,9 +4729,5 @@ def dirRange (i j : Nat) : String :=
 #eval IO.println s!"DIR243_266 {dirRange 243 266}"
 #eval IO.println s!"DIR600_622 {dirRange 600 622}"
 #eval IO.println s!"DIR674_683 {dirRange 674 683}"
-#print axioms dumpGo
-#print axioms dirRange
-#print axioms wCode
-#eval IO.println s!"LEN2 {wCode.length}"
 
 end WotsLeaf
