@@ -5085,7 +5085,7 @@ theorem wWinStack {m₀ : MachineData} {G : Geo} {lo hi : Nat}
     (p : BitVec 64) (hp : Win G.regions [(0, lo, hi)] p) : WR m₀ p := by
   refine .inr ?_
   rw [hG] at hp
-  have h := winLow hnw (by simp [hhi]) p hp
+  have h := winLow (n := 3088) hnw (by simp [Nat.ble_eq, hhi]) p hp
   rw [inRange_iff (by omega)] at h ⊢
   omega
 
@@ -5104,13 +5104,13 @@ theorem wDoneOf {G : Geo} {e : Env} {next : Int64} {R : BitVec 64 → Prop}
     exact Int64.ofBitVec_toBitVec _
   · exact (h.regs .rsp _ rfl).trans ho
   · have key : ∀ (r : Reg64) (j : Nat), 5 ≤ j → j ≤ 10 →
+        mv m₀ 0 j = m₀.regs.get64 r →
         st.data.regs.get64 r = (Sym.var j).eval (G.env st.data 0) →
         st.data.regs.get64 r = m₀.regs.get64 r := by
-      intro r j hj1 hj2 hr
+      intro r j hj1 hj2 hmv hr
       rw [hr]
       show G.vars j = _
-      rw [hv j hj1 (by omega)]
-      cases j <;> rfl
+      rw [hv j hj1 (by omega), hmv]
     cases r <;> first
       | (cases hr; done)
       | exact key .rbx 5 (by decide) (by decide) rfl (h.regs .rbx _ rfl)
@@ -5140,8 +5140,8 @@ theorem runIter {I : MachineState → Prop} {P : Nat → MachineData → Prop}
     ∀ (r t : Nat) (m : MachineData), P t m →
       Run I (fun st => P (t + r) st.data ∧ st.pc = pc) (r * s) ⟨m, pc⟩
   | 0, t, m, hm => by
-    refine Run.cast (by simp) ⟨?_, rfl⟩
-    simpa using hm
+    simp only [Nat.zero_mul, Nat.add_zero]
+    exact ⟨hm, rfl⟩
   | r + 1, t, m, hm => by
     refine Run.cast (by rw [Nat.succ_mul]; omega)
       ((step t m hm).seq (r * s) (fun st h => ?_) rfl)
