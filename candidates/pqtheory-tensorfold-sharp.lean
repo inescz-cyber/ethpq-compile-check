@@ -38,11 +38,11 @@ private theorem zeroCode_levelWitness :
       intro b
       have h1 := hr.1 b
       have h2 := hr'.1 b
-      simp only [binaryLineFold] at h1 h2
+      simp only [binaryLineFold, smul_eq_mul] at h1 h2
       -- (1-r) x + r y = 0 and (1-r') x + r' y = 0 with r ≠ r' force x = y = 0.
       have hxy : u₀ b i = u₁ b i := by
         have hsub' : (r' - r) * (u₀ b i - u₁ b i) = 0 := by
-          linear_combination h2 - h1
+          linear_combination h1 - h2
         rcases mul_eq_zero.mp hsub' with h | h
         · exact absurd (sub_eq_zero.mp h).symm hne
         · exact sub_eq_zero.mp h
@@ -66,10 +66,11 @@ private theorem zeroCode_levelWitness :
         ≤ ∑ _i : E, 1 := Finset.sum_le_sum fun i _ => hone i
       _ = E.card := by simp
   · intro r hr c hc hagree
-    have hc0 : ∀ b, c b = 0 := fun b => Submodule.mem_bot.mp (hc b)
+    have hc0 : ∀ b, c b = 0 := fun b => by simpa using hc b
     refine ⟨fun _ => 0, fun _ => 0, fun _ => Submodule.zero_mem _,
       fun _ => Submodule.zero_mem _, ?_, ?_⟩
     · intro b
+      ext i
       rw [hc0 b]
       simp [binaryLineFold]
     · ext i
@@ -105,7 +106,9 @@ private theorem fold_product :
   induction h generalizing β c with
   | zero =>
       intro r u hu b s
-      simp [binaryTensorFold, hu b default s]
+      simp only [binaryTensorFold]
+      rw [hu b _ s]
+      simp
   | succ h ih =>
       intro r u hu b s
       have hchild : ∀ bit : Bool,
@@ -160,7 +163,7 @@ private theorem good_iff :
         by_cases hs : (s : F) = 0
         · exact ⟨(b, true), by simp [c', hb, hs]⟩
         · exact ⟨(b, false), by simp [c', hb, hs]⟩
-      have hu' : ∀ p leaf s,
+      have hu' : ∀ (p : β × Bool) (leaf : Fin h → Bool) (s : E),
           (fun p leaf => if p.2 then u p.1 (Fin.cons true leaf)
             else u p.1 (Fin.cons false leaf)) p leaf s =
           c' p s * ∏ j, (if leaf j then 1 - (s : F) else -(s : F)) := by
@@ -179,7 +182,7 @@ private theorem good_iff :
             simp [c', hp]
             ring
       have htail := ih c' hc' (Fin.tail r)
-        (fun p leaf => if p.2 then u p.1 (Fin.cons true leaf)
+        (fun (p : β × Bool) leaf => if p.2 then u p.1 (Fin.cons true leaf)
           else u p.1 (Fin.cons false leaf)) hu'
       -- Child folded words at the root.
       have hw : ∀ bit : Bool, ∀ b s,
@@ -266,7 +269,7 @@ private theorem good_iff :
             have hz0 : (0 : F) =
                 (c b ⟨s0, hs0⟩ * (-s0)) *
                   ∏ j, (Fin.tail r j - s0) := by
-              have hc₀0 : c₀ b = 0 := Submodule.mem_bot.mp (hc₀ b)
+              have hc₀0 : c₀ b = 0 := by simpa using hc₀ b
               have := hmem0 b
               rw [hc₀0] at this
               simpa [e0] using this
@@ -274,7 +277,7 @@ private theorem good_iff :
                 (c b ⟨s0, hs0⟩ * (1 - s0)) *
                   ∏ j, (Fin.tail r j - s0) := by
               rw [mem_familyAgreementSet] at hmem1
-              have hc₁0 : c₁ b = 0 := Submodule.mem_bot.mp (hc₁ b)
+              have hc₁0 : c₁ b = 0 := by simpa using hc₁ b
               have := hmem1 b
               rw [hc₁0] at this
               simpa [e1] using this
@@ -348,7 +351,7 @@ theorem result (E : Finset F) (h : ℕ) :
   refine ⟨zeroCode_levelWitness, fun leaf s =>
     ∏ j, (if leaf j then 1 - (s : F) else -(s : F)), ?_, ?_⟩
   · ext r
-    have hgood := good_iff (β := Unit) (fun _ _ => 1)
+    have hgood := good_iff (E := E) (β := Unit) (fun (_ : Unit) (_ : E) => (1 : F))
       (fun s => ⟨(), one_ne_zero⟩) h r
       (fun _ leaf s => ∏ j, (if leaf j then 1 - (s : F) else -(s : F)))
       (fun b leaf s => by simp)
@@ -361,7 +364,7 @@ theorem result (E : Finset F) (h : ℕ) :
         (fun leaf s => ∏ j, (if leaf j then 1 - (s : F) else -(s : F))) =
         Finset.univ.filter (fun r => ∃ j, r j ∈ E) := by
       ext r
-      have hgood := good_iff (β := Unit) (fun _ _ => 1)
+      have hgood := good_iff (E := E) (β := Unit) (fun (_ : Unit) (_ : E) => (1 : F))
         (fun s => ⟨(), one_ne_zero⟩) h r
         (fun _ leaf s => ∏ j, (if leaf j then 1 - (s : F) else -(s : F)))
         (fun b leaf s => by simp)
