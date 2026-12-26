@@ -5831,7 +5831,7 @@ def exitTag : Exit → String
 
 def probeGo (W : List (Nat × Nat × Nat)) (A : Abs) (i j : Nat) :
     Option (String × Nat) :=
-  (go W [(0, 680, 3088)] ((wCode.drop i).take (j - i)) (A.toS wShF') 0).map
+  (go W ((wCode.drop i).take (j - i)) (A.toS wShF') 0).map
     fun r => (exitTag r.2.1, r.2.2)
 
 def probeGoW (W : List (Nat × Nat × Nat)) (A : Abs) (i j : Nat) :
