@@ -60,7 +60,7 @@ private def stoppingInner [DecidableEq Y]
   let (s, e, m) ← runStopping A rounds 0 A.initialState ExtractorState.empty
   let (claims, ts) ← (A.opening s e).withQueryLog
   let attempts ← verifyOpeningClaims model claims
-  return ({ extractorState := e, attempts, terminalSuffix }, m)
+  return ({ extractorState := e, attempts, terminalSuffix := ts }, m)
 
 /-- Shared-cache random-oracle interpretation of the stopping game. -/
 private def stoppingExperiment [DecidableEq Query] [DecidableEq Y]
@@ -168,7 +168,6 @@ private theorem runCommitments_padded_stopped {config : Configuration Cfg Addres
         List.append_nil, Nat.add_assoc]
       rw [show k + (1 + rounds) = k + (rounds + 1) by omega]
       simp only [List.singleton_append]
-          rfl
       rfl
 
 /-- Coupling: the padded fixed-horizon runner is exactly the stopping runner
@@ -240,13 +239,13 @@ private theorem extractabilityInner_padded [DecidableEq Y]
       pure ({ extractorState := padState tag₀ root₀ (m.getD 0) e,
         attempts := att, terminalSuffix := ts } :
         Transcript Cfg Query Address Y config)) =
-    do
+    (do
       let (s, e, m) ← runStopping A rounds 0 A.initialState ExtractorState.empty
       let (claims, ts) ← (A.opening s e).withQueryLog
       let att ← verifyOpeningClaims model claims
       pure ({ extractorState := padState tag₀ root₀ (m.getD 0) e,
         attempts := att, terminalSuffix := ts } :
-        Transcript Cfg Query Address Y config)
+        Transcript Cfg Query Address Y config))
   apply bind_congr
   rintro ⟨s, e, m⟩
   simp only [paddedAdversary, stripState_padState]
@@ -402,14 +401,14 @@ theorem result [DecidableEq Query] [DecidableEq Address] [DecidableEq Y]
           pure (({ extractorState := e, attempts := att,
             terminalSuffix := ts } :
             Transcript Cfg Query Address Y config), none)) =
-        do
+        (do
           let (s, e) ← A₀.committer.runCommitments rounds 0
             A₀.committer.initialState ExtractorState.empty
           let (claims, ts) ← (A₀.opening s e).withQueryLog
           let att ← verifyOpeningClaims model claims
           pure (({ extractorState := e, attempts := att,
             terminalSuffix := ts } :
-            Transcript Cfg Query Address Y config), none)
+            Transcript Cfg Query Address Y config), none))
       apply bind_congr
       rintro ⟨s, e⟩
       rfl
