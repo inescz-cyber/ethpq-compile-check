@@ -606,7 +606,7 @@ elif [ "$CANDIDATE" = "ve-wots-piecewise" ]; then
   fi
   if [ $CODE -eq 0 ]; then
     echo "--- lake build Bridge modules start $(date +%s)" | tee -a "$LOG"
-    timeout 2400 bash -c "cd $UP/Bridge && lake build Bridge.NativeRustcX64.Code.Sphincs Bridge.NativeRustcX64.Code.Common.Program Bridge.NativeRustcX64.Rodata.Names Bridge.Elf.X64.Spec.Got" >>"$LOG" 2>&1; CODE=$?
+    timeout 2400 bash -c "cd $UP/Bridge && lake build Elf.X64.Sym Bridge.NativeRustcX64.Code.Sphincs Bridge.NativeRustcX64.Code.Common.Program Bridge.NativeRustcX64.Rodata.Names Bridge.Elf.X64.Spec.Got" >>"$LOG" 2>&1; CODE=$?
     echo "--- bridge-build exit=$CODE $(date +%s)" | tee -a "$LOG"
   fi
   if [ $CODE -eq 0 ]; then
