@@ -6862,7 +6862,8 @@ theorem wLeafRunD {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
       (by simp only [wGeoD, wGeoF, Geo.base, List.getElem?_cons_zero, Option.map_some,
           Option.getD_some]
         rw [show BitVec.ofInt 64 3096 = BitVec.ofNat 64 (3088 + 8) from rfl,
-          low_add m₀ 3088 8])
+          low_add m₀ 3088 8]
+        rfl)
       (by simp [wGeoD, wvD, wv', wv, mv, Geo.env]) h1 h2 h3
   · omega
 
@@ -6919,3 +6920,8 @@ end WotsLeaf
 #print axioms WotsLeaf.someCost_eq
 #print axioms WotsLeaf.leafCost_eq
 #print axioms WotsLeaf.wStepCostId
+#print axioms WotsLeaf.callCp'
+#print axioms WotsLeaf.callSt
+#print axioms WotsLeaf.callKf'
+#print axioms WotsLeaf.segF
+#print axioms WotsLeaf.wGeoD_ok
