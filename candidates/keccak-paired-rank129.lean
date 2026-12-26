@@ -359,6 +359,71 @@ private lemma upper225 {R : Type*} [CommRing R] :
       simp [f', hx]
   · intro hmem
     exact absurd (Finset.mem_univ (X.1, Y.1)) hmem
+/-! ## Lower bound 129: Koszul flattening on the diagonal Y-slice -/
+
+private def d12Of (x y : Fin 5) (b1 b2 : Bool) : Fin 64 × Fin 64 :=
+  (if b1 then rhoOff ((x + 1) + 3 * y) (x + 1) + 1
+   else rhoOff ((x + 1) + 3 * y) (x + 1),
+   if b2 then rhoOff ((x + 2) + 3 * y) (x + 2) + 1
+   else rhoOff ((x + 2) + 3 * y) (x + 2))
+
+private lemma d12Of_inj :
+    ∀ (x y x' y' : Fin 5) (b1 b2 b1' b2' : Bool),
+      d12Of x y b1 b2 = d12Of x' y' b1' b2' →
+      x = x' ∧ y = y' ∧ b1 = b1' ∧ b2 = b2' := by decide
+
+private lemma lamBool_forces {x ax y ay : Fin 5} {d : Fin 64}
+    (h : lamBool x ax y ay d = true) :
+    ∃ b : Bool,
+      d = (if b then rhoOff (x + 3 * y) x + 1 else rhoOff (x + 3 * y) x) ∧
+      ((b = false ∧ (ax = (x + 3 * y) - 1 ∨
+          (ax = x + 3 * y ∧ ay = x))) ∨
+       (b = true ∧ ax = (x + 3 * y) + 1)) := by
+  unfold lamBool at h
+  simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at h
+  rcases h with (⟨⟨ha, hay⟩, hd⟩ | ⟨ha, hd⟩) | ⟨ha, hd⟩
+  · exact ⟨false, by simpa using hd, Or.inl ⟨rfl, Or.inr ⟨ha, hay⟩⟩⟩
+  · exact ⟨false, by simpa using hd, Or.inl ⟨rfl, Or.inl ha⟩⟩
+  · exact ⟨true, by simpa using hd, Or.inr ⟨rfl, ha⟩⟩
+
+/-- Restricted tensor on the diagonal slice `ay = by = t` of the
+Y-group, with depth offsets `(d1, d2)` in place of `(z, az, bz)`. -/
+private def Tbool (bp : Fin 5 × Fin 5 × Fin 5) (a : Fin 5 × Fin 5)
+    (c : Fin 64 × Fin 64) : Bool :=
+  wBool bp.1 bp.2.1 bp.2.2 a.1 a.2 a.2 c.1 c.2
+
+private def Tval (F : Type*) [CommRing F] (bp : Fin 5 × Fin 5 × Fin 5)
+    (a : Fin 5 × Fin 5) (c : Fin 64 × Fin 64) : F :=
+  cond (Tbool bp a c) 1 0
+
+private lemma Tbool_forces {bp : Fin 5 × Fin 5 × Fin 5}
+    {a : Fin 5 × Fin 5} {x0 y0 : Fin 5} {b1 b2 : Bool}
+    (h : Tbool bp a (d12Of x0 y0 b1 b2) = true) :
+    bp.1 = x0 ∧ a.1 = y0 ∧
+    ((b1 = false ∧ (bp.2.1 = ((x0 + 1) + 3 * y0) - 1 ∨
+        (bp.2.1 = (x0 + 1) + 3 * y0 ∧ a.2 = x0 + 1))) ∨
+     (b1 = true ∧ bp.2.1 = ((x0 + 1) + 3 * y0) + 1)) ∧
+    ((b2 = false ∧ (bp.2.2 = ((x0 + 2) + 3 * y0) - 1 ∨
+        (bp.2.2 = (x0 + 2) + 3 * y0 ∧ a.2 = x0 + 2))) ∨
+     (b2 = true ∧ bp.2.2 = ((x0 + 2) + 3 * y0) + 1)) := by
+  unfold Tbool wBool at h
+  simp only [Bool.and_eq_true] at h
+  obtain ⟨b1', hd1, hax⟩ := lamBool_forces h.1
+  obtain ⟨b2', hd2, hbx⟩ := lamBool_forces h.2
+  obtain ⟨hx, hy, hb1, hb2⟩ :=
+    d12Of_inj bp.1 a.1 x0 y0 b1' b2' b1 b2 (Prod.ext hd1.symm hd2.symm)
+  subst hb1 hb2
+  exact ⟨hx, hy, hax, hbx⟩
+
+-- decide performance probes (temporary)
+private lemma probe_entry : ∀ x ax : Fin 5,
+    Tbool (x, ax, ax + 1) (2 * (ax - x) + 1, 0)
+      (d12Of x (2 * (ax - x) + 1) true true) = true := by decide
+
+private lemma probe_lhs : ∀ x ax x' ax' bx' : Fin 5,
+    Tbool (x', ax', bx') (2 * (ax - x) + 1, 0)
+      (d12Of x (2 * (ax - x) + 1) true true) = true →
+    (x', ax', bx') = (x, ax, ax + 1) := by decide
 
 end Contribution
 
