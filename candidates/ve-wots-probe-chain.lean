@@ -6940,8 +6940,9 @@ theorem wNoneRunE {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
   exact Run.done (wDoneOf (by simp [wGeoF, wv])
     (by rw [low_add 3088 8 hstk]; simp) (by simp [wGeoF, wv]) h1 h2 h3)
 
+end WotsLeaf
 
-/-! Lane E probe v2 -/
+/-! Lane E probe v3 -/
 namespace WotsLeaf
 open NativeRustcX64 NativeRustcX64.Sym
 open _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime
@@ -6951,39 +6952,46 @@ def wHeadE (i : Nat) : Abs :=
    ⟨0, 688 + i, 1, .var 14⟩ :: ⟨0, 784, 8, .lit i⟩ :: ⟨0, 816, 8, .lit (5 * i)⟩ ::
      ⟨0, 760, 8, .ptr 5 0⟩ :: ⟨0, 864, 8, .ptr 4 0⟩ :: ⟨0, 872, 8, .ptr 6 0⟩ ::
      ⟨0, 1032, 8, .ptr 2 0⟩ :: wSaved ++ wGotF⟩
-def wTailE (i : Nat) : Abs :=
-  ⟨wStepRegs 680,
-   ⟨0, 688 + i, 1, .var 14⟩ :: ⟨0, 784, 8, .lit i⟩ :: ⟨0, 816, 8, .lit (5 * i)⟩ ::
-     ⟨0, 760, 8, .ptr 5 0⟩ :: ⟨0, 864, 8, .ptr 4 0⟩ :: ⟨0, 872, 8, .ptr 6 0⟩ ::
-     ⟨0, 1032, 8, .ptr 2 0⟩ :: wSaved ++ wGotF⟩
 def regsOf (S : SState) : List (Reg64 × Option Sym) :=
   [(.rax, S.reg .rax), (.rbx, S.reg .rbx), (.rcx, S.reg .rcx), (.rdx, S.reg .rdx),
    (.rsi, S.reg .rsi), (.rdi, S.reg .rdi), (.rbp, S.reg .rbp), (.rsp, S.reg .rsp),
-   (.r8, S.reg .r8), (.r9, S.reg .r9), (.r10, S.reg .r10), (.r11, S.reg .r11),
    (.r12, S.reg .r12), (.r13, S.reg .r13), (.r14, S.reg .r14), (.r15, S.reg .r15)]
-#eval (go wWinD ((wCode.drop 261).take 14) ((wHeadE 0).toS wShD) 0).map
+-- head fall 275..279 from head-exit guess
+#eval (go wWinD ((wCode.drop 275).take 4)
+  ((⟨[(.r13, .un (.zext .W8) .W32 (.un (.bytes 0 1) .W64 (.var 14)))] ++ wStepRegs 680,
+     (wHeadE 0).slots⟩ : Abs).toS wShD) 0).map
   (fun r => (r.2.1, r.2.2, regsOf r.1, r.1.mem))
-#eval (go wWinD ((wCode.drop 261).take 14) ((wHeadE 39).toS wShD) 0).map
+-- step a1 mem (counter write?)
+#eval (go wWinD ((wCode.drop 279).take 24) ((wStepD).toS wShD) 0).map
+  (fun r => (r.2.1, r.2.2, r.1.mem))
+#eval (go [(0, 680, 3088)] ((wCode.drop 46).take 11) ((wE2 19).toS wShE) 0).map
   (fun r => (r.2.1, r.2.2, regsOf r.1, r.1.mem))
-#eval (go wWinD ((wCode.drop 247).take 14) ((wTailE 0).toS wShD) 0).map
-  (fun r => (r.2.1, r.2.2, regsOf r.1, r.1.mem))
-#eval (go [(0, 680, 3088)] ((wCode.drop 57).take 108) ((wE2 20).toS wShE) 0).map
-  (fun r => (r.2.2, regsOf r.1, r.1.mem))
-#eval (go [(0, 680, 3088)] ((wCode.drop 165).take 81) (wSome.toS wShF) 0).map
-  (fun r => (r.2.2, regsOf r.1))
-#eval (go [(0, 680, 3088)] ((wCode.drop 44).take 2)
-  ((⟨[(.r15, .ptr 0 1208), (.rsp, .ptr 0 680)], wSaved ++ wGotE⟩ : Abs).toS wShE) 0).map
-  (fun r => (r.2.1, r.2.2, regsOf r.1, r.1.mem))
-#print Spec
-#print PcOk
-#print InRange
-#check @bytesOf
-#print HashSig.address
-#print HashSig.base2b
-#print axioms inRange_iff
-#print axioms winLow
-#print axioms WotsLeaf.wWinD_R
-#print axioms WotsLeaf.wNoneRunE
-#print axioms WotsLeaf.leafCostD_eq
-#print axioms WotsLeaf.wCostE_eq
+#print Match
+#print memByte
+#print findWrite
+#check @NativeRustcX64.bytesOf
+open Lean in
+#eval show MetaM Unit from do
+  let env ← getEnv
+  let names := env.constants.fold (init := ([] : List Name)) fun acc n _ =>
+    let s := n.toString.toLower
+    if (s.contains "hash" && s.contains "spec") || (s.contains "keccak" && s.contains "spec") ||
+        s.contains "bytesof" then n :: acc else acc
+  logInfo m!"NAMES {names}"
+#print axioms WotsLeaf.up20
+#print axioms WotsLeaf.up22
+#print axioms WotsLeaf.up800
+#print axioms WotsLeaf.fi26
+#print axioms WotsLeaf.stEval
+#print axioms WotsLeaf.cpSmall
+#print axioms WotsLeaf.stepCost_eq
+#print axioms WotsLeaf.wCost_eq
+#print axioms WotsLeaf.wE4check
+#print axioms segF
+#print axioms WotsLeaf.wDoneOf
+#print axioms WotsLeaf.wGeoF_ok
+#print axioms WotsLeaf.wWinStack
+#print axioms entries
+#print axioms WotsLeaf.callCp'
+#print axioms hhExact
 end WotsLeaf
