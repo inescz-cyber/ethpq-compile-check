@@ -207,7 +207,9 @@ private theorem extractabilityInner_padded [DecidableEq Y]
         stoppingInner model config rounds A := by
   unfold extractabilityInner stoppingInner
     SequentialCommitter.runFromEmpty
-  rw [runCommitments_padded_running]
+  rw [show (paddedAdversary A tag₀ root₀).committer.initialState =
+        (A.initialState, none) from rfl,
+    runCommitments_padded_running]
   simp only [map_bind, bind_map]
   apply bind_congr
   rintro ⟨s, e, m⟩
@@ -245,12 +247,11 @@ private theorem runStopping_embedStopping {config : Configuration Cfg Address}
         (p.1, p.2, none)) <$>
         A₀.committer.runCommitments rounds firstRound s e := by
   induction rounds generalizing firstRound s e with
-  | zero =>
-      simp only [runStopping, SequentialCommitter.runCommitments, map_pure]
+  | zero => rfl
   | succ rounds ih =>
       simp only [runStopping, SequentialCommitter.runCommitments, embedStopping]
       rw [withQueryLog_map]
-      simp only [map_bind, Function.comp_def]
+      simp only [map_bind, bind_map, Function.comp_def]
       apply bind_congr
       rintro ⟨⟨tag, root, s'⟩, log⟩
       exact ih (firstRound + 1) s' (e.record tag log root)
@@ -354,7 +355,9 @@ theorem result [DecidableEq Query] [DecidableEq Address] [DecidableEq Y]
         (fun t : Transcript Cfg Query Address Y config => (t, none)) <$>
           extractabilityInner model config rounds A₀ := by
       unfold stoppingInner extractabilityInner SequentialCommitter.runFromEmpty
-      rw [runStopping_embedStopping]
+      rw [show (embedStopping A₀).initialState =
+            A₀.committer.initialState from rfl,
+        runStopping_embedStopping]
       simp only [map_bind, bind_map]
       apply bind_congr
       rintro ⟨s, e⟩
