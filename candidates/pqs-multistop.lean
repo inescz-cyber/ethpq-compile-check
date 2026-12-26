@@ -7,6 +7,22 @@ open OracleComp OracleSpec MerkleTreeMultiExtractability
 
 variable {Cfg Query Address Y : Type}
 
+abbrev Cf (Cfg Address : Type) := Configuration Cfg Address
+abbrev ES {Cfg Query Address Y : Type} (config : Cf Cfg Address) :=
+  ExtractorState Cfg Query Address Y config
+abbrev OC {Cfg Query Address Y : Type} (config : Cf Cfg Address) :=
+  OpeningClaim Query Y config
+abbrev TR {Cfg Query Address Y : Type} (config : Cf Cfg Address) :=
+  Transcript Cfg Query Address Y config
+abbrev NQM (Query Address Y : Type) :=
+  MerkleTreeExtractability.NodeQueryModel Query Address Y
+
+def bindOC {α β : Type} (oa : OracleComp (Query →ₒ Y) α)
+    (f : α → OracleComp (Query →ₒ Y) β) : OracleComp (Query →ₒ Y) β := oa >>= f
+def pureOC {α : Type} (a : α) : OracleComp (Query →ₒ Y) α := pure a
+def mapOC {α β : Type} (f : α → β) (oa : OracleComp (Query →ₒ Y) α) :
+    OracleComp (Query →ₒ Y) β := f <$> oa
+
 /-- A sequential Merkle multi-commitment adversary that may adaptively stop:
 each commitment phase either emits a configuration tag and claimed root, or
 stops (`none`), after which the terminal opening phase runs immediately.
@@ -16,51 +32,48 @@ horizon. Quantifying the resulting bound over `rounds` supports an adaptive
 stopping policy through a uniform maximum, but the executable game does not
 itself let the adversary choose when to stop." -/
 structure StopAdv (Cfg Query Address Y : Type)
-    (config : Configuration Cfg Address) where
+    (config : Cf Cfg Address) where
   St : Type
   init : St
   commit : ℕ → St → OracleComp (Query →ₒ Y) (Option (Cfg × Y) × St)
-  opening : St → ExtractorState Cfg Query Address Y config →
-    OracleComp (Query →ₒ Y) (List (OpeningClaim Query Y config))
+  opening : St → ES config → OracleComp (Query →ₒ Y) (List (OC config))
+
+abbrev ResTy {config : Cf Cfg Address} (A : StopAdv Cfg Query Address Y config) :=
+  A.St × ES config × Option ℕ
+abbrev RunTy {config : Cf Cfg Address} (A : StopAdv Cfg Query Address Y config) :=
+  ℕ → A.St → ES config → OracleComp (Query →ₒ Y) (ResTy A)
 
 /-- Run at most `rounds` commitment phases, exiting to the terminal phase as
 soon as the adversary stops. The third component reports how many dummy
 phases a fixed-horizon padding needs (`none` iff every phase committed). -/
-def runStop {config : Configuration Cfg Address}
-    (A : StopAdv Cfg Query Address Y config) :
-    ℕ → ℕ → A.St → ExtractorState Cfg Query Address Y config →
-      OracleComp (Query →ₒ Y)
-        (A.St × ExtractorState Cfg Query Address Y config × Option ℕ) :=
+def runStop {config : Cf Cfg Address}
+    (A : StopAdv Cfg Query Address Y config) : ℕ → RunTy A :=
   fun rounds => Nat.rec
-    (motive := fun _ => ℕ → A.St → ExtractorState Cfg Query Address Y config →
-      OracleComp (Query →ₒ Y)
-        (A.St × ExtractorState Cfg Query Address Y config × Option ℕ))
-    (fun _ s e => pure (s, e, none))
+    (motive := fun _ => RunTy A)
+    (fun _ s e => pureOC (s, e, none))
     (fun rounds ih firstRound s e =>
-      ((A.commit firstRound s).withQueryLog) >>= fun p =>
+      bindOC ((A.commit firstRound s).withQueryLog) fun p =>
         Option.rec
-          (motive := fun _ => OracleComp (Query →ₒ Y)
-            (A.St × ExtractorState Cfg Query Address Y config × Option ℕ))
-          (pure (p.1.2, ExtractorState.mk (e.cumulativeLog ++ p.2) e.checkpoints,
+          (motive := fun _ => OracleComp (Query →ₒ Y) (ResTy A))
+          (pureOC (p.1.2, ExtractorState.mk (e.cumulativeLog ++ p.2) e.checkpoints,
             some (rounds + 1)))
           (fun q => ih (firstRound + 1) p.1.2 (e.record q.1 p.2 q.2))
           p.1.1)
     rounds
 
-theorem runStop_zero {config : Configuration Cfg Address}
+theorem runStop_zero {config : Cf Cfg Address}
     (A : StopAdv Cfg Query Address Y config) (firstRound : ℕ) (s : A.St)
-    (e : ExtractorState Cfg Query Address Y config) :
-    runStop A 0 firstRound s e = pure (s, e, none) := rfl
+    (e : ES config) :
+    runStop A 0 firstRound s e = pureOC (s, e, none) := rfl
 
-theorem runStop_succ {config : Configuration Cfg Address}
+theorem runStop_succ {config : Cf Cfg Address}
     (A : StopAdv Cfg Query Address Y config) (rounds firstRound : ℕ) (s : A.St)
-    (e : ExtractorState Cfg Query Address Y config) :
+    (e : ES config) :
     runStop A (rounds + 1) firstRound s e =
-      ((A.commit firstRound s).withQueryLog) >>= fun p =>
+      bindOC ((A.commit firstRound s).withQueryLog) fun p =>
         Option.rec
-          (motive := fun _ => OracleComp (Query →ₒ Y)
-            (A.St × ExtractorState Cfg Query Address Y config × Option ℕ))
-          (pure (p.1.2, ExtractorState.mk (e.cumulativeLog ++ p.2) e.checkpoints,
+          (motive := fun _ => OracleComp (Query →ₒ Y) (ResTy A))
+          (pureOC (p.1.2, ExtractorState.mk (e.cumulativeLog ++ p.2) e.checkpoints,
             some (rounds + 1)))
           (fun q => runStop A rounds (firstRound + 1) p.1.2
             (e.record q.1 p.2 q.2))
@@ -69,15 +82,15 @@ theorem runStop_succ {config : Configuration Cfg Address}
 
 /-- Shared-cache random-oracle interpretation of the stopping game. -/
 def stopExp [DecidableEq Query] [DecidableEq Y]
-    (model : MerkleTreeExtractability.NodeQueryModel Query Address Y)
-    (config : Configuration Cfg Address) (rounds : ℕ)
+    (model : NQM Query Address Y)
+    (config : Cf Cfg Address) (rounds : ℕ)
     (A : StopAdv Cfg Query Address Y config) :
-    OracleComp (Query →ₒ Y)
-      (Transcript Cfg Query Address Y config × Option ℕ) :=
-  (Query →ₒ Y).withCacheOverlay ∅ ((runStop A rounds 0 A.init ExtractorState.empty) >>= fun p =>
-      ((A.opening p.1 p.2.1).withQueryLog) >>= fun q =>
-        (verifyOpeningClaims model q.1) >>= fun attempts =>
-          pure (Transcript.mk p.2.1 attempts q.2, p.2.2))
+    OracleComp (Query →ₒ Y) (TR config × Option ℕ) :=
+  (Query →ₒ Y).withCacheOverlay ∅
+    (bindOC (runStop A rounds 0 A.init ExtractorState.empty) fun p =>
+      bindOC ((A.opening p.1 p.2.1).withQueryLog) fun q =>
+        bindOC (verifyOpeningClaims model q.1) fun attempts =>
+          pureOC (Transcript.mk p.2.1 attempts q.2, p.2.2))
 
 /-- Append `k` dummy checkpoints (fixed tag and root, cumulative log frozen
 at the stopping transcript) to an extractor state. -/
@@ -130,14 +143,14 @@ def paddedAdversary {config : Configuration Cfg Address}
 
 /-- A fixed-horizon adversary viewed as a stopping adversary that never
 stops. -/
-def embedStop {config : Configuration Cfg Address}
+def embedStop {config : Cf Cfg Address}
     (A₀ : Adversary Cfg Query Address Y config) :
     StopAdv Cfg Query Address Y config where
   St := A₀.committer.State
   init := A₀.committer.initialState
   commit := fun round s =>
-    (fun p => (some (p.1, p.2.1), p.2.2)) <$>
-      A₀.committer.commit round s
+    mapOC (fun p => (some (p.1, p.2.1), p.2.2))
+      (A₀.committer.commit round s)
   opening := A₀.opening
 
 theorem withQueryLog_map {α β : Type} (f : α → β)
@@ -197,7 +210,7 @@ theorem runCommitments_padded_running {config : Configuration Cfg Address}
       simp only [SequentialCommitter.runCommitments, runStop_zero, map_pure,
         Option.getD_none, padState_zero]
   | succ rounds ih =>
-      simp only [SequentialCommitter.runCommitments, runStop_succ, paddedAdversary]
+      simp only [SequentialCommitter.runCommitments, runStop_succ, paddedAdversary, bindOC, pureOC]
       rw [withQueryLog_map]
       simp only [bind_map_left, map_bind, map_pure]
       apply bind_congr
@@ -234,10 +247,10 @@ theorem extractabilityInner_padded [DecidableEq Y]
         { p.1 with
           extractorState :=
             padState tag₀ root₀ (p.2.getD 0) p.1.extractorState }) <$>
-        ((runStop A rounds 0 A.init ExtractorState.empty) >>= fun p =>
-      ((A.opening p.1 p.2.1).withQueryLog) >>= fun q =>
-        (verifyOpeningClaims model q.1) >>= fun attempts =>
-          pure (Transcript.mk p.2.1 attempts q.2, p.2.2)) := by
+        (bindOC (runStop A rounds 0 A.init ExtractorState.empty) fun p =>
+      bindOC ((A.opening p.1 p.2.1).withQueryLog) fun q =>
+        bindOC (verifyOpeningClaims model q.1) fun attempts =>
+          pureOC (Transcript.mk p.2.1 attempts q.2, p.2.2)) := by
   unfold extractabilityInner
     SequentialCommitter.runFromEmpty
   rw [show (paddedAdversary A tag₀ root₀).committer.initialState =
@@ -283,7 +296,7 @@ theorem runStop_embedStop {config : Configuration Cfg Address}
   induction rounds generalizing firstRound s e with
   | zero => rfl
   | succ rounds ih =>
-      simp only [runStop_succ, SequentialCommitter.runCommitments, embedStop]
+      simp only [runStop_succ, SequentialCommitter.runCommitments, embedStop, bindOC, mapOC]
       rw [withQueryLog_map]
       simp only [bind_map_left, map_bind, map_pure]
       apply bind_congr
@@ -313,8 +326,8 @@ disagreement probability: the stopping game is a strict generalization with
 no probability loss on the old interface. -/
 theorem result [DecidableEq Query] [DecidableEq Address] [DecidableEq Y]
     [Finite Y] [UniformAnswerMeasure (Query →ₒ Y)]
-    (model : MerkleTreeExtractability.NodeQueryModel Query Address Y)
-    (config : Configuration Cfg Address) (rounds : ℕ)
+    (model : NQM Query Address Y)
+    (config : Cf Cfg Address) (rounds : ℕ)
     (tag₀ : Cfg) (root₀ : Y)
     (A : StopAdv Cfg Query Address Y config)
     (phaseQueryBound : ℕ → ℕ)
@@ -335,7 +348,7 @@ theorem result [DecidableEq Query] [DecidableEq Address] [DecidableEq Y]
             terminalQueryBound) : ENNReal) * (Nat.card Y : ENNReal)⁻¹ ∧
     ∀ A₀ : Adversary Cfg Query Address Y config,
       stopExp model config rounds (embedStop A₀) =
-        (fun t : Transcript Cfg Query Address Y config => (t, none)) <$>
+        (fun t : TR config => (t, none)) <$>
           extractabilityExperiment model config rounds A₀ := by
   constructor
   · -- Clause 1: couple to the padded fixed-horizon adversary.
@@ -385,12 +398,12 @@ theorem result [DecidableEq Query] [DecidableEq Address] [DecidableEq Y]
       hasAnyDisagreement_padState model tag₀ root₀ (p.2.getD 0) p.1 hp
   · -- Clause 2: never-stopping embedding is exact.
     intro A₀
-    have hinner : ((runStop (embedStop A₀) rounds 0 (embedStop A₀).init
-          ExtractorState.empty) >>= fun p =>
-        (((embedStop A₀).opening p.1 p.2.1).withQueryLog) >>= fun q =>
-          (verifyOpeningClaims model q.1) >>= fun attempts =>
-            pure (Transcript.mk p.2.1 attempts q.2, p.2.2)) =
-        (fun t : Transcript Cfg Query Address Y config => (t, none)) <$>
+    have hinner : (bindOC (runStop (embedStop A₀) rounds 0 (embedStop A₀).init
+          ExtractorState.empty) fun p =>
+        bindOC (((embedStop A₀).opening p.1 p.2.1).withQueryLog) fun q =>
+          bindOC (verifyOpeningClaims model q.1) fun attempts =>
+            pureOC (Transcript.mk p.2.1 attempts q.2, p.2.2)) =
+        (fun t : TR config => (t, none)) <$>
           extractabilityInner model config rounds A₀ := by
       unfold extractabilityInner SequentialCommitter.runFromEmpty
       rw [show (embedStop A₀).init =
@@ -401,7 +414,7 @@ theorem result [DecidableEq Query] [DecidableEq Address] [DecidableEq Y]
       rintro ⟨s, e⟩
       rfl
     have hexp : stopExp model config rounds (embedStop A₀) =
-        (fun t : Transcript Cfg Query Address Y config => (t, none)) <$>
+        (fun t : TR config => (t, none)) <$>
           extractabilityExperiment model config rounds A₀ := by
       unfold stopExp extractabilityExperiment
         OracleSpec.withCacheOverlay
