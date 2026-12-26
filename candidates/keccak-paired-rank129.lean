@@ -839,6 +839,7 @@ private lemma core4_delta : ∀ x y : Fin 5,
 private lemma core4_y : ∀ x y : Fin 5,
     y = 2 * (x + 3 * y + 2 - x) + 1 := by decide
 
+set_option maxHeartbeats 1600000 in
 private lemma finrank_ker_le (F : Type*) [Field F] :
     Module.finrank F (LinearMap.ker (koszulMap F)) ≤ 50 := by
   have hinj : Function.Injective
@@ -867,6 +868,7 @@ private lemma finrank_ker_le (F : Type*) [Field F] :
         simp only [LinearMap.comp_apply, Submodule.subtype_apply,
           coreParamMap, LinearMap.coe_mk, AddHom.coe_mk,
           Bool.false_eq_true, if_false] at h
+        dsimp only at h
         exact h
       · dsimp only at hδ hy
         have hax : ax = x + 3 * y + 2 := by
@@ -886,6 +888,7 @@ private lemma finrank_ker_le (F : Type*) [Field F] :
         have h := congrFun huv (y, true, x)
         simp only [LinearMap.comp_apply, Submodule.subtype_apply,
           coreParamMap, LinearMap.coe_mk, AddHom.coe_mk, if_true] at h
+        dsimp only at h
         exact h
     · rw [hzero_u a bp hcore, hzero_v a bp hcore]
   calc Module.finrank F (LinearMap.ker (koszulMap F))
