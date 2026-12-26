@@ -4706,11 +4706,20 @@ def wNone : Abs :=
 def wSome : Abs :=
   ⟨[(.rsp, .ptr 0 680)], wSaved ++ wGotF⟩
 
-/-! ## Lane A probe 1: directive indices -/
-#eval IO.println s!"LEN {wCode.length}"
-#eval IO.println s!"LABELS {(wCode.zipIdx.filterMap fun p => match p.1 with | .label l => some (p.2, l) | _ => none)}"
-#eval IO.println s!"KINDS {(wCode.zipIdx.map fun p => (p.2, match p.1 with | .label l => s!"label {l}" | .instr _ => "instr" | _ => "other")).filter fun p => p.2 != "instr"}"
-#eval IO.println s!"INSTRTOTAL {(wCode.filter fun d => match d with | .instr _ => true | _ => false).length}"
-#eval IO.println s!"FIRST5 {repr (wCode.take 5)}"
+/-! ## Lane A probe 2 -/
+def allRegs : List Reg64 := [.rax, .rbx, .rcx, .rdx, .rsi, .rdi, .rbp, .rsp,
+  .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
+def dumpGo (Sh : Shape) (W : List (Nat × Nat × Nat)) (A : Abs) (i j : Nat) : String :=
+  match go W ((wCode.drop i).take (j - i)) (A.toS Sh) 0 with
+  | some (S, x, c) => s!"exit={repr x} steps={c} regs={repr (allRegs.map fun r => (r, S.reg r))} mem={repr S.mem} known={repr S.known}"
+  | none => "none"
+#eval IO.println s!"E0_44 {dumpGo wShE [(0, 680, 3088)] wIn 0 44}"
+#eval IO.println s!"E0_43 {dumpGo wShE [(0, 680, 3088)] wIn 0 43}"
+#eval IO.println s!"E0_45 {dumpGo wShE [(0, 680, 3088)] wIn 0 45}"
+#eval IO.println s!"E0check44 {repr (check wShE [(0, 680, 3088)] wIn ((wCode.drop 0).take 44) wE0)}"
+#eval IO.println s!"DIR40_58 {repr ((wCode.drop 40).take 18)}"
+#eval IO.println s!"DIR150_175 {repr ((wCode.drop 150).take 25)}"
+#eval IO.println s!"DIR240_285 {repr ((wCode.drop 240).take 45)}"
+#eval IO.println s!"DIR600_683 {repr ((wCode.drop 600).take 83)}"
 
 end WotsLeaf
