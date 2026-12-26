@@ -4729,5 +4729,9 @@ def dirRange (i j : Nat) : String :=
 #eval IO.println s!"DIR243_266 {dirRange 243 266}"
 #eval IO.println s!"DIR600_622 {dirRange 600 622}"
 #eval IO.println s!"DIR674_683 {dirRange 674 683}"
+#print axioms dumpGo
+#print axioms dirRange
+#print axioms wCode
+#eval IO.println s!"LEN2 {wCode.length}"
 
 end WotsLeaf
