@@ -387,16 +387,16 @@ theorem result (E : Finset F) (h : ℕ) :
         (fun r : Fin h → F => ¬ ∃ j, r j ∈ E)).card =
         (Fintype.card F - E.card) ^ h := by
       have hpi : Finset.univ.filter (fun r : Fin h → F => ¬ ∃ j, r j ∈ E) =
-          Finset.pi Finset.univ (fun _ => Eᶜ) := by
+          Fintype.piFinset (fun _ : Fin h => Eᶜ) := by
         ext r
-        simp [Finset.mem_pi]
+        simp [Fintype.mem_piFinset]
         push_neg
         constructor
         · intro hr j
           exact Finset.mem_compl.mpr (hr j)
         · intro hr j
           exact Finset.mem_compl.mp (hr j)
-      rw [hpi, Finset.card_pi]
+      rw [hpi, Fintype.card_piFinset]
       simp [Finset.card_compl]
     have htotal : (Finset.univ : Finset (Fin h → F)).card =
         (Fintype.card F) ^ h := by simp
