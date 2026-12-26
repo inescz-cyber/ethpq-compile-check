@@ -5505,9 +5505,6 @@ Abs). These are the exact forms the composition consumes; proving
 them is the segment work (subsegment `check`s + `callSt 672` /
 `callCp' 672` / `callKf' 672` / `callUp 672` / `callFi`). -/
 
-attribute [local irreducible]
-  _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.Run
-
 theorem wChainComp {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
     {ds : List Nat} {cost : Nat → Nat}
     (hstep : ∀ (i : Nat) (m : MachineData), i < 40 →
@@ -5561,9 +5558,6 @@ theorem wChainComp {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
 branch-resolved pc. `hNone` is E4 (10) + `wDoneOf`; `hSome` is F0
 (81) + `wChainComp` + leaf. The branch on the digit sum and the
 total arithmetic are proved here. -/
-
-attribute [local semireducible]
-  _root_.B_8f9fa0936dd9f461656a8224268c5984ee539897e1920ac5a55326c4913235bf.X64ExactTime.Run
 
 theorem wExactComp {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
     {ds : List Nat} {N : Nat}
