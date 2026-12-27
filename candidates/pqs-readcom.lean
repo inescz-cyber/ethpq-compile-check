@@ -4,6 +4,7 @@ import VCVio.CryptoFoundations.MerkleTree.Salted.Commutativity
 
 set_option linter.unusedVariables false
 set_option linter.unusedSimpArgs false
+set_option linter.unusedSectionVars false
 
 /-!
 # The checked-read half of P2 at zero calls: exact defect, read-only converse
@@ -26,7 +27,7 @@ the read address that change the extraction code word.  The factor
 answer is weighted by the compression projector.  Consequently the
 checked-read clause alone, without the ordinary clause, already forces
 `κ t ≥ 2 * (1 - 1 / |Y|)` times the zero-call instability, and for the
-pinned salted Merkle extractor `κ t ≥ 2 * (|Y| - 1) / |Y| ^ 2` at every `t`.
+pinned salted Merkle extractor `κ t ≥ 2 * (1 - 1 / |Y|) / |Y|` at every `t`.
 -/
 
 namespace Contribution
@@ -196,7 +197,7 @@ theorem compressedReadProjector_apply_empty (i : Fin k) (x₀ : X) (a : Option Y
           (compressAll X Y d z * compressAll X Y z Database.empty)) =
         ∏ x, ∑ u, (if x = x₀ then (if u = a then (1 : ℂ) else 0) else 1) *
           (cellCompress Y (d x) u * cellCompress Y u none) := by
-      simpa only [compressAll, mul_left_comm, mul_assoc] using
+      simpa only [compressAll, Database.empty, mul_left_comm, mul_assoc] using
         sum_mul_piKron_mul_piKron (fun _ : X ↦ cellCompress Y)
           (fun _ : X ↦ cellCompress Y) x₀ (fun u ↦ if u = a then 1 else 0) d
           Database.empty
@@ -260,7 +261,9 @@ theorem jPort_mulVec_single_apply (i : Fin k) (x₀ : X) (a : Option Y)
     by_cases h : (tic', z', e') = (tic, z, e)
     · obtain ⟨rfl, rfl, rfl⟩ := Prod.mk.injEq .. |>.mp h
       simp
-    · simp [h, Prod.ext_iff]
+    · have hne : ¬ ((tic' = tic ∧ z' = z) ∧ e' = e) :=
+        fun ⟨⟨h1, h2⟩, h3⟩ ↦ h (by simp [h1, h2, h3])
+      simp [h, hne]
   · intro b _ hb
     simp [hb]
   · simp
@@ -308,9 +311,8 @@ theorem jPort_some_mulVec_single (i : Fin k) (x₀ : X) (y : Y) (tic : TpIC k Cm
             simp [fill, hy'']
           · simp [fill, Function.update_of_ne hx, hS.2.1 x hx, Database.empty]
         · simp [fill, Function.update_of_ne hj, hS.1 j hj]
-      rw [Finset.sum_eq_single y'', if_pos hS]
+      rw [Finset.sum_eq_single y'']; simp only [hS, ite_true]
       · simp only [hSeq, ite_true]
-        rw [← hy'']
         simp [fill]
       · intro y' _ hy'
         have hne : S ≠ fill (fun _ ↦ Database.empty) i x₀ y' := by
@@ -318,7 +320,7 @@ theorem jPort_some_mulVec_single (i : Fin k) (x₀ : X) (y : Y) (tic : TpIC k Cm
           exact fun h ↦ hy' (fill_injective _ i x₀ h).symm
         simp [hne]
       · simp
-    · rw [if_neg hS]
+    · simp only [hS, ite_false]
       refine Finset.sum_eq_zero fun y' _ ↦ ?_
       by_cases hSeq : S = fill (fun _ ↦ Database.empty) i x₀ y'
       · exfalso
@@ -332,12 +334,12 @@ theorem jPort_some_mulVec_single (i : Fin k) (x₀ : X) (y : Y) (tic : TpIC k Cm
   rw [jPort_mulVec_single_apply]
   by_cases hout : (tic', z', e') = (tic, z, e)
   · obtain ⟨rfl, rfl, rfl⟩ := Prod.mk.injEq .. |>.mp hout
-    rw [if_pos rfl, compressedReadProjector_apply_empty]
+    simp only [rfl, compressedReadProjector_apply_empty, ite_true]
     simp only [Pi.smul_apply, Pi.add_apply, Finset.sum_apply, smul_eq_mul, Pi.single_apply,
-      basR, Prod.mk.injEq, and_self]
+      basR, Prod.mk.injEq, and_self, true_and]
     by_cases hcond : (∀ j, j ≠ i → S j = Database.empty) ∧
         (∀ x, x ≠ x₀ → S i x = none)
-    · rw [if_pos hcond]
+    · simp only [hcond, ite_true]
       by_cases hcell : S i x₀ = none
       · have hSeq : S = fun _ ↦ Database.empty := by
           funext j
@@ -360,14 +362,14 @@ theorem jPort_some_mulVec_single (i : Fin k) (x₀ : X) (y : Y) (tic : TpIC k Cm
           rfl
         rw [hsum, if_pos ⟨hcond.1, hcond.2, hcell⟩]
         simp [hSne, mul_comm]
-    · rw [if_neg hcond, hsum, if_neg (fun h ↦ hcond ⟨h.1, h.2.1⟩)]
+    · simp only [hcond, hsum, if_neg (fun h ↦ hcond ⟨h.1, h.2.1⟩), ite_false]
       have hSne : S ≠ fun _ ↦ Database.empty := by
         intro h
         apply hcond
         subst h
         exact ⟨fun j _ ↦ rfl, fun x _ ↦ rfl⟩
       simp [hSne]
-  · rw [if_neg hout]
+  · simp only [hout, ite_false]
     simp only [Pi.smul_apply, Pi.add_apply, Finset.sum_apply, smul_eq_mul, Pi.single_apply,
       basR, Prod.mk.injEq]
     have h1 : ¬ ((tic' = tic ∧ z' = z) ∧ e' = e ∧ S = fun _ ↦ Database.empty) := by
@@ -397,11 +399,11 @@ theorem defect_some_mulVec_single (i : Fin k) (x₀ : X) (y : Y) (tic : TpIC k C
     uPort_mulVec_single, jPort_some_mulVec_single, jPort_some_mulVec_single,
     Matrix.mulVec_smul, Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_sum]
   simp only [zero_add, uPort_mulVec_single, Matrix.mulVec_smul]
-  rw [smul_sub, ← Finset.sum_sub_distrib]
+  rw [← smul_sub]
   congr 1
-  · rw [smul_smul, smul_smul, mul_comm]
-  · refine Finset.sum_congr rfl fun y' _ ↦ ?_
-    rw [smul_sub, smul_smul, smul_smul, mul_comm (cellAmp Y)]
+  rw [add_sub_add_left_eq_sub, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun y' _ ↦ ?_
+  rw [smul_sub]
 
 /-- The missing-answer defect vanishes on the zero-call witness. -/
 theorem defect_none_mulVec_single (i : Fin k) (x₀ : X) (tic : TpIC k Cm) (e : N) :
@@ -458,7 +460,7 @@ theorem sum_norm_defect_some (i : Fin k) (x₀ : X) (y : Y) (tic : TpIC k Cm) (e
   rw [hvec, sum_norm_sq_sum_single]
   · rw [Fintype.sum_prod_type]
     simp only [Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false]
-    rw [← Finset.sum_coe_sort F]
+    rw [← Finset.sum_coe_sort F, Finset.mul_sum]
     refine Finset.sum_congr rfl fun y' _ ↦ ?_
     have hcoeff : ‖cellAmp Y * (((if y' = y then (1 : ℂ) else 0) -
         (Fintype.card Y : ℂ)⁻¹) * 1)‖ ^ 2 =
@@ -513,7 +515,7 @@ theorem sum_norm_readDefect (i : Fin k) (x₀ : X) (tic : TpIC k Cm) (e : N)
     rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ y')]
     have hrest : ∑ y ∈ Finset.univ.erase y',
         ((if y' = y then (1 : ℝ) else 0) - (Fintype.card Y : ℝ)⁻¹) ^ 2 =
-        (Fintype.card Y - 1 : ℝ) * ((Fintype.card Y : ℝ)⁻¹) ^ 2 := by
+        ((Fintype.card Y : ℝ) - 1) * ((Fintype.card Y : ℝ)⁻¹) ^ 2 := by
       rw [Finset.sum_congr rfl (g := fun _ : Y ↦ ((Fintype.card Y : ℝ)⁻¹) ^ 2)
         (fun y hy ↦ by
           have hne : y' ≠ y := by
@@ -531,7 +533,6 @@ theorem sum_norm_readDefect (i : Fin k) (x₀ : X) (tic : TpIC k Cm) (e : N)
   simp_rw [hinner]
   rw [Finset.sum_const, nsmul_eq_mul]
   field_simp
-  ring
 
 end vc
 
@@ -568,7 +569,9 @@ theorem readError_witness_eq (i : Fin k) (x₀ : X) (tic : TpIC k Cm)
   set a : ReadComOut k Cm Z (QReg.of Unit) → ℂ :=
     Pi.single ((tic, 0), ()) 1 with ha
   have hnorm : ∑ p, ‖a p‖ ^ 2 ≤ 1 := by
-    simp [ha, Finset.sum_pi_single]
+    have h1 : ∑ p, ‖a p‖ ^ 2 = 1 := by
+      simp [ha, Pi.single_apply, Finset.sum_ite_eq']
+    rw [h1]
   have htr : (vecMulVec a (star a)).trace.re ≤ 1 := by
     have h : (vecMulVec a (star a)).trace.re = ∑ p, ‖a p‖ ^ 2 := by
       simp only [Matrix.trace, Matrix.diag_apply, vecMulVec_apply, Pi.star_apply, Complex.re_sum,
@@ -587,12 +590,13 @@ theorem readError_witness_eq (i : Fin k) (x₀ : X) (tic : TpIC k Cm)
     intro l
     obtain ⟨⟩ := l
     rw [QuantumRuntime.matrix_jointPost₂, QuantumRuntime.run₂_pure,
-      SubInstrument.branch_pure_self, MatrixMap.conj_one]
+      SubInstrument.branch_pure_self]
+    simp only [LinearMap.id_apply]
     change (vecMulVec a (star a)) ⊗ₖ
         (SubState.basis fun _ ↦ Database.empty).matrix = _
     rw [SubState.matrix_basis, vecMulVec_kronecker_single]
     congr 1 <;> simp [ha, lift_single, basR]
-  rw [readComError]
+  unfold readComError
   simp only [tsum_unique]
   rw [hjoint]
   rw [← ENNReal.ofReal_sum_of_nonneg (fun a' _ ↦
@@ -661,11 +665,22 @@ theorem eq_empty_of_size_lt_one {D : Database X Y} (h : D.size < 1) :
     D = Database.empty := by
   funext x
   by_contra hx
-  have hmem : x ∈ D.support := by
-    simp [Database.support, hx]
-  have := Finset.card_pos.mpr ⟨x, hmem⟩
-  simp [Database.size] at h
+  have hmem : x ∈ Finset.univ.filter fun x ↦ (D x).isSome = true :=
+    Finset.mem_filter.mpr ⟨Finset.mem_univ _, Option.isSome_iff_ne_none.mpr hx⟩
+  have hpos : 0 < D.size := Finset.card_pos.mpr ⟨x, hmem⟩
   omega
+
+/-- The checked-read correction factor, as an `ENNReal.ofReal`. -/
+theorem ennFactor_eq (hY : 0 < Fintype.card Y) :
+    2 * (1 - (Fintype.card Y : ℝ≥0∞)⁻¹) =
+      ENNReal.ofReal (2 * (1 - (Fintype.card Y : ℝ)⁻¹)) := by
+  have h1 : (Fintype.card Y : ℝ)⁻¹ ≤ 1 := by
+    rw [inv_le_one_iff₀]
+    right
+    exact_mod_cast hY
+  rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_sub 1 h1, ENNReal.ofReal_one,
+    ENNReal.ofReal_inv_of_pos (by exact_mod_cast hY), ENNReal.ofReal_natCast,
+    ENNReal.ofReal_ofNat]
 
 /-- **Read-only converse of Lemma 9.2 at zero calls**: the checked-read clause
 alone forces `κ` to be at least `2 * (1 - 1 / |Y|)` times the instability. -/
@@ -676,47 +691,42 @@ theorem readBound_instability_le [UniformAnswerMeasure (X →ₒ Y)]
         Database.instability (onlineLabel ME ![tic] (fun _ ↦ Database.empty) i) 1 ≤ κ t := by
   classical
   have hpos : 0 < Fintype.card Y := by omega
-  have hfactor : (0 : ℝ) < 2 * (1 - (Fintype.card Y : ℝ)⁻¹) := by
+  have hfactor : (0 : ℝ) ≤ 2 * (1 - (Fintype.card Y : ℝ)⁻¹) := by
     have h1 : (Fintype.card Y : ℝ)⁻¹ ≤ 1 / 2 := by
       rw [inv_le_iff_one_le_mul₀ (by positivity : (0 : ℝ) < Fintype.card Y)]
-      have : (2 : ℝ) ≤ Fintype.card Y := by exact_mod_cast hY
+      have h2 : (2 : ℝ) ≤ Fintype.card Y := by exact_mod_cast hY
       linarith
-    positivity
-  have key : Database.instability (onlineLabel ME ![tic] (fun _ ↦ Database.empty) i) 1 ≤
-      κ t / (2 * (1 - (Fintype.card Y : ℝ≥0∞)⁻¹)) := by
-    rw [Database.instability_eq_iSup]
-    refine iSup_le fun l ↦ iSup_le fun D ↦ iSup_le fun hl ↦ iSup_le fun hD ↦
-      iSup_le fun x ↦ iSup_le fun _ ↦ ?_
-    subst hl
-    obtain rfl := eq_empty_of_size_lt_one hD
-    have hset : (Finset.univ.filter fun u : Y ↦
-        onlineLabel ME ![tic] (fun _ ↦ Database.empty) i
-            (Function.update Database.empty x (some u)) ≠
-          onlineLabel ME ![tic] (fun _ ↦ Database.empty) i Database.empty) =
-        flips ME code i tic x :=
-      Finset.filter_congr fun u _ ↦ onlineLabel_ne_iff ME code i tic x u
-    rw [hset]
-    have hw := ofReal_flips_le_of_readBound.{v, w} ME code hκ i tic x hpos t
-    rw [ENNReal.le_div_iff_mul_le (Or.inl ?_) (Or.inl ?_)]
-    · refine le_trans (le_of_eq ?_) hw
-      rw [ENNReal.ofReal_div_of_pos (by exact_mod_cast hpos),
-        ENNReal.ofReal_mul hfactor.le, ENNReal.ofReal_natCast]
-      congr 1
-      rw [ENNReal.ofReal_sub _ (by
-        rw [inv_le_one_iff₀]
-        right
-        exact_mod_cast hpos.le), ENNReal.ofReal_one, ENNReal.ofReal_inv_of_pos
-        (by exact_mod_cast hpos), ENNReal.ofReal_natCast, ENNReal.ofReal_ofNat]
-      ring
-    · simp [hpos.ne']
-    · simp
-  calc 2 * (1 - (Fintype.card Y : ℝ≥0∞)⁻¹) *
-        Database.instability (onlineLabel ME ![tic] (fun _ ↦ Database.empty) i) 1
-      ≤ 2 * (1 - (Fintype.card Y : ℝ≥0∞)⁻¹) *
-          (κ t / (2 * (1 - (Fintype.card Y : ℝ≥0∞)⁻¹))) := by gcongr
-    _ = κ t := by
-        rw [mul_div_cancel₀]
-        simp [hpos.ne']
+    linarith
+  rw [Database.instability_eq_iSup, ENNReal.mul_iSup]
+  refine iSup_le fun l ↦ ?_
+  rw [ENNReal.mul_iSup]
+  refine iSup_le fun D ↦ ?_
+  rw [ENNReal.mul_iSup]
+  refine iSup_le fun hl ↦ ?_
+  rw [ENNReal.mul_iSup]
+  refine iSup_le fun hD ↦ ?_
+  rw [ENNReal.mul_iSup]
+  refine iSup_le fun x ↦ ?_
+  rw [ENNReal.mul_iSup]
+  refine iSup_le fun _ ↦ ?_
+  subst hl
+  obtain rfl := eq_empty_of_size_lt_one hD
+  have hset : (Finset.univ.filter fun u : Y ↦
+      onlineLabel ME ![tic] (fun _ ↦ Database.empty) i
+          (Function.update Database.empty x (some u)) ≠
+        onlineLabel ME ![tic] (fun _ ↦ Database.empty) i Database.empty) =
+      flips ME code i tic x :=
+    Finset.filter_congr fun u _ ↦ onlineLabel_ne_iff ME code i tic x u
+  rw [hset, ennFactor_eq hpos,
+    show ((flips ME code i tic x).card : ℝ≥0∞) / Fintype.card Y =
+      ENNReal.ofReal (((flips ME code i tic x).card : ℝ) / Fintype.card Y) by
+      rw [ENNReal.ofReal_div_of_pos (by exact_mod_cast hpos), ENNReal.ofReal_natCast,
+        ENNReal.ofReal_natCast],
+    ← ENNReal.ofReal_mul hfactor]
+  refine le_trans (le_of_eq ?_)
+    (ofReal_flips_le_of_readBound.{v, w} ME code hκ i tic x hpos t)
+  congr 1
+  ring
 
 end readBound
 
@@ -786,11 +796,11 @@ variable {Z : Type} [Fintype Z] [DecidableEq Z] [AddGroup Z] (d : Fin k → ℕ)
   [Fintype X] [AddCommGroup Y]
 
 /-- **Salted Merkle, checked-read clause alone**: every `κ` bounding only the
-checked-read error is at least `2 * (|Y| - 1) / |Y| ^ 2` at every `t`. -/
+checked-read error is at least `2 * (1 - 1 / |Y|) / |Y|` at every `t`. -/
 theorem merkle_readBound_le [Nonempty Msg] [Nonempty Salt] (hY : 2 ≤ Fintype.card Y)
     (hk : 0 < k) {κ : ℕ → ℝ≥0∞}
     (hκ : ReadBound.{v, w} (SaltedMerkle.multiExtract enc d) code κ) (t : ℕ) :
-    2 * ((Fintype.card Y : ℝ≥0∞) - 1) / (Fintype.card Y : ℝ≥0∞) ^ 2 ≤ κ t := by
+    2 * (1 - (Fintype.card Y : ℝ≥0∞)⁻¹) / (Fintype.card Y : ℝ≥0∞) ≤ κ t := by
   classical
   have hpos : 0 < Fintype.card Y := by omega
   obtain ⟨rt⟩ : Nonempty Y := Fintype.card_pos_iff.mp hpos
@@ -812,18 +822,12 @@ theorem merkle_readBound_le [Nonempty Msg] [Nonempty Salt] (hY : 2 ≤ Fintype.c
     have h1 : (Fintype.card Y : ℝ)⁻¹ ≤ 1 := by
       rw [inv_le_one_iff₀]
       right
-      exact_mod_cast hpos.le
-    positivity
-  calc 2 * ((Fintype.card Y : ℝ≥0∞) - 1) / (Fintype.card Y : ℝ≥0∞) ^ 2
+      exact_mod_cast hpos
+    linarith
+  calc 2 * (1 - (Fintype.card Y : ℝ≥0∞)⁻¹) / (Fintype.card Y : ℝ≥0∞)
       = ENNReal.ofReal (2 * (1 - (Fintype.card Y : ℝ)⁻¹) * 1 / Fintype.card Y) := by
-        rw [ENNReal.ofReal_div_of_pos hposR, ENNReal.ofReal_mul hfactor,
-          ENNReal.ofReal_sub _ (by
-            rw [inv_le_one_iff₀]
-            right
-            exact_mod_cast hpos.le), ENNReal.ofReal_one,
-          ENNReal.ofReal_inv_of_pos hposR, ENNReal.ofReal_natCast, ENNReal.ofReal_ofNat]
-        field_simp
-        ring
+        rw [ennFactor_eq hpos, ENNReal.ofReal_div_of_pos hposR,
+          ENNReal.ofReal_mul hfactor, ENNReal.ofReal_one, ENNReal.ofReal_natCast, mul_one]
     _ ≤ ENNReal.ofReal (2 * (1 - (Fintype.card Y : ℝ)⁻¹) *
           ((flips (SaltedMerkle.multiExtract enc d) code ⟨0, hk⟩
             (tic1 ⟨0, hk⟩ rt) x).card : ℝ) / Fintype.card Y) :=
@@ -832,6 +836,8 @@ theorem merkle_readBound_le [Nonempty Msg] [Nonempty Salt] (hY : 2 ≤ Fintype.c
 
 end merkle
 
+open BinaryTree MerkleTreeHashing MerkleTreeExtractor
+
 /-- **The checked-read half of P2 at zero calls.**  (1) The summed
 checked-read defect of the zero-call witness is exactly
 `2 * (1 - 1 / |Y|)` times the proportion of answers at the read address that
@@ -839,7 +845,7 @@ change the extraction code word, and the checked-read clause alone (without
 the ordinary commutation clause) forces every valid `κ` to be at least
 `2 * (1 - 1 / |Y|)` times the zero-call instability of the online label.
 (2) For the pinned salted Merkle extractor, the checked-read clause alone
-forces `κ t ≥ 2 * (|Y| - 1) / |Y| ^ 2` at every `t`, against the pinned
+forces `κ t ≥ 2 * (1 - 1 / |Y|) / |Y|` at every `t`, against the pinned
 upper bound `SaltedMerkle.comErrorBound 0 = min 4 (24 / |Y|)`. -/
 theorem result :
     (∀ {k : ℕ} {X Y Cm Z : Type} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
@@ -880,7 +886,7 @@ theorem result :
         x.IsTotalQueryBound t →
           readComError (compressedVCOracle k X Y) (SaltedMerkle.multiExtract enc d)
             code x ρ c ≤ κ t) →
-      ∀ t, 2 * ((Fintype.card Y : ℝ≥0∞) - 1) / (Fintype.card Y : ℝ≥0∞) ^ 2 ≤ κ t) := by
+      ∀ t, 2 * (1 - (Fintype.card Y : ℝ≥0∞)⁻¹) / (Fintype.card Y : ℝ≥0∞) ≤ κ t) := by
   refine ⟨fun ME code i tic x₀ hY ↦ ⟨?_, fun κ hκ t ↦ ?_⟩,
     fun enc d code κ hY hk hκ t ↦ merkle_readBound_le.{v, w} enc d code hY hk hκ t⟩
   · obtain ⟨ρ, hρ⟩ := readError_witness_eq.{v, w} ME code i x₀ tic (by omega)
