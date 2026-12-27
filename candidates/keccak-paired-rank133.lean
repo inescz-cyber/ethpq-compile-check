@@ -13,6 +13,7 @@ set_option linter.unreachableTactic false
 set_option linter.unusedVariables false
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
+set_option synthInstance.maxSize 4096
 
 namespace Contribution
 
@@ -2499,8 +2500,7 @@ lemma rep_zero {a b c : Fin 5 × Fin 5} {bp : Fin 5 × Fin 5 × Fin 5}
         have h := hpar' ⟨⟨⟨(c, a, b), h3, h1⟩, bp⟩, by
           show repBool c a b bp = true
           rw [← repBool_cyc c a b bp]; exact hrep⟩
-        rw [hcyc a b c bp, hcyc c a b bp]
-        exact h
+        exact (hcyc c a b bp).trans h
   · exact absurd h1 eab
   · rcases lt_trichotomy (encPt a) (encPt c) with h2 | h2 | h2
     · -- b < a < c
@@ -2719,11 +2719,12 @@ lemma repFixed_card (x u : Fin 5) :
         exact h⟩
       left_inv := fun q => by
         apply Subtype.ext
-        apply Prod.ext _ rfl
-        exact shiftTriple_neg_shiftTriple x u q.1.1
+        dsimp only
+        exact Prod.ext (shiftTriple_neg_shiftTriple x u q.1.1) rfl
       right_inv := fun q => by
         apply Subtype.ext
-        apply Prod.ext _ rfl
+        dsimp only
+        refine Prod.ext ?_ rfl
         have h := shiftTriple_neg_shiftTriple (-x) (-u) q.1.1
         simpa using h }
   rw [Fintype.card_congr e, repFixed_card_zero]
@@ -2754,8 +2755,16 @@ lemma paramIdx_card : Fintype.card ParamIdx = 20275 := by
         have hδ : (x + u + q.2) - (x + u) = q.2 := by
           generalize q.2 = δ
           clear * - x u δ; decide +revert
+        have key : ∀ (v : Fin 5) (hv : v = u) (r : RepFixed x v),
+            r.1 = q → (⟨x, v, r⟩ :
+              Σ x : Fin 5, Σ u : Fin 5, RepFixed x u) =
+              ⟨x, u, ⟨q, hq⟩⟩ := by
+          intro v hv r hr
+          subst hv
+          rw [show r = ⟨q, hq⟩ from Subtype.ext hr]
         dsimp only
-        simp only [hu, hδ] }
+        simp only [hδ]
+        exact key (x + u - x) hu _ rfl }
   rw [Fintype.card_congr e, Fintype.card_sigma]
   simp [repFixed_card, Fintype.card_sigma, Finset.sum_const,
     Finset.card_univ]
