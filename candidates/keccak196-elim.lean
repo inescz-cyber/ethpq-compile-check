@@ -2954,10 +2954,6 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
                        one_mul, mul_zero, zero_mul, add_zero, zero_add,
                        sub_self, sub_zero, zero_sub])
             all_goals
-              simp only [hne', ite_true, ite_false, and_true, true_and,
-                false_and, and_false, mul_one, one_mul, mul_zero, zero_mul,
-                add_zero, zero_add, sub_self, sub_zero, zero_sub] <;> ring
-            all_goals
               first
                 | (exfalso
                    exact hkey3 Q.1 Cq.2 Q.1 Q.2 rfl hu (Or.inl hu1)
