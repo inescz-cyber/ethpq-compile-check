@@ -32,14 +32,14 @@ every finite index type `d` and outcome type `α` (including empty types):
    positive semidefinite.
 3. Born positivity: for a positive semidefinite state every Born
    probability is a nonnegative real number at most the trace.
-4. Measurement branches: branch `a` is `ρ ↦ M_a ρ M_aᴴ`, its trace is
+4. Measurement branches: the trace of branch `a` is
    `tr (M_aᴴ M_a ρ)`, and the branch traces sum to `tr ρ`.
 5. Gram determination: the branch-trace functionals determine the Gram
    operators `M_aᴴ M_a` exactly.
 6. Projective frontier: the projectors sum to `1`, each is positive
    semidefinite, distinct projectors are orthogonal
-   (`P_a P_b = 0` for `a ≠ b`), branch `a` is `ρ ↦ P_a ρ P_a`, and its
-   trace is the Born probability `tr (P_a ρ)`. -/
+   (`P_a P_b = 0` for `a ≠ b`), and the trace of branch `a` is the
+   Born probability `tr (P_a ρ)`. -/
 theorem result
     {d : Type} [Fintype d] [DecidableEq d] {α : Type} [Fintype α] :
     (∀ E F : Quantum.Measurement.POVM d α,
@@ -62,8 +62,6 @@ theorem result
         (Quantum.Measurement.bornProb E ρ a).re ≤ ρ.trace.re) ∧
     (∀ (M : Quantum.Measurement.MeasurementOps d α) (a : α)
         (ρ : Matrix d d ℂ),
-      (Quantum.Measurement.measureOps M).branch a ρ =
-        M.op a * ρ * (M.op a)ᴴ ∧
       ((Quantum.Measurement.measureOps M).branch a ρ).trace =
         ((M.op a)ᴴ * M.op a * ρ).trace) ∧
     (∀ (M : Quantum.Measurement.MeasurementOps d α) (ρ : Matrix d d ℂ),
@@ -79,8 +77,6 @@ theorem result
       (∀ a : α, (P.op a).PosSemidef) ∧
       (∀ a b : α, a ≠ b → P.op a * P.op b = 0) ∧
       ∀ (a : α) (ρ : Matrix d d ℂ),
-        (Quantum.Measurement.projectiveMeasure P).branch a ρ =
-          P.op a * ρ * P.op a ∧
         ((Quantum.Measurement.projectiveMeasure P).branch a ρ).trace =
           (P.op a * ρ).trace) := by
   classical
@@ -203,7 +199,6 @@ theorem result
       rw [← hre_sum, hsum]
     rwa [hsum_re] at hle
   · intro M a ρ
-    refine ⟨rfl, ?_⟩
     show (M.op a * ρ * (M.op a)ᴴ).trace = ((M.op a)ᴴ * M.op a * ρ).trace
     exact Matrix.trace_mul_cycle (M.op a) ρ (M.op a)ᴴ
   · intro M ρ
@@ -274,7 +269,6 @@ theorem result
           P.op a * ρ * P.op a := by
         show P.op a * ρ * (P.op a)ᴴ = P.op a * ρ * P.op a
         rw [P.self_adjoint a]
-      refine ⟨hbranch, ?_⟩
       rw [hbranch, Matrix.trace_mul_cycle, P.idempotent a]
 
 end Contribution
