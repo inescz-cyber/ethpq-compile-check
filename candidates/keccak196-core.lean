@@ -3,11 +3,6 @@ import Mathlib.Tactic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Dimension.Finrank
 
-#check @Module.finrank_fintype_fun_eq_card
-#check @Module.finrank_pi
-#check @Pi.basisFun
-#check @Prod.fst_add
-#check @Prod.smul_fst
 
 set_option autoImplicit false
 set_option linter.unusedTactic false
@@ -279,7 +274,7 @@ lemma proj_injective (mu nu : C → C → F) :
     intro P x
     by_cases hPx : (x, (2 : Fin 5)) = P
     · rw [← hPx]
-      exact (hdiag P).2
+      exact (hdiag (x, 2)).2
     · have hcoord := congrFun hsub ⟨(P, x), hPx⟩
       rw [proj_apply] at hcoord
       simpa using hcoord
@@ -307,16 +302,16 @@ lemma beta_single {mu nu : C → C → F} {w : K mu nu} {P0 : C} {x0 : Fin 5}
       calc (x0, (2 : Fin 5)) = (x, 2) := by rw [h2]
         _ = P := hPx
         _ = P0 := h1
-    rw [if_neg hne, ← hPx]
+    rw [ite_eq_right hne, ← hPx]
     exact ((mem_K_iff.mp w.2).1 (x, 2)).2
   · have hcoord' := congrFun hw ⟨(P, x), hPx⟩
     rw [proj_apply, Pi.single_apply] at hcoord'
     by_cases hh : (P, x) = (P0, x0)
-    · rw [if_pos hh]
-      rw [if_pos (Subtype.ext hh)] at hcoord'
+    · rw [ite_eq_left hh]
+      rw [ite_eq_left (Subtype.ext hh)] at hcoord'
       exact hcoord'
-    · rw [if_neg hh]
-      rw [if_neg (fun hsub => hh (congrArg Subtype.val hsub))] at hcoord'
+    · rw [ite_eq_right hh]
+      rw [ite_eq_right (fun hsub => hh (congrArg Subtype.val hsub))] at hcoord'
       exact hcoord'
 
 /-- **Core lemma (LAPORAN §4).** For every field `F` and all parameters
@@ -324,11 +319,10 @@ lemma beta_single {mu nu : C → C → F} {w : K mu nu} {P0 : C} {x0 : Fin 5}
 theorem finrank_kernel_le_119 (mu nu : C → C → F) :
     Module.finrank F (K mu nu) ≤ 119 := by
   have hle : Module.finrank F (K mu nu) ≤ 120 := by
-    have h := LinearMap.finrank_le_finrank_of_injective (proj mu nu)
+    have h := LinearMap.finrank_le_finrank_of_injective (f := proj mu nu)
       (proj_injective mu nu)
     rwa [finrank_level] at h
   by_contra hnot
-  push_neg at hnot
   have heq : Module.finrank F (K mu nu) = 120 := by omega
   -- Equality of dimensions makes the injective projection surjective.
   have hsurj : Function.Surjective (proj mu nu) := by
@@ -369,7 +363,7 @@ theorem finrank_kernel_le_119 (mu nu : C → C → F) :
     have h := (hconst 0 P Q hPQ).1 x x'
     simp only [DU, U] at h
     rw [h02, hbeta P x, hbeta Q x, hbeta P x', hbeta Q x'] at h
-    simp [hQ, hP0, hP0', hQ0', hPQ, Ne.symm hPQ, hx'x] at h
+    simp [hQ, hP0, hP0', hQ0', Ne.symm hPQ, hx'x] at h
     exact h
   -- Step 2 (LAPORAN §4): the basis vector at `((0,0), 0)` forces
   -- `alpha^0 = 0`, contradicting the cycle.
@@ -379,7 +373,7 @@ theorem finrank_kernel_le_119 (mu nu : C → C → F) :
       if (P', x') = ((0, 0), 0) then 1 else 0 :=
     fun P' x' => beta_single hcoord hw
   have hbeta1 : w.1.2 (0, 0) (0, 2) = 1 := by
-    rw [hbeta (0, 0) 0, if_pos rfl]
+    rw [hbeta (0, 0) 0, ite_eq_left rfl]
   obtain ⟨hdiag, hconst⟩ := mem_K_iff.mp w.2
   have hA0 : Alev w.1 0 := by
     intro P x
@@ -400,7 +394,7 @@ theorem finrank_kernel_le_119 (mu nu : C → C → F) :
       -- `beta` factor vanishes: its only possible nonzero coordinate
       -- `((0,0), 0)` would give `P = (x, 0)`, excluded by `hP`.
       have hbeta0 : w.1.2 P (x, 2) = 0 := by
-        rw [hbeta P x, if_neg]
+        rw [hbeta P x, ite_eq_right]
         intro hh
         apply hP
         have h1 := congrArg Prod.fst hh
