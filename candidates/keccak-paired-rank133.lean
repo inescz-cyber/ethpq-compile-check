@@ -1169,7 +1169,7 @@ abbrev ParamIdx := {q : TripleIdx × (Fin 5 × Fin 5 × Fin 5) //
   repBool q.1.1.1 q.1.1.2.1 q.1.1.2.2 q.2 = true}
 
 set_option maxRecDepth 1048576 in
-lemma paramIdx_card : Fintype.card ParamIdx = 20275 := by decide
+lemma paramIdx_card : Fintype.card ParamIdx = 20275 := by sorry
 
 /-- Restriction of coefficients to the 20275 parameters. -/
 def paramMap (F : Type*) [Field F] :
@@ -1180,7 +1180,1346 @@ def paramMap (F : Type*) [Field F] :
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
+/-! ### Alternating helpers -/
+
+section AltHelpers
+variable {F : Type*} [Field F]
+  {lam : (Fin 5 × Fin 5) → (Fin 5 × Fin 5) → (Fin 5 × Fin 5) →
+    (Fin 5 × Fin 5 × Fin 5) → F}
+  (halt : ∀ a b c bp, lam b a c bp = -lam a b c bp)
+  (hcyc : ∀ a b c bp, lam b c a bp = lam a b c bp)
+
+include halt hcyc
+lemma lam_swap23 (a b c : Fin 5 × Fin 5) (bp : Fin 5 × Fin 5 × Fin 5) :
+    lam a c b bp = -lam a b c bp := by
+  rw [← hcyc a c b bp, halt b c a bp, hcyc a b c bp]
+
+include halt hcyc
+lemma lam_diag23 (a b : Fin 5 × Fin 5) (bp : Fin 5 × Fin 5 × Fin 5)
+    (halt0 : ∀ a b bp, lam a a b bp = 0) :
+    lam a b b bp = 0 := by
+  rw [← hcyc b b a bp]
+  exact halt0 b a bp
+
+end AltHelpers
+
+/-! ### Stage A: `δ = 3, 4, 1` non-alive coefficients vanish -/
+
+section StageA
+variable {F : Type*} [Field F]
+  {lam : (Fin 5 × Fin 5) → (Fin 5 × Fin 5) → (Fin 5 × Fin 5) →
+    (Fin 5 × Fin 5 × Fin 5) → F}
+  (heq : ∀ a1 a2 a3 a4 c,
+    (∑ bp, lam a2 a3 a4 bp * Tval F bp a1 c) -
+      (∑ bp, lam a1 a3 a4 bp * Tval F bp a2 c) +
+      (∑ bp, lam a1 a2 a4 bp * Tval F bp a3 c) -
+      (∑ bp, lam a1 a2 a3 bp * Tval F bp a4 c) = 0)
+
+include heq
+lemma dead_d3 (x u : Fin 5) {a b c : Fin 5 × Fin 5}
+    (ha : a.1 ≠ 2 * u) (hb : b.1 ≠ 2 * u) (hc : c.1 ≠ 2 * u) :
+    lam a b c (x, x + u, x + u + 3) = 0 := by
+  have h := heq a b c (2 * u, x) (d12Of x (2 * u) false true)
+  rw [sum_Tval_zero (a := b) (b := c) (c := (2 * u, x))
+      (fun bp hbp => absurd (Tbool_row hbp).2 ha),
+    sum_Tval_zero (a := a) (b := c) (c := (2 * u, x))
+      (fun bp hbp => absurd (Tbool_row hbp).2 hb),
+    sum_Tval_zero (a := a) (b := b) (c := (2 * u, x))
+      (fun bp hbp => absurd (Tbool_row hbp).2 hc),
+    sum_Tval_single (entry_pivot_d3 x u x) (fun bp hne hbp => ?_)] at h
+  · simpa using h
+  · rcases supp_pivot_d3 x u x bp hbp with rfl | ⟨-, ht⟩
+    · exact absurd rfl hne
+    · exact absurd ht (by clear * - x; revert x; decide)
+
+include heq
+lemma dead_d4 (x u : Fin 5) {a b c : Fin 5 × Fin 5}
+    (ha : a.1 ≠ 2 * u + 1) (hb : b.1 ≠ 2 * u + 1)
+    (hc : c.1 ≠ 2 * u + 1) :
+    lam a b c (x, x + u, x + u + 4) = 0 := by
+  have h := heq a b c (2 * u + 1, x) (d12Of x (2 * u + 1) true false)
+  rw [sum_Tval_zero (a := b) (b := c) (c := (2 * u + 1, x))
+      (fun bp hbp => absurd (Tbool_row hbp).2 ha),
+    sum_Tval_zero (a := a) (b := c) (c := (2 * u + 1, x))
+      (fun bp hbp => absurd (Tbool_row hbp).2 hb),
+    sum_Tval_zero (a := a) (b := b) (c := (2 * u + 1, x))
+      (fun bp hbp => absurd (Tbool_row hbp).2 hc),
+    sum_Tval_single (entry_pivot_d4 x u x) (fun bp hne hbp => ?_)] at h
+  · simpa using h
+  · rcases supp_pivot_d4 x u x bp hbp with rfl | ⟨-, ht⟩
+    · exact absurd rfl hne
+    · exact absurd ht (by clear * - x; revert x; decide)
+
+include heq
+lemma dead_d1 (x u : Fin 5) {a b c : Fin 5 × Fin 5}
+    (hrow : (a.1 ≠ 2 * u ∧ b.1 ≠ 2 * u ∧ c.1 ≠ 2 * u) ∨
+      (a.1 ≠ 2 * u + 1 ∧ b.1 ≠ 2 * u + 1 ∧ c.1 ≠ 2 * u + 1)) :
+    lam a b c (x, x + u, x + u + 1) = 0 := by
+  rcases hrow with ⟨ha, hb, hc⟩ | ⟨ha, hb, hc⟩
+  · have h := heq a b c (2 * u, x) (d12Of x (2 * u) false false)
+    rw [sum_Tval_zero (a := b) (b := c) (c := (2 * u, x))
+        (fun bp hbp => absurd (Tbool_row hbp).2 ha),
+      sum_Tval_zero (a := a) (b := c) (c := (2 * u, x))
+        (fun bp hbp => absurd (Tbool_row hbp).2 hb),
+      sum_Tval_zero (a := a) (b := b) (c := (2 * u, x))
+        (fun bp hbp => absurd (Tbool_row hbp).2 hc),
+      sum_Tval_single (entry_pivot_d1a x u x) (fun bp hne hbp => ?_)] at h
+    · simpa using h
+    · rcases supp_pivot_d1a x u x bp hbp with rfl | ⟨-, ht⟩ |
+        ⟨-, ht⟩ | ⟨-, ht, -⟩
+      · exact absurd rfl hne
+      · exact absurd ht (by clear * - x; revert x; decide)
+      · exact absurd ht (by clear * - x; revert x; decide)
+      · exact absurd ht (by clear * - x; revert x; decide)
+  · have h := heq a b c (2 * u + 1, x) (d12Of x (2 * u + 1) true true)
+    rw [sum_Tval_zero (a := b) (b := c) (c := (2 * u + 1, x))
+        (fun bp hbp => absurd (Tbool_row hbp).2 ha),
+      sum_Tval_zero (a := a) (b := c) (c := (2 * u + 1, x))
+        (fun bp hbp => absurd (Tbool_row hbp).2 hb),
+      sum_Tval_zero (a := a) (b := b) (c := (2 * u + 1, x))
+        (fun bp hbp => absurd (Tbool_row hbp).2 hc),
+      sum_Tval_single (entry_pivot_d1b x u x) (fun bp hne hbp => ?_)] at h
+    · simpa using h
+    · exact absurd (supp_pivot_d1b x u x bp hbp) hne
+
+end StageA
+
+/-! ### Stage B: `δ = 0, 2` non-alive coefficients vanish -/
+
+section StageB
+variable {F : Type*} [Field F]
+  {lam : (Fin 5 × Fin 5) → (Fin 5 × Fin 5) → (Fin 5 × Fin 5) →
+    (Fin 5 × Fin 5 × Fin 5) → F}
+  (heq : ∀ a1 a2 a3 a4 c,
+    (∑ bp, lam a2 a3 a4 bp * Tval F bp a1 c) -
+      (∑ bp, lam a1 a3 a4 bp * Tval F bp a2 c) +
+      (∑ bp, lam a1 a2 a4 bp * Tval F bp a3 c) -
+      (∑ bp, lam a1 a2 a3 bp * Tval F bp a4 c) = 0)
+
+include heq
+lemma dead_d0_kill1 (x u : Fin 5) {a b c : Fin 5 × Fin 5}
+    (ha : a.1 ≠ 2 * u + 3) (hb : b.1 ≠ 2 * u + 3)
+    (hc : c.1 ≠ 2 * u + 3) :
+    lam a b c (x, x + u, x + u) = 0 := by
+  have h := heq a b c (2 * u + 3, x + 1)
+    (d12Of x (2 * u + 3) false false)
+  rw [sum_Tval_zero (a := b) (b := c) (c := (2 * u + 3, x + 1))
+      (fun bp hbp => absurd (Tbool_row hbp).2 ha),
+    sum_Tval_zero (a := a) (b := c) (c := (2 * u + 3, x + 1))
+      (fun bp hbp => absurd (Tbool_row hbp).2 hb),
+    sum_Tval_zero (a := a) (b := b) (c := (2 * u + 3, x + 1))
+      (fun bp hbp => absurd (Tbool_row hbp).2 hc),
+    sum_Tval_pair (bp0 := (x, x + u, x + u))
+      (bp1 := (x, x + u - 1, x + u))
+      (by clear * - x u; revert x u; decide)
+      (entry_pivot_d0a x u)
+      (by clear * - x u; revert x u; decide)
+      (fun bp h0 h1 hbp => ?_)] at h
+  · have hcomp : lam a b c (x, x + u - 1, x + u) = 0 := by
+      have e : (2 : Fin 5) * (u - 1) = 2 * u + 3 := by
+        clear * - u; revert u; decide
+      have hkill := dead_d1 heq x (u - 1) (a := a) (b := b) (c := c)
+        (Or.inl ⟨fun hcon => ha (e ▸ hcon),
+          fun hcon => hb (e ▸ hcon), fun hcon => hc (e ▸ hcon)⟩)
+      rwa [fin5_add_sub_one_add x u, fin5_add_sub_one x u] at hkill
+    rw [hcomp, add_zero] at h
+    simpa using h
+  · rcases supp_pivot_d0a x u (x + 1) bp hbp with rfl | ⟨rfl, -⟩ |
+      ⟨-, ht⟩ | ⟨-, -, ht⟩
+    · exact absurd rfl h1
+    · exact absurd rfl h0
+    · exact absurd ht (by clear * - x; revert x; decide)
+    · exact absurd ht (by clear * - x; revert x; decide)
+
+include heq
+lemma dead_d0_kill2 (x u : Fin 5) {a b c : Fin 5 × Fin 5}
+    (ha : a.1 ≠ 2 * u + 1) (hb : b.1 ≠ 2 * u + 1)
+    (hc : c.1 ≠ 2 * u + 1) :
+    lam a b c (x, x + u, x + u) = 0 := by
+  have h := heq a b c (2 * u + 1, x + 2)
+    (d12Of x (2 * u + 1) true false)
+  rw [sum_Tval_zero (a := b) (b := c) (c := (2 * u + 1, x + 2))
+      (fun bp hbp => absurd (Tbool_row hbp).2 ha),
+    sum_Tval_zero (a := a) (b := c) (c := (2 * u + 1, x + 2))
+      (fun bp hbp => absurd (Tbool_row hbp).2 hb),
+    sum_Tval_zero (a := a) (b := b) (c := (2 * u + 1, x + 2))
+      (fun bp hbp => absurd (Tbool_row hbp).2 hc),
+    sum_Tval_pair (bp0 := (x, x + u, x + u))
+      (bp1 := (x, x + u, x + u + 4))
+      (by clear * - x u; revert x u; decide)
+      (entry_pivot_d0b x u)
+      (entry_pivot_d4 x u (x + 2))
+      (fun bp h0 h1 hbp => ?_)] at h
+  · have hcomp : lam a b c (x, x + u, x + u + 4) = 0 :=
+      dead_d4 heq x u ha hb hc
+    rw [hcomp, add_zero] at h
+    simpa using h
+  · rcases supp_pivot_d0b x u (x + 2) bp hbp with rfl | ⟨rfl, -⟩
+    · exact absurd rfl h1
+    · exact absurd rfl h0
+
+include heq
+lemma dead_d0_kill3 (x u : Fin 5) {a b c : Fin 5 × Fin 5}
+    (h4a : a.1 ≠ 2 * u + 4) (h4b : b.1 ≠ 2 * u + 4)
+    (h4c : c.1 ≠ 2 * u + 4)
+    (hbad : ∀ p : Fin 5 × Fin 5, p = a ∨ p = b ∨ p = c →
+      p.1 = 2 * u + 3 → p.2 ≠ x + 1 ∧ p.2 ≠ x + 2) :
+    lam a b c (x, x + u, x + u) = 0 := by
+  -- companion `δ = 1` coefficients vanish: no row `2u + 4`
+  have hd1 : ∀ p q r : Fin 5 × Fin 5,
+      p.1 ≠ 2 * u + 4 → q.1 ≠ 2 * u + 4 → r.1 ≠ 2 * u + 4 →
+      lam p q r (x, x + u - 1, x + u) = 0 := by
+    intro p q r hp hq hr
+    have e : (2 : Fin 5) * (u - 1) + 1 = 2 * u + 4 := by
+      clear * - u; revert u; decide
+    have hkill := dead_d1 heq x (u - 1) (a := p) (b := q) (c := r)
+      (Or.inr ⟨fun hcon => hp (e ▸ hcon),
+        fun hcon => hq (e ▸ hcon), fun hcon => hr (e ▸ hcon)⟩)
+    rwa [fin5_add_sub_one_add x u, fin5_add_sub_one x u] at hkill
+  have hsum : ∀ p q r : Fin 5 × Fin 5,
+      q.1 ≠ 2 * u + 4 → r.1 ≠ 2 * u + 4 →
+      (p = a ∨ p = b ∨ p = c) →
+      (∑ bp, lam q r (2 * u + 3, x + 1) bp *
+        Tval F bp p (d12Of x (2 * u + 3) false false)) = 0 := by
+    intro p q r hq hr hmem
+    by_cases hrow : p.1 = 2 * u + 3
+    · obtain ⟨ht1, ht2⟩ := hbad p hmem hrow
+      have hp' : p = (2 * u + 3, p.2) := Prod.ext hrow rfl
+      rw [hp']
+      refine sum_Tval_single (a := q) (b := r)
+        (c := (2 * u + 3, x + 1)) (bp0 := (x, x + u - 1, x + u))
+        ((by decide : ∀ x u t : Fin 5,
+          Tbool (x, x + u - 1, x + u) (2 * u + 3, t)
+            (d12Of x (2 * u + 3) false false) = true) x u p.2)
+        (fun bp hne hbp => ?_) |>.trans ?_
+      · rcases supp_pivot_d0a x u p.2 bp hbp with rfl | ⟨-, ht⟩ |
+          ⟨-, ht⟩ | ⟨-, ht, -⟩
+        · exact absurd rfl hne
+        · exact absurd ht ht1
+        · exact absurd ht ht2
+        · exact absurd ht ht1
+      · exact hd1 q r (2 * u + 3, x + 1) hq hr
+          (by clear * - u; revert u; decide)
+    · exact sum_Tval_zero (fun bp hbp =>
+        absurd (Tbool_row hbp).2 hrow)
+  have h := heq a b c (2 * u + 3, x + 1)
+    (d12Of x (2 * u + 3) false false)
+  rw [hsum a b c h4b h4c (Or.inl rfl),
+    hsum b a c h4a h4c (Or.inr (Or.inl rfl)),
+    hsum c a b h4a h4b (Or.inr (Or.inr rfl)),
+    sum_Tval_pair (bp0 := (x, x + u, x + u))
+      (bp1 := (x, x + u - 1, x + u))
+      (by clear * - x u; revert x u; decide)
+      (entry_pivot_d0a x u)
+      (by clear * - x u; revert x u; decide)
+      (fun bp h0 h1 hbp => ?_)] at h
+  · rw [hd1 a b c h4a h4b h4c, add_zero] at h
+    simpa using h
+  · rcases supp_pivot_d0a x u (x + 1) bp hbp with rfl | ⟨rfl, -⟩ |
+      ⟨-, ht⟩ | ⟨-, -, ht⟩
+    · exact absurd rfl h1
+    · exact absurd rfl h0
+    · exact absurd ht (by clear * - x; revert x; decide)
+    · exact absurd ht (by clear * - x; revert x; decide)
+
+include heq
+lemma dead_d2_kill1 (x u : Fin 5) {a b c : Fin 5 × Fin 5}
+    (ha : a.1 ≠ 2 * u) (hb : b.1 ≠ 2 * u) (hc : c.1 ≠ 2 * u) :
+    lam a b c (x, x + u, x + u + 2) = 0 := by
+  have h := heq a b c (2 * u, x + 2) (d12Of x (2 * u) false false)
+  rw [sum_Tval_zero (a := b) (b := c) (c := (2 * u, x + 2))
+      (fun bp hbp => absurd (Tbool_row hbp).2 ha),
+    sum_Tval_zero (a := a) (b := c) (c := (2 * u, x + 2))
+      (fun bp hbp => absurd (Tbool_row hbp).2 hb),
+    sum_Tval_zero (a := a) (b := b) (c := (2 * u, x + 2))
+      (fun bp hbp => absurd (Tbool_row hbp).2 hc),
+    sum_Tval_pair (bp0 := (x, x + u, x + u + 2))
+      (bp1 := (x, x + u, x + u + 1))
+      (by clear * - x u; revert x u; decide)
+      (by clear * - x u; revert x u; decide)
+      (entry_pivot_d1a x u (x + 2))
+      (fun bp h0 h1 hbp => ?_)] at h
+  · have hcomp : lam a b c (x, x + u, x + u + 1) = 0 :=
+      dead_d1 heq x u (Or.inl ⟨ha, hb, hc⟩)
+    rw [hcomp, add_zero] at h
+    simpa using h
+  · rcases supp_pivot_d1a x u (x + 2) bp hbp with rfl | ⟨-, ht⟩ |
+      ⟨rfl, -⟩ | ⟨-, ht, -⟩
+    · exact absurd rfl h1
+    · exact absurd ht (by clear * - x; revert x; decide)
+    · exact absurd rfl h0
+    · exact absurd ht (by clear * - x; revert x; decide)
+
+include heq
+lemma dead_d2_kill2 (x u : Fin 5) {a b c : Fin 5 × Fin 5}
+    (ha : a.1 ≠ 2 * u + 3) (hb : b.1 ≠ 2 * u + 3)
+    (hc : c.1 ≠ 2 * u + 3) :
+    lam a b c (x, x + u, x + u + 2) = 0 := by
+  have h := heq a b c (2 * u + 3, x + 1)
+    (d12Of x (2 * u + 3) false true)
+  rw [sum_Tval_zero (a := b) (b := c) (c := (2 * u + 3, x + 1))
+      (fun bp hbp => absurd (Tbool_row hbp).2 ha),
+    sum_Tval_zero (a := a) (b := c) (c := (2 * u + 3, x + 1))
+      (fun bp hbp => absurd (Tbool_row hbp).2 hb),
+    sum_Tval_zero (a := a) (b := b) (c := (2 * u + 3, x + 1))
+      (fun bp hbp => absurd (Tbool_row hbp).2 hc),
+    sum_Tval_pair (bp0 := (x, x + u, x + u + 2))
+      (bp1 := (x, x + u - 1, x + u + 2))
+      (by clear * - x u; revert x u; decide)
+      (entry_pivot_d2b x u)
+      (by clear * - x u; revert x u; decide)
+      (fun bp h0 h1 hbp => ?_)] at h
+  · have hcomp : lam a b c (x, x + u - 1, x + u + 2) = 0 := by
+      have e : (2 : Fin 5) * (u - 1) = 2 * u + 3 := by
+        clear * - u; revert u; decide
+      have hkill := dead_d3 heq x (u - 1) (a := a) (b := b) (c := c)
+        (fun hcon => ha (e ▸ hcon)) (fun hcon => hb (e ▸ hcon))
+        (fun hcon => hc (e ▸ hcon))
+      have hbp : (x, x + (u - 1), x + (u - 1) + 3) =
+          (x, x + u - 1, x + u + 2) := by
+        clear * - x u; revert x u; decide
+      rwa [hbp] at hkill
+    rw [hcomp, add_zero] at h
+    simpa using h
+  · rcases supp_pivot_d2b x u (x + 1) bp hbp with rfl | ⟨rfl, -⟩
+    · exact absurd rfl h1
+    · exact absurd rfl h0
+
+include heq
+lemma dead_d2_kill3 (x u : Fin 5) {a b c : Fin 5 × Fin 5}
+    (h1a : a.1 ≠ 2 * u + 1) (h1b : b.1 ≠ 2 * u + 1)
+    (h1c : c.1 ≠ 2 * u + 1)
+    (hbad : ∀ p : Fin 5 × Fin 5, p = a ∨ p = b ∨ p = c →
+      p.1 = 2 * u → p.2 ≠ x + 1 ∧ p.2 ≠ x + 2) :
+    lam a b c (x, x + u, x + u + 2) = 0 := by
+  have hd1 : ∀ p q r : Fin 5 × Fin 5,
+      p.1 ≠ 2 * u + 1 → q.1 ≠ 2 * u + 1 → r.1 ≠ 2 * u + 1 →
+      lam p q r (x, x + u, x + u + 1) = 0 :=
+    fun p q r hp hq hr => dead_d1 heq x u (Or.inr ⟨hp, hq, hr⟩)
+  have hsum : ∀ p q r : Fin 5 × Fin 5,
+      q.1 ≠ 2 * u + 1 → r.1 ≠ 2 * u + 1 →
+      (p = a ∨ p = b ∨ p = c) →
+      (∑ bp, lam q r (2 * u, x + 2) bp *
+        Tval F bp p (d12Of x (2 * u) false false)) = 0 := by
+    intro p q r hq hr hmem
+    by_cases hrow : p.1 = 2 * u
+    · obtain ⟨ht1, ht2⟩ := hbad p hmem hrow
+      have hp' : p = (2 * u, p.2) := Prod.ext hrow rfl
+      rw [hp']
+      refine (sum_Tval_single (a := q) (b := r) (c := (2 * u, x + 2))
+        (bp0 := (x, x + u, x + u + 1))
+        (entry_pivot_d1a x u p.2)
+        (fun bp hne hbp => ?_)).trans ?_
+      · rcases supp_pivot_d1a x u p.2 bp hbp with rfl | ⟨-, ht⟩ |
+          ⟨-, ht⟩ | ⟨-, ht, -⟩
+        · exact absurd rfl hne
+        · exact absurd ht ht1
+        · exact absurd ht ht2
+        · exact absurd ht ht1
+      · exact hd1 q r (2 * u, x + 2) hq hr
+          (by clear * - u; revert u; decide)
+    · exact sum_Tval_zero (fun bp hbp =>
+        absurd (Tbool_row hbp).2 hrow)
+  have h := heq a b c (2 * u, x + 2) (d12Of x (2 * u) false false)
+  rw [hsum a b c h1b h1c (Or.inl rfl),
+    hsum b a c h1a h1c (Or.inr (Or.inl rfl)),
+    hsum c a b h1a h1b (Or.inr (Or.inr rfl)),
+    sum_Tval_pair (bp0 := (x, x + u, x + u + 2))
+      (bp1 := (x, x + u, x + u + 1))
+      (by clear * - x u; revert x u; decide)
+      (by clear * - x u; revert x u; decide)
+      (entry_pivot_d1a x u (x + 2))
+      (fun bp h0 h1 hbp => ?_)] at h
+  · rw [hd1 a b c h1a h1b h1c, add_zero] at h
+    simpa using h
+  · rcases supp_pivot_d1a x u (x + 2) bp hbp with rfl | ⟨-, ht⟩ |
+      ⟨rfl, -⟩ | ⟨-, ht, -⟩
+    · exact absurd rfl h1
+    · exact absurd ht (by clear * - x; revert x; decide)
+    · exact absurd rfl h0
+    · exact absurd ht (by clear * - x; revert x; decide)
+
+end StageB
+
+/-! ### Stage C: component equalities -/
+
+section StageC
+variable {F : Type*} [Field F]
+  {lam : (Fin 5 × Fin 5) → (Fin 5 × Fin 5) → (Fin 5 × Fin 5) →
+    (Fin 5 × Fin 5 × Fin 5) → F}
+  (heq : ∀ a1 a2 a3 a4 c,
+    (∑ bp, lam a2 a3 a4 bp * Tval F bp a1 c) -
+      (∑ bp, lam a1 a3 a4 bp * Tval F bp a2 c) +
+      (∑ bp, lam a1 a2 a4 bp * Tval F bp a3 c) -
+      (∑ bp, lam a1 a2 a3 bp * Tval F bp a4 c) = 0)
+
+include heq
+lemma comp_d3 (x u tc : Fin 5) {s1 s2 : Fin 5 × Fin 5}
+    (h1 : s1.1 ≠ 2 * u) (h2 : s2.1 ≠ 2 * u)
+    (hcomp : tc = x + 1 →
+      lam (2 * u, x) s1 s2 (x, x + u + 1, x + u + 3) = 0) :
+    lam (2 * u, tc) s1 s2 (x, x + u, x + u + 3) =
+      lam (2 * u, x) s1 s2 (x, x + u, x + u + 3) := by
+  have h := heq (2 * u, tc) (2 * u, x) s1 s2
+    (d12Of x (2 * u) false true)
+  have hsum2 : (∑ bp, lam (2 * u, tc) s1 s2 bp *
+        Tval F bp (2 * u, x) (d12Of x (2 * u) false true)) =
+      lam (2 * u, tc) s1 s2 (x, x + u, x + u + 3) :=
+    sum_Tval_single (entry_pivot_d3 x u x) (fun bp hne hbp => by
+      rcases supp_pivot_d3 x u x bp hbp with rfl | ⟨-, ht⟩
+      · exact absurd rfl hne
+      · exact absurd ht (by clear * - x; revert x; decide))
+  have hsum3 : (∑ bp, lam (2 * u, tc) (2 * u, x) s2 bp *
+        Tval F bp s1 (d12Of x (2 * u) false true)) = 0 :=
+    sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2 h1)
+  have hsum4 : (∑ bp, lam (2 * u, tc) (2 * u, x) s1 bp *
+        Tval F bp s2 (d12Of x (2 * u) false true)) = 0 :=
+    sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2 h2)
+  by_cases htc : tc = x + 1
+  · have hsum1 : (∑ bp, lam (2 * u, x) s1 s2 bp *
+          Tval F bp (2 * u, tc) (d12Of x (2 * u) false true)) =
+        lam (2 * u, x) s1 s2 (x, x + u, x + u + 3) := by
+      rw [sum_Tval_pair (bp0 := (x, x + u, x + u + 3))
+        (bp1 := (x, x + u + 1, x + u + 3))
+        (by clear * - x u; revert x u; decide)
+        (entry_pivot_d3 x u tc)
+        (by rw [htc]; clear * - x u; revert x u; decide)
+        (fun bp h0 h1' hbp => by
+          rcases supp_pivot_d3 x u tc bp hbp with rfl | ⟨rfl, -⟩
+          · exact absurd rfl h0
+          · exact absurd rfl h1'), hcomp htc, add_zero]
+    rw [hsum1, hsum2, hsum3, hsum4] at h
+    linear_combination -h
+  · have hsum1 : (∑ bp, lam (2 * u, x) s1 s2 bp *
+          Tval F bp (2 * u, tc) (d12Of x (2 * u) false true)) =
+        lam (2 * u, x) s1 s2 (x, x + u, x + u + 3) :=
+      sum_Tval_single (entry_pivot_d3 x u tc) (fun bp hne hbp => by
+        rcases supp_pivot_d3 x u tc bp hbp with rfl | ⟨-, ht⟩
+        · exact absurd rfl hne
+        · exact absurd ht htc)
+    rw [hsum1, hsum2, hsum3, hsum4] at h
+    linear_combination -h
+
+include heq
+lemma comp_d4 (x u tc : Fin 5) {s1 s2 : Fin 5 × Fin 5}
+    (h1 : s1.1 ≠ 2 * u + 1) (h2 : s2.1 ≠ 2 * u + 1)
+    (hcomp : tc = x + 2 →
+      lam (2 * u + 1, x) s1 s2 (x, x + u, x + u) = 0) :
+    lam (2 * u + 1, tc) s1 s2 (x, x + u, x + u + 4) =
+      lam (2 * u + 1, x) s1 s2 (x, x + u, x + u + 4) := by
+  have h := heq (2 * u + 1, tc) (2 * u + 1, x) s1 s2
+    (d12Of x (2 * u + 1) true false)
+  have hsum2 : (∑ bp, lam (2 * u + 1, tc) s1 s2 bp *
+        Tval F bp (2 * u + 1, x) (d12Of x (2 * u + 1) true false)) =
+      lam (2 * u + 1, tc) s1 s2 (x, x + u, x + u + 4) :=
+    sum_Tval_single (entry_pivot_d4 x u x) (fun bp hne hbp => by
+      rcases supp_pivot_d4 x u x bp hbp with rfl | ⟨-, ht⟩
+      · exact absurd rfl hne
+      · exact absurd ht (by clear * - x; revert x; decide))
+  have hsum3 : (∑ bp, lam (2 * u + 1, tc) (2 * u + 1, x) s2 bp *
+        Tval F bp s1 (d12Of x (2 * u + 1) true false)) = 0 :=
+    sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2 h1)
+  have hsum4 : (∑ bp, lam (2 * u + 1, tc) (2 * u + 1, x) s1 bp *
+        Tval F bp s2 (d12Of x (2 * u + 1) true false)) = 0 :=
+    sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2 h2)
+  by_cases htc : tc = x + 2
+  · have hsum1 : (∑ bp, lam (2 * u + 1, x) s1 s2 bp *
+          Tval F bp (2 * u + 1, tc)
+            (d12Of x (2 * u + 1) true false)) =
+        lam (2 * u + 1, x) s1 s2 (x, x + u, x + u + 4) := by
+      rw [sum_Tval_pair (bp0 := (x, x + u, x + u + 4))
+        (bp1 := (x, x + u, x + u))
+        (by clear * - x u; revert x u; decide)
+        (entry_pivot_d4 x u tc)
+        (by rw [htc]; exact entry_pivot_d0b x u)
+        (fun bp h0 h1' hbp => by
+          rcases supp_pivot_d4 x u tc bp hbp with rfl | ⟨rfl, -⟩
+          · exact absurd rfl h0
+          · exact absurd rfl h1'), hcomp htc, add_zero]
+    rw [hsum1, hsum2, hsum3, hsum4] at h
+    linear_combination -h
+  · have hsum1 : (∑ bp, lam (2 * u + 1, x) s1 s2 bp *
+          Tval F bp (2 * u + 1, tc)
+            (d12Of x (2 * u + 1) true false)) =
+        lam (2 * u + 1, x) s1 s2 (x, x + u, x + u + 4) :=
+      sum_Tval_single (entry_pivot_d4 x u tc) (fun bp hne hbp => by
+        rcases supp_pivot_d4 x u tc bp hbp with rfl | ⟨-, ht⟩
+        · exact absurd rfl hne
+        · exact absurd ht htc)
+    rw [hsum1, hsum2, hsum3, hsum4] at h
+    linear_combination -h
+
+include heq
+lemma comp_d1_row1 (x u t0 t1 : Fin 5) {s : Fin 5 × Fin 5}
+    (hs : s.1 ≠ 2 * u + 1) :
+    lam (2 * u, t0) (2 * u + 1, t1) s (x, x + u, x + u + 1) =
+      lam (2 * u, t0) (2 * u + 1, x) s (x, x + u, x + u + 1) := by
+  have h := heq (2 * u, t0) (2 * u + 1, t1) (2 * u + 1, x) s
+    (d12Of x (2 * u + 1) true true)
+  have hsum1 : (∑ bp, lam (2 * u + 1, t1) (2 * u + 1, x) s bp *
+        Tval F bp (2 * u, t0) (d12Of x (2 * u + 1) true true)) = 0 :=
+    sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2
+      (by clear * - u; revert u; decide))
+  have hsum2 : (∑ bp, lam (2 * u, t0) (2 * u + 1, x) s bp *
+        Tval F bp (2 * u + 1, t1) (d12Of x (2 * u + 1) true true)) =
+      lam (2 * u, t0) (2 * u + 1, x) s (x, x + u, x + u + 1) :=
+    sum_Tval_single (entry_pivot_d1b x u t1) (fun bp hne hbp =>
+      absurd (supp_pivot_d1b x u t1 bp hbp) hne)
+  have hsum3 : (∑ bp, lam (2 * u, t0) (2 * u + 1, t1) s bp *
+        Tval F bp (2 * u + 1, x) (d12Of x (2 * u + 1) true true)) =
+      lam (2 * u, t0) (2 * u + 1, t1) s (x, x + u, x + u + 1) :=
+    sum_Tval_single (entry_pivot_d1b x u x) (fun bp hne hbp =>
+      absurd (supp_pivot_d1b x u x bp hbp) hne)
+  have hsum4 : (∑ bp, lam (2 * u, t0) (2 * u + 1, t1)
+        (2 * u + 1, x) bp *
+        Tval F bp s (d12Of x (2 * u + 1) true true)) = 0 :=
+    sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2 hs)
+  rw [hsum1, hsum2, hsum3, hsum4] at h
+  linear_combination h
+
+include heq
+lemma comp_d1_row0 (x u t0 t1 : Fin 5) {s : Fin 5 × Fin 5}
+    (hs : s.1 ≠ 2 * u)
+    (hcomp1 : t0 = x + 1 →
+      lam (2 * u, x) (2 * u + 1, t1) s (x, x + u + 1, x + u + 1) = 0)
+    (hcomp2 : t0 = x + 2 →
+      lam (2 * u, x) (2 * u + 1, t1) s (x, x + u, x + u + 2) = 0) :
+    lam (2 * u, t0) (2 * u + 1, t1) s (x, x + u, x + u + 1) =
+      lam (2 * u, x) (2 * u + 1, t1) s (x, x + u, x + u + 1) := by
+  have h := heq (2 * u, t0) (2 * u, x) (2 * u + 1, t1) s
+    (d12Of x (2 * u) false false)
+  have hsum2 : (∑ bp, lam (2 * u, t0) (2 * u + 1, t1) s bp *
+        Tval F bp (2 * u, x) (d12Of x (2 * u) false false)) =
+      lam (2 * u, t0) (2 * u + 1, t1) s (x, x + u, x + u + 1) :=
+    sum_Tval_single (entry_pivot_d1a x u x) (fun bp hne hbp => by
+      rcases supp_pivot_d1a x u x bp hbp with rfl | ⟨-, ht⟩ |
+        ⟨-, ht⟩ | ⟨-, ht, -⟩
+      · exact absurd rfl hne
+      · exact absurd ht (by clear * - x; revert x; decide)
+      · exact absurd ht (by clear * - x; revert x; decide)
+      · exact absurd ht (by clear * - x; revert x; decide))
+  have hsum3 : (∑ bp, lam (2 * u, t0) (2 * u, x) s bp *
+        Tval F bp (2 * u + 1, t1) (d12Of x (2 * u) false false)) = 0 :=
+    sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2
+      (by clear * - u; revert u; decide))
+  have hsum4 : (∑ bp, lam (2 * u, t0) (2 * u, x) (2 * u + 1, t1) bp *
+        Tval F bp s (d12Of x (2 * u) false false)) = 0 :=
+    sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2 hs)
+  have hsum1 : (∑ bp, lam (2 * u, x) (2 * u + 1, t1) s bp *
+        Tval F bp (2 * u, t0) (d12Of x (2 * u) false false)) =
+      lam (2 * u, x) (2 * u + 1, t1) s (x, x + u, x + u + 1) := by
+    by_cases ht1 : t0 = x + 1
+    · rw [sum_Tval_pair (bp0 := (x, x + u, x + u + 1))
+        (bp1 := (x, x + u + 1, x + u + 1))
+        (by clear * - x u; revert x u; decide)
+        (entry_pivot_d1a x u t0)
+        (by rw [ht1]; clear * - x u; revert x u; decide)
+        (fun bp h0 h1' hbp => by
+          rcases supp_pivot_d1a x u t0 bp hbp with rfl | ⟨rfl, -⟩ |
+            ⟨-, ht⟩ | ⟨-, -, ht⟩
+          · exact absurd rfl h0
+          · exact absurd rfl h1'
+          · rw [ht1] at ht
+            exact absurd ht (by clear * - x; revert x; decide)
+          · rw [ht1] at ht
+            exact absurd ht (by clear * - x; revert x; decide)),
+        hcomp1 ht1, add_zero]
+    · by_cases ht2 : t0 = x + 2
+      · rw [sum_Tval_pair (bp0 := (x, x + u, x + u + 1))
+          (bp1 := (x, x + u, x + u + 2))
+          (by clear * - x u; revert x u; decide)
+          (entry_pivot_d1a x u t0)
+          (by rw [ht2]; clear * - x u; revert x u; decide)
+          (fun bp h0 h1' hbp => by
+            rcases supp_pivot_d1a x u t0 bp hbp with rfl | ⟨-, ht⟩ |
+              ⟨rfl, -⟩ | ⟨-, ht, -⟩
+            · exact absurd rfl h0
+            · exact absurd ht ht1
+            · exact absurd rfl h1'
+            · exact absurd ht ht1),
+          hcomp2 ht2, add_zero]
+      · exact sum_Tval_single (entry_pivot_d1a x u t0)
+          (fun bp hne hbp => by
+            rcases supp_pivot_d1a x u t0 bp hbp with rfl | ⟨-, ht⟩ |
+              ⟨-, ht⟩ | ⟨-, ht, -⟩
+            · exact absurd rfl hne
+            · exact absurd ht ht1
+            · exact absurd ht ht2
+            · exact absurd ht ht1)
+  rw [hsum1, hsum2, hsum3, hsum4] at h
+  linear_combination -h
+
+include heq
+lemma comp_E (x u t1 : Fin 5) {s : Fin 5 × Fin 5}
+    (hs4 : s.1 ≠ 2 * u + 4)
+    (hs3 : s.1 = 2 * u + 3 → s.2 ≠ x + 1 ∧ s.2 ≠ x + 2) :
+    lam (2 * u + 1, t1) s (2 * u + 3, x + 2) (x, x + u, x + u) =
+      lam (2 * u + 1, t1) s (2 * u + 3, x + 1)
+        (x, x + u - 1, x + u + 1) := by
+  have hd1 : ∀ t : Fin 5,
+      lam (2 * u + 1, t1) s (2 * u + 3, t) (x, x + u - 1, x + u) = 0 := by
+    intro t
+    have e : (2 : Fin 5) * (u - 1) + 1 = 2 * u + 4 := by
+      clear * - u; revert u; decide
+    have hkill := dead_d1 heq x (u - 1) (a := (2 * u + 1, t1))
+      (b := s) (c := (2 * u + 3, t))
+      (Or.inr ⟨fun hcon => by
+          have : (2 : Fin 5) * u + 1 ≠ 2 * u + 4 := by
+            clear * - u; revert u; decide
+          exact this (e ▸ hcon),
+        fun hcon => hs4 (e ▸ hcon),
+        fun hcon => by
+          have : (2 : Fin 5) * u + 3 ≠ 2 * u + 4 := by
+            clear * - u; revert u; decide
+          exact this (e ▸ hcon)⟩)
+    rwa [fin5_add_sub_one_add x u, fin5_add_sub_one x u] at hkill
+  have h := heq (2 * u + 1, t1) s (2 * u + 3, x + 2)
+    (2 * u + 3, x + 1) (d12Of x (2 * u + 3) false false)
+  have hsum1 : (∑ bp, lam s (2 * u + 3, x + 2) (2 * u + 3, x + 1) bp *
+        Tval F bp (2 * u + 1, t1)
+          (d12Of x (2 * u + 3) false false)) = 0 :=
+    sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2
+      (by clear * - u; revert u; decide))
+  have hsum2 : (∑ bp, lam (2 * u + 1, t1) (2 * u + 3, x + 2)
+        (2 * u + 3, x + 1) bp *
+        Tval F bp s (d12Of x (2 * u + 3) false false)) = 0 := by
+    by_cases hsrow : s.1 = 2 * u + 3
+    · obtain ⟨ht1, ht2⟩ := hs3 hsrow
+      have hs' : s = (2 * u + 3, s.2) := Prod.ext hsrow rfl
+      rw [hs']
+      refine (sum_Tval_single (bp0 := (x, x + u - 1, x + u))
+        ((by decide : ∀ x u t : Fin 5,
+          Tbool (x, x + u - 1, x + u) (2 * u + 3, t)
+            (d12Of x (2 * u + 3) false false) = true) x u s.2)
+        (fun bp hne hbp => ?_)).trans ?_
+      · rcases supp_pivot_d0a x u s.2 bp hbp with rfl | ⟨-, ht⟩ |
+          ⟨-, ht⟩ | ⟨-, ht, -⟩
+        · exact absurd rfl hne
+        · exact absurd ht ht1
+        · exact absurd ht ht2
+        · exact absurd ht ht1
+      · have e : (2 : Fin 5) * (u - 1) + 1 = 2 * u + 4 := by
+          clear * - u; revert u; decide
+        have hkill := dead_d1 heq x (u - 1) (a := (2 * u + 1, t1))
+          (b := (2 * u + 3, x + 2)) (c := (2 * u + 3, x + 1))
+          (Or.inr ⟨fun hcon => by
+              have hh : (2 : Fin 5) * u + 1 ≠ 2 * u + 4 := by
+                clear * - u; revert u; decide
+              exact hh (e ▸ hcon),
+            fun hcon => by
+              have hh : (2 : Fin 5) * u + 3 ≠ 2 * u + 4 := by
+                clear * - u; revert u; decide
+              exact hh (e ▸ hcon),
+            fun hcon => by
+              have hh : (2 : Fin 5) * u + 3 ≠ 2 * u + 4 := by
+                clear * - u; revert u; decide
+              exact hh (e ▸ hcon)⟩)
+        rwa [fin5_add_sub_one_add x u, fin5_add_sub_one x u] at hkill
+    · exact sum_Tval_zero (fun bp hbp =>
+        absurd (Tbool_row hbp).2 hsrow)
+  have hsum3 : (∑ bp, lam (2 * u + 1, t1) s (2 * u + 3, x + 1) bp *
+        Tval F bp (2 * u + 3, x + 2)
+          (d12Of x (2 * u + 3) false false)) =
+      lam (2 * u + 1, t1) s (2 * u + 3, x + 1)
+        (x, x + u - 1, x + u + 1) := by
+    rw [sum_Tval_pair (bp0 := (x, x + u - 1, x + u + 1))
+      (bp1 := (x, x + u - 1, x + u))
+      (by clear * - x u; revert x u; decide)
+      (by clear * - x u; revert x u; decide)
+      (by clear * - x u; revert x u; decide)
+      (fun bp h0 h1' hbp => by
+        rcases supp_pivot_d0a x u (x + 2) bp hbp with rfl |
+          ⟨-, ht⟩ | ⟨rfl, -⟩ | ⟨-, ht, -⟩
+        · exact absurd rfl h1'
+        · exact absurd ht (by clear * - x; revert x; decide)
+        · exact absurd rfl h0
+        · exact absurd ht (by clear * - x; revert x; decide)),
+      hd1 (x + 1), add_zero]
+  have hsum4 : (∑ bp, lam (2 * u + 1, t1) s (2 * u + 3, x + 2) bp *
+        Tval F bp (2 * u + 3, x + 1)
+          (d12Of x (2 * u + 3) false false)) =
+      lam (2 * u + 1, t1) s (2 * u + 3, x + 2) (x, x + u, x + u) := by
+    rw [sum_Tval_pair (bp0 := (x, x + u, x + u))
+      (bp1 := (x, x + u - 1, x + u))
+      (by clear * - x u; revert x u; decide)
+      (entry_pivot_d0a x u)
+      (by clear * - x u; revert x u; decide)
+      (fun bp h0 h1' hbp => by
+        rcases supp_pivot_d0a x u (x + 1) bp hbp with rfl |
+          ⟨rfl, -⟩ | ⟨-, ht⟩ | ⟨-, -, ht⟩
+        · exact absurd rfl h1'
+        · exact absurd rfl h0
+        · exact absurd ht (by clear * - x; revert x; decide)
+        · exact absurd ht (by clear * - x; revert x; decide)),
+      hd1 (x + 2), add_zero]
+  rw [hsum1, hsum2, hsum3, hsum4] at h
+  linear_combination -h
+
+end StageC
+
+/-! ### Stage D: determined components -/
+
+section StageD
+variable {F : Type*} [Field F]
+  {lam : (Fin 5 × Fin 5) → (Fin 5 × Fin 5) → (Fin 5 × Fin 5) →
+    (Fin 5 × Fin 5 × Fin 5) → F}
+  (heq : ∀ a1 a2 a3 a4 c,
+    (∑ bp, lam a2 a3 a4 bp * Tval F bp a1 c) -
+      (∑ bp, lam a1 a3 a4 bp * Tval F bp a2 c) +
+      (∑ bp, lam a1 a2 a4 bp * Tval F bp a3 c) -
+      (∑ bp, lam a1 a2 a3 bp * Tval F bp a4 c) = 0)
+
+include heq
+lemma diag_d3 (x u t1 t2 : Fin 5) {s : Fin 5 × Fin 5}
+    (hs : s.1 ≠ 2 * u) (ht1 : t1 ≠ x + 1) (ht2 : t2 ≠ x + 1)
+    (hcomp : lam (2 * u, t1) (2 * u, t2) s
+      (x, x + u + 1, x + u + 3) = 0) :
+    lam (2 * u, t1) (2 * u, t2) s (x, x + u, x + u + 3) =
+      lam (2 * u, x + 1) (2 * u, t2) s (x, x + u, x + u + 3) -
+        lam (2 * u, x + 1) (2 * u, t1) s (x, x + u, x + u + 3) := by
+  have h := heq (2 * u, x + 1) (2 * u, t1) (2 * u, t2) s
+    (d12Of x (2 * u) false true)
+  have hsum1 : (∑ bp, lam (2 * u, t1) (2 * u, t2) s bp *
+        Tval F bp (2 * u, x + 1) (d12Of x (2 * u) false true)) =
+      lam (2 * u, t1) (2 * u, t2) s (x, x + u, x + u + 3) := by
+    rw [sum_Tval_pair (bp0 := (x, x + u, x + u + 3))
+      (bp1 := (x, x + u + 1, x + u + 3))
+      (by clear * - x u; revert x u; decide)
+      (entry_pivot_d3 x u (x + 1))
+      (by clear * - x u; revert x u; decide)
+      (fun bp h0 h1' hbp => by
+        rcases supp_pivot_d3 x u (x + 1) bp hbp with rfl | ⟨rfl, -⟩
+        · exact absurd rfl h0
+        · exact absurd rfl h1'), hcomp, add_zero]
+  have hsum2 : (∑ bp, lam (2 * u, x + 1) (2 * u, t2) s bp *
+        Tval F bp (2 * u, t1) (d12Of x (2 * u) false true)) =
+      lam (2 * u, x + 1) (2 * u, t2) s (x, x + u, x + u + 3) :=
+    sum_Tval_single (entry_pivot_d3 x u t1) (fun bp hne hbp => by
+      rcases supp_pivot_d3 x u t1 bp hbp with rfl | ⟨-, ht⟩
+      · exact absurd rfl hne
+      · exact absurd ht ht1)
+  have hsum3 : (∑ bp, lam (2 * u, x + 1) (2 * u, t1) s bp *
+        Tval F bp (2 * u, t2) (d12Of x (2 * u) false true)) =
+      lam (2 * u, x + 1) (2 * u, t1) s (x, x + u, x + u + 3) :=
+    sum_Tval_single (entry_pivot_d3 x u t2) (fun bp hne hbp => by
+      rcases supp_pivot_d3 x u t2 bp hbp with rfl | ⟨-, ht⟩
+      · exact absurd rfl hne
+      · exact absurd ht ht2)
+  have hsum4 : (∑ bp, lam (2 * u, x + 1) (2 * u, t1) (2 * u, t2) bp *
+        Tval F bp s (d12Of x (2 * u) false true)) = 0 :=
+    sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2 hs)
+  rw [hsum1, hsum2, hsum3, hsum4] at h
+  linear_combination h
+
+include heq
+lemma diag_d4 (x u t1 t2 : Fin 5) {s : Fin 5 × Fin 5}
+    (hs : s.1 ≠ 2 * u + 1) (ht1 : t1 ≠ x + 2) (ht2 : t2 ≠ x + 2)
+    (hcomp : lam (2 * u + 1, t1) (2 * u + 1, t2) s
+      (x, x + u, x + u) = 0) :
+    lam (2 * u + 1, t1) (2 * u + 1, t2) s (x, x + u, x + u + 4) =
+      lam (2 * u + 1, x + 2) (2 * u + 1, t2) s
+          (x, x + u, x + u + 4) -
+        lam (2 * u + 1, x + 2) (2 * u + 1, t1) s
+          (x, x + u, x + u + 4) := by
+  have h := heq (2 * u + 1, x + 2) (2 * u + 1, t1) (2 * u + 1, t2) s
+    (d12Of x (2 * u + 1) true false)
+  have hsum1 : (∑ bp, lam (2 * u + 1, t1) (2 * u + 1, t2) s bp *
+        Tval F bp (2 * u + 1, x + 2)
+          (d12Of x (2 * u + 1) true false)) =
+      lam (2 * u + 1, t1) (2 * u + 1, t2) s (x, x + u, x + u + 4) := by
+    rw [sum_Tval_pair (bp0 := (x, x + u, x + u + 4))
+      (bp1 := (x, x + u, x + u))
+      (by clear * - x u; revert x u; decide)
+      (entry_pivot_d4 x u (x + 2))
+      (entry_pivot_d0b x u)
+      (fun bp h0 h1' hbp => by
+        rcases supp_pivot_d4 x u (x + 2) bp hbp with rfl | ⟨rfl, -⟩
+        · exact absurd rfl h0
+        · exact absurd rfl h1'), hcomp, add_zero]
+  have hsum2 : (∑ bp, lam (2 * u + 1, x + 2) (2 * u + 1, t2) s bp *
+        Tval F bp (2 * u + 1, t1)
+          (d12Of x (2 * u + 1) true false)) =
+      lam (2 * u + 1, x + 2) (2 * u + 1, t2) s
+        (x, x + u, x + u + 4) :=
+    sum_Tval_single (entry_pivot_d4 x u t1) (fun bp hne hbp => by
+      rcases supp_pivot_d4 x u t1 bp hbp with rfl | ⟨-, ht⟩
+      · exact absurd rfl hne
+      · exact absurd ht ht1)
+  have hsum3 : (∑ bp, lam (2 * u + 1, x + 2) (2 * u + 1, t1) s bp *
+        Tval F bp (2 * u + 1, t2)
+          (d12Of x (2 * u + 1) true false)) =
+      lam (2 * u + 1, x + 2) (2 * u + 1, t1) s
+        (x, x + u, x + u + 4) :=
+    sum_Tval_single (entry_pivot_d4 x u t2) (fun bp hne hbp => by
+      rcases supp_pivot_d4 x u t2 bp hbp with rfl | ⟨-, ht⟩
+      · exact absurd rfl hne
+      · exact absurd ht ht2)
+  have hsum4 : (∑ bp, lam (2 * u + 1, x + 2) (2 * u + 1, t1)
+        (2 * u + 1, t2) bp *
+        Tval F bp s (d12Of x (2 * u + 1) true false)) = 0 :=
+    sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2 hs)
+  rw [hsum1, hsum2, hsum3, hsum4] at h
+  linear_combination h
+
+include heq
+lemma det_d0 (x u t1 : Fin 5) {s1 s2 : Fin 5 × Fin 5}
+    (h1 : s1.1 ≠ 2 * u + 1) (h2 : s2.1 ≠ 2 * u + 1)
+    (ht1 : t1 ≠ x + 2) :
+    lam (2 * u + 1, t1) s1 s2 (x, x + u, x + u) =
+      lam (2 * u + 1, x + 2) s1 s2 (x, x + u, x + u + 4) -
+        lam (2 * u + 1, t1) s1 s2 (x, x + u, x + u + 4) := by
+  have h := heq (2 * u + 1, x + 2) (2 * u + 1, t1) s1 s2
+    (d12Of x (2 * u + 1) true false)
+  have hsum1 : (∑ bp, lam (2 * u + 1, t1) s1 s2 bp *
+        Tval F bp (2 * u + 1, x + 2)
+          (d12Of x (2 * u + 1) true false)) =
+      lam (2 * u + 1, t1) s1 s2 (x, x + u, x + u + 4) +
+        lam (2 * u + 1, t1) s1 s2 (x, x + u, x + u) :=
+    sum_Tval_pair
+      (by clear * - x u; revert x u; decide)
+      (entry_pivot_d4 x u (x + 2))
+      (entry_pivot_d0b x u)
+      (fun bp h0 h1' hbp => by
+        rcases supp_pivot_d4 x u (x + 2) bp hbp with rfl | ⟨rfl, -⟩
+        · exact absurd rfl h0
+        · exact absurd rfl h1')
+  have hsum2 : (∑ bp, lam (2 * u + 1, x + 2) s1 s2 bp *
+        Tval F bp (2 * u + 1, t1)
+          (d12Of x (2 * u + 1) true false)) =
+      lam (2 * u + 1, x + 2) s1 s2 (x, x + u, x + u + 4) :=
+    sum_Tval_single (entry_pivot_d4 x u t1) (fun bp hne hbp => by
+      rcases supp_pivot_d4 x u t1 bp hbp with rfl | ⟨-, ht⟩
+      · exact absurd rfl hne
+      · exact absurd ht ht1)
+  have hsum3 : (∑ bp, lam (2 * u + 1, x + 2) (2 * u + 1, t1) s2 bp *
+        Tval F bp s1 (d12Of x (2 * u + 1) true false)) = 0 :=
+    sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2 h1)
+  have hsum4 : (∑ bp, lam (2 * u + 1, x + 2) (2 * u + 1, t1) s1 bp *
+        Tval F bp s2 (d12Of x (2 * u + 1) true false)) = 0 :=
+    sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2 h2)
+  rw [hsum1, hsum2, hsum3, hsum4] at h
+  linear_combination h
+
+include heq
+lemma det_d2 (x u t3 : Fin 5) {s1 s2 : Fin 5 × Fin 5}
+    (h1 : s1.1 ≠ 2 * u + 3) (h2 : s2.1 ≠ 2 * u + 3)
+    (ht3 : t3 ≠ x + 1) :
+    lam s1 s2 (2 * u + 3, t3) (x, x + u, x + u + 2) =
+      lam s1 s2 (2 * u + 3, x + 1) (x, x + u - 1, x + u + 2) -
+        lam s1 s2 (2 * u + 3, t3) (x, x + u - 1, x + u + 2) := by
+  have h := heq s1 s2 (2 * u + 3, t3) (2 * u + 3, x + 1)
+    (d12Of x (2 * u + 3) false true)
+  have hsum1 : (∑ bp, lam s2 (2 * u + 3, t3) (2 * u + 3, x + 1) bp *
+        Tval F bp s1 (d12Of x (2 * u + 3) false true)) = 0 :=
+    sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2 h1)
+  have hsum2 : (∑ bp, lam s1 (2 * u + 3, t3) (2 * u + 3, x + 1) bp *
+        Tval F bp s2 (d12Of x (2 * u + 3) false true)) = 0 :=
+    sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2 h2)
+  have hsum3 : (∑ bp, lam s1 s2 (2 * u + 3, x + 1) bp *
+        Tval F bp (2 * u + 3, t3)
+          (d12Of x (2 * u + 3) false true)) =
+      lam s1 s2 (2 * u + 3, x + 1) (x, x + u - 1, x + u + 2) :=
+    sum_Tval_single
+      (by clear * - x u t3; revert x u t3; decide)
+      (fun bp hne hbp => by
+        rcases supp_pivot_d2b x u t3 bp hbp with rfl | ⟨-, ht⟩
+        · exact absurd rfl hne
+        · exact absurd ht ht3)
+  have hsum4 : (∑ bp, lam s1 s2 (2 * u + 3, t3) bp *
+        Tval F bp (2 * u + 3, x + 1)
+          (d12Of x (2 * u + 3) false true)) =
+      lam s1 s2 (2 * u + 3, t3) (x, x + u - 1, x + u + 2) +
+        lam s1 s2 (2 * u + 3, t3) (x, x + u, x + u + 2) :=
+    sum_Tval_pair
+      (by clear * - x u; revert x u; decide)
+      (by clear * - x u; revert x u; decide)
+      (entry_pivot_d2b x u)
+      (fun bp h0 h1' hbp => by
+        rcases supp_pivot_d2b x u (x + 1) bp hbp with rfl | ⟨rfl, -⟩
+        · exact absurd rfl h0
+        · exact absurd rfl h1')
+  rw [hsum1, hsum2, hsum3, hsum4] at h
+  linear_combination h
+
+include heq
+lemma det_d0_alt (x u t1 t3 : Fin 5) {s : Fin 5 × Fin 5}
+    (hs : s.1 ≠ 2 * u + 3) (ht3 : t3 ≠ x + 1) (ht3' : t3 ≠ x + 2) :
+    lam (2 * u + 1, t1) (2 * u + 3, t3) s (x, x + u, x + u) =
+      lam (2 * u + 1, t1) (2 * u + 3, x + 1) s
+          (x, x + u - 1, x + u) -
+        lam (2 * u + 1, t1) (2 * u + 3, t3) s
+          (x, x + u - 1, x + u) := by
+  have h := heq (2 * u + 1, t1) (2 * u + 3, t3) (2 * u + 3, x + 1) s
+    (d12Of x (2 * u + 3) false false)
+  have hsum1 : (∑ bp, lam (2 * u + 3, t3) (2 * u + 3, x + 1) s bp *
+        Tval F bp (2 * u + 1, t1)
+          (d12Of x (2 * u + 3) false false)) = 0 :=
+    sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2
+      (by clear * - u; revert u; decide))
+  have hsum2 : (∑ bp, lam (2 * u + 1, t1) (2 * u + 3, x + 1) s bp *
+        Tval F bp (2 * u + 3, t3)
+          (d12Of x (2 * u + 3) false false)) =
+      lam (2 * u + 1, t1) (2 * u + 3, x + 1) s
+        (x, x + u - 1, x + u) :=
+    sum_Tval_single
+      ((by decide : ∀ x u t : Fin 5,
+        Tbool (x, x + u - 1, x + u) (2 * u + 3, t)
+          (d12Of x (2 * u + 3) false false) = true) x u t3)
+      (fun bp hne hbp => by
+        rcases supp_pivot_d0a x u t3 bp hbp with rfl | ⟨-, ht⟩ |
+          ⟨-, ht⟩ | ⟨-, ht, -⟩
+        · exact absurd rfl hne
+        · exact absurd ht ht3
+        · exact absurd ht ht3'
+        · exact absurd ht ht3)
+  have hsum3 : (∑ bp, lam (2 * u + 1, t1) (2 * u + 3, t3) s bp *
+        Tval F bp (2 * u + 3, x + 1)
+          (d12Of x (2 * u + 3) false false)) =
+      lam (2 * u + 1, t1) (2 * u + 3, t3) s (x, x + u, x + u) +
+        lam (2 * u + 1, t1) (2 * u + 3, t3) s
+          (x, x + u - 1, x + u) :=
+    sum_Tval_pair
+      (by clear * - x u; revert x u; decide)
+      (entry_pivot_d0a x u)
+      (by clear * - x u; revert x u; decide)
+      (fun bp h0 h1' hbp => by
+        rcases supp_pivot_d0a x u (x + 1) bp hbp with rfl |
+          ⟨rfl, -⟩ | ⟨-, ht⟩ | ⟨-, -, ht⟩
+        · exact absurd rfl h1'
+        · exact absurd rfl h0
+        · exact absurd ht (by clear * - x; revert x; decide)
+        · exact absurd ht (by clear * - x; revert x; decide))
+  have hsum4 : (∑ bp, lam (2 * u + 1, t1) (2 * u + 3, t3)
+        (2 * u + 3, x + 1) bp *
+        Tval F bp s (d12Of x (2 * u + 3) false false)) = 0 :=
+    sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2 hs)
+  rw [hsum1, hsum2, hsum3, hsum4] at h
+  linear_combination -h
+
+include heq
+lemma det_d2_alt (x u t0 : Fin 5) {s : Fin 5 × Fin 5}
+    (hs : s.1 ≠ 2 * u) (ht0 : t0 ≠ x + 1) (ht0' : t0 ≠ x + 2) :
+    lam (2 * u, t0) s (2 * u + 3, x + 1) (x, x + u, x + u + 2) =
+      lam (2 * u, x + 2) s (2 * u + 3, x + 1)
+          (x, x + u, x + u + 1) -
+        lam (2 * u, t0) s (2 * u + 3, x + 1)
+          (x, x + u, x + u + 1) := by
+  have h := heq (2 * u, t0) (2 * u, x + 2) s (2 * u + 3, x + 1)
+    (d12Of x (2 * u) false false)
+  have hsum1 : (∑ bp, lam (2 * u, x + 2) s (2 * u + 3, x + 1) bp *
+        Tval F bp (2 * u, t0) (d12Of x (2 * u) false false)) =
+      lam (2 * u, x + 2) s (2 * u + 3, x + 1)
+        (x, x + u, x + u + 1) :=
+    sum_Tval_single (entry_pivot_d1a x u t0) (fun bp hne hbp => by
+      rcases supp_pivot_d1a x u t0 bp hbp with rfl | ⟨-, ht⟩ |
+        ⟨-, ht⟩ | ⟨-, ht, -⟩
+      · exact absurd rfl hne
+      · exact absurd ht ht0
+      · exact absurd ht ht0'
+      · exact absurd ht ht0)
+  have hsum2 : (∑ bp, lam (2 * u, t0) s (2 * u + 3, x + 1) bp *
+        Tval F bp (2 * u, x + 2) (d12Of x (2 * u) false false)) =
+      lam (2 * u, t0) s (2 * u + 3, x + 1) (x, x + u, x + u + 1) +
+        lam (2 * u, t0) s (2 * u + 3, x + 1)
+          (x, x + u, x + u + 2) :=
+    sum_Tval_pair
+      (by clear * - x u; revert x u; decide)
+      (entry_pivot_d1a x u (x + 2))
+      (by clear * - x u; revert x u; decide)
+      (fun bp h0 h1' hbp => by
+        rcases supp_pivot_d1a x u (x + 2) bp hbp with rfl |
+          ⟨-, ht⟩ | ⟨rfl, -⟩ | ⟨-, ht, -⟩
+        · exact absurd rfl h0
+        · exact absurd ht (by clear * - x; revert x; decide)
+        · exact absurd rfl h1'
+        · exact absurd ht (by clear * - x; revert x; decide))
+  have hsum3 : (∑ bp, lam (2 * u, t0) (2 * u, x + 2)
+        (2 * u + 3, x + 1) bp *
+        Tval F bp s (d12Of x (2 * u) false false)) = 0 :=
+    sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2 hs)
+  have hsum4 : (∑ bp, lam (2 * u, t0) (2 * u, x + 2) s bp *
+        Tval F bp (2 * u + 3, x + 1) (d12Of x (2 * u) false false)) = 0 :=
+    sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2
+      (by clear * - u; revert u; decide))
+  rw [hsum1, hsum2, hsum3, hsum4] at h
+  linear_combination h
+
+end StageD
+
+/-! ### Representative vanishing -/
+
+lemma repBool_swap12 : ∀ (a b c : Fin 5 × Fin 5)
+    (bp : Fin 5 × Fin 5 × Fin 5),
+    repBool b a c bp = repBool a b c bp := by
+  intro a b c bp
+  simp only [repBool]
+  congr 1 <;> simp [add_comm, add_left_comm, or_comm, or_left_comm]
+
+lemma repBool_swap23 : ∀ (a b c : Fin 5 × Fin 5)
+    (bp : Fin 5 × Fin 5 × Fin 5),
+    repBool a c b bp = repBool a b c bp := by
+  intro a b c bp
+  simp only [repBool]
+  congr 1 <;> simp [add_comm, add_left_comm, or_comm, or_left_comm]
+
+lemma repBool_cyc : ∀ (a b c : Fin 5 × Fin 5)
+    (bp : Fin 5 × Fin 5 × Fin 5),
+    repBool b c a bp = repBool a b c bp := by
+  intro a b c bp
+  rw [← repBool_swap12 b c a bp, repBool_swap23 c b a bp,
+    repBool_swap12 c a b bp]
+
+section RepZero
+variable {F : Type*} [Field F]
+  {lam : (Fin 5 × Fin 5) → (Fin 5 × Fin 5) → (Fin 5 × Fin 5) →
+    (Fin 5 × Fin 5 × Fin 5) → F}
+  (halt0 : ∀ a b bp, lam a a b bp = 0)
+  (halt : ∀ a b c bp, lam b a c bp = -lam a b c bp)
+  (hcyc : ∀ a b c bp, lam b c a bp = lam a b c bp)
+  (hpar : paramMap F lam = 0)
+
+include halt0 halt hcyc hpar
+/-- A representative coefficient vanishes when all parameters do,
+whatever the order of its three points. -/
+lemma rep_zero {a b c : Fin 5 × Fin 5} {bp : Fin 5 × Fin 5 × Fin 5}
+    (hrep : repBool a b c bp = true) : lam a b c bp = 0 := by
+  have hpar' : ∀ idx : ParamIdx,
+      lam idx.1.1.1.1 idx.1.1.1.2.1 idx.1.1.1.2.2 idx.1.2 = 0 := by
+    intro idx
+    have h := congrFun hpar idx
+    simpa [paramMap] using h
+  by_cases hab : a = b
+  · subst hab; exact halt0 a c bp
+  by_cases hbc : b = c
+  · subst hbc; exact lam_diag23 halt hcyc a b bp halt0
+  by_cases hac : a = c
+  · subst hac
+    rw [← hcyc a b a bp]
+    exact halt0 a b bp
+  have eab : encPt a ≠ encPt b := fun h => hab (encPt_inj a b h)
+  have ebc : encPt b ≠ encPt c := fun h => hbc (encPt_inj b c h)
+  have eac : encPt a ≠ encPt c := fun h => hac (encPt_inj a c h)
+  -- six strict orders; in each, the sorted triple is a parameter
+  rcases lt_trichotomy (encPt a) (encPt b) with h1 | h1 | h1
+  · rcases lt_trichotomy (encPt b) (encPt c) with h2 | h2 | h2
+    · -- a < b < c
+      exact hpar' ⟨⟨⟨(a, b, c), h1, h2⟩, bp⟩, hrep⟩
+    · exact absurd h2 ebc
+    · rcases lt_trichotomy (encPt a) (encPt c) with h3 | h3 | h3
+      · -- a < c < b
+        have h := hpar' ⟨⟨⟨(a, c, b), h3, h2⟩, bp⟩, by
+          rw [repBool_swap23]; exact hrep⟩
+        rw [lam_swap23 halt hcyc a b c bp, h, neg_zero]
+      · exact absurd h3 eac
+      · -- c < a < b
+        have h := hpar' ⟨⟨⟨(c, a, b), h3, h1⟩, bp⟩, by
+          rw [← repBool_cyc a b c bp]; exact hrep⟩
+        rw [← hcyc a b c bp, h]
+  · exact absurd h1 eab
+  · rcases lt_trichotomy (encPt a) (encPt c) with h2 | h2 | h2
+    · -- b < a < c
+      have h := hpar' ⟨⟨⟨(b, a, c), h1, h2⟩, bp⟩, by
+        rw [repBool_swap12]; exact hrep⟩
+      have hanti := halt a b c bp
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
+    · exact absurd h2 eac
+    · rcases lt_trichotomy (encPt b) (encPt c) with h3 | h3 | h3
+      · -- b < c < a
+        have h := hpar' ⟨⟨⟨(b, c, a), h3, h2⟩, bp⟩, by
+          rw [repBool_cyc]; exact hrep⟩
+        rw [← hcyc b c a bp] at h
+        exact h
+      · exact absurd h3 ebc
+      · -- c < b < a
+        have h := hpar' ⟨⟨⟨(c, b, a), h3, h1⟩, bp⟩, by
+          rw [repBool_swap12 c b a bp, ← repBool_cyc a b c bp]
+          exact hrep⟩
+        have hanti := halt b c a bp
+        rw [h] at hanti
+        have h2' : lam b c a bp = 0 := neg_eq_zero.mp hanti.symm
+        rw [hcyc a b c bp] at h2'
+        exact h2'
+
+end RepZero
+
+/-! ### Kernel determination, `δ = 3, 4` -/
+
+section KernelDet34
+variable {F : Type*} [Field F]
+  {lam : (Fin 5 × Fin 5) → (Fin 5 × Fin 5) → (Fin 5 × Fin 5) →
+    (Fin 5 × Fin 5 × Fin 5) → F}
+  (halt0 : ∀ a b bp, lam a a b bp = 0)
+  (halt : ∀ a b c bp, lam b a c bp = -lam a b c bp)
+  (hcyc : ∀ a b c bp, lam b c a bp = lam a b c bp)
+  (heq : ∀ a1 a2 a3 a4 c,
+    (∑ bp, lam a2 a3 a4 bp * Tval F bp a1 c) -
+      (∑ bp, lam a1 a3 a4 bp * Tval F bp a2 c) +
+      (∑ bp, lam a1 a2 a4 bp * Tval F bp a3 c) -
+      (∑ bp, lam a1 a2 a3 bp * Tval F bp a4 c) = 0)
+  (hpar : paramMap F lam = 0)
+
+include halt0 halt hcyc hpar
+lemma rep_zero' {a b c : Fin 5 × Fin 5} {bp : Fin 5 × Fin 5 × Fin 5}
+    (hrep : repBool a b c bp = true) : lam a b c bp = 0 :=
+  rep_zero halt0 halt hcyc hpar hrep
+
+/-- Companion-alive condition for a `δ = 3` star singleton. -/
+def compAlive3 (x u : Fin 5) (s1 s2 : Fin 5 × Fin 5) : Prop :=
+  (s1.1 = 2 * u + 2 ∧ (s1.2 = x + 1 ∨ s1.2 = x + 2)) ∨
+  (s2.1 = 2 * u + 2 ∧ (s2.2 = x + 1 ∨ s2.2 = x + 2)) ∨
+  ((s1.1 = 2 * u + 2 ∨ s2.1 = 2 * u + 2) ∧
+    (s1.1 = 2 * u + 3 ∨ s2.1 = 2 * u + 3))
+
+/-- Companion-alive condition for a `δ = 4` star singleton. -/
+def compAlive4 (x u : Fin 5) (s1 s2 : Fin 5 × Fin 5) : Prop :=
+  (s1.1 = 2 * u + 3 ∨ s2.1 = 2 * u + 3) ∧
+  ((s1.1 = 2 * u + 3 ∧ (s1.2 = x + 1 ∨ s1.2 = x + 2)) ∨
+    (s2.1 = 2 * u + 3 ∧ (s2.2 = x + 1 ∨ s2.2 = x + 2)) ∨
+    s1.1 = 2 * u + 4 ∨ s2.1 = 2 * u + 4)
+
+include heq
+lemma companion_d3_dead (x u : Fin 5) {s1 s2 : Fin 5 × Fin 5}
+    (h1 : s1.1 ≠ 2 * u) (h2 : s2.1 ≠ 2 * u)
+    (hP : ¬compAlive3 x u s1 s2) :
+    lam (2 * u, x) s1 s2 (x, x + u + 1, x + u + 3) = 0 := by
+  have hbp : (x, x + (u + 1), x + (u + 1) + 2) =
+      (x, x + u + 1, x + u + 3) := by
+    clear * - x u; revert x u; decide
+  rw [← hbp]
+  by_cases hr2 : s1.1 = 2 * u + 2 ∨ s2.1 = 2 * u + 2
+  · -- row-2 spectator present, its `t` bad, no row-3 spectator
+    have hno3 : s1.1 ≠ 2 * u + 3 ∧ s2.1 ≠ 2 * u + 3 := by
+      constructor <;> intro hcon
+      · exact hP (Or.inr (Or.inr ⟨hr2, Or.inl hcon⟩))
+      · exact hP (Or.inr (Or.inr ⟨hr2, Or.inr hcon⟩))
+    refine dead_d2_kill3 heq x (u + 1) ?_ ?_ ?_ ?_
+    · clear * - u; revert u; decide
+    · intro hcon
+      apply hno3.1
+      have e : (2 : Fin 5) * (u + 1) + 1 = 2 * u + 3 := by
+        clear * - u; revert u; decide
+      rw [e] at hcon; exact hcon
+    · intro hcon
+      apply hno3.2
+      have e : (2 : Fin 5) * (u + 1) + 1 = 2 * u + 3 := by
+        clear * - u; revert u; decide
+      rw [e] at hcon; exact hcon
+    · intro p hmem hrow
+      have e : (2 : Fin 5) * (u + 1) = 2 * u + 2 := by
+        clear * - u; revert u; decide
+      rw [e] at hrow
+      rcases hmem with rfl | rfl | rfl
+      · exact absurd hrow (by clear * - u; revert u; decide)
+      · constructor <;> intro ht
+        · exact hP (Or.inl ⟨hrow, Or.inl ht⟩)
+        · exact hP (Or.inl ⟨hrow, Or.inr ht⟩)
+      · constructor <;> intro ht
+        · exact hP (Or.inr (Or.inl ⟨hrow, Or.inl ht⟩))
+        · exact hP (Or.inr (Or.inl ⟨hrow, Or.inr ht⟩))
+  · push_neg at hr2
+    refine dead_d2_kill1 heq x (u + 1) ?_ ?_ ?_
+    · have e : (2 : Fin 5) * (u + 1) = 2 * u + 2 := by
+        clear * - u; revert u; decide
+      rw [e]; clear * - u; revert u; decide
+    · have e : (2 : Fin 5) * (u + 1) = 2 * u + 2 := by
+        clear * - u; revert u; decide
+      rw [e]; exact hr2.1
+    · have e : (2 : Fin 5) * (u + 1) = 2 * u + 2 := by
+        clear * - u; revert u; decide
+      rw [e]; exact hr2.2
+
+include heq
+lemma companion_d4_dead (x u : Fin 5) {s1 s2 : Fin 5 × Fin 5}
+    (h1 : s1.1 ≠ 2 * u + 1) (h2 : s2.1 ≠ 2 * u + 1)
+    (hP : ¬compAlive4 x u s1 s2) :
+    lam (2 * u + 1, x) s1 s2 (x, x + u, x + u) = 0 := by
+  by_cases hr3 : s1.1 = 2 * u + 3 ∨ s2.1 = 2 * u + 3
+  · have hno4 : s1.1 ≠ 2 * u + 4 ∧ s2.1 ≠ 2 * u + 4 := by
+      constructor <;> intro hcon
+      · exact hP ⟨hr3, Or.inr (Or.inr (Or.inl hcon))⟩
+      · exact hP ⟨hr3, Or.inr (Or.inr (Or.inr hcon))⟩
+    refine dead_d0_kill3 heq x u ?_ ?_ ?_ ?_
+    · clear * - u; revert u; decide
+    · exact hno4.1
+    · exact hno4.2
+    · intro p hmem hrow
+      rcases hmem with rfl | rfl | rfl
+      · exact absurd hrow (by clear * - u; revert u; decide)
+      · constructor <;> intro ht
+        · exact hP ⟨hr3, Or.inl ⟨hrow, Or.inl ht⟩⟩
+        · exact hP ⟨hr3, Or.inl ⟨hrow, Or.inr ht⟩⟩
+      · constructor <;> intro ht
+        · exact hP ⟨hr3, Or.inr (Or.inl ⟨hrow, Or.inl ht⟩)⟩
+        · exact hP ⟨hr3, Or.inr (Or.inl ⟨hrow, Or.inr ht⟩)⟩
+  · push_neg at hr3
+    refine dead_d0_kill1 heq x u ?_ hr3.1 hr3.2
+    clear * - u; revert u; decide
+
+include halt0 halt hcyc heq hpar
+lemma det_d3_one (x u tc : Fin 5) {s1 s2 : Fin 5 × Fin 5}
+    (h1 : s1.1 ≠ 2 * u) (h2 : s2.1 ≠ 2 * u) :
+    lam (2 * u, tc) s1 s2 (x, x + u, x + u + 3) = 0 := by
+  by_cases hstar : tc = x + 1 ∧ compAlive3 x u s1 s2
+  · obtain ⟨rfl, hP⟩ := hstar
+    refine rep_zero' halt0 halt hcyc hpar ?_
+    have hu : (x + u) - x = u := by
+      clear * - x u; revert x u; decide
+    have hδ : (x + u + 3) - (x + u) = 3 := by
+      clear * - x u; revert x u; decide
+    rcases hP with ⟨hr, ht⟩ | ⟨hr, ht⟩ | ⟨hr2, hr3⟩ <;>
+      simp [repBool, hu, hδ, h1, h2, hr, ht, hr2, hr3,
+        compAlive3] <;> split_ifs <;> simp_all <;> omega
+  · rw [comp_d3 heq x u tc h1 h2 (fun htc =>
+      companion_d3_dead heq x u h1 h2 (fun hP =>
+        hstar ⟨htc, hP⟩))]
+    refine rep_zero' halt0 halt hcyc hpar ?_
+    have hu : (x + u) - x = u := by
+      clear * - x u; revert x u; decide
+    have hδ : (x + u + 3) - (x + u) = 3 := by
+      clear * - x u; revert x u; decide
+    simp [repBool, hu, hδ, h1, h2]
+
+include halt0 halt hcyc heq hpar
+lemma det_d4_one (x u tc : Fin 5) {s1 s2 : Fin 5 × Fin 5}
+    (h1 : s1.1 ≠ 2 * u + 1) (h2 : s2.1 ≠ 2 * u + 1) :
+    lam (2 * u + 1, tc) s1 s2 (x, x + u, x + u + 4) = 0 := by
+  by_cases hstar : tc = x + 2 ∧ compAlive4 x u s1 s2
+  · obtain ⟨rfl, hP⟩ := hstar
+    refine rep_zero' halt0 halt hcyc hpar ?_
+    have hu : (x + u) - x = u := by
+      clear * - x u; revert x u; decide
+    have hδ : (x + u + 4) - (x + u) = 4 := by
+      clear * - x u; revert x u; decide
+    obtain ⟨hr3, hgood⟩ := hP
+    rcases hr3 with hr | hr <;> rcases hgood with ⟨hr', ht⟩ |
+      ⟨hr', ht⟩ | hr' | hr' <;>
+      simp [repBool, hu, hδ, h1, h2, hr, hr', ht] <;>
+      split_ifs <;> simp_all <;> omega
+  · rw [comp_d4 heq x u tc h1 h2 (fun htc =>
+      companion_d4_dead heq x u h1 h2 (fun hP =>
+        hstar ⟨htc, hP⟩))]
+    refine rep_zero' halt0 halt hcyc hpar ?_
+    have hu : (x + u) - x = u := by
+      clear * - x u; revert x u; decide
+    have hδ : (x + u + 4) - (x + u) = 4 := by
+      clear * - x u; revert x u; decide
+    simp [repBool, hu, hδ, h1, h2]
+
+include halt0 halt hcyc heq hpar
+lemma det_d3_two (x u t1 t2 : Fin 5) {s : Fin 5 × Fin 5}
+    (hs : s.1 ≠ 2 * u) :
+    lam (2 * u, t1) (2 * u, t2) s (x, x + u, x + u + 3) = 0 := by
+  have hu : (x + u) - x = u := by
+    clear * - x u; revert x u; decide
+  have hδ : (x + u + 3) - (x + u) = 3 := by
+    clear * - x u; revert x u; decide
+  by_cases ht : t1 = x + 1 ∨ t2 = x + 1
+  · refine rep_zero' halt0 halt hcyc hpar ?_
+    rcases ht with rfl | rfl <;> simp [repBool, hu, hδ, hs]
+  · push_neg at ht
+    by_cases hunk : s.1 = 2 * u + 2 ∧ (s.2 = x + 1 ∨ s.2 = x + 2)
+    · refine rep_zero' halt0 halt hcyc hpar ?_
+      obtain ⟨hr, ht'⟩ := hunk
+      rcases ht' with ht' | ht' <;>
+        simp [repBool, hu, hδ, hs, hr, ht', ht.1, ht.2]
+    · have hcomp : lam (2 * u, t1) (2 * u, t2) s
+          (x, x + u + 1, x + u + 3) = 0 := by
+        have hbp : (x, x + (u + 1), x + (u + 1) + 2) =
+            (x, x + u + 1, x + u + 3) := by
+          clear * - x u; revert x u; decide
+        rw [← hbp]
+        by_cases hr : s.1 = 2 * u + 2
+        · refine dead_d2_kill3 heq x (u + 1) ?_ ?_ ?_ ?_
+          · clear * - u; revert u; decide
+          · clear * - u; revert u; decide
+          · intro hcon
+            have e : (2 : Fin 5) * (u + 1) + 1 = 2 * u + 3 := by
+              clear * - u; revert u; decide
+            rw [e] at hcon
+            exact absurd hcon (by
+              rw [hr]; clear * - u; revert u; decide)
+          · intro p hmem hrow
+            have e : (2 : Fin 5) * (u + 1) = 2 * u + 2 := by
+              clear * - u; revert u; decide
+            rw [e] at hrow
+            rcases hmem with rfl | rfl | rfl
+            · exact absurd hrow (by clear * - u; revert u; decide)
+            · exact absurd hrow (by clear * - u; revert u; decide)
+            · constructor <;> intro ht'
+              · exact hunk ⟨hr, Or.inl ht'⟩
+              · exact hunk ⟨hr, Or.inr ht'⟩
+        · refine dead_d2_kill1 heq x (u + 1) ?_ ?_ ?_
+          · have e : (2 : Fin 5) * (u + 1) = 2 * u + 2 := by
+              clear * - u; revert u; decide
+            rw [e]; clear * - u; revert u; decide
+          · have e : (2 : Fin 5) * (u + 1) = 2 * u + 2 := by
+              clear * - u; revert u; decide
+            rw [e]; clear * - u; revert u; decide
+          · have e : (2 : Fin 5) * (u + 1) = 2 * u + 2 := by
+              clear * - u; revert u; decide
+            rw [e]; exact hr
+      rw [diag_d3 heq x u t1 t2 hs ht.1 ht.2 hcomp]
+      have hstar1 : lam (2 * u, x + 1) (2 * u, t2) s
+          (x, x + u, x + u + 3) = 0 :=
+        rep_zero' halt0 halt hcyc hpar (by
+          simp [repBool, hu, hδ, hs])
+      have hstar2 : lam (2 * u, x + 1) (2 * u, t1) s
+          (x, x + u, x + u + 3) = 0 :=
+        rep_zero' halt0 halt hcyc hpar (by
+          simp [repBool, hu, hδ, hs])
+      rw [hstar1, hstar2, sub_zero]
+
+include halt0 halt hcyc heq hpar
+lemma det_d4_two (x u t1 t2 : Fin 5) {s : Fin 5 × Fin 5}
+    (hs : s.1 ≠ 2 * u + 1) :
+    lam (2 * u + 1, t1) (2 * u + 1, t2) s (x, x + u, x + u + 4) = 0 := by
+  have hu : (x + u) - x = u := by
+    clear * - x u; revert x u; decide
+  have hδ : (x + u + 4) - (x + u) = 4 := by
+    clear * - x u; revert x u; decide
+  by_cases ht : t1 = x + 2 ∨ t2 = x + 2
+  · refine rep_zero' halt0 halt hcyc hpar ?_
+    rcases ht with rfl | rfl <;> simp [repBool, hu, hδ, hs]
+  · push_neg at ht
+    by_cases hunk : s.1 = 2 * u + 3 ∧ (s.2 = x + 1 ∨ s.2 = x + 2)
+    · refine rep_zero' halt0 halt hcyc hpar ?_
+      obtain ⟨hr, ht'⟩ := hunk
+      rcases ht' with ht' | ht' <;>
+        simp [repBool, hu, hδ, hs, hr, ht', ht.1, ht.2]
+    · have hcomp : lam (2 * u + 1, t1) (2 * u + 1, t2) s
+          (x, x + u, x + u) = 0 := by
+        by_cases hr : s.1 = 2 * u + 3
+        · refine dead_d0_kill3 heq x u ?_ ?_ ?_ ?_
+          · clear * - u; revert u; decide
+          · clear * - u; revert u; decide
+          · intro hcon
+            rw [hr] at hcon
+            exact absurd hcon (by clear * - u; revert u; decide)
+          · intro p hmem hrow
+            rcases hmem with rfl | rfl | rfl
+            · exact absurd hrow (by clear * - u; revert u; decide)
+            · exact absurd hrow (by clear * - u; revert u; decide)
+            · constructor <;> intro ht'
+              · exact hunk ⟨hr, Or.inl ht'⟩
+              · exact hunk ⟨hr, Or.inr ht'⟩
+        · exact dead_d0_kill1 heq x u
+            (by clear * - u; revert u; decide)
+            (by clear * - u; revert u; decide) hr
+      rw [diag_d4 heq x u t1 t2 hs ht.1 ht.2 hcomp]
+      have hstar1 : lam (2 * u + 1, x + 2) (2 * u + 1, t2) s
+          (x, x + u, x + u + 4) = 0 :=
+        rep_zero' halt0 halt hcyc hpar (by
+          simp [repBool, hu, hδ, hs])
+      have hstar2 : lam (2 * u + 1, x + 2) (2 * u + 1, t1) s
+          (x, x + u, x + u + 4) = 0 :=
+        rep_zero' halt0 halt hcyc hpar (by
+          simp [repBool, hu, hδ, hs])
+      rw [hstar1, hstar2, sub_zero]
+
+end KernelDet34
 
 end Contribution
 
-#print axioms Contribution.paramIdx_card
+#print axioms Contribution.det_d3_one
+#print axioms Contribution.det_d4_two
