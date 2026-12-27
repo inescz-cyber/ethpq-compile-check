@@ -8,6 +8,10 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 set_option autoImplicit false
+set_option linter.unusedTactic false
+set_option linter.unreachableTactic false
+set_option linter.unusedVariables false
+set_option linter.unusedSectionVars false
 
 namespace Contribution
 
@@ -343,7 +347,7 @@ private lemma upper225 {R : Type*} [CommRing R] :
         ((if X.2.2 = tapAx (X.1 + 2) Y.1 k2 then (1 : R) else 0) *
           tapAy (X.1 + 2) k2 Y.2.2 *
           (if Z.1 - Z.2.2 = tapD (X.1 + 2) Y.1 k2 then 1 else 0)) :=
-      fun k1 k2 ↦ by simp only [f', g', h', if_true]; ring
+      fun k1 k2 ↦ by simp only [f', g', h', ite_true]; ring
     simp only [hterm, ← Finset.sum_mul_sum, ← lamBool_taps]
     rw [Wpair_eq]
     unfold wBool
@@ -1383,7 +1387,7 @@ lemma comp_d3 (x u tc r t2o : Fin 5) (hr : r ≠ 2 * u)
       · subst hr2
         by_cases hto : t2o = x + 1 ∨ t2o = x + 2
         · exact absurd ⟨htc, rfl, hto⟩ hA
-        · push_neg at hto
+        · push Not at hto
           have hkill := dead_d2_kill3 heq halt x (u + 1) x t2o
             hto.1 hto.2
           rw [fin5_two_add_one u] at hkill
@@ -1461,7 +1465,7 @@ lemma comp_d4 (x u tc r t2o : Fin 5) (hr : r ≠ 2 * u + 1)
       by_cases hr2 : r = 2 * u + 3
       · by_cases hto : t2o = x + 1 ∨ t2o = x + 2
         · exact absurd ⟨htc, hr2, hto⟩ hA
-        · push_neg at hto
+        · push Not at hto
           rw [hr2]
           exact dead_d0_kill3 heq halt x u x t2o hto.1 hto.2
       · exact dead_d0_kill1 heq halt x u
@@ -2303,11 +2307,11 @@ lemma altSub_finrank (F : Type*) [Field F] :
             else if h2 : encPt b < encPt a then
               -g (⟨(b, a), h2⟩, bp) else 0)
         by_cases h : encPt a < encPt b
-        · rw [dif_neg (by omega : ¬ encPt b < encPt a), dif_pos h,
-            dif_pos h]
+        · rw [dite_eq_right (by omega : ¬ encPt b < encPt a), dite_eq_left h,
+            dite_eq_left h]
         · by_cases h2 : encPt b < encPt a
-          · rw [dif_pos h2, dif_neg h, dif_pos h2, neg_neg]
-          · rw [dif_neg h2, dif_neg h, dif_neg h, dif_neg h2,
+          · rw [dite_eq_left h2, dite_eq_right h, dite_eq_left h2, neg_neg]
+          · rw [dite_eq_right h2, dite_eq_right h, dite_eq_right h, dite_eq_right h2,
               neg_zero]⟩
       map_add' := fun g₁ g₂ => by
         apply Subtype.ext
@@ -2323,14 +2327,14 @@ lemma altSub_finrank (F : Type*) [Field F] :
             else if h2 : encPt b < encPt a then
               -g₂ (⟨(b, a), h2⟩, bp) else 0)
         by_cases h : encPt a < encPt b
-        · rw [dif_pos h, dif_pos h, dif_pos h]
+        · rw [dite_eq_left h, dite_eq_left h, dite_eq_left h]
           rfl
         · by_cases h2 : encPt b < encPt a
-          · rw [dif_neg h, dif_pos h2, dif_neg h, dif_pos h2,
-              dif_neg h, dif_pos h2]
+          · rw [dite_eq_right h, dite_eq_left h2, dite_eq_right h, dite_eq_left h2,
+              dite_eq_right h, dite_eq_left h2]
             simp only [Pi.add_apply, neg_add]
-          · rw [dif_neg h, dif_neg h2, dif_neg h, dif_neg h2,
-              dif_neg h, dif_neg h2, add_zero]
+          · rw [dite_eq_right h, dite_eq_right h2, dite_eq_right h, dite_eq_right h2,
+              dite_eq_right h, dite_eq_right h2, add_zero]
       map_smul' := fun c g => by
         apply Subtype.ext
         funext a b bp
@@ -2341,16 +2345,16 @@ lemma altSub_finrank (F : Type*) [Field F] :
             else if h2 : encPt b < encPt a then
               -g (⟨(b, a), h2⟩, bp) else 0)
         by_cases h : encPt a < encPt b
-        · rw [dif_pos h, dif_pos h]
+        · rw [dite_eq_left h, dite_eq_left h]
           rfl
         · by_cases h2 : encPt b < encPt a
-          · rw [dif_neg h, dif_pos h2, dif_neg h, dif_pos h2]
+          · rw [dite_eq_right h, dite_eq_left h2, dite_eq_right h, dite_eq_left h2]
             simp only [Pi.smul_apply, smul_eq_mul, mul_neg]
-          · rw [dif_neg h, dif_neg h2, dif_neg h, dif_neg h2,
+          · rw [dite_eq_right h, dite_eq_right h2, dite_eq_right h, dite_eq_right h2,
               smul_zero] }
   have hequiv : altSub F ≃ₗ[F]
       (PairIdx × (Fin 5 × Fin 5 × Fin 5) → F) :=
-    LinearEquiv.ofLinear e1 e2
+    LinearEquiv.ofLinearMap e1 e2
       (by
         apply LinearMap.ext fun g => ?_
         funext p
@@ -2360,7 +2364,7 @@ lemma altSub_finrank (F : Type*) [Field F] :
             else if h2 : encPt b < encPt a then
               -g (⟨(b, a), h2⟩, bp) else 0) =
           g (⟨(a, b), hab⟩, bp)
-        rw [dif_pos hab])
+        rw [dite_eq_left hab])
       (by
         apply LinearMap.ext fun lam => ?_
         apply Subtype.ext
@@ -2371,13 +2375,13 @@ lemma altSub_finrank (F : Type*) [Field F] :
             else if h2 : encPt b < encPt a then -lam.1 b a bp
             else 0) = lam.1 a b bp
         by_cases h : encPt a < encPt b
-        · rw [dif_pos h]
+        · rw [dite_eq_left h]
         · by_cases h2 : encPt b < encPt a
-          · rw [dif_neg h, dif_pos h2, hanti a b bp, neg_neg]
+          · rw [dite_eq_right h, dite_eq_left h2, hanti a b bp, neg_neg]
           · have hab : a = b := by
               apply encPt_inj
               omega
-            rw [dif_neg h, dif_neg h2, hab]
+            rw [dite_eq_right h, dite_eq_right h2, hab]
             exact (hdiag b bp).symm)
   rw [hequiv.finrank_eq, Module.finrank_pi, Fintype.card_prod,
     pairIdx_card]
@@ -2459,7 +2463,7 @@ lemma lower131_field {F : Type*} [Field F] {r : ℕ}
     intro t
     by_cases hex : ∃ a, G t a ≠ 0
     · left
-      have : a0 t = Classical.choose hex := dif_pos hex
+      have : a0 t = Classical.choose hex := dite_eq_left hex
       rw [this]
       exact Classical.choose_spec hex
     · right
