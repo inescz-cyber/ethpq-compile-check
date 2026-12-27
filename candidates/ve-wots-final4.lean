@@ -8510,14 +8510,20 @@ theorem wTailOutToLeaf {m₀ : MachineData} {ds : List Nat} {x : Nat}
       simp only [wBase4, List.mem_cons, List.mem_append]
       simp only [wLeafSlots, wSaved, wGotF, List.mem_cons, List.mem_append,
         List.mem_singleton, List.not_mem_nil, or_false] at hw'
-      rcases hw' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-        rfl | rfl | rfl
-      all_goals simp
-    · simp only [wTailOutE, List.mem_cons, List.mem_append]
-      right; right
-      simp only [wBase4, List.mem_cons, List.mem_append]
-      exact .inr (.inr (.inr (.inr (.inr hw'))))
+      rcases hw' with rfl | rfl | rfl | (hw' | hw')
+      · simp
+      · simp
+      · simp
+      · rcases hw' with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+        all_goals simp
+      · rcases hw' with rfl | rfl
+        all_goals simp
+    · show w ∈ (wTailOutE 39).slots
+      simp only [wTailOutE]
+      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+        (List.mem_append_right _ hw'))
 
+set_option maxHeartbeats 1600000 in
 theorem wHeadFallToStep {m₀ : MachineData} {ds : List Nat} {i : Nat}
     {m : MachineData} (hi : i < 40) (hx : ds.getD i 0 ≤ 15)
     (h : Sat (wGeoChainE m₀ ds i (ds.getD i 0) 0) (wHeadFallE i) m) :
@@ -8548,7 +8554,7 @@ theorem wHeadFallToStep {m₀ : MachineData} {ds : List Nat} {i : Nat}
         exact h15⟩
     · exact ⟨⟨0, 816, 8, .lit (5 * i)⟩, by simp [wHeadFallE], rfl, rfl, rfl, by
         have h15 := wEvalVar15 (m₀ := m₀) (ds := ds) (i := i)
-          (x := ds.getD i 0) (t := 0) (m := m) (ret := 0)
+          (x := ds.getD i 0) (t := ds.getD i 0) (m := m) (ret := 0)
         simp only [Sym.eval, BinOp.mul] at h15 ⊢
         rw [h15]
         exact (BitVec.ofNat_mul 5 i).symm⟩
@@ -8559,6 +8565,7 @@ theorem wHeadFallToStep {m₀ : MachineData} {ds : List Nat} {i : Nat}
         | exact ⟨_, by simp [wHeadFallE, wBase4, wDigitSlots], rfl, rfl, rfl,
             wBaseEvalE2 (.inr ⟨k, hk, rfl⟩)⟩
 
+set_option maxHeartbeats 1600000 in
 theorem wStepExitToTail {m₀ : MachineData} {ds : List Nat} {i x : Nat}
     {m : MachineData}
     (h : Sat (wGeoChainE m₀ ds i x 15) wStepDE m) :
@@ -8573,8 +8580,9 @@ theorem wStepExitToTail {m₀ : MachineData} {ds : List Nat} {i x : Nat}
     simp only [wTailEE, wBase4, wSaved, wGotF, wDigitSlots,
       List.mem_append, List.mem_cons, List.mem_singleton, List.mem_map,
       List.mem_range, List.not_mem_nil, or_false] at hw0
-    obtain (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl | rfl | rfl | rfl | rfl | ⟨k, hk, rfl⟩) := hw0
+    rcases hw0 with ((rfl | rfl | (rfl | rfl | rfl | rfl |
+      ((rfl | rfl | rfl | rfl | rfl | rfl | rfl) | (rfl | rfl)))) |
+      ⟨k, hk, rfl⟩)
     · exact ⟨⟨0, 784, 8, .var 15⟩, by simp [wStepDE, wBaseSlotsE, wBaseSlots],
         rfl, rfl, rfl, by
         have h15 := wEvalVar15 (m₀ := m₀) (ds := ds) (i := i) (x := x)
@@ -8595,6 +8603,7 @@ theorem wStepExitToTail {m₀ : MachineData} {ds : List Nat} {i x : Nat}
         | exact ⟨_, by simp [wStepDE, wBaseSlotsE, wBaseSlots, wDigitSlots],
             rfl, rfl, rfl, wBaseEvalE2 (.inr ⟨k, hk, rfl⟩)⟩
 
+set_option maxHeartbeats 1600000 in
 theorem wTailOutToHead {m₀ : MachineData} {ds : List Nat} {i x : Nat}
     {m : MachineData}
     (h : Sat (wGeoChainE m₀ ds i x 0) (wTailOutE i) m) :
@@ -8609,8 +8618,9 @@ theorem wTailOutToHead {m₀ : MachineData} {ds : List Nat} {i x : Nat}
     simp only [wHeadEE, wBase4, wSaved, wGotF, wDigitSlots,
       List.mem_append, List.mem_cons, List.mem_singleton, List.mem_map,
       List.mem_range, List.not_mem_nil, or_false] at hw0
-    obtain (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl | rfl | rfl | ⟨k, hk, rfl⟩) := hw0
+    rcases hw0 with (((rfl | rfl | rfl | rfl |
+      ((rfl | rfl | rfl | rfl | rfl | rfl | rfl) | (rfl | rfl)))) |
+      ⟨k, hk, rfl⟩)
     all_goals
       first
         | exact ⟨_, by simp [wTailOutE, wBase4, wDigitSlots], rfl, rfl, rfl,
@@ -8643,7 +8653,7 @@ theorem wStepIterE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData}
         subst hr0
         refine Run.cast (show stepCost (lowOf m₀ 3088).toNat + 1 + 0 =
             (0 + 1) * stepCost (lowOf m₀ 3088).toNat + 1 by omega) ?_
-        refine hstep.seq 0 (fun st h => ?_) rfl
+        refine hstep.seq 0 (fun st h => ?_) (by rw [if_pos ht15])
         obtain ⟨⟨h1, h2⟩, h3⟩ := h
         rw [if_pos ht15] at h3
         obtain ⟨m', pc'⟩ := st
@@ -8657,7 +8667,7 @@ theorem wStepIterE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData}
             (r + 1) * stepCost (lowOf m₀ 3088).toNat + 1 by
           rw [Nat.add_mul, Nat.one_mul]; omega) ?_
         refine hstep.seq (r * stepCost (lowOf m₀ 3088).toNat + 1)
-          (fun st h => ?_) rfl
+          (fun st h => ?_) (by rw [if_neg ht15]; omega)
         obtain ⟨⟨h1, h2⟩, h3⟩ := h
         rw [if_neg ht15] at h3
         obtain ⟨m', pc'⟩ := st
@@ -8690,7 +8700,7 @@ theorem wTailRunE {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
   · rw [if_pos hi39]
     have hcond : (Sym.lit (decide (i = 39))).eval
         ((wGeoChainE m₀ ds i x 0).env m 0) = true := by
-      simp [hi39]
+      simp [Sym.eval, hi39]
     rw [if_pos hcond, hw.label (j := 618) rfl] at h3
     obtain ⟨m', pc'⟩ := st
     simp only at h3
@@ -8699,13 +8709,14 @@ theorem wTailRunE {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
   · rw [if_neg hi39]
     have hcond : ¬ (Sym.lit (decide (i = 39))).eval
         ((wGeoChainE m₀ ds i x 0).env m 0) = true := by
-      simp [hi39]
+      simp [Sym.eval, hi39]
     rw [if_neg hcond] at h3
     obtain ⟨m', pc'⟩ := st
     simp only at h3
     subst h3
     exact ⟨⟨h1, h2⟩, rfl⟩
 
+set_option maxHeartbeats 1600000 in
 theorem wChainRunE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData}
     {ds : List Nat} (hw : Placed wCode kw) (hc : Placed Common.Memcpy.code kc)
     (hs : Placed Common.Memset.code ks) (hk : Placed Common.KeccakF.code kk)
@@ -8778,7 +8789,23 @@ theorem wChainRunE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData}
     exact wTailRunE hw hm₀ hds hlen hCw hi (by omega) m'''
       (wStepExitToTail h1) h2
 
+
+def wChainP {m₀ : MachineData} (ds : List Nat) (i : Nat) (m : MachineData) :
+    Prop :=
+  (if i < 40 then
+    Sat (wGeoChainE m₀ ds i (ds.getD i 0) 0) (wHeadEE i) m
+  else
+    ∃ x ≤ 15, Sat (wGeoChainE m₀ ds 39 x 0) wLeafDE m) ∧ Fr m₀ (WR m₀) m
+
+def wChainPc (kw i : Nat) : Int64 :=
+  Host.addrOf (kw + (if i < 40 then 261 else 618))
+
+def wChainCost {m₀ : MachineData} (ds : List Nat) (i : Nat) : Nat :=
+  26 + ((if ds.getD i 0 = 15 then 0 else 5) +
+    (15 - ds.getD i 0) * stepCost (lowOf m₀ 3088).toNat)
+
 /-- Chain 40 from head 0 to leaf entry, then leaf to Done. -/
+set_option maxHeartbeats 1600000 in
 theorem wSomeChainE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop}
     {m₀ : MachineData} {ds : List Nat}
     (hw : Placed wCode kw) (hc : Placed Common.Memcpy.code kc)
@@ -8809,30 +8836,19 @@ theorem wSomeChainE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop}
     intro i hi
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega)]
     exact hds _ (List.getElem_mem _)
-  -- P i for wRunCostsB
-  set P : Nat → MachineData → Prop := fun i m =>
-    (if i < 40 then
-      Sat (wGeoChainE m₀ ds i (ds.getD i 0) 0) (wHeadEE i) m
-    else
-      ∃ x ≤ 15, Sat (wGeoChainE m₀ ds 39 x 0) wLeafDE m) ∧ Fr m₀ (WR m₀) m
-    with hP
-  set pc : Nat → Int64 := fun i =>
-    Host.addrOf (kw + (if i < 40 then 261 else 618)) with hpc
-  set cost : Nat → Nat := fun i => 26 + ((if ds.getD i 0 = 15 then 0 else 5) +
-    (15 - ds.getD i 0) * stepCost (lowOf m₀ 3088).toNat) with hcost
-  have hrun := wRunCostsB (I := In C m₀ (WR m₀)) (P := P) (pc := pc)
-    (cost := cost) 40 0 m ⟨by simpa [hP] using hm, h0⟩ (fun k hk m' hm' => ?_)
+  have hrun := wRunCostsB (I := In C m₀ (WR m₀)) (P := wChainP ds) (pc := wChainPc kw)
+    (cost := wChainCost ds) 40 0 m ⟨by simpa [wChainP] using hm, h0⟩ (fun k hk m' hm' => ?_)
   · refine Run.cast (by
         rw [wCostSum_map 40 ds hlen]
         omega) ?_
     refine hrun.seq (leafCost (lowOf m₀ 3088).toNat) (fun st h => ?_) rfl
     obtain ⟨⟨h1, h2⟩, h3⟩ := h
     obtain ⟨m', pc'⟩ := st
-    simp only [hpc] at h3
+    simp only [wChainPc] at h3
     rw [if_neg (by omega : ¬ (0 + 40 < 40))] at h3
     simp only at h3
     subst h3
-    simp only [hP] at h1
+    simp only [wChainP] at h1
     rw [if_neg (by omega : ¬ (0 + 40 < 40))] at h1
     obtain ⟨x, hx15, hsat⟩ := h1
     refine Run.cast (leafCostD_eq m₀) ?_
@@ -8840,7 +8856,7 @@ theorem wSomeChainE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop}
       (by omega) (by omega) (by omega) hsat h2
   · -- one chain step k -> k+1
     obtain ⟨h1, h2⟩ := hm'
-    simp only [hP] at h1
+    simp only [wChainP] at h1
     rw [if_pos (by omega : 0 + k < 40)] at h1
     have hk' : k < 40 := hk
     have hchain := wChainRunE hw hc hs hk hm₀ hds hlen hC4 (i := 0 + k)
@@ -8850,16 +8866,16 @@ theorem wSomeChainE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop}
       refine ⟨?_, hfr⟩
       by_cases hk39 : k = 39
       · subst hk39
-        simp only [hP]
+        simp only [wChainP]
         rw [if_neg (by omega : ¬ (0 + 39 + 1 < 40))]
         exact ⟨ds.getD 39 0, hgetD 39 (by omega),
           wTailOutToLeaf (by simpa using hsat)⟩
-      · simp only [hP]
+      · simp only [wChainP]
         rw [if_pos (by omega : 0 + k + 1 < 40)]
         have hsat' := wTailOutToHead hsat
         simpa using hsat'
     · obtain ⟨⟨hsat, hfr⟩, hpc'⟩ := h
-      simp only [hpc]
+      simp only [wChainPc]
       rw [hpc']
       by_cases hk39 : k = 39
       · subst hk39
