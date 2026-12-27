@@ -1386,7 +1386,7 @@ lemma comp_d3 (x u tc r t2o : Fin 5) (hr : r ≠ 2 * u)
           rw [fin5_two_add_one u] at hkill
           have e1 : (2 : Fin 5) * u + 2 + 3 = 2 * u := by
             clear * - u; revert u; decide
-          rw [e1, fin5_add1_add2 x u] at hkill
+          rw [e1, fin5_add_add_one_add2 x u, fin5_add_add_one x u] at hkill
           have hanti := halt (2 * u, x) (2 * u + 2, t2o)
             (x, x + u + 1, x + u + 3)
           rw [← hr2] at hkill
@@ -1549,7 +1549,9 @@ lemma comp_d1 (x u t1 t2 : Fin 5) :
     have hsum1 : (∑ bp, lam (2 * u, x) (2 * u + 1, x) bp *
           Tval F bp (2 * u, t1) (d12Of x (2 * u) false false)) =
         lam (2 * u, x) (2 * u + 1, x) (x, x + u, x + u + 1) :=
-      sum_Tval_single (entry_pivot_d1a x u t1) (fun bp hne hbp => by
+      sum_Tval_single (a := (2 * u, x)) (b := (2 * u + 1, x))
+        (a' := (2 * u, t1)) (bp0 := (x, x + u, x + u + 1))
+        (entry_pivot_d1a x u t1) (fun bp hne hbp => by
         rcases supp_pivot_d1a x u t1 bp hbp with rfl |
           ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -, -⟩
         · exact absurd rfl hne
@@ -1691,8 +1693,8 @@ lemma diag_d3 (x u tc t2o : Fin 5) (htc : tc ≠ x + 1)
           (d12Of x (2 * u) false true) = true) x u)
       (fun bp h0 h1 hbp => by
         rcases supp_pivot_d3 x u (x + 1) bp hbp with rfl | ⟨rfl, -⟩
-        · exact absurd rfl h1
-        · exact absurd rfl h0)]
+        · exact absurd rfl h0
+        · exact absurd rfl h1)]
     have hcomp : lam (2 * u, tc) (2 * u, t2o)
         (x, x + u + 1, x + u + 3) = 0 := by
       have hkill := dead_d2_kill1 heq halt x (u + 1)
@@ -1703,7 +1705,7 @@ lemma diag_d3 (x u tc t2o : Fin 5) (htc : tc ≠ x + 1)
         (by
           rw [fin5_two_add_one u]
           exact (by decide : ∀ u : Fin 5, 2 * u ≠ 2 * u + 2) u)
-      rwa [fin5_add1_add2 x u, fin5_add_add_one x u] at hkill
+      rwa [fin5_add_add_one_add2 x u, fin5_add_add_one x u] at hkill
     rw [hcomp, add_zero]
   have hsum2 : (∑ bp, lam (2 * u, x + 1) (2 * u, t2o) bp *
         Tval F bp (2 * u, tc) (d12Of x (2 * u) false true)) =
@@ -1745,8 +1747,8 @@ lemma diag_d4 (x u tc t2o : Fin 5) (htc : tc ≠ x + 2)
       (entry_pivot_d0b x u)
       (fun bp h0 h1 hbp => by
         rcases supp_pivot_d4 x u (x + 2) bp hbp with rfl | ⟨rfl, -⟩
-        · exact absurd rfl h1
-        · exact absurd rfl h0)]
+        · exact absurd rfl h0
+        · exact absurd rfl h1)]
     have hcomp : lam (2 * u + 1, tc) (2 * u + 1, t2o)
         (x, x + u, x + u) = 0 :=
       dead_d0_kill1 heq halt x u
@@ -1793,8 +1795,8 @@ lemma E_det4 (x u t1 : Fin 5) (ht : t1 ≠ x + 2) :
       (entry_pivot_d0b x u)
       (fun bp h0 h1 hbp => by
         rcases supp_pivot_d4 x u (x + 2) bp hbp with rfl | ⟨rfl, -⟩
-        · exact absurd rfl h1
-        · exact absurd rfl h0)
+        · exact absurd rfl h0
+        · exact absurd rfl h1)
   have hsum2 : (∑ bp, lam (2 * u + 1, x + 2) (2 * u + 3, x + 2) bp *
         Tval F bp (2 * u + 1, t1)
           (d12Of x (2 * u + 1) true false)) =
