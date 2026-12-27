@@ -7418,7 +7418,11 @@ theorem wSatSuccE {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
       rw [this]
       have hb1 : ¬ (20 ≤ 19 ∧ 19 < 60) := by omega
       simp only [addEval, Sym.eval, wGeoChainE, Geo.env, wvE, if_neg hb1,
-        wvD, if_pos rfl, BinOp.add_apply]
+        wvD, if_pos rfl]
+      show BinOp.add.apply Width.W64 (BitVec.ofNat 64 t) 1#64 =
+        BitVec.ofNat 64 (t + 1)
+      rw [show BinOp.add.apply Width.W64 (BitVec.ofNat 64 t) 1#64 =
+          BitVec.ofNat 64 t + 1#64 from rfl]
       exact BitVec.ofNat_add t 1
     · exact h.regs .rbx _ rfl
     · exact h.regs .r12 _ rfl
