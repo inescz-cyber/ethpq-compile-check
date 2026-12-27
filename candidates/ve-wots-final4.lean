@@ -7044,7 +7044,7 @@ theorem wGeoChainE_ok {m₀ : MachineData} (hm : WPre m₀) {ds : List Nat}
             exact hds _ (List.getElem_mem _)
           have e : ((wvE m₀ ds i x t) (20 + j)).toNat = ds.getD j 0 := by
             have hb : 20 ≤ 20 + j ∧ 20 + j < 60 := by omega
-            simp only [wvE, hb, if_true, Nat.add_sub_cancel_left,
+            simp only [wvE, hb, and_self, if_true, Nat.add_sub_cancel_left,
               BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show ds.getD j 0 < 2 ^ 64 by omega)]
           show ((wvE m₀ ds i x t) (20 + j)).toNat < 16; omega
         · have e : ds.getD j 0 = 0 := by
@@ -7061,8 +7061,8 @@ theorem wGeoChainE_ok {m₀ : MachineData} (hm : WPre m₀) {ds : List Nat}
             have h7 : ¬ (20 + j = 18) := by omega
             simp only [wvE, if_neg h1, wvD, if_neg h2, wv', if_neg h3,
               if_neg h4, if_neg h5, if_neg h6, if_neg h7]
-            have hj60 : 60 ≤ 20 + j := by omega
             obtain ⟨k, rfl⟩ : ∃ k, j = 40 + k := ⟨j - 40, by omega⟩
+            rw [show 20 + (40 + k) = 60 + k from by omega]
             rfl
           show ((wvE m₀ ds i x t) (20 + j)).toNat < 16
           rw [e2, e]; omega
@@ -7417,13 +7417,12 @@ theorem wSatSuccE {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
     · have := h.regs .r13 _ rfl
       rw [this]
       have hb1 : ¬ (20 ≤ 19 ∧ 19 < 60) := by omega
-      simp only [addEval, Sym.eval, wGeoChainE, Geo.env, wvE, if_neg hb1,
-        wvD, if_pos rfl]
-      rfl
+      simp [addEval, Sym.eval, wGeoChainE, Geo.env, wvE, hb1, wvD,
+        BitVec.ofNat_add]
     · exact h.regs .rbx _ rfl
     · exact h.regs .r12 _ rfl
-    · exact h.regs .r14 _ rfl
-    · exact h.regs .rsp _ rfl
+    · exact h.regs .r14 (.ptr 0 1408) (by rfl)
+    · exact h.regs .rsp (.ptr 0 680) (by rfl)
     · cases hmem
   · have hw' : w ∈ wStepNextE.slots := by
       simp only [wStepNextE, wStepDE] at hw ⊢
@@ -7434,20 +7433,26 @@ theorem wSatSuccE {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
     congr 2
     apply wBaseEvalE
     have hw0 : w ∈ wBaseSlotsE := hw
-    simp only [wBaseSlotsE, wBaseSlots, wDigitSlots, List.mem_append,
-      List.mem_map, List.mem_range] at hw0
-    rcases hw0 with hw0 | ⟨k, hk, rfl⟩
-    · left
-      simp only [wSaved, wGotF, List.mem_cons, List.mem_append,
-        List.mem_singleton] at hw0
-      simp only [List.mem_cons, List.mem_singleton]
-      rcases hw0 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-        rfl | rfl | rfl | rfl | hw0 | hw0
-      all_goals simp
-      · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr
-          (.inr (.inr (.inr (.inl hw0)))))))))))))
-      · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr
-          (.inr (.inr (.inr (.inr hw0)))))))))))))
+    simp only [wBaseSlotsE, wBaseSlots, wSaved, wGotF, wDigitSlots,
+      List.mem_append, List.mem_cons, List.mem_singleton, List.mem_map,
+      List.mem_range, List.not_mem_nil, or_false] at hw0
+    rcases hw0 with (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+      rfl | rfl | rfl | rfl | rfl | rfl) | ⟨k, hk, rfl⟩
+    · exact .inl (by simp)
+    · exact .inl (by simp)
+    · exact .inl (by simp)
+    · exact .inl (by simp)
+    · exact .inl (by simp)
+    · exact .inl (by simp)
+    · exact .inl (by simp)
+    · exact .inl (by simp)
+    · exact .inl (by simp)
+    · exact .inl (by simp)
+    · exact .inl (by simp)
+    · exact .inl (by simp)
+    · exact .inl (by simp)
+    · exact .inl (by simp)
+    · exact .inl (by simp)
     · exact .inr ⟨k, hk, rfl⟩
 def wStepA2E' : Abs := ⟨wStepA2E.regs, wBaseSlotsE⟩
 def wLeafMidE' : Abs := ⟨(wLeafPosE 0).regs, wLeafSlotsE⟩
