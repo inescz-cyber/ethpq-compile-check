@@ -1693,18 +1693,21 @@ lemma Phi_tCore (x : X125) (z : Z100) (k : C) :
       by_cases hsec : ky = y0
       · subst hsec
         have hx0 : x0 ≠ kx := fun h => hk (Prod.ext h rfl)
+        have hne : ∀ a : Fin 5, a ≠ a - 1 := by decide
         by_cases hx : x = x0 <;>
         by_cases hax : ax = x0 + 1 + 3 * ky <;>
         by_cases hbx : bx = x0 + 1 + 3 * ky + 1 <;>
         by_cases h1 : kx = x0 + 1 <;>
         by_cases h2 : kx = x0 + 2 <;>
-          have hne : ∀ a : Fin 5, a ≠ a - 1 := by decide
           simp [hx, hax, hbx, hk, hx0, Ne.symm hx0, h1, h2, hne]
         all_goals
           first
-            | (exfalso; revert h1 h2; decide)
+            | (exfalso; revert kx x0 h1 h2; decide)
             | simp_all
-      · simp [hsec, hk]
+      · simp only [show ¬(x = x0 ∧ ky = y0) from fun hh => hsec hh.2,
+          ite_false, zero_mul, sub_zero, add_zero,
+          show ¬(((x0, y0), false, false) = ((kx, ky), false, false)) from
+            fun hh => hk (congrArg Prod.fst hh), mul_zero]
   · -- p1p2: Bcond independent of by, second difference vanishes
     have hV : ((x0, y0), false, true) ≠ ((kx, ky), false, false) := by
       simp
@@ -1752,13 +1755,12 @@ lemma pivot_facts {i : X125} (hi : i ∈ IX) :
             unfold pivotY; dsimp only; simp [hδ]
           simp [hY, hδ]
       rw [hpiv.1, hpiv.2]
+      set u : Fin 5 := x + 1 + 3 * (2 * (ax - x)) with hu
       unfold tCore Acond Bcond
       dsimp only
       simp only [Bool.false_eq_true, ite_false, ite_true]
       have hne : ∀ a : Fin 5, a - 1 ≠ a := by decide
-      have heq : ∀ a b : Fin 5, a + 1 + 3 * b + 2 = a + 2 + 3 * b + 1 := by
-        intro a b; revert a b; decide
-      simp [hax, hbx, hne, heq]
+      simp [hax, hbx, hne]
     · have h1 : ∀ a b c : Fin 5, c - b = 4 →
           b = (a + 1 + 3 * (2 * (b - a) + 1)) + 1 ∧
             c = a + 1 + 3 * (2 * (b - a) + 1) := by
@@ -1773,12 +1775,11 @@ lemma pivot_facts {i : X125} (hi : i ∈ IX) :
             unfold pivotY; dsimp only; simp [hδ]
           simp [hY, hδ]
       rw [hpiv.1, hpiv.2]
+      set u : Fin 5 := x + 1 + 3 * (2 * (ax - x) + 1) with hu
       unfold tCore Acond Bcond
       dsimp only
       simp only [Bool.false_eq_true, ite_false, ite_true]
-      have heq : ∀ a b : Fin 5, a + 1 + 3 * b + 1 = a + 2 + 3 * b := by
-        intro a b; revert a b; decide
-      simp [hax, hbx, heq]
+      simp [hax, hbx]
   · intro j hj hji
     obtain ⟨xj, axj, bxj⟩ := j
     rw [mem_IX] at hj
@@ -1791,7 +1792,7 @@ lemma pivot_facts {i : X125} (hi : i ∈ IX) :
     have hxj : xj = x := by
       by_contra hx
       exact hsec (ite_eq_right (fun hh => hx hh.1))
-    rw [hxj] at hA hB hji
+    rw [hxj] at hji
     rcases hi with hδ | hδ
     · -- pattern p1p2
       unfold pivotY at hA hB
@@ -1889,7 +1890,7 @@ lemma elim_Y {φ : X125 → X125 → F} {s : ℕ}
           ∑ i ∈ IX, φ i x * tCore i Y z) = 0 := by
         calc (∑ Y, Phi k Y * ∑ i ∈ IX, φ i x * tCore i Y z) =
               ∑ Y, ∑ i ∈ IX, Phi k Y * (φ i x * tCore i Y z) :=
-            Finset.sum_congr rfl (fun Y _ => Finset.mul_sum.symm)
+            Finset.sum_congr rfl (fun Y _ => (Finset.mul_sum (s := Finset.univ) (f := fun i => φ i x * tCore i Y z) (a := Phi k Y)).symm)
           _ = ∑ i ∈ IX, ∑ Y, Phi k Y * (φ i x * tCore i Y z) :=
             Finset.sum_comm
           _ = 0 := by
@@ -1900,7 +1901,7 @@ lemma elim_Y {φ : X125 → X125 → F} {s : ℕ}
               calc (∑ Y, Phi k Y * (φ i x * tCore i Y z)) =
                     ∑ Y, φ i x * (Phi k Y * tCore i Y z) :=
                   Finset.sum_congr rfl (fun Y _ => by ring)
-                _ = φ i x * ∑ Y, Phi k Y * tCore i Y z := Finset.mul_sum
+                _ = φ i x * ∑ Y, Phi k Y * tCore i Y z := (Finset.mul_sum (s := Finset.univ) (f := fun Y => Phi k Y * tCore i Y z) (a := φ i x)).symm
                 _ = φ i x * (Udiag k i * Vp1p1 k z) := by
                   rw [sum_Phi_mul, Phi_tCore]
             rw [this, Udiag_eq_zero_of_mem_IX hi, zero_mul, mul_zero]
@@ -2136,13 +2137,15 @@ lemma tCore_diff_slice (D : C × Bool) (x : X125) (phi : YIdx) :
     by_cases hx : (x, ax, bx) = sliceRow ((x0, y0), false)
     · obtain ⟨hx1, hax, hbx⟩ := (hrow (x, ax, bx)).mp hx
       subst hx1
+      dsimp only at hax hbx
       unfold tCore Acond Bcond slicePhi yOfPhi yBase
       dsimp only
       simp only [Bool.false_eq_true, ite_false, ite_true]
+      have hne : ∀ a : Fin 5, a ≠ a - 1 := by decide
       by_cases hs : s = y0 <;>
       by_cases hay : ay = x + 1 <;>
       by_cases h0 : (0 : Fin 5) = x + 1 <;>
-        simp [hs, hay, h0, hax, hbx, hx]
+        simp [hs, hay, h0, hax, hbx, hne]
     · have hne : ¬(x = x0 ∧ ax = x0 + 1 + 3 * y0 ∧
           bx = x0 + 1 + 3 * y0 + 2) :=
         fun hh => hx ((hrow (x, ax, bx)).mpr hh)
@@ -2182,13 +2185,15 @@ lemma tCore_diff_slice (D : C × Bool) (x : X125) (phi : YIdx) :
     by_cases hx : (x, ax, bx) = sliceRow ((x0, y0), true)
     · obtain ⟨hx1, hax, hbx⟩ := (hrow (x, ax, bx)).mp hx
       subst hx1
+      dsimp only at hax hbx
       unfold tCore Acond Bcond slicePhi yOfPhi yBase
       dsimp only
       simp only [Bool.false_eq_true, ite_false, ite_true]
+      have hne : ∀ a : Fin 5, a ≠ a + 1 := by decide
       by_cases hs : s = y0 <;>
       by_cases hby : byv = x + 2 <;>
       by_cases h0 : (0 : Fin 5) = x + 2 <;>
-        simp [hs, hby, h0, hax, hbx, hx]
+        simp [hs, hby, h0, hax, hbx, hne]
     · have hne : ¬(x = x0 ∧ ax = x0 + 1 + 3 * y0 + 1 ∧
           bx = x0 + 1 + 3 * y0 + 1) :=
         fun hh => hx ((hrow (x, ax, bx)).mpr hh)
@@ -2383,19 +2388,19 @@ lemma slicePhi_pivot_ne (D : C × Bool) :
   obtain ⟨⟨x, y⟩, b⟩ := D
   cases b <;> unfold slicePhi pivotPhi <;> dsimp only
   · by_cases h : x = -1 <;> by_cases h0 : (0 : Fin 5) = x + 1
-    · simp [h, h0]
+    · subst h; simp
     · exfalso; exact h0 (by rw [h]; decide)
     · exfalso; apply h
       have hkey : ∀ a : Fin 5, (0 : Fin 5) = a + 1 → a = -1 := by decide
       exact hkey x h0
-    · simp [h, h0]
+    · simp only [h, ite_false, h0]
   · by_cases h : x = -2 <;> by_cases h0 : (0 : Fin 5) = x + 2
-    · simp [h, h0]
+    · subst h; simp
     · exfalso; exact h0 (by rw [h]; decide)
     · exfalso; apply h
       have hkey : ∀ a : Fin 5, (0 : Fin 5) = a + 2 → a = -2 := by decide
       exact hkey x h0
-    · simp [h, h0]
+    · simp only [h, ite_false, h0]
 
 /-- **Second Z phase.** Eliminate the 50 `p1p2`/`p2p1` slices of
 the `phi`-contracted tensor, using the clean rank-one slice form. -/
@@ -2483,7 +2488,7 @@ lemma Udiag_rowOf (delta : Fin 3) (Cq Q : C) :
           a + 1 + 3 * b = c + 2 + 3 * d → False := by
         intro a b c d; revert a b c d; decide
       exact hkey Cq.1 Cq.2 Q.1 Q.2 h2 h3
-    · refine ⟨rfl, ?_⟩
+    · refine ⟨trivial, ?_⟩
       simp only [show ¬((1 : Fin 3) = 0) by decide, ite_false] at h2
       have hkey : ∀ a b c : Fin 5, a + 3 * b = a + 1 + 3 * c →
           b = c + 2 := by
@@ -2730,12 +2735,19 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
                 (Q.1 + 1 + 3 * Q.2) + 1 <;>
               simp [hx, hs, hu, hu1, hu2]
             all_goals
-              exfalso
-              have hkey : ∀ a b c d : Fin 5,
-                  a + 1 + 3 * b = (c + 1 + 3 * d) - 1 →
-                  a + 1 + 3 * b = (c + 1 + 3 * d) + 1 → False := by
-                intro a b c d; revert a b c d; decide
-              exact hkey Cq.1 Cq.2 Q.1 Q.2 hu1 hu2
+              first
+                | (exfalso
+                   have hkey : ∀ a b c d : Fin 5,
+                       a + 1 + 3 * b = (c + 1 + 3 * d) - 1 →
+                       a + 1 + 3 * b = (c + 1 + 3 * d) + 1 → False := by
+                     intro a b c d; revert a b c d; decide
+                   exact hkey Cq.1 Cq.2 Q.1 Q.2 hu1 hu2)
+                | (intro hb _ hay
+                   exact hphi.1 (by
+                     rw [hb, hay]
+                     have heq : ∀ a : Fin 5, a + 2 = a + 1 + 1 := by decide
+                     exact heq Q.1))
+                | simp_all
         · simp [hx, hs]
       · simp [hx]
   · simp only [eq_self_iff_true, ite_true]
@@ -2793,6 +2805,11 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
                        a + 1 + 3 * b = c + 1 + 3 * d := by
                      intro a b c d; revert a b c d; decide
                    exact hu (hkey Cq.1 Cq.2 Q.1 Q.2 hx hu1 hu2))
+                | (intro hb _ hay
+                   exact hphi.1 (by
+                     rw [hb, hay]
+                     have heq : ∀ a : Fin 5, a + 2 = a + 1 + 1 := by decide
+                     exact heq Q.1))
                 | simp_all
         · simp [hx, hs]
       · simp [hx]
@@ -2875,7 +2892,9 @@ lemma landing {φ : X125 → X125 → F} {θ : C → Y125 → F}
     by_cases hs : s = Cq.2 - 2 <;>
     by_cases hby : byv = Cq.1 + 2 <;>
     by_cases hCq1 : Cq.1 = -2 <;>
-      simp [hs, hby, hCq1, hcond1, hcond2, Prod.ext_iff, h0cond] <;> ring
+    by_cases hby0 : byv = 0 <;>
+      simp [hs, hby, hCq1, hby0, hcond1, hcond2, Prod.ext_iff, h0cond] <;>
+      first | ring | simp_all
   · -- delta = 1: lambda
     simp only [eq_self_iff_true, ite_true, Bool.false_eq_true, ite_false,
       show ¬((1 : Fin 3) = 2) by decide,
@@ -2911,7 +2930,9 @@ lemma landing {φ : X125 → X125 → F} {θ : C → Y125 → F}
     by_cases hs : s = Cq.2 - 2 <;>
     by_cases hay : ay = Cq.1 + 1 <;>
     by_cases hCq1 : Cq.1 = -1 <;>
-      simp [hs, hay, hCq1, hcond1, hcond2, Prod.ext_iff, h0cond] <;> ring
+    by_cases hay0 : ay = 0 <;>
+      simp [hs, hay, hCq1, hay0, hcond1, hcond2, Prod.ext_iff, h0cond] <;>
+      first | ring | simp_all
 
 /-- **Elimination theorem.** `CP(tCore) ≥ 196` over every field:
 150 eliminations land in `T3(mu,nu,lambda)`, which has CP rank
