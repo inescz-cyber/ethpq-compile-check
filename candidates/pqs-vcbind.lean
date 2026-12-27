@@ -1,5 +1,5 @@
 import VCVio.CryptoFoundations.VectorCommitment.PositionBinding
-import VCVio.OracleComp.ProbComp.SamplingLaws
+import VCVio.OracleComp.Constructions.SampleableType.Measure
 
 set_option linter.unusedVariables false
 set_option linter.unusedSimpArgs false
