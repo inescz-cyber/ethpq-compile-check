@@ -1562,30 +1562,30 @@ lemma comp_d1 (x u t1 t2 : Fin 5) :
             show lam (2 * u, x) (2 * u + 1, x) bp = 0
             rcases supp_pivot_d1a x u t1 bp hbp with rfl |
           ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -, -⟩
-        · exact absurd rfl hne
-        · have hkill := dead_d0_kill2 heq halt x (u + 1)
-            (by
-              rw [fin5_two_add_one u]
-              exact (by decide : ∀ u : Fin 5,
-                2 * u ≠ 2 * u + 2 + 1) u)
-            (by
-              rw [fin5_two_add_one u]
-              exact (by decide : ∀ u : Fin 5,
-                2 * u + 1 ≠ 2 * u + 2 + 1) u)
-          rwa [fin5_add_add_one x u] at hkill
-        · exact dead_d2_kill2 heq halt x u
-            (by first | (clear * - x u t1 t2 tc t2o r; revert x u t1 t2 tc t2o r; decide) | (clear * - x u t1 t2; revert x u t1 t2; decide) | (clear * - x u t1; revert x u t1; decide) | (clear * - x u tc t2o; revert x u tc t2o; decide) | (clear * - x u; revert x u; decide))
-            (by first | (clear * - x u t1 t2 tc t2o r; revert x u t1 t2 tc t2o r; decide) | (clear * - x u t1 t2; revert x u t1 t2; decide) | (clear * - x u t1; revert x u t1; decide) | (clear * - x u tc t2o; revert x u tc t2o; decide) | (clear * - x u; revert x u; decide))
-        · have hkill := dead_d1 heq x (u + 1)
-            (Or.inr ⟨by
-              rw [fin5_two_add_one u]
-              exact (by decide : ∀ u : Fin 5,
-                2 * u ≠ 2 * u + 2 + 1) u,
-              by
-                rw [fin5_two_add_one u]
-                exact (by decide : ∀ u : Fin 5,
-                  2 * u + 1 ≠ 2 * u + 2 + 1) u⟩)
-          rwa [fin5_add1_add1 x u, fin5_add_add_one x u] at hkill))
+            · exact absurd rfl hne
+            · have hkill := dead_d0_kill2 heq halt x (u + 1)
+                (by
+                  rw [fin5_two_add_one u]
+                  exact (by decide : ∀ u : Fin 5,
+                    2 * u ≠ 2 * u + 2 + 1) u)
+                (by
+                  rw [fin5_two_add_one u]
+                  exact (by decide : ∀ u : Fin 5,
+                    2 * u + 1 ≠ 2 * u + 2 + 1) u)
+              rwa [fin5_add_add_one x u] at hkill
+            · exact dead_d2_kill2 heq halt x u
+                (by first | (clear * - x u t1 t2 tc t2o r; revert x u t1 t2 tc t2o r; decide) | (clear * - x u t1 t2; revert x u t1 t2; decide) | (clear * - x u t1; revert x u t1; decide) | (clear * - x u tc t2o; revert x u tc t2o; decide) | (clear * - x u; revert x u; decide))
+                (by first | (clear * - x u t1 t2 tc t2o r; revert x u t1 t2 tc t2o r; decide) | (clear * - x u t1 t2; revert x u t1 t2; decide) | (clear * - x u t1; revert x u t1; decide) | (clear * - x u tc t2o; revert x u tc t2o; decide) | (clear * - x u; revert x u; decide))
+            · have hkill := dead_d1 heq x (u + 1)
+                (Or.inr ⟨by
+                  rw [fin5_two_add_one u]
+                  exact (by decide : ∀ u : Fin 5,
+                    2 * u ≠ 2 * u + 2 + 1) u,
+                  by
+                    rw [fin5_two_add_one u]
+                    exact (by decide : ∀ u : Fin 5,
+                      2 * u + 1 ≠ 2 * u + 2 + 1) u⟩)
+              rwa [fin5_add1_add1 x u, fin5_add_add_one x u] at hkill))
     rw [hsum1, hsum2, hsum3] at h
     have : lam (2 * u, x) (2 * u + 1, x) (x, x + u, x + u + 1) -
         lam (2 * u, t1) (2 * u + 1, x) (x, x + u, x + u + 1) = 0 := by
@@ -2094,8 +2094,7 @@ lemma kernel_det {F : Type*} [Field F]
               clear * - x uu; revert x uu; decide
             have e4 : x + (uu - 2) + 3 = x + uu + 1 := by
               clear * - x uu; revert x uu; decide
-            rw [e1, e2, e3, e4] at h
-            simpa using h
+            simpa [e3, e4, fin5_two_add_one_add2] using h
           have hC : lam (2 * uu + 1, x + 2) (2 * uu + 3, x + 1)
               (x, x + uu - 2, x + uu + 1) = 0 := by
             have hcomp := comp_d3 heq halt x (uu - 2) (x + 2)
@@ -2124,8 +2123,7 @@ lemma kernel_det {F : Type*} [Field F]
             have e2 : (2 : Fin 5) * (uu - 2) + off4 ⟨1, by omega⟩ =
                 2 * uu + 3 := by
               clear * - uu; revert uu; decide
-            rw [e1, e2, e3, e4] at h
-            simpa using h
+            simpa [e3, e4, fin5_two_add_one_add2] using h
           rw [hA, hC, sub_zero]
         · rw [E_det4 heq halt x uu t1 ht1]
           have hA : lam (2 * uu + 1, x + 2) (2 * uu + 3, x + 2)
@@ -2305,7 +2303,7 @@ lemma altSub_finrank (F : Type*) [Field F] :
         apply Subtype.ext
         funext a b bp
         simp only [Pi.add_apply]
-        split_ifs <;> simp [Pi.add_apply, neg_add, add_comm]
+        split_ifs <;> simp only [Pi.add_apply, neg_add] <;> ring
       map_smul' := fun c g => by
         apply Subtype.ext
         funext a b bp
@@ -2517,7 +2515,7 @@ lemma lower131_field {F : Type*} [Field F] {r : ℕ}
                 Mmap t lam a (a0 t) * G t b = 0 :=
               congrFun hlam ⟨t, ⟨(b, a), hb, ha, henc2⟩⟩
             rw [hanti a b, hanti (a0 t) a, hanti (a0 t) b] at h
-            rw [← hanti (a0 t) a, ← hanti (a0 t) b]
+            rw [hanti (a0 t) a, hanti (a0 t) b]
             linear_combination -h
       -- wedge expression vanishes
       have hwedge : Mmap t lam a2 a3 * G t a1 -
@@ -2552,11 +2550,13 @@ lemma lower131_field {F : Type*} [Field F] {r : ℕ}
           have h := hTheta a2 a3
             (fun hcon => h12 hcon.symm)
             (fun hcon => h13 hcon.symm)
+          rw [hanti a2 (a0 t), hanti a3 (a0 t)]
           linear_combination h
         by_cases h2 : a2 = a0 t
         · subst h2
           have h := hTheta a1 a3 h1
             (fun hcon => h23 hcon.symm)
+          rw [hanti a3 (a0 t)]
           linear_combination -h
         by_cases h3 : a3 = a0 t
         · subst h3
