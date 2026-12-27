@@ -8668,6 +8668,7 @@ theorem wStepExitToTail {m₀ : MachineData} {ds : List Nat} {i x : Nat}
 theorem wGeoChainE_regions (m₀ : MachineData) (ds : List Nat) (i x t : Nat) :
     (wGeoChainE m₀ ds i x t).regions = (wGeoF m₀).regions := rfl
 
+set_option maxHeartbeats 1600000 in
 theorem wTailOutToHead {m₀ : MachineData} {ds : List Nat} {i x : Nat}
     {m : MachineData}
     (h : Sat (wGeoChainE m₀ ds i x 0) (wTailOutE i) m) :
@@ -8825,7 +8826,7 @@ theorem wChainRunE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData}
     subst h3
     refine Run.cast (show 13 = 13 + ((if ds.getD i 0 = 15 then 0 else 5) +
         (15 - ds.getD i 0) * stepCost (lowOf m₀ 3088).toNat) by
-      simp [hx15]) ?_
+      rw [if_pos hx15, hx15]) ?_
     exact wTailRunE hw hm₀ hds hlen hCw hi (by omega) m'
       (wHeadOutToTail h1) h2
   · have hcond : ¬ decide (ds.getD i 0 = 15) = true := by simp only [decide_eq_true_eq]; exact hx15
@@ -8834,9 +8835,10 @@ theorem wChainRunE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData}
     simp only at h3
     subst h3
     -- headfall 275..279
-    refine Run.cast (by omega :
+    refine Run.cast (by rw [if_neg hx15]; omega :
         4 + ((15 - ds.getD i 0) * stepCost (lowOf m₀ 3088).toNat + 1 + 13) =
-        13 + (5 + (15 - ds.getD i 0) * stepCost (lowOf m₀ 3088).toNat)) ?_
+        13 + ((if ds.getD i 0 = 15 then 0 else 5) +
+          (15 - ds.getD i 0) * stepCost (lowOf m₀ 3088).toNat)) ?_
     refine (segF 0 hG hw (by decide +kernel) (wCkHeadFallE i hi) h1 h2 nofun
       hCw hW).seq _ (fun st h => ?_) rfl
     obtain ⟨⟨h1, h2⟩, h3⟩ := h
