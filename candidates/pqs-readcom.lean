@@ -616,15 +616,16 @@ theorem readError_witness_eq (i : Fin k) (x₀ : X) (tic : TpIC k Cm)
   unfold readComError
   rw [tsum_fintype, Fintype.sum_unique]
   simp only [hjoint]
-  rw [← ENNReal.ofReal_sum_of_nonneg (s := Finset.univ)
-    (f := fun a' : Option Y ↦
-      (readComDefect (compressedVCOracle k X Y) ME code (QReg.of Unit) (i, x₀) a' *
-        vecMulVec (Pi.single (basR tic 0 () fun _ ↦ Database.empty) 1)
-          (star (Pi.single (basR tic 0 () fun _ ↦ Database.empty) 1)) *
-        (readComDefect (compressedVCOracle k X Y) ME code (QReg.of Unit)
-          (i, x₀) a')ᴴ).trace.re)
-    (fun a' _ ↦ ((posSemidef_vecMulVec_self_star _).mul_mul_conjTranspose_same
-      _).trace_re_nonneg)]
+  have hENN : (∑ a' : Option Y, ENNReal.ofReal (readComDefect (compressedVCOracle k X Y) ME code (QReg.of Unit) (i, x₀) a' *
+          vecMulVec (Pi.single (basR tic 0 () fun _ ↦ Database.empty) 1) (star (Pi.single (basR tic 0 () fun _ ↦ Database.empty) 1)) *
+          (readComDefect (compressedVCOracle k X Y) ME code (QReg.of Unit) (i, x₀) a')ᴴ).trace.re) =
+      ENNReal.ofReal (∑ a' : Option Y, (readComDefect (compressedVCOracle k X Y) ME code (QReg.of Unit) (i, x₀) a' *
+          vecMulVec (Pi.single (basR tic 0 () fun _ ↦ Database.empty) 1) (star (Pi.single (basR tic 0 () fun _ ↦ Database.empty) 1)) *
+          (readComDefect (compressedVCOracle k X Y) ME code (QReg.of Unit) (i, x₀) a')ᴴ).trace.re) :=
+    (ENNReal.ofReal_sum_of_nonneg (fun a' _ ↦
+      ((posSemidef_vecMulVec_self_star _).mul_mul_conjTranspose_same
+        _).trace_re_nonneg)).symm
+  rw [hENN]
   congr 1
   dsimp only
   refine (Finset.sum_congr rfl fun a' _ ↦ ?_).trans ?_
