@@ -1762,13 +1762,9 @@ lemma pivot_facts {i : X125} (hi : i ∈ IX) :
       have hne : ∀ a : Fin 5, a - 1 ≠ a := by decide
       have huu : ∀ x u : Fin 5, u = x + 1 + 3 * (2 * (u - 1 - x)) := by
         intro x u; revert x u; decide
-      simp only [hax, hbx, ite_true, ite_false]
-      rw [if_pos (huu x u), if_pos (huu x u),
-        if_neg (fun hh => hne u (by
-          have h2 := hh.1
-          rw [← huu x u] at h2
-          exact h2))]
-      norm_num
+      simp only [hax, hbx, ← huu x u, hne, eq_self_iff_true, ite_true,
+        ite_false, and_true, true_and, false_and, mul_one, one_mul,
+        add_zero]
     · have h1 : ∀ a b c : Fin 5, c - b = 4 →
           b = (a + 1 + 3 * (2 * (b - a) + 1)) + 1 ∧
             c = a + 1 + 3 * (2 * (b - a) + 1) := by
@@ -1790,13 +1786,9 @@ lemma pivot_facts {i : X125} (hi : i ∈ IX) :
       have huu : ∀ x u : Fin 5, u = x + 1 + 3 * (2 * (u + 1 - x) + 1) := by
         intro x u; revert x u; decide
       have hne : ∀ a : Fin 5, a ≠ a + 1 := by decide
-      simp only [hax, hbx, ite_true, ite_false]
-      rw [if_pos (huu x u), if_pos (huu x u),
-        if_neg (fun hh => hne u (by
-          have h2 := hh.1
-          rw [← huu x u] at h2
-          exact h2))]
-      norm_num
+      simp only [hax, hbx, ← huu x u, hne, eq_self_iff_true, ite_true,
+        ite_false, and_true, true_and, false_and, mul_one, one_mul,
+        add_zero]
   · intro j hj hji
     obtain ⟨xj, axj, bxj⟩ := j
     rw [mem_IX] at hj
@@ -2170,10 +2162,18 @@ lemma tCore_diff_slice (D : C × Bool) (x : X125) (phi : YIdx) :
           a + 1 + 3 * b + 2 ≠ a + 1 + 3 * b + 1 := by
         intro a b; revert a b; decide
       have hne3 : ∀ a : Fin 5, a + 1 ≠ a + 2 := by decide
-      simp only [hs, hay, h0, hax, hbx, hne, hne2, hne3, Bool.not_false,
-        Bool.not_true, ite_true, ite_false, and_true, true_and, false_and,
-        and_false, sub_self, sub_zero, zero_sub, mul_zero, mul_one,
-        one_mul, zero_mul, add_zero, zero_add] <;> ring
+      first
+        | (rw [hs, hay]
+           simp only [h0, hax, hbx, hne, hne2, hne3, Bool.not_false,
+             Bool.not_true, ite_true, ite_false, and_true, true_and,
+             false_and, and_false, sub_self, sub_zero, zero_sub, mul_zero,
+             mul_one, one_mul, zero_mul, add_zero, zero_add,
+             eq_self_iff_true] <;> ring)
+        | (simp only [hs, hay, h0, hax, hbx, hne, hne2, hne3,
+             Bool.not_false, Bool.not_true, ite_true, ite_false, and_true,
+             true_and, false_and, and_false, sub_self, sub_zero, zero_sub,
+             mul_zero, mul_one, one_mul, zero_mul, add_zero, zero_add,
+             eq_self_iff_true] <;> ring)
     · have hne : ¬(x = x0 ∧ ax = x0 + 1 + 3 * y0 ∧
           bx = x0 + 1 + 3 * y0 + 2) :=
         fun hh => hx ((hrow (x, ax, bx)).mpr hh)
@@ -2223,10 +2223,18 @@ lemma tCore_diff_slice (D : C × Bool) (x : X125) (phi : YIdx) :
       by_cases h0 : (0 : Fin 5) = x + 2 <;>
         have hne2 : ∀ a b : Fin 5, a + 1 + 3 * b + 1 ≠ a + 1 + 3 * b := by
         intro a b; revert a b; decide
-      simp only [hs, hby, h0, hax, hbx, hne, hne2, Bool.not_false,
-        Bool.not_true, ite_true, ite_false, and_true, true_and, false_and,
-        and_false, sub_self, sub_zero, zero_sub, mul_zero, mul_one,
-        one_mul, zero_mul, add_zero, zero_add] <;> ring
+      first
+        | (rw [hs, hby]
+           simp only [h0, hax, hbx, hne, hne2, Bool.not_false,
+             Bool.not_true, ite_true, ite_false, and_true, true_and,
+             false_and, and_false, sub_self, sub_zero, zero_sub, mul_zero,
+             mul_one, one_mul, zero_mul, add_zero, zero_add,
+             eq_self_iff_true] <;> ring)
+        | (simp only [hs, hby, h0, hax, hbx, hne, hne2, Bool.not_false,
+             Bool.not_true, ite_true, ite_false, and_true, true_and,
+             false_and, and_false, sub_self, sub_zero, zero_sub, mul_zero,
+             mul_one, one_mul, zero_mul, add_zero, zero_add,
+             eq_self_iff_true] <;> ring)
     · have hne : ¬(x = x0 ∧ ax = x0 + 1 + 3 * y0 + 1 ∧
           bx = x0 + 1 + 3 * y0 + 1) :=
         fun hh => hx ((hrow (x, ax, bx)).mpr hh)
@@ -2743,11 +2751,18 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
       by_cases h0 : (0 : Fin 5) = Q.1 + 1 <;>
         have hne : ∀ a : Fin 5, a ≠ a - 1 ∧ a ≠ a + 1 ∧ a + 1 ≠ a + 2 := by
           intro a; revert a; decide
-        simp only [hs, hay, h0, hne, Pi.zero_apply, Prod.ext_iff,
-          ite_true, ite_false, and_true, true_and,
-          false_and, and_false, sub_self, sub_zero, zero_sub,
-          mul_one, mul_zero, one_mul, zero_mul, add_zero, zero_add] <;>
-          ring
+        first
+          | (rw [hs, hay]
+             simp only [h0, hne, Pi.zero_apply, Prod.ext_iff,
+               ite_true, ite_false, and_true, true_and,
+               false_and, and_false, sub_self, sub_zero, zero_sub,
+               mul_one, mul_zero, one_mul, zero_mul, add_zero, zero_add,
+               eq_self_iff_true] <;> ring)
+          | (simp only [hs, hay, h0, hne, Pi.zero_apply, Prod.ext_iff,
+               ite_true, ite_false, and_true, true_and,
+               false_and, and_false, sub_self, sub_zero, zero_sub,
+               mul_one, mul_zero, one_mul, zero_mul, add_zero, zero_add,
+               eq_self_iff_true] <;> ring)
     · have hcell : cell (0 : C → C → F) 0 0 Cq s ay byv Q -
           cell (0 : C → C → F) 0 0 Cq s 0 0 Q = 0 := by
         unfold cell
@@ -2808,11 +2823,18 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
       by_cases h0 : (0 : Fin 5) = Q.1 + 2 <;>
         have hne : ∀ a : Fin 5, a ≠ a - 1 ∧ a ≠ a + 1 ∧ a + 1 ≠ a + 2 := by
           intro a; revert a; decide
-        simp only [hs, hby, h0, heq1, heq2, hne, Pi.zero_apply,
-          Prod.ext_iff, ite_true, ite_false, and_true,
-          true_and, false_and, and_false, sub_self, sub_zero, zero_sub,
-          mul_one, mul_zero, one_mul, zero_mul, add_zero, zero_add] <;>
-          ring
+        first
+          | (rw [hs, hby]
+             simp only [h0, heq1, heq2, hne, Pi.zero_apply,
+               Prod.ext_iff, ite_true, ite_false, and_true,
+               true_and, false_and, and_false, sub_self, sub_zero, zero_sub,
+               mul_one, mul_zero, one_mul, zero_mul, add_zero, zero_add,
+               eq_self_iff_true] <;> ring)
+          | (simp only [hs, hby, h0, heq1, heq2, hne, Pi.zero_apply,
+               Prod.ext_iff, ite_true, ite_false, and_true,
+               true_and, false_and, and_false, sub_self, sub_zero, zero_sub,
+               mul_one, mul_zero, one_mul, zero_mul, add_zero, zero_add,
+               eq_self_iff_true] <;> ring)
     · have hcell : cell (0 : C → C → F) 0 2 Cq s ay byv Q -
           cell (0 : C → C → F) 0 2 Cq s 0 0 Q = 0 := by
         unfold cell
@@ -2938,12 +2960,14 @@ lemma landing {φ : X125 → X125 → F} {θ : C → Y125 → F}
       intro b; revert b; decide
     have hiff2 : ∀ a b : Fin 5, (a = b - 2) ↔ b = a + 2 := by
       intro a b; revert a b; decide
+    have hiff3 : ∀ a b : Fin 5, (a = b + 2) ↔ b = a - 2 := by
+      intro a b; revert a b; decide
     by_cases hs : s = Cq.2 - 2 <;>
     by_cases hby : byv = Cq.1 + 2 <;>
     by_cases hCq1 : Cq.1 = -2 <;>
     by_cases hby0 : byv = 0 <;>
       simp [hs, hby, hCq1, hby0, hcond1, hcond2, Prod.ext_iff, h0cond,
-        hiff, hiff2] <;>
+        hiff, hiff2, hiff3] <;>
       first | ring | simp_all
   · -- delta = 1: lambda
     simp only [eq_self_iff_true, ite_true, Bool.false_eq_true, ite_false,
@@ -2981,12 +3005,14 @@ lemma landing {φ : X125 → X125 → F} {θ : C → Y125 → F}
       intro b; revert b; decide
     have hiff2 : ∀ a b : Fin 5, (a = b - 1) ↔ b = a + 1 := by
       intro a b; revert a b; decide
+    have hiff3 : ∀ a b : Fin 5, (a = b + 2) ↔ b = a - 2 := by
+      intro a b; revert a b; decide
     by_cases hs : s = Cq.2 - 2 <;>
     by_cases hay : ay = Cq.1 + 1 <;>
     by_cases hCq1 : Cq.1 = -1 <;>
     by_cases hay0 : ay = 0 <;>
       simp [hs, hay, hCq1, hay0, hcond1, hcond2, Prod.ext_iff, h0cond,
-        hiff, hiff2] <;>
+        hiff, hiff2, hiff3] <;>
       first | ring | simp_all
 
 /-- **Elimination theorem.** `CP(tCore) ≥ 196` over every field:
