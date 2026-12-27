@@ -2901,7 +2901,9 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
       simp only [show ¬((2 : Fin 3) = 1) by decide, ite_false]
       rw [hcell]
       unfold tCore rowOf Acond Bcond yOfPhi yBase
-      simp only [Bool.false_eq_true, ite_false, ite_true]
+      simp only [Bool.false_eq_true, ite_false, ite_true,
+        show ¬((2 : Fin 3) = 0) by decide,
+        show ¬((2 : Fin 3) = 1) by decide]
       by_cases hx : Cq.1 = Q.1
       · by_cases hs : s = Q.2
         · by_cases hu : Cq.1 + 1 + 3 * Cq.2 = Q.1 + 1 + 3 * Q.2
@@ -2953,6 +2955,26 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
                        and_true, true_and, false_and, and_false, mul_one,
                        one_mul, mul_zero, zero_mul, add_zero, zero_add,
                        sub_self, sub_zero, zero_sub])
+            all_goals
+              first
+                | (exfalso
+                   exact hkey3 Q.1 Cq.2 Q.1 Q.2 rfl hu (Or.inl hu1)
+                     (Or.inl hu2))
+                | (exfalso
+                   exact hkey3 Q.1 Cq.2 Q.1 Q.2 rfl hu (Or.inl hu1)
+                     (Or.inr hB1))
+                | (exfalso
+                   exact hkey3 Q.1 Cq.2 Q.1 Q.2 rfl hu (Or.inr hA2)
+                     (Or.inl hu2))
+                | (exfalso
+                   exact hkey3 Q.1 Cq.2 Q.1 Q.2 rfl hu (Or.inr hA2)
+                     (Or.inr hB1))
+                | (exfalso
+                   exact hphi.1 (by
+                     rw [hby, hay]
+                     have heq : ∀ a : Fin 5, a + 2 = a + 1 + 1 := by decide
+                     exact heq Q.1))
+                | ring
         · simp only [hx, hs, ite_true, ite_false, and_true, true_and,
             false_and, and_false, mul_zero, zero_mul, sub_self, sub_zero] <;>
             ring
