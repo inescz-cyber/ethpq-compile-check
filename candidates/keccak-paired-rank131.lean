@@ -2130,7 +2130,9 @@ lemma kernel_det {F : Type*} [Field F]
               clear * - uu; revert uu; decide
             simpa [e1, e3, off4, fin5_two_add_one_add2,
               (by clear * - x uu; revert x uu; decide :
-                ∀ x uu : Fin 5, x + (uu - 2) + 3 = x + uu + 1) x uu]
+                ∀ x uu : Fin 5, x + (uu - 2) + 3 = x + uu + 1) x uu,
+              (by clear * - x uu; revert x uu; decide :
+                ∀ x uu : Fin 5, x + uu - 2 + 3 = x + uu + 1) x uu]
               using h
           rw [hA, hC, sub_zero]
         · rw [E_det4 heq halt x uu t1 ht1]
