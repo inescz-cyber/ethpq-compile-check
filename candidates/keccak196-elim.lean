@@ -2836,11 +2836,11 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
                      exact heq Q.1))
                 | ring
         · simp only [hx, hs, ite_true, ite_false, and_true, true_and,
-            false_and, and_false, mul_zero, zero_mul, sub_self, sub_zero]
-          ring
+            false_and, and_false, mul_zero, zero_mul, sub_self, sub_zero] <;>
+            ring
       · simp only [hx, ite_true, ite_false, and_true, true_and,
-          false_and, and_false, mul_zero, zero_mul, sub_self, sub_zero]
-        ring
+          false_and, and_false, mul_zero, zero_mul, sub_self, sub_zero] <;>
+          ring
   · simp only [eq_self_iff_true, ite_true]
   · -- delta = 2
     by_cases hC : Cq = Q
@@ -2878,8 +2878,7 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
         unfold cell
         simp only [Bool.false_eq_true, ite_false, ite_true,
           show ¬((2 : Fin 3) = 0) by decide,
-          show ¬((2 : Fin 3) = 1) by decide]
-        simp [hC]
+          show ¬((2 : Fin 3) = 1) by decide, hC, sub_self]
       simp only [show ¬((2 : Fin 3) = 1) by decide, ite_false]
       rw [hcell]
       unfold tCore rowOf Acond Bcond yOfPhi yBase
@@ -2894,7 +2893,12 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
               intro a b c; revert a b c; decide
             exact Prod.ext hx (hkey Cq.1 Cq.2 Q.2 (by
               rw [← hx] at hu; exact hu))
-          · by_cases hu1 : Cq.1 + 3 * Cq.2 =
+          · have hkey2 : ∀ a b c d : Fin 5, a = c →
+                a + 3 * b = (c + 1 + 3 * d) - 1 →
+                a + 2 + 3 * b = (c + 1 + 3 * d) + 1 →
+                a + 1 + 3 * b = c + 1 + 3 * d := by
+              intro a b c d; revert a b c d; decide
+            by_cases hu1 : Cq.1 + 3 * Cq.2 =
                 (Q.1 + 1 + 3 * Q.2) - 1 <;>
             by_cases hu2 : Cq.1 + 2 + 3 * Cq.2 =
                 (Q.1 + 1 + 3 * Q.2) + 1 <;>
@@ -2911,12 +2915,7 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
             all_goals
               first
                 | (exfalso
-                   have hkey : ∀ a b c d : Fin 5, a = c →
-                       a + 3 * b = (c + 1 + 3 * d) - 1 →
-                       a + 2 + 3 * b = (c + 1 + 3 * d) + 1 →
-                       a + 1 + 3 * b = c + 1 + 3 * d := by
-                     intro a b c d; revert a b c d; decide
-                   exact hu (hkey Cq.1 Cq.2 Q.1 Q.2 hx hu1 hu2))
+                   exact hu (hkey2 Cq.1 Cq.2 Q.1 Q.2 hx hu1 hu2))
                 | (intro hb _ hay
                    exact hphi.1 (by
                      rw [hb, hay]
@@ -2929,11 +2928,11 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
                      exact heq Q.1))
                 | ring
         · simp only [hx, hs, ite_true, ite_false, and_true, true_and,
-            false_and, and_false, mul_zero, zero_mul, sub_self, sub_zero]
-          ring
+            false_and, and_false, mul_zero, zero_mul, sub_self, sub_zero] <;>
+            ring
       · simp only [hx, ite_true, ite_false, and_true, true_and,
-          false_and, and_false, mul_zero, zero_mul, sub_self, sub_zero]
-        ring
+          false_and, and_false, mul_zero, zero_mul, sub_self, sub_zero] <;>
+          ring
 
 
 /-- **Landing.** The fully eliminated tensor, restricted to residual
