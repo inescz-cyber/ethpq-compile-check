@@ -1641,7 +1641,7 @@ lemma tCore_eq_zero_of_mem_IX {i : X125} (hi : i ∈ IX) {Y : Y125}
   unfold tCore at h
   simp only [mul_eq_zero, not_or] at h
   obtain ⟨⟨-, hA⟩, hB⟩ := h
-  obtain ⟨hδ⟩ := mem_IX.mp hi
+  have hδ := mem_IX.mp hi
   rcases Acond_ne_zero hA with ⟨hb1, hax⟩ | ⟨hb1, hax⟩ <;>
   rcases Bcond_ne_zero hB with ⟨hb2, hbx⟩ | ⟨hb2, hbx⟩
   · -- pattern true/true: bx - ax = 1
@@ -1675,9 +1675,9 @@ lemma Phi_tCore (x : X125) (z : Z100) (k : C) :
   · -- p1p1
     by_cases hk : (x0, y0) = (kx, ky)
     · obtain ⟨rfl, rfl⟩ := Prod.mk.injEq .. |>.mp hk
-      by_cases hx : x = kx <;>
-      by_cases hax : ax = kx + 1 + 3 * ky <;>
-      by_cases hbx : bx = kx + 1 + 3 * ky + 1 <;>
+      by_cases hx : x = x0 <;>
+      by_cases hax : ax = x0 + 1 + 3 * y0 <;>
+      by_cases hbx : bx = x0 + 1 + 3 * y0 + 1 <;>
         simp [hx, hax, hbx]
       all_goals
         first
@@ -1703,13 +1703,13 @@ lemma Phi_tCore (x : X125) (z : Z100) (k : C) :
             | simp_all
       · simp [hsec, hk]
   · -- p1p2: Bcond independent of by, second difference vanishes
-    simp only [Bool.false_eq_true, if_false, if_true]
+    simp only [Bool.false_eq_true, ite_false, ite_true]
     ring
   · -- p2p1: Acond independent of ay
-    simp only [Bool.false_eq_true, if_false, if_true]
+    simp only [Bool.false_eq_true, ite_false, ite_true]
     ring
   · -- p2p2: both independent
-    simp only [Bool.false_eq_true, if_false, if_true]
+    simp only [Bool.false_eq_true, ite_false, ite_true]
     ring
 
 /-- Pivot `Y` sector for an X-phase row: `y` is forced by `ax`. -/
@@ -2017,6 +2017,197 @@ def Tphase (φ : X125 → X125 → F) (θ : C → Y125 → F)
       ∑ i ∈ IX, φ i x * tCore i y w) -
       ∑ k ∈ Finset.univ, θ k y * (Udiag k x * Vp1p1 k w))
 
+
+/-- An X-phase row has zero `phi`-difference on `p1p2`/`p2p1`
+slices: the difference would need `bx - ax = 2`. -/
+lemma tCore_diff_zero_of_mem_IX {i : X125} (hi : i ∈ IX)
+    {s ay byv ay' byv' : Fin 5} {z : Z100} (hz : z.2.1 ≠ z.2.2) :
+    tCore (F := F) i (s, ay, byv) z -
+      tCore (F := F) i (s, ay', byv') z = 0 := by
+  obtain ⟨x, ax, bx⟩ := i
+  obtain ⟨⟨x0, y0⟩, b1, b2⟩ := z
+  rw [mem_IX] at hi
+  dsimp only at hi
+  cases b1 <;> cases b2
+  · exact absurd rfl hz
+  · -- p1p2
+    unfold tCore Acond Bcond
+    dsimp only
+    simp only [Bool.false_eq_true, ite_false, ite_true]
+    by_cases hsec : x = x0 ∧ s = y0
+    · by_cases hbx : bx = x0 + 1 + 3 * y0 + 2
+      · by_cases hax : ax = x0 + 1 + 3 * y0
+        · exfalso
+          have hkey : ∀ a b u : Fin 5, b - a = 3 ∨ b - a = 4 →
+              a = u → b = u + 2 → False := by
+            intro a b u; revert a b u; decide
+          exact hkey ax bx _ hi hax hbx
+        · simp [hsec, hbx, hax]
+      · simp [hsec, hbx]
+    · simp [hsec]
+  · -- p2p1
+    unfold tCore Acond Bcond
+    dsimp only
+    simp only [Bool.false_eq_true, ite_false, ite_true]
+    by_cases hsec : x = x0 ∧ s = y0
+    · by_cases hax : ax = x0 + 1 + 3 * y0 + 1
+      · by_cases hbx : bx = x0 + 1 + 3 * y0 + 1
+        · exfalso
+          have hkey : ∀ a b u : Fin 5, b - a = 3 ∨ b - a = 4 →
+              a = u + 1 → b = u + 1 → False := by
+            intro a b u; revert a b u; decide
+          exact hkey ax bx _ hi hax hbx
+        · simp [hsec, hax, hbx]
+      · simp [hsec, hax]
+    · simp [hsec]
+  · exact absurd rfl hz
+
+/-- `phi`-difference of `tCore` itself on a `p1p2`/`p2p1` slice is
+the clean rank-one form. -/
+lemma tCore_diff_slice (D : C × Bool) (x : X125) (phi : YIdx) :
+    tCore (F := F) x (yOfPhi phi) (D.1, D.2, !D.2) -
+      tCore (F := F) x (yBase phi) (D.1, D.2, !D.2) =
+      (if x = sliceRow D then 1 else 0) * slicePhi D phi := by
+  obtain ⟨⟨x0, y0⟩, b⟩ := D
+  obtain ⟨x, ax, bx⟩ := x
+  obtain ⟨⟨s, ay, byv⟩, hphi⟩ := phi
+  cases b
+  · -- p1p2
+    have hrow : ∀ r : X125, r = sliceRow ((x0, y0), false) ↔
+        r.1 = x0 ∧ r.2.1 = x0 + 1 + 3 * y0 ∧
+          r.2.2 = x0 + 1 + 3 * y0 + 2 := by
+      intro r
+      obtain ⟨rx, rax, rbx⟩ := r
+      unfold sliceRow rowOf
+      dsimp only
+      simp only [Bool.false_eq_true, ite_false]
+      constructor
+      · intro h
+        obtain ⟨h1, h2, h3⟩ := Prod.mk.injEq .. |>.mp h
+        obtain ⟨h2, h3⟩ := Prod.mk.injEq .. |>.mp h2
+        refine ⟨h1, ?_, ?_⟩ <;> rw [h2, h3] <;> decide
+      · rintro ⟨h1, h2, h3⟩
+        simp [h1, h2, h3]
+        decide
+    by_cases hx : (x, ax, bx) = sliceRow ((x0, y0), false)
+    · obtain ⟨hx1, hax, hbx⟩ := (hrow (x, ax, bx)).mp hx
+      subst hx1
+      unfold tCore Acond Bcond slicePhi yOfPhi yBase
+      dsimp only
+      simp only [Bool.false_eq_true, ite_false, ite_true]
+      by_cases hs : s = y0 <;>
+      by_cases hay : ay = x0 + 1 <;>
+      by_cases h0 : (0 : Fin 5) = x0 + 1 <;>
+        simp [hs, hay, h0, hax, hbx, hx]
+    · have hne : ¬(x = x0 ∧ ax = x0 + 1 + 3 * y0 ∧
+          bx = x0 + 1 + 3 * y0 + 2) :=
+        fun hh => hx ((hrow (x, ax, bx)).mpr hh)
+      unfold tCore Acond Bcond slicePhi yOfPhi yBase
+      dsimp only
+      simp only [Bool.false_eq_true, ite_false, ite_true]
+      rw [ite_eq_right hx, zero_mul]
+      by_cases hx1 : x = x0
+      · by_cases hbx : bx = x0 + 1 + 3 * y0 + 2
+        · have hax : ax ≠ x0 + 1 + 3 * y0 :=
+            fun hh => hne ⟨hx1, hh, hbx⟩
+          by_cases hs : s = y0 <;> simp [hx1, hs, hbx, hax]
+        · by_cases hs : s = y0 <;> simp [hx1, hs, hbx]
+      · simp [hx1]
+  · -- p2p1
+    have hrow : ∀ r : X125, r = sliceRow ((x0, y0), true) ↔
+        r.1 = x0 ∧ r.2.1 = x0 + 1 + 3 * y0 + 1 ∧
+          r.2.2 = x0 + 1 + 3 * y0 + 1 := by
+      intro r
+      obtain ⟨rx, rax, rbx⟩ := r
+      unfold sliceRow rowOf
+      dsimp only
+      simp only [ite_true]
+      constructor
+      · intro h
+        obtain ⟨h1, h2, h3⟩ := Prod.mk.injEq .. |>.mp h
+        obtain ⟨h2, h3⟩ := Prod.mk.injEq .. |>.mp h2
+        refine ⟨h1, ?_, ?_⟩ <;> rw [h2, h3] <;> decide
+      · rintro ⟨h1, h2, h3⟩
+        simp [h1, h2, h3]
+        decide
+    by_cases hx : (x, ax, bx) = sliceRow ((x0, y0), true)
+    · obtain ⟨hx1, hax, hbx⟩ := (hrow (x, ax, bx)).mp hx
+      subst hx1
+      unfold tCore Acond Bcond slicePhi yOfPhi yBase
+      dsimp only
+      simp only [Bool.false_eq_true, ite_false, ite_true]
+      by_cases hs : s = y0 <;>
+      by_cases hby : byv = x0 + 2 <;>
+      by_cases h0 : (0 : Fin 5) = x0 + 2 <;>
+        simp [hs, hby, h0, hax, hbx, hx]
+    · have hne : ¬(x = x0 ∧ ax = x0 + 1 + 3 * y0 + 1 ∧
+          bx = x0 + 1 + 3 * y0 + 1) :=
+        fun hh => hx ((hrow (x, ax, bx)).mpr hh)
+      unfold tCore Acond Bcond slicePhi yOfPhi yBase
+      dsimp only
+      simp only [Bool.false_eq_true, ite_false, ite_true]
+      rw [ite_eq_right hx, zero_mul]
+      by_cases hx1 : x = x0
+      · by_cases hax : ax = x0 + 1 + 3 * y0 + 1
+        · have hbx : bx ≠ x0 + 1 + 3 * y0 + 1 :=
+            fun hh => hne ⟨hx1, hax, hh⟩
+          by_cases hs : s = y0 <;> simp [hx1, hs, hax, hbx]
+        · by_cases hs : s = y0 <;> simp [hx1, hs, hax]
+      · simp [hx1]
+
+/-- Expansion of the `phi`-contracted phase tensor. -/
+lemma Tphi_Tphase (φ : X125 → X125 → F) (θ : C → Y125 → F)
+    (ξ : Z100 → Z100 → F) (x : X125) (phi : YIdx) (z : Z100) :
+    Tphi (Tphase φ θ ξ) x phi z =
+      (tCore x (yOfPhi phi) z - tCore x (yBase phi) z) -
+        ∑ i ∈ IX, φ i x *
+          (tCore i (yOfPhi phi) z - tCore i (yBase phi) z) -
+        ∑ k ∈ Finset.univ, (θ k (yOfPhi phi) - θ k (yBase phi)) *
+          (Udiag k x * Vp1p1 k z) -
+        ∑ w ∈ I22, ξ w z *
+          ((tCore x (yOfPhi phi) w - tCore x (yBase phi) w) -
+            ∑ i ∈ IX, φ i x *
+              (tCore i (yOfPhi phi) w - tCore i (yBase phi) w) -
+            ∑ k ∈ Finset.univ, (θ k (yOfPhi phi) - θ k (yBase phi)) *
+              (Udiag k x * Vp1p1 k w)) := by
+  unfold Tphi Tphase
+  simp only [sub_mul, mul_sub, Finset.sum_sub_distrib]
+  ring
+
+/-- The bracketed `p2p2` difference in `Tphi_Tphase` vanishes. -/
+lemma T2diff_eq_zero {φ : X125 → X125 → F} {θ : C → Y125 → F}
+    (x : X125) (phi : YIdx) {w : Z100} (hw : w ∈ I22) :
+    (tCore x (yOfPhi phi) w - tCore x (yBase phi) w) -
+      ∑ i ∈ IX, φ i x *
+        (tCore i (yOfPhi phi) w - tCore i (yBase phi) w) -
+      ∑ k ∈ Finset.univ, (θ k (yOfPhi phi) - θ k (yBase phi)) *
+        (Udiag k x * Vp1p1 k w) = 0 := by
+  obtain ⟨q, -, rfl⟩ := Finset.mem_image.mp hw
+  have h1 : tCore (F := F) x (yOfPhi phi) (q, true, true) -
+      tCore (F := F) x (yBase phi) (q, true, true) = 0 := by
+    unfold tCore Acond Bcond yOfPhi yBase
+    dsimp only
+    simp only [ite_true]
+    rw [sub_self]
+  have h2 : (∑ i ∈ IX, φ i x *
+      (tCore i (yOfPhi phi) (q, true, true) -
+        tCore i (yBase phi) (q, true, true))) = 0 := by
+    apply Finset.sum_eq_zero
+    intro i hi
+    rw [tCore_eq_zero_of_mem_IX hi rfl,
+      tCore_eq_zero_of_mem_IX hi rfl, sub_zero, mul_zero]
+  have h3 : (∑ k ∈ Finset.univ, (θ k (yOfPhi phi) - θ k (yBase phi)) *
+      (Udiag k x * Vp1p1 k (q, true, true))) = 0 := by
+    apply Finset.sum_eq_zero
+    intro k _
+    have : Vp1p1 (F := F) k (q, true, true) = 0 := by
+      unfold Vp1p1
+      rw [ite_eq_right]
+      simp
+    rw [this, mul_zero, mul_zero]
+  rw [h1, h2, h3, sub_zero, sub_zero]
+
+
 /-- **Clean slice form.** After `phi` contraction, the `p1p2`/`p2p1`
 slice `D` of the phase tensor is exactly the rank-one tensor
 `[x = sliceRow D] ⊗ slicePhi D`: all three earlier perturbations
@@ -2025,7 +2216,35 @@ lemma slice_clean {φ : X125 → X125 → F} {θ : C → Y125 → F}
     {ξ : Z100 → Z100 → F} (D : C × Bool) (x : X125) (phi : YIdx) :
     Tphi (Tphase φ θ ξ) x phi (D.1, D.2, !D.2) =
       (if x = sliceRow D then 1 else 0) * slicePhi D phi := by
-  sorry
+  rw [Tphi_Tphase]
+  have hX : (∑ i ∈ IX, φ i x *
+      (tCore i (yOfPhi phi) (D.1, D.2, !D.2) -
+        tCore i (yBase phi) (D.1, D.2, !D.2))) = 0 := by
+    apply Finset.sum_eq_zero
+    intro i hi
+    have hdiff : tCore (F := F) i (yOfPhi phi) (D.1, D.2, !D.2) -
+        tCore (F := F) i (yBase phi) (D.1, D.2, !D.2) = 0 :=
+      tCore_diff_zero_of_mem_IX hi (by cases D.2 <;> simp)
+    rw [hdiff, mul_zero]
+  have hY : (∑ k ∈ Finset.univ, (θ k (yOfPhi phi) - θ k (yBase phi)) *
+      (Udiag k x * Vp1p1 k (D.1, D.2, !D.2))) = 0 := by
+    apply Finset.sum_eq_zero
+    intro k _
+    have : Vp1p1 (F := F) k (D.1, D.2, !D.2) = 0 := by
+      unfold Vp1p1
+      rw [ite_eq_right]
+      cases D.2 <;> simp
+    rw [this, mul_zero, mul_zero]
+  have hI22 : (∑ w ∈ I22, ξ w (D.1, D.2, !D.2) *
+      ((tCore x (yOfPhi phi) w - tCore x (yBase phi) w) -
+        ∑ i ∈ IX, φ i x *
+          (tCore i (yOfPhi phi) w - tCore i (yBase phi) w) -
+        ∑ k ∈ Finset.univ, (θ k (yOfPhi phi) - θ k (yBase phi)) *
+          (Udiag k x * Vp1p1 k w))) = 0 := by
+    apply Finset.sum_eq_zero
+    intro w hw
+    rw [T2diff_eq_zero x phi hw, mul_zero]
+  rw [hX, hY, hI22, sub_zero, sub_zero, sub_zero, tCore_diff_slice]
 
 /-- Slices eliminated in the second Z phase: `p1p2` and `p2p1`,
 50 slices, indexed by `D : C × Bool`. -/
@@ -2186,6 +2405,304 @@ def lamOf (θ : C → Y125 → F) (Cq : C) (phi : YIdx) (Q : C) : F :=
     (if Cq = (Q.1, Q.2 + 2) then -(θ Q (yOfPhi phi) - θ Q (yBase phi))
      else 0)
 
+
+lemma Udiag_rowOf (delta : Fin 3) (Cq Q : C) :
+    Udiag (F := F) Q (rowOf delta Cq) =
+      if delta = 1 ∧ Cq = (Q.1, Q.2 + 2) then 1 else 0 := by
+  unfold Udiag diagRow rowOf
+  by_cases h : delta = 1 ∧ Cq = (Q.1, Q.2 + 2)
+  · obtain ⟨rfl, rfl⟩ := h
+    dsimp only
+    simp only [ite_true]
+    congr 1
+    · decide
+    · decide
+  · rw [ite_eq_right h, ite_eq_right]
+    intro hrow
+    apply h
+    have h1 := congrArg Prod.fst hrow
+    have h2 := congrArg (fun r : X125 => r.2.1) hrow
+    have h3 := congrArg (fun r : X125 => r.2.2) hrow
+    dsimp only at h1 h2 h3
+    fin_cases delta
+    · exfalso
+      simp only [ite_true] at h2 h3
+      have hkey : ∀ a b c d : Fin 5, a + 1 + 3 * b = c + 1 + 3 * d →
+          a + 1 + 3 * b = c + 2 + 3 * d → False := by
+        intro a b c d; revert a b c d; decide
+      exact hkey Cq.1 Cq.2 Q.1 Q.2 h2 h3
+    · refine ⟨rfl, ?_⟩
+      simp only [Bool.false_eq_true, ite_false, ite_true] at h2
+      have hkey : ∀ a b c : Fin 5, a + 3 * b = a + 1 + 3 * c →
+          b = c + 2 := by
+        intro a b c; revert a b c; decide
+      have hy : Cq.2 = Q.2 + 2 := hkey Cq.1 Cq.2 Q.2 (by
+        rw [← h1]; exact h2)
+      exact Prod.ext h1 hy
+    · exfalso
+      simp only [Bool.false_eq_true, ite_false] at h2 h3
+      have hkey : ∀ a b c d : Fin 5, a + 3 * b = c + 1 + 3 * d →
+          a + 2 + 3 * b = c + 2 + 3 * d → False := by
+        intro a b c d; revert a b c d; decide
+      exact hkey Cq.1 Cq.2 Q.1 Q.2 h2 h3
+
+lemma rowOf_eq_sliceRow_iff (delta : Fin 3) (Cq : C) (D : C × Bool) :
+    rowOf delta Cq = sliceRow D ↔
+      (delta = 0 ∧ D = ((Cq.1, Cq.2 - 2), true)) ∨
+        (delta = 2 ∧ D = ((Cq.1, Cq.2 - 2), false)) := by
+  obtain ⟨⟨x0, y0⟩, b⟩ := D
+  fin_cases delta <;> cases b <;>
+    unfold sliceRow rowOf <;> dsimp only <;>
+    simp only [Bool.false_eq_true, ite_false, ite_true]
+  · constructor
+    · intro h
+      exfalso
+      have h2 := congrArg (fun r : X125 => r.2.1) h
+      have h3 := congrArg (fun r : X125 => r.2.2) h
+      dsimp only at h2 h3
+      have hkey : ∀ a b c d : Fin 5, a + 1 + 3 * b = c + 3 * (d + 2) →
+          a + 1 + 3 * b = c + 2 + 3 * (d + 2) → False := by
+        intro a b c d; revert a b c d; decide
+      exact hkey Cq.1 Cq.2 x0 y0 h2 h3
+    · rintro (⟨h, -⟩ | ⟨h, -⟩) <;> exact absurd h (by decide)
+  · constructor
+    · intro h
+      left
+      refine ⟨rfl, ?_⟩
+      have h1 := congrArg Prod.fst h
+      have h2 := congrArg (fun r : X125 => r.2.1) h
+      dsimp only at h1 h2
+      have hy : y0 = Cq.2 - 2 := by
+        have hkey : ∀ a b c : Fin 5,
+            a + 1 + 3 * b = a + 1 + 3 * (c + 2) → c = b - 2 := by
+          intro a b c; revert a b c; decide
+        exact hkey Cq.1 Cq.2 y0 (by rw [← h1]; exact h2)
+      simp [h1, hy]
+    · rintro (⟨-, h⟩ | ⟨h, -⟩)
+      · obtain ⟨h1, h2⟩ := Prod.mk.injEq .. |>.mp h
+        obtain ⟨h1, h2'⟩ := Prod.mk.injEq .. |>.mp h1
+        simp [h1, h2']
+        decide
+      · exact absurd h (by decide)
+  · constructor
+    · intro h
+      exfalso
+      have h2 := congrArg (fun r : X125 => r.2.1) h
+      have h3 := congrArg (fun r : X125 => r.2.2) h
+      dsimp only at h2 h3
+      have hkey : ∀ a b c d : Fin 5, a + 3 * b = c + 3 * (d + 2) →
+          a + 1 + 3 * b = c + 2 + 3 * (d + 2) → False := by
+        intro a b c d; revert a b c d; decide
+      exact hkey Cq.1 Cq.2 x0 y0 h2 h3
+    · rintro (⟨h, -⟩ | ⟨h, -⟩) <;> exact absurd h (by decide)
+  · constructor
+    · intro h
+      exfalso
+      have h2 := congrArg (fun r : X125 => r.2.1) h
+      have h3 := congrArg (fun r : X125 => r.2.2) h
+      dsimp only at h2 h3
+      have hkey : ∀ a b c d : Fin 5, a + 3 * b = c + 1 + 3 * (d + 2) →
+          a + 1 + 3 * b = c + 1 + 3 * (d + 2) → False := by
+        intro a b c d; revert a b c d; decide
+      exact hkey Cq.1 Cq.2 x0 y0 h2 h3
+    · rintro (⟨h, -⟩ | ⟨h, -⟩) <;> exact absurd h (by decide)
+  · constructor
+    · intro h
+      right
+      refine ⟨rfl, ?_⟩
+      have h1 := congrArg Prod.fst h
+      have h2 := congrArg (fun r : X125 => r.2.1) h
+      dsimp only at h1 h2
+      have hy : y0 = Cq.2 - 2 := by
+        have hkey : ∀ a b c : Fin 5, a + 3 * b = a + 3 * (c + 2) →
+            c = b - 2 := by
+          intro a b c; revert a b c; decide
+        exact hkey Cq.1 Cq.2 y0 (by rw [← h1]; exact h2)
+      simp [h1, hy]
+    · rintro (⟨h, -⟩ | ⟨-, h⟩)
+      · exact absurd h (by decide)
+      · obtain ⟨h1, h2⟩ := Prod.mk.injEq .. |>.mp h
+        obtain ⟨h1, h2'⟩ := Prod.mk.injEq .. |>.mp h1
+        simp [h1, h2']
+        decide
+  · constructor
+    · intro h
+      exfalso
+      have h2 := congrArg (fun r : X125 => r.2.1) h
+      have h3 := congrArg (fun r : X125 => r.2.2) h
+      dsimp only at h2 h3
+      have hkey : ∀ a b c d : Fin 5, a + 3 * b = c + 1 + 3 * (d + 2) →
+          a + 2 + 3 * b = c + 1 + 3 * (d + 2) → False := by
+        intro a b c d; revert a b c d; decide
+      exact hkey Cq.1 Cq.2 x0 y0 h2 h3
+    · rintro (⟨h, -⟩ | ⟨h, -⟩) <;> exact absurd h (by decide)
+
+/-- The Z50 sum at a residual row collapses to at most one term. -/
+lemma Z50_sum {φ : X125 → X125 → F} {θ : C → Y125 → F}
+    {ξ η : Z100 → Z100 → F} (delta : Fin 3) (Cq : C) (phi : YIdx)
+    (Q : C) :
+    (∑ w ∈ I50, η w (Q, false, false) *
+      Tphi (Tphase φ θ ξ) (rowOf delta Cq) phi w) =
+      if delta = 2 then
+        η ((Cq.1, Cq.2 - 2), false, true) (Q, false, false) *
+          slicePhi ((Cq.1, Cq.2 - 2), false) phi
+      else if delta = 0 then
+        η ((Cq.1, Cq.2 - 2), true, false) (Q, false, false) *
+          slicePhi ((Cq.1, Cq.2 - 2), true) phi
+      else 0 := by
+  unfold I50
+  rw [Finset.sum_image (by
+    intro a b h
+    apply Prod.ext
+    · exact congrArg Prod.fst h
+    · exact congrArg (fun z : Z100 => z.2.1) h)]
+  have hterm : ∀ D : C × Bool,
+      η (D.1, D.2, !D.2) (Q, false, false) *
+        Tphi (Tphase φ θ ξ) (rowOf delta Cq) phi (D.1, D.2, !D.2) =
+        η (D.1, D.2, !D.2) (Q, false, false) *
+          ((if rowOf delta Cq = sliceRow D then 1 else 0) *
+            slicePhi D phi) := by
+    intro D
+    rw [slice_clean]
+  rw [Finset.sum_congr rfl (fun D _ => hterm D)]
+  fin_cases delta
+  · rw [Finset.sum_eq_single ((Cq.1, Cq.2 - 2), true)]
+    · simp only [Bool.not_true, Bool.not_false]
+      have hrow : rowOf 0 Cq = sliceRow ((Cq.1, Cq.2 - 2), true) :=
+        (rowOf_eq_sliceRow_iff 0 Cq _).mpr (Or.inl ⟨rfl, rfl⟩)
+      simp [hrow]
+    · intro D _ hD
+      have hrow : rowOf 0 Cq ≠ sliceRow D := by
+        intro hh
+        rcases (rowOf_eq_sliceRow_iff 0 Cq D).mp hh with
+          ⟨-, hDD⟩ | ⟨hcon, -⟩
+        · exact hD hDD.symm
+        · exact absurd hcon (by decide)
+      simp [hrow]
+    · simp
+  · apply Finset.sum_eq_zero
+    intro D _
+    have hrow : rowOf 1 Cq ≠ sliceRow D := by
+      intro hh
+      rcases (rowOf_eq_sliceRow_iff 1 Cq D).mp hh with
+        ⟨hcon, -⟩ | ⟨hcon, -⟩ <;> exact absurd hcon (by decide)
+    simp [hrow]
+  · rw [Finset.sum_eq_single ((Cq.1, Cq.2 - 2), false)]
+    · simp only [Bool.not_false, Bool.not_true]
+      have hrow : rowOf 2 Cq = sliceRow ((Cq.1, Cq.2 - 2), false) :=
+        (rowOf_eq_sliceRow_iff 2 Cq _).mpr (Or.inr ⟨rfl, rfl⟩)
+      simp [hrow]
+    · intro D _ hD
+      have hrow : rowOf 2 Cq ≠ sliceRow D := by
+        intro hh
+        rcases (rowOf_eq_sliceRow_iff 2 Cq D).mp hh with
+          ⟨hcon, -⟩ | ⟨-, hDD⟩
+        · exact absurd hcon (by decide)
+        · exact hD hDD.symm
+      simp [hrow]
+    · simp
+
+/-- `phi`-difference of `tCore` at a residual row on a `p1p1`
+slice: the spike part of `cell` for `delta ∈ {0,2}`, and the
+`delta = 1` difference itself (absorbed into `lamOf`). -/
+lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
+    tCore (F := F) (rowOf delta Cq) (yOfPhi phi) (Q, false, false) -
+      tCore (F := F) (rowOf delta Cq) (yBase phi) (Q, false, false) =
+      if delta = 1 then
+        tCore (F := F) (rowOf 1 Cq) (yOfPhi phi) (Q, false, false) -
+          tCore (F := F) (rowOf 1 Cq) (yBase phi) (Q, false, false)
+      else
+        cell 0 0 delta Cq phi.1.1 phi.1.2.1 phi.1.2.2 Q -
+          cell 0 0 delta Cq phi.1.1 0 0 Q := by
+  obtain ⟨⟨s, ay, byv⟩, hphi⟩ := phi
+  fin_cases delta
+  · -- delta = 0
+    by_cases hC : Cq = Q
+    · subst hC
+      unfold tCore rowOf Acond Bcond cell yOfPhi yBase
+      dsimp only
+      simp only [Bool.false_eq_true, ite_false, ite_true]
+      by_cases hs : s = Q.2 <;>
+      by_cases hay : ay = Q.1 + 1 <;>
+      by_cases h0 : (0 : Fin 5) = Q.1 + 1 <;>
+        simp [hs, hay, h0]
+    · have hcell : cell (0 : C → C → F) 0 0 Cq s ay byv Q -
+          cell (0 : C → C → F) 0 0 Cq s 0 0 Q = 0 := by
+        unfold cell
+        dsimp only
+        simp only [ite_true]
+        simp [hC]
+      rw [hcell]
+      unfold tCore rowOf Acond Bcond yOfPhi yBase
+      dsimp only
+      simp only [Bool.false_eq_true, ite_false, ite_true]
+      by_cases hx : Cq.1 = Q.1
+      · by_cases hs : s = Q.2
+        · by_cases hu : Cq.1 + 1 + 3 * Cq.2 = Q.1 + 1 + 3 * Q.2
+          · exfalso
+            apply hC
+            have hkey : ∀ a b c : Fin 5, a + 1 + 3 * b = a + 1 + 3 * c →
+                b = c := by
+              intro a b c; revert a b c; decide
+            exact Prod.ext hx (hkey Cq.1 Cq.2 Q.2 (by
+              rw [← hx]; exact hu))
+          · by_cases hu1 : Cq.1 + 1 + 3 * Cq.2 =
+                (Q.1 + 1 + 3 * Q.2) - 1 <;>
+            by_cases hu2 : Cq.1 + 1 + 3 * Cq.2 =
+                (Q.1 + 1 + 3 * Q.2) + 1 <;>
+              simp [hx, hs, hu, hu1, hu2]
+        · simp [hx, hs]
+      · simp [hx]
+  · simp
+  · -- delta = 2
+    by_cases hC : Cq = Q
+    · subst hC
+      unfold tCore rowOf Acond Bcond cell yOfPhi yBase
+      dsimp only
+      simp only [Bool.false_eq_true, ite_false, ite_true]
+      by_cases hs : s = Q.2 <;>
+      by_cases hby : byv = Q.1 + 2 <;>
+      by_cases h0 : (0 : Fin 5) = Q.1 + 2 <;>
+        simp [hs, hby, h0]
+    · have hcell : cell (0 : C → C → F) 0 2 Cq s ay byv Q -
+          cell (0 : C → C → F) 0 2 Cq s 0 0 Q = 0 := by
+        unfold cell
+        dsimp only
+        simp only [Bool.false_eq_true, ite_false, ite_true]
+        simp [hC]
+      rw [hcell]
+      unfold tCore rowOf Acond Bcond yOfPhi yBase
+      dsimp only
+      simp only [Bool.false_eq_true, ite_false, ite_true]
+      by_cases hx : Cq.1 = Q.1
+      · by_cases hs : s = Q.2
+        · by_cases hu : Cq.1 + 1 + 3 * Cq.2 = Q.1 + 1 + 3 * Q.2
+          · exfalso
+            apply hC
+            have hkey : ∀ a b c : Fin 5, a + 1 + 3 * b = a + 1 + 3 * c →
+                b = c := by
+              intro a b c; revert a b c; decide
+            exact Prod.ext hx (hkey Cq.1 Cq.2 Q.2 (by
+              rw [← hx]; exact hu))
+          · by_cases hu1 : Cq.1 + 3 * Cq.2 =
+                (Q.1 + 1 + 3 * Q.2) - 1 <;>
+            by_cases hu2 : Cq.1 + 2 + 3 * Cq.2 =
+                (Q.1 + 1 + 3 * Q.2) + 1 <;>
+              simp [hx, hs, hu, hu1, hu2]
+            all_goals
+              first
+                | simp_all
+                | (exfalso
+                   have hkey : ∀ a b c d : Fin 5, a = c →
+                       a + 3 * b = (c + 1 + 3 * d) - 1 →
+                       a + 2 + 3 * b = (c + 1 + 3 * d) + 1 →
+                       a + 1 + 3 * b = c + 1 + 3 * d := by
+                     intro a b c d; revert a b c d; decide
+                   exact hu (hkey Cq.1 Cq.2 Q.1 Q.2 hx hu1 hu2))
+        · simp [hx, hs]
+      · simp [hx]
+
+
 /-- **Landing.** The fully eliminated tensor, restricted to residual
 rows `(delta, C)`, `phi` basis and `p1p1` slices `Q`, is exactly
 the bridge family `T3 (muOf η) (nuOf η) (lamOf θ)`. -/
@@ -2196,7 +2713,109 @@ lemma landing {φ : X125 → X125 → F} {θ : C → Y125 → F}
       ∑ w ∈ I50, η w (Q, false, false) *
         Tphi (Tphase φ θ ξ) (rowOf delta Cq) phi w =
       T3 (muOf η) (nuOf η) (lamOf θ) (delta, Cq) phi Q := by
-  sorry
+  rw [Tphi_Tphase, Z50_sum]
+  have hX : (∑ i ∈ IX, φ i (rowOf delta Cq) *
+      (tCore i (yOfPhi phi) (Q, false, false) -
+        tCore i (yBase phi) (Q, false, false))) = 0 := by
+    apply Finset.sum_eq_zero
+    intro i hi
+    rw [tCore_eq_zero_of_mem_IX hi rfl,
+      tCore_eq_zero_of_mem_IX hi rfl, sub_zero, mul_zero]
+  have hI22 : (∑ w ∈ I22, ξ w (Q, false, false) *
+      ((tCore (rowOf delta Cq) (yOfPhi phi) w -
+          tCore (rowOf delta Cq) (yBase phi) w) -
+        ∑ i ∈ IX, φ i (rowOf delta Cq) *
+          (tCore i (yOfPhi phi) w - tCore i (yBase phi) w) -
+        ∑ k ∈ Finset.univ, (θ k (yOfPhi phi) - θ k (yBase phi)) *
+          (Udiag k (rowOf delta Cq) * Vp1p1 k w))) = 0 := by
+    apply Finset.sum_eq_zero
+    intro w hw
+    rw [T2diff_eq_zero _ phi hw, mul_zero]
+  have hY : (∑ k ∈ Finset.univ, (θ k (yOfPhi phi) - θ k (yBase phi)) *
+      (Udiag k (rowOf delta Cq) * Vp1p1 k (Q, false, false))) =
+      if delta = 1 ∧ Cq = (Q.1, Q.2 + 2) then
+        θ Q (yOfPhi phi) - θ Q (yBase phi)
+      else 0 := by
+    rw [Finset.sum_eq_single Q]
+    · have hV : Vp1p1 (F := F) Q (Q, false, false) = 1 := by
+        unfold Vp1p1
+        simp
+      rw [hV, Udiag_rowOf]
+      by_cases h : delta = 1 ∧ Cq = (Q.1, Q.2 + 2) <;> simp [h]
+    · intro k _ hkQ
+      have hV : Vp1p1 (F := F) k (Q, false, false) = 0 := by
+        unfold Vp1p1
+        rw [ite_eq_right]
+        simp [hkQ]
+      rw [hV, mul_zero, mul_zero]
+    · simp
+  rw [hX, hI22, hY, tCore_diff_row_Q]
+  obtain ⟨⟨s, ay, byv⟩, hphi⟩ := phi
+  fin_cases delta
+  · -- delta = 0: spike + nu
+    simp only [Bool.false_eq_true, ite_false, ite_true]
+    unfold T3 cell lamOf muOf nuOf slicePhi
+    dsimp only
+    simp only [Bool.false_eq_true, ite_false, ite_true]
+    have hcond1 : (Cq = (byv - 2, s + 2)) ↔
+        (s = Cq.2 - 2 ∧ byv = Cq.1 + 2) := by
+      obtain ⟨a, b⟩ := Cq
+      constructor
+      · intro h
+        obtain ⟨h1, h2⟩ := Prod.mk.injEq .. |>.mp h
+        constructor <;> revert a b s byv h1 h2 <;> decide
+      · rintro ⟨h1, h2⟩
+        simp [h1, h2]
+        constructor <;> revert a b s byv h1 h2 <;> decide
+    have hcond2 : (Cq = (-2, s + 2)) ↔
+        (s = Cq.2 - 2 ∧ (0 : Fin 5) = Cq.1 + 2) := by
+      obtain ⟨a, b⟩ := Cq
+      constructor
+      · intro h
+        obtain ⟨h1, h2⟩ := Prod.mk.injEq .. |>.mp h
+        constructor <;> revert a b s h1 h2 <;> decide
+      · rintro ⟨h1, h2⟩
+        simp
+        constructor <;> revert a b s h1 h2 <;> decide
+    by_cases hs : s = Cq.2 - 2 <;>
+    by_cases hby : byv = Cq.1 + 2 <;>
+    by_cases h0 : (0 : Fin 5) = Cq.1 + 2 <;>
+      simp [hs, hby, h0, hcond1, hcond2]
+  · -- delta = 1: lambda
+    simp only [ite_true, Bool.false_eq_true, ite_false]
+    unfold T3 cell lamOf
+    dsimp only
+    simp only [Bool.false_eq_true, ite_false, ite_true]
+    by_cases h : Cq = (Q.1, Q.2 + 2) <;> simp [h] <;> ring
+  · -- delta = 2: spike + mu
+    simp only [Bool.false_eq_true, ite_false, ite_true]
+    unfold T3 cell lamOf muOf nuOf slicePhi
+    dsimp only
+    simp only [Bool.false_eq_true, ite_false, ite_true]
+    have hcond1 : (Cq = (ay - 1, s + 2)) ↔
+        (s = Cq.2 - 2 ∧ ay = Cq.1 + 1) := by
+      obtain ⟨a, b⟩ := Cq
+      constructor
+      · intro h
+        obtain ⟨h1, h2⟩ := Prod.mk.injEq .. |>.mp h
+        constructor <;> revert a b s ay h1 h2 <;> decide
+      · rintro ⟨h1, h2⟩
+        simp [h1, h2]
+        constructor <;> revert a b s ay h1 h2 <;> decide
+    have hcond2 : (Cq = (-1, s + 2)) ↔
+        (s = Cq.2 - 2 ∧ (0 : Fin 5) = Cq.1 + 1) := by
+      obtain ⟨a, b⟩ := Cq
+      constructor
+      · intro h
+        obtain ⟨h1, h2⟩ := Prod.mk.injEq .. |>.mp h
+        constructor <;> revert a b s h1 h2 <;> decide
+      · rintro ⟨h1, h2⟩
+        simp
+        constructor <;> revert a b s h1 h2 <;> decide
+    by_cases hs : s = Cq.2 - 2 <;>
+    by_cases hay : ay = Cq.1 + 1 <;>
+    by_cases h0 : (0 : Fin 5) = Cq.1 + 1 <;>
+      simp [hs, hay, h0, hcond1, hcond2]
 
 /-- **Elimination theorem.** `CP(tCore) ≥ 196` over every field:
 150 eliminations land in `T3(mu,nu,lambda)`, which has CP rank
