@@ -6,12 +6,13 @@ import EthLib.Cryptography.Proofs.Hash.Keccak.BitsPermutation
 import Mathlib.Tactic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Dimension.Finrank
+import Mathlib.RingTheory.Ideal.Quotient.Operations
+
 set_option autoImplicit false
 set_option linter.unusedTactic false
 set_option linter.unreachableTactic false
 set_option linter.unusedVariables false
 set_option linter.unusedSectionVars false
-
 namespace Contribution
 
 open EthLib.Cryptography.Models.KeccakBits (xy zcoord column theta rho pi chi
@@ -143,6 +144,231 @@ lemma Wpair_eq {R : Type*} [CommRing R]
   unfold Wpair wBool
   rw [← cond_and_mul, lamBit_eq_lamBool, lamBit_eq_lamBool]
 
+
+lemma cond_or_disj {R : Type*} [CommRing R] {b1 b2 : Bool}
+    (h : ¬ (b1 = true ∧ b2 = true)) :
+    cond (b1 || b2) (1 : R) 0 = cond b1 1 0 + cond b2 1 0 := by
+  cases b1 <;> cases b2 <;> simp_all
+
+lemma cond_lamBool {R : Type*} [CommRing R]
+    (x ax y ay : Fin 5) (d : Fin 64) :
+    cond (lamBool x ax y ay d) (1 : R) 0 =
+      cond (ax == x + 3 * y && ay == x && d == rhoOff (x + 3 * y) x) 1 0 +
+      cond (ax == (x + 3 * y) - 1 && d == rhoOff (x + 3 * y) x) 1 0 +
+      cond (ax == (x + 3 * y) + 1 && d == rhoOff (x + 3 * y) x + 1) 1 0 := by
+  unfold lamBool
+  set u : Fin 5 := x + 3 * y
+  have hne := fin5_triple_ne u
+  rw [cond_or_disj, cond_or_disj]
+  · intro ⟨h1, h2⟩
+    simp only [Bool.and_eq_true, beq_iff_eq] at h1 h2
+    exact hne.1 (h1.1.1.symm.trans h2.1)
+  · intro ⟨h1, h2⟩
+    simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at h1 h2
+    rcases h1 with ⟨⟨ha, _⟩, _⟩ | ⟨ha, _⟩
+    · exact hne.2.1 (ha.symm.trans h2.1)
+    · exact hne.2.2 (ha.symm.trans h2.1)
+
+lemma cond_xor_char2 {R : Type*} [CommRing R] [CharP R 2]
+    (a b : Bool) :
+    cond (a ^^ b) (1 : R) 0 = cond a 1 0 + cond b 1 0 := by
+  have h2 : (2 : R) = 0 := CharP.cast_eq_zero R 2
+  cases a <;> cases b <;> simp [← two_mul, h2]
+
+lemma ofLanes_eq_bit (A : State) (x y : Fin 5) (z : Fin 64) :
+    ofLanes A x y z = A.bit (bitIndex x y z) := by
+  have h1 := stateBit_ofLanes A (bitIndex x y z)
+  have h2 := stateBit_index (ofLanes A) x y z
+  have hidx : (bitIndex x y z).val =
+      EthLib.Cryptography.Models.KeccakBits.index x y z := by
+    simp [bitIndex, EthLib.Cryptography.Hash.Keccak.laneIndex,
+      EthLib.Cryptography.Models.KeccakBits.index]
+  rw [← hidx] at h2
+  exact h2.symm.trans h1
+
+lemma lambda_bit_ofLanes (A : State) (x y : Fin 5) (z : Fin 64) :
+    (lambda A).bit (bitIndex x y z) = pi (rho (theta (ofLanes A))) x y z := by
+  rw [← ofLanes_eq_bit, lambda, pi_ofLanes, rho_ofLanes, theta_ofLanes]
+
+lemma cond_and_mul {R : Type*} [CommRing R] (a b : Bool) :
+    cond (a && b) (1 : R) 0 = cond a 1 0 * cond b 1 0 := by
+  cases a <;> cases b <;> simp
+
+lemma sum_cond_beq_fin {R : Type*} [CommRing R] {n : ℕ}
+    (c : Fin n) (f : Fin n → R) :
+    (∑ a : Fin n, cond (a == c) (1 : R) 0 * f a) = f c := by
+  rw [Finset.sum_eq_single c]
+  · simp
+  · intro a _ ha; simp [ha]
+  · intro hc; exact absurd (Finset.mem_univ c) hc
+
+lemma sum_cond_sub_beq_fin64 {R : Type*} [CommRing R]
+    (z r : Fin 64) (f : Fin 64 → R) :
+    (∑ az : Fin 64, cond ((z - az) == r) (1 : R) 0 * f az) = f (z - r) := by
+  rw [Finset.sum_eq_single (z - r)]
+  · simp
+  · intro az _ haz
+    have hne : z - az ≠ r := fun h ↦ haz (by rw [← h, sub_sub_cancel])
+    simp [hne]
+  · intro hc; exact absurd (Finset.mem_univ (z - r)) hc
+
+/-- The wiring tensor contracts to the EthLib `lambda` bit in
+characteristic two, for every state and position. -/
+lemma lambda_kernel_identity {R : Type*} [CommRing R] [CharP R 2]
+    (A : State) (x y : Fin 5) (z : Fin 64) :
+    cond ((lambda A).bit (bitIndex x y z)) (1 : R) 0 =
+      ∑ ax : Fin 5, ∑ ay : Fin 5, ∑ az : Fin 64,
+        cond (lamBit x ax y ay z az) 1 0 *
+          cond (A.bit (bitIndex ax ay az)) 1 0 := by
+  rw [lambda_bit_ofLanes]
+  unfold pi rho theta column
+  simp only [xy_3mul, xy_4, xy_1, ← rhoOff_val, zcoord_sub, zcoord_pred,
+    ofLanes_eq_bit, cond_xor_char2]
+  set u : Fin 5 := x + 3 * y
+  set r : Fin 64 := rhoOff u x
+  have h1 : ∀ ax ay : Fin 5, ∀ az : Fin 64,
+      cond (lamBit x ax y ay z az) (1 : R) 0 *
+          cond (A.bit (bitIndex ax ay az)) 1 0 =
+        cond (ax == u) 1 0 * (cond (ay == x) 1 0 *
+          (cond ((z - az) == r) 1 0 * cond (A.bit (bitIndex ax ay az)) 1 0)) +
+        cond (ax == u - 1) 1 0 *
+          (cond ((z - az) == r) 1 0 * cond (A.bit (bitIndex ax ay az)) 1 0) +
+        cond (ax == u + 1) 1 0 *
+          (cond ((z - az) == r + 1) 1 0 *
+            cond (A.bit (bitIndex ax ay az)) 1 0) := by
+    intro ax ay az
+    rw [lamBit_eq_lamBool, cond_lamBool]
+    simp only [u, r, cond_and_mul, add_mul, mul_assoc]
+  simp only [h1, Finset.sum_add_distrib, ← Finset.mul_sum,
+    sum_cond_sub_beq_fin64, sum_cond_beq_fin]
+  rw [← sub_sub, Fin.sum_univ_five, Fin.sum_univ_five]
+  abel
+
+lemma cond_chi_char2 {R : Type*} [CommRing R] [CharP R 2]
+    (a b c : Bool) :
+    cond (a ^^ ((!b) && c)) (1 : R) 0 =
+      cond a 1 0 + cond c 1 0 + cond b 1 0 * cond c 1 0 := by
+  have h2 : (2 : R) = 0 := CharP.cast_eq_zero R 2
+  cases a <;> cases b <;> cases c <;> simp [← two_mul, h2]
+
+/-- In characteristic two the EthLib `chi ∘ lambda` bit is the two
+linear lambda bits plus the paired tensor contracted against ordered
+input bit products. -/
+lemma chi_lambda_identity {R : Type*} [CommRing R] [CharP R 2]
+    (A : State) (x y : Fin 5) (z : Fin 64) :
+    cond ((EthLib.Cryptography.Hash.Keccak.chi (lambda A)).bit
+        (bitIndex x y z)) (1 : R) 0 =
+      cond ((lambda A).bit (bitIndex x y z)) 1 0 +
+      cond ((lambda A).bit (bitIndex (x + 2) y z)) 1 0 +
+      ∑ ax : Fin 5, ∑ bx : Fin 5, ∑ ay : Fin 5,
+      ∑ by_ : Fin 5, ∑ az : Fin 64, ∑ bz : Fin 64,
+        Wpair R (x, ax, bx) (y, ay, by_) (z, az, bz) *
+          cond (A.bit (bitIndex ax ay az)) 1 0 *
+          cond (A.bit (bitIndex bx by_ bz)) 1 0 := by
+  rw [bit_chi, cond_chi_char2,
+    lambda_kernel_identity A (x + 1) y z,
+    lambda_kernel_identity A (x + 2) y z, Finset.sum_mul_sum]
+  refine congrArg _ (Finset.sum_congr rfl fun ax _ ↦ ?_)
+  refine Finset.sum_congr rfl fun bx _ ↦ ?_
+  rw [Finset.sum_mul_sum]
+  refine Finset.sum_congr rfl fun ay _ ↦ ?_
+  refine Finset.sum_congr rfl fun by_ _ ↦ ?_
+  rw [Finset.sum_mul_sum]
+  refine Finset.sum_congr rfl fun az _ ↦ ?_
+  refine Finset.sum_congr rfl fun bz _ ↦ ?_
+  unfold Wpair
+  ring
+
+/-! ## Upper bound 225: three taps per lane, paired -/
+
+def tapAx (x y : Fin 5) (k : Fin 3) : Fin 5 :=
+  if k = 0 then (x + 3 * y) - 1
+  else if k = 1 then x + 3 * y
+  else (x + 3 * y) + 1
+
+def tapD (x y : Fin 5) (k : Fin 3) : Fin 64 :=
+  if k = 2 then rhoOff (x + 3 * y) x + 1 else rhoOff (x + 3 * y) x
+
+def tapAy {R : Type*} [CommRing R] (x : Fin 5) (k : Fin 3)
+    (ay : Fin 5) : R :=
+  if k = 1 then (if ay = x then 1 else 0) else 1
+
+lemma lamBool_taps {R : Type*} [CommRing R]
+    (x ax y ay : Fin 5) (d : Fin 64) :
+    cond (lamBool x ax y ay d) (1 : R) 0 =
+      ∑ k : Fin 3, (if ax = tapAx x y k then (1 : R) else 0) *
+        tapAy x k ay * (if d = tapD x y k then 1 else 0) := by
+  have hne := fin5_triple_ne (x + 3 * y)
+  unfold lamBool tapAx tapD tapAy
+  rw [Fin.sum_univ_three]
+  by_cases h1 : ax = x + 3 * y - 1 <;>
+  by_cases h2 : ax = x + 3 * y <;>
+  by_cases h3 : ax = x + 3 * y + 1 <;>
+  by_cases h4 : ay = x <;>
+  by_cases h5 : d = rhoOff (x + 3 * y) x <;>
+  by_cases h6 : d = rhoOff (x + 3 * y) x + 1 <;>
+    simp_all
+  all_goals
+    first
+      | exact absurd (h1.symm.trans h2) hne.1
+      | exact absurd (h2.symm.trans h3) hne.2.1
+      | exact absurd (h1.symm.trans h3) hne.2.2
+
+def e225 : Fin 225 ≃ (Fin 5 × Fin 5) × (Fin 3 × Fin 3) :=
+  ((finProdFinEquiv (m := 25) (n := 9)).symm).trans
+    (Equiv.prodCongr (finProdFinEquiv (m := 5) (n := 5)).symm
+      (finProdFinEquiv (m := 3) (n := 3)).symm)
+
+lemma upper225 {R : Type*} [CommRing R] :
+    ∃ (f g : Fin 225 → (Fin 5 × Fin 5 × Fin 5) → R)
+      (h : Fin 225 → (Fin 64 × Fin 64 × Fin 64) → R),
+      ∀ X Y Z, Wpair R X Y Z = ∑ t, f t X * g t Y * h t Z := by
+  classical
+  let f' : (Fin 5 × Fin 5) × (Fin 3 × Fin 3) →
+      (Fin 5 × Fin 5 × Fin 5) → R := fun p X ↦
+    (if X.1 = p.1.1 then 1 else 0) *
+    (if X.2.1 = tapAx (p.1.1 + 1) p.1.2 p.2.1 then 1 else 0) *
+    (if X.2.2 = tapAx (p.1.1 + 2) p.1.2 p.2.2 then 1 else 0)
+  let g' : (Fin 5 × Fin 5) × (Fin 3 × Fin 3) →
+      (Fin 5 × Fin 5 × Fin 5) → R := fun p Y ↦
+    (if Y.1 = p.1.2 then 1 else 0) *
+    tapAy (p.1.1 + 1) p.2.1 Y.2.1 * tapAy (p.1.1 + 2) p.2.2 Y.2.2
+  let h' : (Fin 5 × Fin 5) × (Fin 3 × Fin 3) →
+      (Fin 64 × Fin 64 × Fin 64) → R := fun p Z ↦
+    (if Z.1 - Z.2.1 = tapD (p.1.1 + 1) p.1.2 p.2.1 then 1 else 0) *
+    (if Z.1 - Z.2.2 = tapD (p.1.1 + 2) p.1.2 p.2.2 then 1 else 0)
+  refine ⟨fun t ↦ f' (e225 t), fun t ↦ g' (e225 t),
+    fun t ↦ h' (e225 t), fun X Y Z ↦ ?_⟩
+  rw [Equiv.sum_comp e225 (fun p ↦ f' p X * g' p Y * h' p Z),
+    Fintype.sum_prod_type,
+    Finset.sum_eq_single (X.1, Y.1)]
+  · rw [Fintype.sum_prod_type]
+    have hterm : ∀ k1 k2 : Fin 3,
+        f' ((X.1, Y.1), (k1, k2)) X * g' ((X.1, Y.1), (k1, k2)) Y *
+          h' ((X.1, Y.1), (k1, k2)) Z =
+        ((if X.2.1 = tapAx (X.1 + 1) Y.1 k1 then (1 : R) else 0) *
+          tapAy (X.1 + 1) k1 Y.2.1 *
+          (if Z.1 - Z.2.1 = tapD (X.1 + 1) Y.1 k1 then 1 else 0)) *
+        ((if X.2.2 = tapAx (X.1 + 2) Y.1 k2 then (1 : R) else 0) *
+          tapAy (X.1 + 2) k2 Y.2.2 *
+          (if Z.1 - Z.2.2 = tapD (X.1 + 2) Y.1 k2 then 1 else 0)) :=
+      fun k1 k2 ↦ by simp only [f', g', h', ite_true]; ring
+    simp only [hterm, ← Finset.sum_mul_sum, ← lamBool_taps]
+    rw [Wpair_eq]
+    unfold wBool
+    rw [cond_and_mul]
+  · intro p _ hp
+    by_cases hx : X.1 = p.1 <;> by_cases hy : Y.1 = p.2
+    · exact absurd (Prod.ext hx.symm hy.symm) hp
+    · refine Finset.sum_eq_zero fun k _ ↦ ?_
+      simp [g', hy]
+    · refine Finset.sum_eq_zero fun k _ ↦ ?_
+      simp [f', hx]
+    · refine Finset.sum_eq_zero fun k _ ↦ ?_
+      simp [f', hx]
+  · intro hmem
+    exact absurd (Finset.mem_univ (X.1, Y.1)) hmem
+
 def d12Of (x y : Fin 5) (b1 b2 : Bool) : Fin 64 × Fin 64 :=
   (if b1 then rhoOff ((x + 1) + 3 * y) (x + 1) + 1
    else rhoOff ((x + 1) + 3 * y) (x + 1),
@@ -169,7 +395,6 @@ lemma lamBool_forces {x ax y ay : Fin 5} {d : Fin 64}
   · exact ⟨true, by simpa using hd, Or.inr ⟨rfl, ha⟩⟩
 
 
-end Contribution
 
 /-!
 # Keccak196 core lemma: restricted Koszul-Z kernel has dimension at most 119
@@ -1114,7 +1339,7 @@ The residual lands exactly in the bridge family
 
 namespace Keccak196Elim
 
-open Contribution Keccak196Core Keccak196Bridge
+open Keccak196Core Keccak196Bridge
 
 variable {F : Type*} [Field F]
 
@@ -3147,6 +3372,198 @@ theorem cp_Wpair_restriction_ge_196 {r : ℕ}
     196 ≤ r :=
   cp_tCore_ge_196 (CPle.congr (fun X Y Z => (tCore_eq_Wpair X Y Z).symm) h)
 
-#print axioms cp_Wpair_restriction_ge_196
 
-end Keccak196Elim
+/-! ## Lower bound 196 over every nontrivial commutative ring -/
+
+lemma lower196_field {F : Type*} [Field F] {r : ℕ}
+    (f g : Fin r → (Fin 5 × Fin 5 × Fin 5) → F)
+    (h : Fin r → (Fin 64 × Fin 64 × Fin 64) → F)
+    (hcp : ∀ X Y Z, Wpair F X Y Z = ∑ t, f t X * g t Y * h t Z) :
+    196 ≤ r :=
+  Keccak196Elim.cp_Wpair_restriction_ge_196
+    ⟨f, g, fun t Z => h t (0, -(d12Of Z.1.1 Z.1.2 Z.2.1 Z.2.2).1,
+        -(d12Of Z.1.1 Z.1.2 Z.2.1 Z.2.2).2),
+      fun X Y Z => hcp X Y (0, -(d12Of Z.1.1 Z.1.2 Z.2.1 Z.2.2).1,
+        -(d12Of Z.1.1 Z.1.2 Z.2.1 Z.2.2).2)⟩
+
+lemma lower196 {R : Type*} [CommRing R] [Nontrivial R] {r : ℕ}
+    (f g : Fin r → (Fin 5 × Fin 5 × Fin 5) → R)
+    (h : Fin r → (Fin 64 × Fin 64 × Fin 64) → R)
+    (hcp : ∀ X Y Z, Wpair R X Y Z = ∑ t, f t X * g t Y * h t Z) :
+    196 ≤ r := by
+  obtain ⟨M, hM⟩ := Ideal.exists_maximal R
+  letI := hM
+  letI := Ideal.Quotient.field M
+  set φ := Ideal.Quotient.mk M with hφ
+  refine lower196_field (fun t X => φ (f t X)) (fun t Y => φ (g t Y))
+    (fun t Z => φ (h t Z)) fun X Y Z => ?_
+  have hW : Wpair (R ⧸ M) X Y Z = φ (Wpair R X Y Z) := by
+    unfold Wpair
+    cases lamBit (X.1 + 1) X.2.1 Y.1 Y.2.1 Z.1 Z.2.1 <;>
+    cases lamBit (X.1 + 2) X.2.2 Y.1 Y.2.2 Z.1 Z.2.2 <;> simp
+  rw [hW, hcp X Y Z, map_sum]
+  refine Finset.sum_congr rfl fun t _ => by
+    simp [map_mul]
+
+private lemma sum_fin_pad {R : Type*} [AddCommMonoid R] {k r : ℕ}
+    (hkr : k ≤ r) (f : Fin k → R) :
+    (∑ t : Fin r, if h : t.val < k then f ⟨t.val, h⟩ else 0) =
+      ∑ s : Fin k, f s := by
+  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ
+    (fun t : Fin r ↦ t.val < k)]
+  have hzero :
+      (∑ t ∈ Finset.univ.filter (fun t : Fin r ↦ ¬ t.val < k),
+        if h : t.val < k then f ⟨t.val, h⟩ else 0) = 0 :=
+    Finset.sum_eq_zero fun t ht ↦ by simp [(Finset.mem_filter.mp ht).2]
+  rw [hzero, add_zero]
+  refine Finset.sum_bij (fun t ht ↦ (⟨t.val, (Finset.mem_filter.mp ht).2⟩ : Fin k))
+    (fun _ _ ↦ Finset.mem_univ _)
+    (fun _ _ _ _ h ↦ Fin.ext (by simpa using h))
+    (fun s _ ↦ ⟨⟨s.val, lt_of_lt_of_le s.isLt hkr⟩,
+      Finset.mem_filter.mpr ⟨Finset.mem_univ _, s.isLt⟩, Fin.ext rfl⟩)
+    (fun t ht ↦ by simp [(Finset.mem_filter.mp ht).2])
+
+private lemma cp_ext_iff {R : Type*} [CommRing R] (r : ℕ) :
+    (∃ (f g : Fin r → (Fin 5 × Fin 5 × Fin 5) → R)
+      (w : Fin r → (Fin 64 × (Fin 64 → R) × (Fin 64 → R)) → R),
+      ∀ X Y u, (∑ a : Fin 64, ∑ b : Fin 64,
+          Wpair R X Y (u.1, a, b) * u.2.1 a * u.2.2 b) =
+        ∑ t, f t X * g t Y * w t u) ↔
+    (∃ (f g : Fin r → (Fin 5 × Fin 5 × Fin 5) → R)
+      (h : Fin r → (Fin 64 × Fin 64 × Fin 64) → R),
+      ∀ X Y Z, Wpair R X Y Z = ∑ t, f t X * g t Y * h t Z) := by
+  constructor
+  · rintro ⟨f, g, w, hcp⟩
+    refine ⟨f, g, fun t Z => w t (Z.1,
+      fun a => if a = Z.2.1 then 1 else 0,
+      fun b => if b = Z.2.2 then 1 else 0), fun X Y Z => ?_⟩
+    have hL := hcp X Y (Z.1, fun a => if a = Z.2.1 then (1 : R) else 0,
+      fun b => if b = Z.2.2 then (1 : R) else 0)
+    rw [Finset.sum_eq_single Z.2.1, Finset.sum_eq_single Z.2.2] at hL
+    · simpa using hL
+    · intro b _ hb; simp [hb]
+    · intro hmem; exact absurd (Finset.mem_univ Z.2.2) hmem
+    · intro a _ ha
+      refine Finset.sum_eq_zero fun b _ => by simp [ha]
+    · intro hmem; exact absurd (Finset.mem_univ Z.2.1) hmem
+  · rintro ⟨f, g, h, hcp⟩
+    refine ⟨f, g, fun t u => ∑ a : Fin 64, ∑ b : Fin 64,
+      h t (u.1, a, b) * u.2.1 a * u.2.2 b, fun X Y u => ?_⟩
+    have hterm : ∀ a b : Fin 64,
+        Wpair R X Y (u.1, a, b) * u.2.1 a * u.2.2 b =
+          ∑ t, f t X * g t Y * (h t (u.1, a, b) * u.2.1 a * u.2.2 b) := by
+      intro a b
+      rw [hcp X Y (u.1, a, b), Finset.sum_mul, Finset.sum_mul]
+      refine Finset.sum_congr rfl fun t _ => by ring
+    rw [Finset.sum_congr rfl (fun a _ =>
+      Finset.sum_congr rfl (fun b _ => hterm a b)),
+      Finset.sum_congr rfl (fun a _ => Finset.sum_comm),
+      Finset.sum_comm]
+    refine Finset.sum_congr rfl fun t _ => ?_
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    rw [Finset.mul_sum]
+
+private lemma sandwich {R : Type*} [CommRing R] [Nontrivial R] :
+    ∃ n, 196 ≤ n ∧ n ≤ 225 ∧ ∀ r,
+      ((∃ (f g : Fin r → (Fin 5 × Fin 5 × Fin 5) → R)
+        (h : Fin r → (Fin 64 × Fin 64 × Fin 64) → R),
+        ∀ X Y Z, Wpair R X Y Z = ∑ t, f t X * g t Y * h t Z) ↔ n ≤ r) ∧
+      ((∃ (f g : Fin r → (Fin 5 × Fin 5 × Fin 5) → R)
+        (w : Fin r → (Fin 64 × (Fin 64 → R) × (Fin 64 → R)) → R),
+        ∀ X Y u, (∑ a : Fin 64, ∑ b : Fin 64,
+            Wpair R X Y (u.1, a, b) * u.2.1 a * u.2.2 b) =
+          ∑ t, f t X * g t Y * w t u) ↔ n ≤ r) := by
+  classical
+  let P : ℕ → Prop := fun r =>
+    ∃ (f g : Fin r → (Fin 5 × Fin 5 × Fin 5) → R)
+      (h : Fin r → (Fin 64 × Fin 64 × Fin 64) → R),
+      ∀ X Y Z, Wpair R X Y Z = ∑ t, f t X * g t Y * h t Z
+  have hex : ∃ r, P r := ⟨225, upper225⟩
+  have hpad : ∀ {r : ℕ}, Nat.find hex ≤ r → P r := by
+    intro r hle
+    obtain ⟨f, g, h, hcp⟩ := Nat.find_spec hex
+    refine ⟨fun t X => if ht : t.val < Nat.find hex then
+        f ⟨t.val, ht⟩ X else 0,
+      fun t Y => if ht : t.val < Nat.find hex then
+        g ⟨t.val, ht⟩ Y else 0,
+      fun t Z => if ht : t.val < Nat.find hex then
+        h ⟨t.val, ht⟩ Z else 0, fun X Y Z => ?_⟩
+    rw [hcp X Y Z,
+      ← sum_fin_pad hle (fun t => f t X * g t Y * h t Z)]
+    apply Finset.sum_congr rfl
+    intro t _
+    by_cases ht : t.val < Nat.find hex <;> simp [ht]
+  refine ⟨Nat.find hex, ?_, Nat.find_min' hex upper225, fun r => ⟨?_, ?_⟩⟩
+  · obtain ⟨f, g, h, hcp⟩ := Nat.find_spec hex
+    exact lower196 f g h hcp
+  · constructor
+    · intro hPr
+      exact Nat.find_min' hex hPr
+    · exact hpad
+  · rw [cp_ext_iff]
+    constructor
+    · intro hPr
+      exact Nat.find_min' hex hPr
+    · exact hpad
+
+/-- The paired chi-lambda wiring tensor of a full Keccak round,
+grouped as `X = (x, ax, bx)`, `Y = (y, ay, by)`, `Z = (z, az, bz)`:
+the product of the lambda singleton bits at output lanes `x + 1`
+
+/-- The paired chi-lambda wiring tensor of a full Keccak round,
+grouped as `X = (x, ax, bx)`, `Y = (y, ay, by)`, `Z = (z, az, bz)`:
+the product of the lambda singleton bits at output lanes `x + 1`
+and `x + 2`.  In characteristic two it is exactly the quadratic
+part of the EthLib `chi ∘ lambda` bit.  Over every nontrivial
+commutative ring its coordinate-separable term count has a minimum
+`n` with `196 ≤ n ≤ 225`, sharpening the previously merged paired
+frontier `[195, 225]`, and the same minimum governs the terminal
+extension `K` that sums both input depths against two independent
+weight vectors, the paired evaluator form used by Keccak GKR layer
+reductions.  The lower bound restricts `W` to the 100 depth-offset
+pairs `d12Of x0 y0 b1 b2`; 150 narrow pivot substitutions
+(50 + 25 + 25 + 50 by mode) eliminate into the residual family
+`T3(mu, nu, lambda)` (75 x 95 x 25), whose Koszul-Z flattening has
+rank at least 1081 (restricted kernel at most 119 for all
+parameters) while each separable term contributes at most 24, so
+the residual needs at least 46 terms and `W` at least
+`150 + 46 = 196` over every field, hence over every nontrivial
+commutative ring by reduction modulo a maximal ideal.  The upper
+end 225 is the paired three-tap construction.  The exact minimum
+inside `[196, 225]` remains open. -/
+theorem result (R : Type) [CommRing R] :
+    (∀ [CharP R 2] (s : State) (x y : Fin 5) (z : Fin 64),
+      cond ((EthLib.Cryptography.Hash.Keccak.chi (lambda s)).bit
+          (bitIndex x y z)) (1 : R) 0 =
+        cond ((lambda s).bit (bitIndex x y z)) 1 0 +
+        cond ((lambda s).bit (bitIndex (x + 2) y z)) 1 0 +
+        ∑ ax : Fin 5, ∑ bx : Fin 5, ∑ ay : Fin 5,
+        ∑ by_ : Fin 5, ∑ az : Fin 64, ∑ bz : Fin 64,
+          (cond (lamBit (x + 1) ax y ay z az) 1 0 *
+            cond (lamBit (x + 2) bx y by_ z bz) 1 0) *
+            cond (s.bit (bitIndex ax ay az)) 1 0 *
+            cond (s.bit (bitIndex bx by_ bz)) 1 0) ∧
+    (∀ [Nontrivial R],
+      let X := Fin 5 × Fin 5 × Fin 5
+      let Z := Fin 64 × Fin 64 × Fin 64
+      let W : X → X → Z → R := fun X Y Z =>
+        cond (lamBit (X.1 + 1) X.2.1 Y.1 Y.2.1 Z.1 Z.2.1) 1 0 *
+        cond (lamBit (X.1 + 2) X.2.2 Y.1 Y.2.2 Z.1 Z.2.2) 1 0
+      let K : X → X → (Fin 64 × (Fin 64 → R) × (Fin 64 → R)) → R :=
+        fun X Y u => ∑ a : Fin 64, ∑ b : Fin 64,
+          W X Y (u.1, a, b) * u.2.1 a * u.2.2 b
+      let cp : ∀ {J : Type}, (X → X → J → R) → ℕ → Prop :=
+        fun {J} H r => ∃ (f g : Fin r → X → R) (h : Fin r → J → R),
+          ∀ x y z, H x y z = ∑ t, f t x * g t y * h t z
+      ∃ n, 196 ≤ n ∧ n ≤ 225 ∧ ∀ r, (cp W r ↔ n ≤ r) ∧ (cp K r ↔ n ≤ r)) := by
+  refine ⟨fun s x y z => ?_, ?_⟩
+  · have h := chi_lambda_identity (R := R) s x y z
+    simpa [Wpair, mul_assoc] using h
+  · intro _
+    exact sandwich
+
+
+end Contribution
+
+#print axioms Contribution.result
