@@ -4138,12 +4138,14 @@ lemma altSub_finrank (F : Type*) [Field F] :
         funext a b c bp
         dsimp only
         split_ifs <;> simp_all [Submodule.coe_add, Pi.add_apply, neg_add]
+          <;> split_ifs <;> simp_all <;> first | omega | ring
       map_smul' := fun c g => by
         apply Subtype.ext
         funext a b c bp
         dsimp only
         split_ifs <;> simp_all [SetLike.val_smul, Pi.smul_apply,
-              smul_eq_mul, mul_neg] }
+              smul_eq_mul, mul_neg]
+          <;> split_ifs <;> simp_all <;> first | omega | ring }
   have hequiv : altSub F ≃ₗ[F]
       (TripleIdx × (Fin 5 × Fin 5 × Fin 5) → F) :=
     LinearEquiv.ofLinearMap e1 e2
