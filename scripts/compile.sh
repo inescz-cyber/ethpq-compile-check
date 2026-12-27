@@ -193,7 +193,7 @@ elif [ "$CANDIDATE" = "keccak-paired-rank129" ]; then
   if [ $CODE -eq 0 ]; then
     run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
-elif [ "$CANDIDATE" = "keccak-paired-rank131" ]; then
+elif [ "$CANDIDATE" = "keccak-paired-rank131" ] || [ "$CANDIDATE" = "keccak196-elim" ]; then
   echo "=== build EthLib KeccakBits Rounds Linear BitsPermutation Mathlib.Tactic" | tee -a "$LOG"
   timeout 3600 lake build EthLib.Cryptography.Proofs.Models.KeccakBits EthLib.Cryptography.Hash.Keccak.Rounds EthLib.Cryptography.Proofs.Hash.Keccak.Linear EthLib.Cryptography.Proofs.Hash.Keccak.BitsPermutation Mathlib.Tactic Mathlib.LinearAlgebra.FiniteDimensional.Lemmas Mathlib.RingTheory.Ideal.Quotient.Operations >>"$LOG" 2>&1
   CODE=$?
