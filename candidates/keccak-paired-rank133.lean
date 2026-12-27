@@ -860,7 +860,8 @@ def altSub (F : Type*) [Field F] :
       fun a b c bp => by
         show lam b c a bp + mu b c a bp = lam a b c bp + mu a b c bp
         rw [h2', h4']⟩
-  zero_mem' := ⟨fun a b bp => rfl, fun a b c bp => by simp,
+  zero_mem' := ⟨fun a b bp => rfl,
+    fun a b c bp => by simp only [Pi.zero_apply, neg_zero],
     fun a b c bp => rfl⟩
   smul_mem' := by
     rintro r lam ⟨h1, h2, h2'⟩
@@ -1180,44 +1181,44 @@ lemma fin5_add_left_ne : ∀ (x i j : Fin 5), i ≠ j → x + i ≠ x + j := by
 /-- Per-`δ` equations for `repCore`: only one branch survives.
 Each is `rfl`: the `δ` literal reduces the two if-chains. -/
 lemma repCore_three (cnt : Fin 5 → ℕ) (ex : Fin 5 → Fin 5 → Bool) :
-    repCore 3 cnt ex = decide (1 ≤ cnt 0) &&
+    repCore 3 cnt ex = (decide (1 ≤ cnt 0) &&
       (if cnt 0 = 1 then
         ex 0 0 || (ex 0 1 && (ex 2 1 || ex 2 2 ||
           decide (1 ≤ cnt 2 ∧ 1 ≤ cnt 3)))
        else if cnt 0 = 2 then
         ex 0 1 || (decide (cnt 2 = 1) && (ex 2 1 || ex 2 2))
-       else decide (cnt 0 = 3)) := rfl
+       else decide (cnt 0 = 3))) := rfl
 
 lemma repCore_four (cnt : Fin 5 → ℕ) (ex : Fin 5 → Fin 5 → Bool) :
-    repCore 4 cnt ex = decide (1 ≤ cnt 1) &&
+    repCore 4 cnt ex = (decide (1 ≤ cnt 1) &&
       (if cnt 1 = 1 then
         ex 1 0 || (ex 1 2 && decide (1 ≤ cnt 3) &&
           (ex 3 1 || ex 3 2 || decide (1 ≤ cnt 4)))
        else if cnt 1 = 2 then
         ex 1 2 || (decide (cnt 3 = 1) && (ex 3 1 || ex 3 2))
-       else decide (cnt 1 = 3)) := rfl
+       else decide (cnt 1 = 3))) := rfl
 
 lemma repCore_one (cnt : Fin 5 → ℕ) (ex : Fin 5 → Fin 5 → Bool) :
-    repCore 1 cnt ex = decide (1 ≤ cnt 0 ∧ 1 ≤ cnt 1) &&
+    repCore 1 cnt ex = (decide (1 ≤ cnt 0 ∧ 1 ≤ cnt 1) &&
       ((decide (cnt 0 = 2 ∧ cnt 1 = 1) && ex 1 0) ||
        (decide (cnt 0 = 1 ∧ cnt 1 = 2) && ex 0 0) ||
        (decide ((cnt 2 = 1 ∨ cnt 4 = 1) ∧ cnt 0 = 1 ∧ cnt 1 = 1) &&
          ex 0 0 && ex 1 0) ||
        (decide (cnt 3 = 1 ∧ cnt 0 = 1 ∧ cnt 1 = 1) && ex 1 0 &&
-         (ex 0 0 || ex 0 1 || ex 0 2))) := rfl
+         (ex 0 0 || ex 0 1 || ex 0 2)))) := rfl
 
 lemma repCore_zero (cnt : Fin 5 → ℕ) (ex : Fin 5 → Fin 5 → Bool) :
     repCore 0 cnt ex =
-      (decide (1 ≤ cnt 1 ∧ 1 ≤ cnt 3) && (ex 3 1 || ex 3 2 ||
+      ((decide (1 ≤ cnt 1 ∧ 1 ≤ cnt 3) && (ex 3 1 || ex 3 2 ||
         decide (1 ≤ cnt 4))) &&
       ((decide (cnt 1 = 2 ∧ cnt 3 = 1) && ex 3 1) ||
        (decide (cnt 4 = 1 ∧ cnt 1 = 1 ∧ cnt 3 = 1) && ex 1 2 &&
          (ex 3 1 || ex 3 2)) ||
-       (decide (cnt 1 = 1 ∧ cnt 4 = 0) && ex 1 2 && ex 3 1)) := rfl
+       (decide (cnt 1 = 1 ∧ cnt 4 = 0) && ex 1 2 && ex 3 1))) := rfl
 
 lemma repCore_two (cnt : Fin 5 → ℕ) (ex : Fin 5 → Fin 5 → Bool) :
     repCore 2 cnt ex =
-      (decide (1 ≤ cnt 0 ∧ 1 ≤ cnt 3) && (ex 0 1 || ex 0 2 ||
+      ((decide (1 ≤ cnt 0 ∧ 1 ≤ cnt 3) && (ex 0 1 || ex 0 2 ||
         decide (1 ≤ cnt 1))) &&
       (decide (cnt 3 = 2 ∧ cnt 0 = 1) ||
        (ex 3 1 &&
@@ -1225,11 +1226,11 @@ lemma repCore_two (cnt : Fin 5 → ℕ) (ex : Fin 5 → Fin 5 → Bool) :
           (decide (cnt 0 = 1 ∧ cnt 1 = 1 ∧ cnt 3 = 1) &&
             (ex 0 1 || ex 0 2)) ||
           (decide ((cnt 2 = 1 ∨ cnt 4 = 1) ∧ cnt 0 = 1 ∧ cnt 3 = 1) &&
-            ex 0 2)))) := rfl
+            ex 0 2))))) := rfl
 
 lemma repBool_d3 (x u : Fin 5) (a b c : Fin 5 × Fin 5) :
     repBool a b c (x, x + u, x + u + 3) =
-      decide (1 ≤ repCnt u a b c 0) &&
+      (decide (1 ≤ repCnt u a b c 0) &&
         (if repCnt u a b c 0 = 1 then
           repEx x u a b c 0 0 || (repEx x u a b c 0 1 &&
             (repEx x u a b c 2 1 || repEx x u a b c 2 2 ||
@@ -1239,7 +1240,7 @@ lemma repBool_d3 (x u : Fin 5) (a b c : Fin 5 × Fin 5) :
           repEx x u a b c 0 1 ||
             (decide (repCnt u a b c 2 = 1) &&
               (repEx x u a b c 2 1 || repEx x u a b c 2 2))
-         else decide (repCnt u a b c 0 = 3)) := by
+         else decide (repCnt u a b c 0 = 3))) := by
   have hu : (x + u) - x = u := by
     clear * - x u; decide +revert
   have hδ : (x + u + 3) - (x + u) = 3 := by
@@ -1250,7 +1251,7 @@ lemma repBool_d3 (x u : Fin 5) (a b c : Fin 5 × Fin 5) :
 
 lemma repBool_d4 (x u : Fin 5) (a b c : Fin 5 × Fin 5) :
     repBool a b c (x, x + u, x + u + 4) =
-      decide (1 ≤ repCnt u a b c 1) &&
+      (decide (1 ≤ repCnt u a b c 1) &&
         (if repCnt u a b c 1 = 1 then
           repEx x u a b c 1 0 || (repEx x u a b c 1 2 &&
             decide (1 ≤ repCnt u a b c 3) &&
@@ -1260,7 +1261,7 @@ lemma repBool_d4 (x u : Fin 5) (a b c : Fin 5 × Fin 5) :
           repEx x u a b c 1 2 ||
             (decide (repCnt u a b c 3 = 1) &&
               (repEx x u a b c 3 1 || repEx x u a b c 3 2))
-         else decide (repCnt u a b c 1 = 3)) := by
+         else decide (repCnt u a b c 1 = 3))) := by
   have hu : (x + u) - x = u := by
     clear * - x u; decide +revert
   have hδ : (x + u + 4) - (x + u) = 4 := by
@@ -1271,7 +1272,7 @@ lemma repBool_d4 (x u : Fin 5) (a b c : Fin 5 × Fin 5) :
 
 lemma repBool_d1 (x u : Fin 5) (a b c : Fin 5 × Fin 5) :
     repBool a b c (x, x + u, x + u + 1) =
-      decide (1 ≤ repCnt u a b c 0 ∧ 1 ≤ repCnt u a b c 1) &&
+      (decide (1 ≤ repCnt u a b c 0 ∧ 1 ≤ repCnt u a b c 1) &&
         ((decide (repCnt u a b c 0 = 2 ∧ repCnt u a b c 1 = 1) &&
             repEx x u a b c 1 0) ||
          (decide (repCnt u a b c 0 = 1 ∧ repCnt u a b c 1 = 2) &&
@@ -1282,7 +1283,7 @@ lemma repBool_d1 (x u : Fin 5) (a b c : Fin 5 × Fin 5) :
          (decide (repCnt u a b c 3 = 1 ∧ repCnt u a b c 0 = 1 ∧
               repCnt u a b c 1 = 1) && repEx x u a b c 1 0 &&
             (repEx x u a b c 0 0 || repEx x u a b c 0 1 ||
-              repEx x u a b c 0 2))) := by
+              repEx x u a b c 0 2)))) := by
   have hu : (x + u) - x = u := by
     clear * - x u; decide +revert
   have hδ : (x + u + 1) - (x + u) = 1 := by
@@ -1293,7 +1294,7 @@ lemma repBool_d1 (x u : Fin 5) (a b c : Fin 5 × Fin 5) :
 
 lemma repBool_d0 (x u : Fin 5) (a b c : Fin 5 × Fin 5) :
     repBool a b c (x, x + u, x + u) =
-      (decide (1 ≤ repCnt u a b c 1 ∧ 1 ≤ repCnt u a b c 3) &&
+      ((decide (1 ≤ repCnt u a b c 1 ∧ 1 ≤ repCnt u a b c 3) &&
         (repEx x u a b c 3 1 || repEx x u a b c 3 2 ||
           decide (1 ≤ repCnt u a b c 4))) &&
       ((decide (repCnt u a b c 1 = 2 ∧ repCnt u a b c 3 = 1) &&
@@ -1302,7 +1303,7 @@ lemma repBool_d0 (x u : Fin 5) (a b c : Fin 5 × Fin 5) :
             repCnt u a b c 3 = 1) && repEx x u a b c 1 2 &&
           (repEx x u a b c 3 1 || repEx x u a b c 3 2)) ||
        (decide (repCnt u a b c 1 = 1 ∧ repCnt u a b c 4 = 0) &&
-          repEx x u a b c 1 2 && repEx x u a b c 3 1)) := by
+          repEx x u a b c 1 2 && repEx x u a b c 3 1))) := by
   have hu : (x + u) - x = u := by
     clear * - x u; decide +revert
   have hδ : (x + u) - (x + u) = 0 := by
@@ -1313,7 +1314,7 @@ lemma repBool_d0 (x u : Fin 5) (a b c : Fin 5 × Fin 5) :
 
 lemma repBool_d2 (x u : Fin 5) (a b c : Fin 5 × Fin 5) :
     repBool a b c (x, x + u, x + u + 2) =
-      (decide (1 ≤ repCnt u a b c 0 ∧ 1 ≤ repCnt u a b c 3) &&
+      ((decide (1 ≤ repCnt u a b c 0 ∧ 1 ≤ repCnt u a b c 3) &&
         (repEx x u a b c 0 1 || repEx x u a b c 0 2 ||
           decide (1 ≤ repCnt u a b c 1))) &&
       (decide (repCnt u a b c 3 = 2 ∧ repCnt u a b c 0 = 1) ||
@@ -1325,7 +1326,7 @@ lemma repBool_d2 (x u : Fin 5) (a b c : Fin 5 × Fin 5) :
             (repEx x u a b c 0 1 || repEx x u a b c 0 2)) ||
           (decide ((repCnt u a b c 2 = 1 ∨ repCnt u a b c 4 = 1) ∧
                 repCnt u a b c 0 = 1 ∧ repCnt u a b c 3 = 1) &&
-              repEx x u a b c 0 2)))) := by
+              repEx x u a b c 0 2))))) := by
   have hu : (x + u) - x = u := by
     clear * - x u; decide +revert
   have hδ : (x + u + 2) - (x + u) = 2 := by
@@ -2445,8 +2446,8 @@ lemma repBool_cyc : ∀ (a b c : Fin 5 × Fin 5)
     (bp : Fin 5 × Fin 5 × Fin 5),
     repBool b c a bp = repBool a b c bp := by
   intro a b c bp
-  rw [← repBool_swap12 b c a bp, repBool_swap23 c b a bp,
-    repBool_swap12 c a b bp]
+  rw [← repBool_swap12 b c a bp, ← repBool_swap23 c b a bp,
+    ← repBool_swap12 c a b bp, repBool_swap23 a b c bp]
 
 section RepZero
 variable {F : Type*} [Field F]
@@ -2495,7 +2496,7 @@ lemma rep_zero {a b c : Fin 5 × Fin 5} {bp : Fin 5 × Fin 5 × Fin 5}
       · -- c < a < b
         have h := hpar' ⟨⟨⟨(c, a, b), h3, h1⟩, bp⟩, by
           show repBool c a b bp = true
-          rw [← repBool_cyc a b c bp]; exact hrep⟩
+          rw [← repBool_cyc c a b bp]; exact hrep⟩
         rw [← hcyc a b c bp, h]
   · exact absurd h1 eab
   · rcases lt_trichotomy (encPt a) (encPt c) with h2 | h2 | h2
@@ -2516,7 +2517,7 @@ lemma rep_zero {a b c : Fin 5 × Fin 5} {bp : Fin 5 × Fin 5 × Fin 5}
       · -- c < b < a
         have h := hpar' ⟨⟨⟨(c, b, a), h3, h1⟩, bp⟩, by
           show repBool c b a bp = true
-          rw [repBool_swap12 c b a bp, ← repBool_cyc a b c bp]
+          rw [← repBool_swap12 c b a bp, repBool_cyc a b c bp]
           exact hrep⟩
         have hanti := halt b c a bp
         rw [h] at hanti
@@ -2585,7 +2586,7 @@ lemma sortTriple_eq (q : TripleIdx) {a b c : Fin 5 × Fin 5}
   rcases sortTriple_perm a b c hab hac hbc with
     h | h | h | h | h | h <;> rw [h] <;>
     rcases hperm with hp | hp | hp | hp | hp | hp <;>
-    rw [← hp] <;> first | rfl | (exfalso; simp_all [Prod.ext_iff])
+    rw [← hp] <;> simp_all [Prod.ext_iff]
 
 /-- Translation of slice points by row `2u` and coordinate `x`. -/
 def shiftPt (x u : Fin 5) (p : Fin 5 × Fin 5) : Fin 5 × Fin 5 :=
@@ -2703,26 +2704,10 @@ lemma repFixed_card (x u : Fin 5) :
         have hbp : (0, 0 + 0, 0 + 0 + q.1.2) =
             ((0 : Fin 5), (0 : Fin 5), q.1.2) := by simp
         rw [hbp] at h
-        have h2 := repBool_shift x u q.1.2
-          (shiftTriple (-x) (-u) q.1.1).1.1
-          (shiftTriple (-x) (-u) q.1.1).1.2.1
-          (shiftTriple (-x) (-u) q.1.1).1.2.2
-        rw [← h2]
         unfold shiftTriple
-        rw [sortTriple_repBool]
-        have e3 : shiftPt x u (shiftPt (-x) (-u) q.1.1.1) =
-            q.1.1.1 := by
-          have hh := shiftPt_neg_shiftPt (-x) (-u) q.1.1.1
-          simpa using hh
-        have e4 : shiftPt x u (shiftPt (-x) (-u) q.1.1.2.1) =
-            q.1.1.2.1 := by
-          have hh := shiftPt_neg_shiftPt (-x) (-u) q.1.1.2.1
-          simpa using hh
-        have e5 : shiftPt x u (shiftPt (-x) (-u) q.1.1.2.2) =
-            q.1.1.2.2 := by
-          have hh := shiftPt_neg_shiftPt (-x) (-u) q.1.1.2.2
-          simpa using hh
-        rw [e3, e4, e5]
+        rw [sortTriple_repBool, ← repBool_shift x u q.1.2,
+          shiftPt_neg_shiftPt, shiftPt_neg_shiftPt,
+          shiftPt_neg_shiftPt]
         exact h⟩
       left_inv := fun q => by
         apply Subtype.ext
@@ -2757,7 +2742,7 @@ lemma paramIdx_card : Fintype.card ParamIdx = 20275 := by
       right_inv := fun p => by
         obtain ⟨x, u, q, hq⟩ := p
         refine Sigma.ext rfl ?_
-        refine Sigma.ext (by simp) ?_
+        refine Sigma.ext (by clear * - x u; decide +revert) ?_
         apply Subtype.ext
         refine Prod.ext rfl ?_
         simp }
@@ -2895,7 +2880,7 @@ lemma det_d3_one (x u tc : Fin 5) {s1 s2 : Fin 5 × Fin 5}
         rw [repBool_d3] <;>
         simp [repCnt, repEx, fin5_add_left_ne, h1, h2, hr2, hr3]
   · rw [comp_d3 heq x u tc h1 h2 (fun htc =>
-      companion_d3_dead halt0 halt hcyc heq x u h1 h2 (fun hP =>
+      companion_d3_dead halt0 halt hcyc heq hpar x u h1 h2 (fun hP =>
         hstar ⟨htc, hP⟩))]
     refine rep_zero' halt0 halt hcyc hpar ?_
     rw [repBool_d3]
@@ -2928,7 +2913,7 @@ lemma det_d4_one (x u tc : Fin 5) {s1 s2 : Fin 5 × Fin 5}
     · rw [repBool_d4]
       simp [repCnt, repEx, fin5_add_left_ne, h1, h2, hr, hr']
   · rw [comp_d4 heq x u tc h1 h2 (fun htc =>
-      companion_d4_dead halt0 halt hcyc heq x u h1 h2 (fun hP =>
+      companion_d4_dead halt0 halt hcyc heq hpar x u h1 h2 (fun hP =>
         hstar ⟨htc, hP⟩))]
     refine rep_zero' halt0 halt hcyc hpar ?_
     rw [repBool_d4]
@@ -2988,12 +2973,10 @@ lemma det_d3_two (x u t1 t2 : Fin 5) {s : Fin 5 × Fin 5}
       rw [diag_d3 heq x u t1 t2 hs ht.1 ht.2 hcomp]
       have hstar1 : lam (2 * u, x + 1) (2 * u, t2) s
           (x, x + u, x + u + 3) = 0 :=
-        rep_zero' halt0 halt hcyc hpar (by rw [repBool_d3]
-          simp [repCnt, repEx, fin5_add_left_ne, hs])
+        rep_zero' halt0 halt hcyc hpar (by rw [repBool_d3]; simp [repCnt, repEx, fin5_add_left_ne, hs])
       have hstar2 : lam (2 * u, x + 1) (2 * u, t1) s
           (x, x + u, x + u + 3) = 0 :=
-        rep_zero' halt0 halt hcyc hpar (by rw [repBool_d3]
-          simp [repCnt, repEx, fin5_add_left_ne, hs])
+        rep_zero' halt0 halt hcyc hpar (by rw [repBool_d3]; simp [repCnt, repEx, fin5_add_left_ne, hs])
       rw [hstar1, hstar2, sub_zero]
 
 include halt0 halt hcyc heq hpar
@@ -3033,12 +3016,10 @@ lemma det_d4_two (x u t1 t2 : Fin 5) {s : Fin 5 × Fin 5}
       rw [diag_d4 heq x u t1 t2 hs ht.1 ht.2 hcomp]
       have hstar1 : lam (2 * u + 1, x + 2) (2 * u + 1, t2) s
           (x, x + u, x + u + 4) = 0 :=
-        rep_zero' halt0 halt hcyc hpar (by rw [repBool_d4]
-          simp [repCnt, repEx, fin5_add_left_ne, hs])
+        rep_zero' halt0 halt hcyc hpar (by rw [repBool_d4]; simp [repCnt, repEx, fin5_add_left_ne, hs])
       have hstar2 : lam (2 * u + 1, x + 2) (2 * u + 1, t1) s
           (x, x + u, x + u + 4) = 0 :=
-        rep_zero' halt0 halt hcyc hpar (by rw [repBool_d4]
-          simp [repCnt, repEx, fin5_add_left_ne, hs])
+        rep_zero' halt0 halt hcyc hpar (by rw [repBool_d4]; simp [repCnt, repEx, fin5_add_left_ne, hs])
       rw [hstar1, hstar2, sub_zero]
 
 end KernelDet34
@@ -3291,9 +3272,9 @@ lemma det_d0_113 (x u t1a t1b t3 : Fin 5) :
       exact rep_zero' halt0 halt hcyc hpar
         (rep_d2_033_compE x u t1a t1b)
     · refine dead_d0_kill3 heq x u
-      (by clear * - u; decide +revert)
-      (by clear * - u; decide +revert)
-      (by clear * - u; decide +revert) ?_
+        (by clear * - u; decide +revert)
+        (by clear * - u; decide +revert)
+        (by clear * - u; decide +revert) ?_
       intro p hmem hrow
       rcases hmem with rfl | rfl | rfl
       · exact absurd hrow (by clear * - u; decide +revert)
@@ -3338,9 +3319,9 @@ lemma det_d0_133 (x u t1 t3a t3b : Fin 5) :
               (by clear * - u; decide +revert)
       · push Not at h2
         refine dead_d0_kill3 heq x u
-          (by clear * - u; decide +revert)
-          (by clear * - u; decide +revert)
-          (by clear * - u; decide +revert) ?_
+            (by clear * - u; decide +revert)
+            (by clear * - u; decide +revert)
+            (by clear * - u; decide +revert) ?_
         intro p hmem hrow
         rcases hmem with rfl | rfl | rfl
         · exact absurd hrow (by clear * - u; decide +revert)
@@ -3370,9 +3351,9 @@ lemma det_d0_013 (x u t1 t0 t3 : Fin 5) :
           (by clear * - u; decide +revert)
           (by clear * - u; decide +revert)
       · refine dead_d0_kill3 heq x u
-        (by clear * - u; decide +revert)
-        (by clear * - u; decide +revert)
-        (by clear * - u; decide +revert) ?_
+          (by clear * - u; decide +revert)
+          (by clear * - u; decide +revert)
+          (by clear * - u; decide +revert) ?_
         intro p hmem hrow
         rcases hmem with rfl | rfl | rfl
         · exact absurd hrow (by clear * - u; decide +revert)
@@ -3402,9 +3383,9 @@ lemma det_d0_123 (x u t1 t2 t3 : Fin 5) :
           (by clear * - u; decide +revert)
           (by clear * - u; decide +revert)
       · refine dead_d0_kill3 heq x u
-        (by clear * - u; decide +revert)
-        (by clear * - u; decide +revert)
-        (by clear * - u; decide +revert) ?_
+          (by clear * - u; decide +revert)
+          (by clear * - u; decide +revert)
+          (by clear * - u; decide +revert) ?_
         intro p hmem hrow
         rcases hmem with rfl | rfl | rfl
         · exact absurd hrow (by clear * - u; decide +revert)
@@ -3444,9 +3425,9 @@ lemma det_d2_033 (x u t0 t3a t3b : Fin 5) :
       ((rep_d2_033 x u t0 t3a t3b).mpr h0)
   · push Not at h0
     refine dead_d2_kill3 heq x u
-      (by clear * - u; decide +revert)
-      (by clear * - u; decide +revert)
-      (by clear * - u; decide +revert) ?_
+        (by clear * - u; decide +revert)
+        (by clear * - u; decide +revert)
+        (by clear * - u; decide +revert) ?_
     intro p hmem hrow
     rcases hmem with rfl | rfl | rfl
     · exact ⟨h0.1, h0.2⟩
@@ -3488,9 +3469,9 @@ lemma det_d2_003 (x u t0a t0b t3 : Fin 5) :
             simpa using hanti
       · push Not at h1
         refine dead_d2_kill3 heq x u
-          (by clear * - u; decide +revert)
-          (by clear * - u; decide +revert)
-          (by clear * - u; decide +revert) ?_
+            (by clear * - u; decide +revert)
+            (by clear * - u; decide +revert)
+            (by clear * - u; decide +revert) ?_
         intro p hmem hrow
         rcases hmem with rfl | rfl | rfl
         · exact ⟨h1.1, h2.1⟩
@@ -3538,9 +3519,9 @@ lemma det_d2_023 (x u t0 t2 t3 : Fin 5) :
         exact det_d0_ne_at_compF halt0 halt hcyc heq hpar x u
           (s := (2 * u + 2, t2)) (by clear * - u; decide +revert)
       · refine dead_d2_kill3 heq x u
-        (by clear * - u; decide +revert)
-        (by clear * - u; decide +revert)
-        (by clear * - u; decide +revert) ?_
+          (by clear * - u; decide +revert)
+          (by clear * - u; decide +revert)
+          (by clear * - u; decide +revert) ?_
         intro p hmem hrow
         rcases hmem with rfl | rfl | rfl
         · exact ⟨h0', h0⟩
@@ -3568,9 +3549,9 @@ lemma det_d2_034 (x u t0 t4 t3 : Fin 5) :
         exact det_d0_ne_at_compF halt0 halt hcyc heq hpar x u
           (s := (2 * u + 4, t4)) (by clear * - u; decide +revert)
       · refine dead_d2_kill3 heq x u
-        (by clear * - u; decide +revert)
-        (by clear * - u; decide +revert)
-        (by clear * - u; decide +revert) ?_
+          (by clear * - u; decide +revert)
+          (by clear * - u; decide +revert)
+          (by clear * - u; decide +revert) ?_
         intro p hmem hrow
         rcases hmem with rfl | rfl | rfl
         · exact ⟨h0', h0⟩
@@ -3599,6 +3580,7 @@ lemma kernel_det {F : Type*} [Field F]
     (hpar : paramMap F lam = 0) :
     lam = 0 := by
   funext a b c bp
+  simp only [Pi.zero_apply]
   obtain ⟨y1, t1⟩ := a
   obtain ⟨y2, t2⟩ := b
   obtain ⟨y3, t3⟩ := c
@@ -3649,8 +3631,8 @@ lemma kernel_det {F : Type*} [Field F]
       rcases key y1 u with rfl | rfl | rfl | rfl | rfl <;>
         rcases key y2 u with rfl | rfl | rfl | rfl | rfl <;>
         rcases key y3 u with rfl | rfl | rfl | rfl | rfl <;>
-        simp_all <;> decide +revert
-    rcases hpat with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
+        decide +revert
+    rcases hpat with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> (try simp only [add_zero])
     · exact dead_d0_kill2 heq x u h1 h2 h3
     · exact dead_d0_kill1 heq x u h1 h2 h3
     · -- rows [1, 1, 3]
@@ -3783,8 +3765,8 @@ lemma kernel_det {F : Type*} [Field F]
       rcases key y1 u with rfl | rfl | rfl | rfl | rfl <;>
         rcases key y2 u with rfl | rfl | rfl | rfl | rfl <;>
         rcases key y3 u with rfl | rfl | rfl | rfl | rfl <;>
-        simp_all <;> decide +revert
-    rcases hpat with hrow | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
+        decide +revert
+    rcases hpat with hrow | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> (try simp only [add_zero])
     · exact dead_d1 heq x u (by simpa using hrow)
     · -- rows [0, 0, 1]
       exact det_d1_001 halt0 halt hcyc heq hpar x u t1 t2 t3
@@ -3906,8 +3888,8 @@ lemma kernel_det {F : Type*} [Field F]
       rcases key y1 u with rfl | rfl | rfl | rfl | rfl <;>
         rcases key y2 u with rfl | rfl | rfl | rfl | rfl <;>
         rcases key y3 u with rfl | rfl | rfl | rfl | rfl <;>
-        simp_all <;> decide +revert
-    rcases hpat with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
+        decide +revert
+    rcases hpat with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> (try simp only [add_zero])
     · exact dead_d2_kill1 heq x u (by simpa using h1) (by simpa using h2) (by simpa using h3)
     · exact dead_d2_kill2 heq x u h1 h2 h3
     · -- rows [0, 3, 3]
