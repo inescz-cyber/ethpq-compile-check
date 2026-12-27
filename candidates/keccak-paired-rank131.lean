@@ -1563,7 +1563,7 @@ lemma comp_d1 (x u t1 t2 : Fin 5) :
             rcases supp_pivot_d1a x u t1 bp hbp with rfl |
           ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -, -⟩
             · exact absurd rfl hne
-            · have hkill := dead_d0_kill2 heq halt x (u + 1)
+            · have hkill := dead_d0_kill2 heq halt x (u + 1) (a := (2 * u, x)) (b := (2 * u + 1, x))
                 (by
                   rw [fin5_two_add_one u]
                   exact (by decide : ∀ u : Fin 5,
@@ -2092,9 +2092,9 @@ lemma kernel_det {F : Type*} [Field F]
               clear * - uu; revert uu; decide
             have e3 : x + (uu - 2) = x + uu - 2 := by
               clear * - x uu; revert x uu; decide
-            have e4 : x + (uu - 2) + 3 = x + uu + 1 := by
+            have e4 : x + uu - 2 + 3 = x + uu + 1 := by
               clear * - x uu; revert x uu; decide
-            simpa [e3, e4, fin5_two_add_one_add2] using h
+            simpa [e1, e2, e4] using h
           have hC : lam (2 * uu + 1, x + 2) (2 * uu + 3, x + 1)
               (x, x + uu - 2, x + uu + 1) = 0 := by
             have hcomp := comp_d3 heq halt x (uu - 2) (x + 2)
@@ -2113,7 +2113,7 @@ lemma kernel_det {F : Type*} [Field F]
               clear * - uu; revert uu; decide
             have e3 : x + (uu - 2) = x + uu - 2 := by
               clear * - x uu; revert x uu; decide
-            have e4 : x + (uu - 2) + 3 = x + uu + 1 := by
+            have e4 : x + uu - 2 + 3 = x + uu + 1 := by
               clear * - x uu; revert x uu; decide
             rw [e1, e3, e4] at hcomp
             rw [hcomp]
@@ -2302,13 +2302,42 @@ lemma altSub_finrank (F : Type*) [Field F] :
       map_add' := fun g₁ g₂ => by
         apply Subtype.ext
         funext a b bp
-        simp only [Pi.add_apply]
-        split_ifs <;> simp only [Pi.add_apply, neg_add] <;> ring
+        show (if h : encPt a < encPt b then
+              (g₁ + g₂) (⟨(a, b), h⟩, bp)
+            else if h2 : encPt b < encPt a then
+              -(g₁ + g₂) (⟨(b, a), h2⟩, bp) else 0) =
+          (if h : encPt a < encPt b then g₁ (⟨(a, b), h⟩, bp)
+            else if h2 : encPt b < encPt a then
+              -g₁ (⟨(b, a), h2⟩, bp) else 0) +
+          (if h : encPt a < encPt b then g₂ (⟨(a, b), h⟩, bp)
+            else if h2 : encPt b < encPt a then
+              -g₂ (⟨(b, a), h2⟩, bp) else 0)
+        by_cases h : encPt a < encPt b
+        · rw [dif_pos h, dif_pos h, dif_pos h]
+          rfl
+        · by_cases h2 : encPt b < encPt a
+          · rw [dif_neg h, dif_pos h2, dif_neg h, dif_pos h2,
+              dif_neg h, dif_pos h2]
+            simp only [Pi.add_apply, neg_add]
+          · rw [dif_neg h, dif_neg h2, dif_neg h, dif_neg h2,
+              dif_neg h, dif_neg h2, add_zero]
       map_smul' := fun c g => by
         apply Subtype.ext
         funext a b bp
-        simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
-        split_ifs <;> simp [mul_neg] }
+        show (if h : encPt a < encPt b then (c • g) (⟨(a, b), h⟩, bp)
+            else if h2 : encPt b < encPt a then
+              -(c • g) (⟨(b, a), h2⟩, bp) else 0) =
+          c • (if h : encPt a < encPt b then g (⟨(a, b), h⟩, bp)
+            else if h2 : encPt b < encPt a then
+              -g (⟨(b, a), h2⟩, bp) else 0)
+        by_cases h : encPt a < encPt b
+        · rw [dif_pos h, dif_pos h]
+          rfl
+        · by_cases h2 : encPt b < encPt a
+          · rw [dif_neg h, dif_pos h2, dif_neg h, dif_pos h2]
+            simp only [Pi.smul_apply, smul_eq_mul, mul_neg]
+          · rw [dif_neg h, dif_neg h2, dif_neg h, dif_neg h2,
+              smul_zero] }
   have hequiv : altSub F ≃ₗ[F]
       (PairIdx × (Fin 5 × Fin 5 × Fin 5) → F) :=
     LinearEquiv.ofLinear e1 e2
@@ -2316,16 +2345,18 @@ lemma altSub_finrank (F : Type*) [Field F] :
         apply LinearMap.ext fun g => ?_
         funext p
         obtain ⟨⟨a, b⟩, hab⟩ := p.1
-        simp only [e1, e2, LinearMap.coe_mk, AddHom.coe_mk,
-          LinearMap.comp_apply, LinearMap.id_apply]
-        rw [dif_pos hab])
+        show (if h : encPt a < encPt b then g (⟨(a, b), h⟩, p.2)
+            else if h2 : encPt b < encPt a then
+              -g (⟨(b, a), h2⟩, p.2) else 0) = g p
+        rw [dif_pos hab]
       (by
         apply LinearMap.ext fun lam => ?_
         apply Subtype.ext
         funext a b bp
         obtain ⟨hdiag, hanti⟩ := lam.2
-        simp only [e1, e2, LinearMap.coe_mk, AddHom.coe_mk,
-          LinearMap.comp_apply, LinearMap.id_apply]
+        show (if h : encPt a < encPt b then lam.1 a b bp
+            else if h2 : encPt b < encPt a then -lam.1 b a bp
+            else 0) = lam.1 a b bp
         by_cases h : encPt a < encPt b
         · rw [dif_pos h]
         · by_cases h2 : encPt b < encPt a
