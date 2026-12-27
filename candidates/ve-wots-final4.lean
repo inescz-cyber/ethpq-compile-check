@@ -7423,7 +7423,7 @@ theorem wSatSuccE {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
         BitVec.ofNat 64 (t + 1)
       rw [show BinOp.add.apply Width.W64 (BitVec.ofNat 64 t) 1#64 =
           BitVec.ofNat 64 t + 1#64 from rfl]
-      exact BitVec.ofNat_add t 1
+      exact (BitVec.ofNat_add t 1).symm
     · exact h.regs .rbx _ rfl
     · exact h.regs .r12 _ rfl
     · exact h.regs .r14 (.ptr 0 1408) (by rfl)
