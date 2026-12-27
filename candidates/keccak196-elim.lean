@@ -2809,27 +2809,30 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
                 a + 1 + 3 * b = (c + 1 + 3 * d) + 1 → False := by
               intro a b c d; revert a b c d; decide
             by_cases hu1 : Cq.1 + 1 + 3 * Cq.2 =
-                (Q.1 + 1 + 3 * Q.2) - 1 <;>
-            by_cases hu2 : Cq.1 + 1 + 3 * Cq.2 =
-                (Q.1 + 1 + 3 * Q.2) + 1 <;>
-            by_cases hay : ay = Q.1 + 1 <;>
-            by_cases hby : byv = Q.1 + 2 <;>
-            by_cases h0 : (0 : Fin 5) = Q.1 + 1 <;>
-            by_cases h02 : (0 : Fin 5) = Q.1 + 2 <;>
-              simp only [hx, hs, hu, hu1, hu2, hay, hby, h0, h02,
-                ite_true, ite_false, and_true, true_and, false_and,
-                and_false, mul_one, one_mul, mul_zero, zero_mul, add_zero,
-                zero_add, sub_self, sub_zero, zero_sub] <;> ring
-            all_goals
-              first
-                | ring
-                | (exfalso
-                   exact hkey0 Cq.1 Cq.2 Q.1 Q.2 hu1 hu2)
-                | (exfalso
-                   exact hphi.1 (by
-                     rw [hby, hay]
-                     have heq : ∀ a : Fin 5, a + 2 = a + 1 + 1 := by decide
-                     exact heq Q.1))
+                (Q.1 + 1 + 3 * Q.2) - 1
+            · by_cases hu2 : Cq.1 + 1 + 3 * Cq.2 =
+                  (Q.1 + 1 + 3 * Q.2) + 1
+              · exact absurd hu2 (fun hh =>
+                  hkey0 Cq.1 Cq.2 Q.1 Q.2 hu1 hh)
+              · by_cases hay : ay = Q.1 + 1 <;>
+                by_cases hby : byv = Q.1 + 2 <;>
+                by_cases h0 : (0 : Fin 5) = Q.1 + 1 <;>
+                by_cases h02 : (0 : Fin 5) = Q.1 + 2 <;>
+                  simp only [hx, hs, hu, hu1, hu2, hay, hby, h0, h02,
+                    ite_true, ite_false, and_true, true_and, false_and,
+                    and_false, mul_one, one_mul, mul_zero, zero_mul,
+                    add_zero, zero_add, sub_self, sub_zero, zero_sub] <;>
+                  ring
+            · by_cases hu2 : Cq.1 + 1 + 3 * Cq.2 =
+                  (Q.1 + 1 + 3 * Q.2) + 1 <;>
+              by_cases hay : ay = Q.1 + 1 <;>
+              by_cases hby : byv = Q.1 + 2 <;>
+              by_cases h0 : (0 : Fin 5) = Q.1 + 1 <;>
+              by_cases h02 : (0 : Fin 5) = Q.1 + 2 <;>
+                simp only [hx, hs, hu, hu1, hu2, hay, hby, h0, h02,
+                  ite_true, ite_false, and_true, true_and, false_and,
+                  and_false, mul_one, one_mul, mul_zero, zero_mul, add_zero,
+                  zero_add, sub_self, sub_zero, zero_sub] <;> ring
         · simp only [hx, hs, ite_true, ite_false, and_true, true_and,
             false_and, and_false, mul_zero, zero_mul, sub_self, sub_zero] <;>
             ring
@@ -2872,7 +2875,7 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
           cell (0 : C → C → F) 0 2 Cq s 0 0 Q = 0 := by
         unfold cell
         simp only [show ¬((2 : Fin 3) = 0) by decide, ite_false,
-          show ((2 : Fin 3) = 2) from rfl, ite_true, hC, false_and,
+          eq_self_iff_true, ite_true, hC, false_and,
           Pi.zero_apply, ite_self, sub_self, add_zero]
       simp only [show ¬((2 : Fin 3) = 1) by decide, ite_false]
       rw [hcell]
@@ -2914,7 +2917,6 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
                   sub_self, sub_zero, zero_sub] <;> ring
             all_goals
               first
-                | ring
                 | (exfalso
                    exact hu (hkey2 Cq.1 Cq.2 Q.1 Q.2 hx hu1 hu2))
                 | (exfalso
