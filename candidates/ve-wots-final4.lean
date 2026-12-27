@@ -8682,10 +8682,7 @@ theorem wTailOutToHead {m₀ : MachineData} {ds : List Nat} {i x : Nat}
       List.mem_singleton, List.not_mem_nil, or_false] at hmem
     rcases hmem with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
       ⟨rfl, rfl⟩ <;> exact ⟨_, rfl, by
-        simp only [Sym.eval]
-        congr 1
-        unfold Geo.base
-        rw [wGeoChainE_regions, wGeoChainE_regions]⟩
+        simp only [Sym.eval, Geo.base, wGeoChainE_regions]⟩
   · have hw0 : w ∈ (wHeadEE (i + 1)).slots := hw
     simp only [wHeadEE] at hw0
     rcases List.mem_append.mp hw0 with hw0 | hw0
@@ -8922,6 +8919,8 @@ theorem wChain40E {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData}
         subst h3
         exact wChain40E hw hc hs hk hm₀ hds hlen hC r (i + 1) m'
           (by omega) (by omega) (wTailOutToHead h1) h2
+
+attribute [local irreducible] Run wCostSum
 
 set_option maxHeartbeats 6400000 in
 set_option maxRecDepth 8192 in
