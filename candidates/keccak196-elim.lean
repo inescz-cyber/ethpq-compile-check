@@ -2804,7 +2804,11 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
               intro a b c; revert a b c; decide
             exact Prod.ext hx (hkey Cq.1 Cq.2 Q.2 (by
               rw [← hx] at hu; exact hu))
-          · have hkey0 : ∀ a b c d : Fin 5,
+          · have hne' : ∀ a : Fin 5, (a - 1 = a) = False ∧
+                (a - 1 = a + 1) = False ∧ (a + 1 = a + 2) = False ∧
+                (a + 1 = a) = False := by
+              intro a; revert a; decide
+            have hkey0 : ∀ a b c d : Fin 5,
                 a + 1 + 3 * b = (c + 1 + 3 * d) - 1 →
                 a + 1 + 3 * b = (c + 1 + 3 * d) + 1 → False := by
               intro a b c d; revert a b c d; decide
@@ -2819,7 +2823,7 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
                 by_cases hby : byv = Q.1 + 2 <;>
                 by_cases h0 : (0 : Fin 5) = Q.1 + 1 <;>
                 by_cases h02 : (0 : Fin 5) = Q.1 + 2 <;>
-                  simp only [hx, hs, hu, hu1, hu2, hay, hby, h0, h02,
+                  simp only [hx, hs, hu, hu1, hu2, hay, hby, h0, h02, hne',
                     ite_true, ite_false, and_true, true_and, false_and,
                     and_false, mul_one, one_mul, mul_zero, zero_mul,
                     add_zero, zero_add, sub_self, sub_zero, zero_sub] <;>
@@ -2831,7 +2835,7 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
               by_cases hby : byv = Q.1 + 2 <;>
               by_cases h0 : (0 : Fin 5) = Q.1 + 1 <;>
               by_cases h02 : (0 : Fin 5) = Q.1 + 2 <;>
-                simp only [hx, hs, hu, hu1, hu2, hay, hby, h0, h02,
+                simp only [hx, hs, hu, hu1, hu2, hay, hby, h0, h02, hne',
                   ite_true, ite_false, and_true, true_and, false_and,
                   and_false, mul_one, one_mul, mul_zero, zero_mul, add_zero,
                   zero_add, sub_self, sub_zero, zero_sub] <;> ring
@@ -2875,10 +2879,15 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
              eq_self_iff_true] <;> ring)
     · have hcell : cell (0 : C → C → F) 0 2 Cq s ay byv Q -
           cell (0 : C → C → F) 0 2 Cq s 0 0 Q = 0 := by
-        unfold cell
-        simp only [show ¬((2 : Fin 3) = 0) by decide, ite_false,
-          show ((2 : Fin 3) = 2) = True by decide, ite_true, hC, false_and,
-          Pi.zero_apply, ite_self, sub_self, add_zero]
+        show ((if Cq = Q ∧ s = Q.2 ∧ byv = Q.1 + 2 then (1 : F) else 0) +
+            (if Cq = (ay - 1, s + 2) then (0 : C → C → F) (ay - 1, s) Q
+             else 0)) -
+          ((if Cq = Q ∧ s = Q.2 ∧ (0 : Fin 5) = Q.1 + 2 then (1 : F)
+            else 0) +
+            (if Cq = (0 - 1, s + 2) then (0 : C → C → F) (0 - 1, s) Q
+             else 0)) = 0
+        simp only [hC, false_and, ite_false, Pi.zero_apply, ite_self,
+          sub_self, add_zero]
       simp only [show ¬((2 : Fin 3) = 1) by decide, ite_false]
       rw [hcell]
       unfold tCore rowOf Acond Bcond yOfPhi yBase
@@ -2893,7 +2902,14 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
               intro a b c; revert a b c; decide
             exact Prod.ext hx (hkey Cq.1 Cq.2 Q.2 (by
               rw [← hx] at hu; exact hu))
-          · have hkey2 : ∀ a b c d : Fin 5, a = c →
+          · have hkey3 : ∀ a b c d : Fin 5, a = c →
+                ¬a + 1 + 3 * b = c + 1 + 3 * d →
+                (a + 3 * b = c + 1 + 3 * d - 1 ∨
+                  a + 3 * b = c + 1 + 3 * d) →
+                (a + 2 + 3 * b = c + 1 + 3 * d + 1 ∨
+                  a + 2 + 3 * b = c + 1 + 3 * d) → False := by
+              intro a b c d; revert a b c d; decide
+            have hkey2 : ∀ a b c d : Fin 5, a = c →
                 a + 3 * b = (c + 1 + 3 * d) - 1 →
                 a + 2 + 3 * b = (c + 1 + 3 * d) + 1 →
                 a + 1 + 3 * b = c + 1 + 3 * d := by
@@ -2922,6 +2938,18 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
                        sub_self, sub_zero, zero_sub] <;> ring)
             all_goals
               first
+                | (exfalso
+                   exact hkey3 Cq.1 Cq.2 Q.1 Q.2 hx hu (Or.inl hu1)
+                     (Or.inl hu2))
+                | (exfalso
+                   exact hkey3 Cq.1 Cq.2 Q.1 Q.2 hx hu (Or.inl hu1)
+                     (Or.inr hB1))
+                | (exfalso
+                   exact hkey3 Cq.1 Cq.2 Q.1 Q.2 hx hu (Or.inr hA2)
+                     (Or.inl hu2))
+                | (exfalso
+                   exact hkey3 Cq.1 Cq.2 Q.1 Q.2 hx hu (Or.inr hA2)
+                     (Or.inr hB1))
                 | (exfalso
                    exact hphi.1 (by
                      rw [hby, hay]
