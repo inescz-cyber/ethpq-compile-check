@@ -2745,10 +2745,10 @@ lemma Z50_sum {φ : X125 → X125 → F} {θ : C → Y125 → F}
       simp [hrow]
     · simp
 
+set_option maxHeartbeats 1000000 in
 /-- `phi`-difference of `tCore` at a residual row on a `p1p1`
 slice: the spike part of `cell` for `delta ∈ {0,2}`, and the
 `delta = 1` difference itself (absorbed into `lamOf`). -/
-set_option maxHeartbeats 1000000 in
 lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
     tCore (F := F) (rowOf delta Cq) (yOfPhi phi) (Q, false, false) -
       tCore (F := F) (rowOf delta Cq) (yBase phi) (Q, false, false) =
@@ -2807,7 +2807,8 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
               rw [← hx] at hu; exact hu))
           · have hne' : ∀ a : Fin 5, (a - 1 = a) = False ∧
                 (a - 1 = a + 1) = False ∧ (a + 1 = a + 2) = False ∧
-                (a + 1 = a) = False ∧ (a + 1 = a - 1) = False := by
+                (a + 1 = a) = False ∧ (a + 1 = a - 1) = False ∧
+                (a + 2 = a + 1) = False := by
               intro a; revert a; decide
             have hkey0 : ∀ a b c d : Fin 5,
                 a + 1 + 3 * b = (c + 1 + 3 * d) - 1 →
@@ -2819,7 +2820,7 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
                   (Q.1 + 1 + 3 * Q.2) + 1
               · exact absurd hu2 (fun hh =>
                   hkey0 Cq.1 Cq.2 Q.1 Q.2 hu1 hh)
-              · rw [hx] at hu1 hu2
+              · rw [hx] at hu hu1 hu2
                 by_cases hay : ay = Q.1 + 1 <;>
                 by_cases hby : byv = Q.1 + 2 <;>
                 by_cases h0 : (0 : Fin 5) = Q.1 + 1 <;>
@@ -2831,7 +2832,7 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
                   ring
             · by_cases hu2 : Cq.1 + 1 + 3 * Cq.2 =
                   (Q.1 + 1 + 3 * Q.2) + 1 <;>
-              rw [hx] at hu1 hu2 <;>
+              rw [hx] at hu hu1 hu2 <;>
               by_cases hay : ay = Q.1 + 1 <;>
               by_cases hby : byv = Q.1 + 2 <;>
               by_cases h0 : (0 : Fin 5) = Q.1 + 1 <;>
