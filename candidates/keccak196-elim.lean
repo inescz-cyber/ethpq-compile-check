@@ -141,6 +141,7 @@ lemma Wpair_eq {R : Type*} [CommRing R]
       cond (wBool X.1 X.2.1 X.2.2 Y.1 Y.2.1 Y.2.2
         (Z.1 - Z.2.1) (Z.1 - Z.2.2)) 1 0 := by
   unfold Wpair wBool
+  rw [← cond_and_mul, lamBit_eq_lamBool, lamBit_eq_lamBool]
 
 def d12Of (x y : Fin 5) (b1 b2 : Bool) : Fin 64 × Fin 64 :=
   (if b1 then rhoOff ((x + 1) + 3 * y) (x + 1) + 1
@@ -1139,6 +1140,7 @@ lemma CPle.perm_zxy {X Y Z : Type*} {T : X → Y → Z → F} {s : ℕ}
     (hT : CPle T s) : CPle (fun z x y => T x y z) s := by
   obtain ⟨a, b, c, hT⟩ := hT
   refine ⟨c, a, b, fun z x y => ?_⟩
+  show T x y z = ∑ t, c t z * a t x * b t y
   rw [hT x y z]
   apply Finset.sum_congr rfl
   intro t _
@@ -1166,7 +1168,7 @@ lemma cp_elim_z {X Y Z : Type*} {T : X → Y → Z → F} {s : ℕ}
   obtain ⟨t0, ht0⟩ := hex
   have hs : 1 ≤ s := by
     rcases s with _ | n
-    · exact absurd t0 (Fin.elim0)
+    · exact Fin.elim0 t0
     · omega
   obtain ⟨n, rfl⟩ : ∃ n, s = n + 1 := ⟨s - 1, by omega⟩
   refine ⟨fun z => c t0 z / c t0 z0, div_self ht0, hs, ?_⟩
@@ -1239,7 +1241,7 @@ lemma cp_batch_z {X Y Z : Type*} [DecidableEq Z] {T : X → Y → Z → F}
             ψ z * (T x y j - ∑ i ∈ I, η i j * T x y i) =
           T x y z - ∑ i ∈ insert j I,
             (if i = j then ψ z else η i z - ψ z * η i j) * T x y i
-        rw [Finset.sum_insert hjI, if_pos rfl]
+        rw [Finset.sum_insert hjI, ite_eq_left rfl]
         have hsplit : (∑ i ∈ I, (η i z - ψ z * η i j) * T x y i) =
             (∑ i ∈ I, η i z * T x y i) -
               ψ z * ∑ i ∈ I, η i j * T x y i := by
@@ -1247,8 +1249,12 @@ lemma cp_batch_z {X Y Z : Type*} [DecidableEq Z] {T : X → Y → Z → F}
           apply Finset.sum_congr rfl
           intro i _
           ring
-        rw [Finset.sum_congr rfl (fun i hi => by
-          rw [if_neg (fun h => hjI (h ▸ hi))])]
+        have hsumI : (∑ i ∈ I, (if i = j then ψ z
+              else η i z - ψ z * η i j) * T x y i) =
+            ∑ i ∈ I, (η i z - ψ z * η i j) * T x y i :=
+          Finset.sum_congr rfl (fun i hi => by
+            rw [ite_eq_right (fun h => hjI (h ▸ hi))])
+        rw [hsumI]
         linear_combination -hsplit
 
 /-- **Narrow pivot substitution, functional on the second mode.**
@@ -1269,7 +1275,7 @@ lemma cp_elim_fun {X Y Z : Type*} [Fintype Y] {T : X → Y → Z → F}
       Finset.sum_comm]
     apply Finset.sum_congr rfl
     intro t _
-    rw [Finset.mul_sum]
+    rw [Finset.mul_sum, Finset.sum_mul]
     apply Finset.sum_congr rfl
     intro y _
     ring
@@ -1284,7 +1290,7 @@ lemma cp_elim_fun {X Y Z : Type*} [Fintype Y] {T : X → Y → Z → F}
   obtain ⟨t0, ht0⟩ := hex
   have hs : 1 ≤ s := by
     rcases s with _ | n
-    · exact absurd t0 (Fin.elim0)
+    · exact Fin.elim0 t0
     · omega
   obtain ⟨n, rfl⟩ : ∃ n, s = n + 1 := ⟨s - 1, by omega⟩
   refine ⟨fun y => b t0 y / β t0, hs, ?_⟩
@@ -1312,7 +1318,7 @@ lemma cp_elim_fun {X Y Z : Type*} [Fintype Y] {T : X → Y → Z → F}
     ← Finset.mul_sum, ← hT x y z, ← hslice x z]
   have ht0term : a t0 x * (b t0 y - β t0 * (b t0 y / β t0)) * c t0 z = 0 := by
     have : β t0 * (b t0 y / β t0) = b t0 y := by field_simp
-    rw [this, sub_self, zero_mul, mul_zero]
+    rw [this, sub_self, mul_zero, zero_mul]
   rw [ht0term, sub_zero]
 
 /-- **Batch functional substitution.**  Eliminate functionals
@@ -1359,7 +1365,7 @@ lemma cp_batch_fun {X Y Z ι : Type*} [Fintype Y] [DecidableEq ι]
         congr 1
         apply Finset.sum_congr rfl
         intro k _
-        rw [Finset.mul_sum]
+        rw [Finset.sum_mul]
         apply Finset.sum_congr rfl
         intro y _
         ring
@@ -1388,7 +1394,7 @@ lemma cp_batch_fun {X Y Z ι : Type*} [Fintype Y] [DecidableEq ι]
             (if k = j then φ y
              else θ k y - φ y * (∑ y', ψ j y' * θ k y')) *
               (U k x * V k z)
-        rw [hslice' x z, Finset.sum_insert hjI, if_pos rfl]
+        rw [hslice' x z, Finset.sum_insert hjI, ite_eq_left rfl]
         have hsplit : (∑ k ∈ I,
               (θ k y - φ y * (∑ y', ψ j y' * θ k y')) *
                 (U k x * V k z)) =
@@ -1399,8 +1405,344 @@ lemma cp_batch_fun {X Y Z ι : Type*} [Fintype Y] [DecidableEq ι]
           apply Finset.sum_congr rfl
           intro k _
           ring
-        rw [Finset.sum_congr rfl (fun k hk => by
-          rw [if_neg (fun h => hjI (h ▸ hk))])]
+        have hsumI : (∑ k ∈ I, (if k = j then φ y
+              else θ k y - φ y * (∑ y', ψ j y' * θ k y')) *
+                (U k x * V k z)) =
+            ∑ k ∈ I, (θ k y - φ y * (∑ y', ψ j y' * θ k y')) *
+              (U k x * V k z) :=
+          Finset.sum_congr rfl (fun k hk => by
+            rw [ite_eq_right (fun h => hjI (h ▸ hk))])
+        rw [hsumI]
         linear_combination -hsplit
+
+
+/-- `X` mode of `tCore`: `(x, ax, bx)`, 125 values. -/
+abbrev X125 : Type := Fin 5 × Fin 5 × Fin 5
+
+/-- `Y` mode of `tCore`: `(y, ay, by)`, 125 values. -/
+abbrev Y125 : Type := Fin 5 × Fin 5 × Fin 5
+
+/-- `Z` mode of `tCore`: slice `C = (x0, y0)` and pattern `(b1, b2)`
+(`false/false = p1p1`, `false/true = p1p2`, `true/false = p2p1`,
+`true/true = p2p2`), 100 values. -/
+abbrev Z100 : Type := C × Bool × Bool
+
+/-- First-lane factor of `tCore`: `ax` relative to `u = x0 + 1 + 3*y0`,
+with the `ay = x0 + 1` spike in the `ax = u` case. -/
+def Acond (b : Bool) (ax ay u xz : Fin 5) : F :=
+  if b then (if ax = u + 1 then 1 else 0)
+  else (if ax = u - 1 then 1 else 0) +
+    (if ax = u ∧ ay = xz + 1 then 1 else 0)
+
+/-- Second-lane factor of `tCore`: `bx` relative to `u`, with the
+`by = x0 + 2` spike in the `bx = u + 1` case. -/
+def Bcond (b : Bool) (bx byv u xz : Fin 5) : F :=
+  if b then (if bx = u + 2 then 1 else 0)
+  else (if bx = u then 1 else 0) +
+    (if bx = u + 1 ∧ byv = xz + 2 then 1 else 0)
+
+/-- The core tensor `125 × 125 × 100`: restriction of `Wpair` to the
+depth-offset pairs `d12Of` (see `tCore_eq_Wpair`).  Support table
+(frontier196 §2): nonzero only for `x = x0`, `y = y0`, with
+`(alpha, beta) = (ax - u, bx - u)` in
+`p1p1: (-1,0),(-1,1),(0,0),(0,1)`, `p1p2: (-1,2),(0,2)`,
+`p2p1: (1,0),(1,1)`, `p2p2: (1,2)`, spikes `ay = x+1` / `by = x+2`
+on the `alpha = 0` / `beta = 1` entries. -/
+def tCore (X : X125) (Y : Y125) (Z : Z100) : F :=
+  (if X.1 = Z.1.1 ∧ Y.1 = Z.1.2 then 1 else 0) *
+    Acond Z.2.1 X.2.1 Y.2.1 (Z.1.1 + 1 + 3 * Z.1.2) Z.1.1 *
+    Bcond Z.2.2 X.2.2 Y.2.2 (Z.1.1 + 1 + 3 * Z.1.2) Z.1.1
+
+lemma cond_lamBool1 (x ax y ay : Fin 5) (b : Bool) :
+    cond (lamBool (x + 1) ax y ay
+      (if b then rhoOff ((x + 1) + 3 * y) (x + 1) + 1
+       else rhoOff ((x + 1) + 3 * y) (x + 1))) (1 : F) 0 =
+      Acond b ax ay (x + 1 + 3 * y) x := by
+  have hr : ∀ r : Fin 64, r + 1 ≠ r := by decide
+  have hne := fin5_triple_ne (x + 1 + 3 * y)
+  cases b <;> unfold lamBool Acond <;> dsimp only
+  · by_cases h1 : ax = x + 1 + 3 * y - 1 <;>
+    by_cases h2 : ax = x + 1 + 3 * y <;>
+    by_cases h3 : ay = x + 1 <;>
+      simp [h1, h2, h3, hr, hne.1, hne.2.1]
+  · by_cases h1 : ax = x + 1 + 3 * y + 1 <;>
+      simp [h1, hr]
+
+lemma cond_lamBool2 (x bx y byv : Fin 5) (b : Bool) :
+    cond (lamBool (x + 2) bx y byv
+      (if b then rhoOff ((x + 2) + 3 * y) (x + 2) + 1
+       else rhoOff ((x + 2) + 3 * y) (x + 2))) (1 : F) 0 =
+      Bcond b bx byv (x + 1 + 3 * y) x := by
+  have hr : ∀ r : Fin 64, r + 1 ≠ r := by decide
+  have h5 : ∀ a b : Fin 5, a + 2 + 3 * b = (a + 1 + 3 * b) + 1 := by
+    intro a b; revert a b; decide
+  have h5' : ∀ a b : Fin 5, a + 2 + 3 * b - 1 = a + 1 + 3 * b := by
+    intro a b; revert a b; decide
+  have h5'' : ∀ a b : Fin 5, a + 2 + 3 * b + 1 = (a + 1 + 3 * b) + 2 := by
+    intro a b; revert a b; decide
+  cases b <;> unfold lamBool Bcond <;> dsimp only
+  · by_cases h1 : bx = x + 1 + 3 * y <;>
+    by_cases h2 : bx = x + 1 + 3 * y + 1 <;>
+    by_cases h3 : byv = x + 2 <;>
+      simp [h1, h2, h3, hr, h5, h5']
+  · by_cases h1 : bx = x + 1 + 3 * y + 2 <;>
+      simp [h1, hr, h5'']
+
+/-- `tCore` is exactly the `Wpair` restriction to depth offsets
+`d12Of x0 y0 b1 b2` (realised at `z = 0`, `az = -d1`, `bz = -d2`). -/
+lemma tCore_eq_Wpair (X : X125) (Y : Y125) (Z : Z100) :
+    tCore X Y Z = Wpair F X Y
+      (0, -(d12Of Z.1.1 Z.1.2 Z.2.1 Z.2.2).1,
+        -(d12Of Z.1.1 Z.1.2 Z.2.1 Z.2.2).2) := by
+  obtain ⟨x, ax, bx⟩ := X
+  obtain ⟨y, ay, byv⟩ := Y
+  obtain ⟨⟨x0, y0⟩, b1, b2⟩ := Z
+  rw [Wpair_eq]
+  simp only [zero_sub, neg_neg]
+  by_cases h : x = x0 ∧ y = y0
+  · obtain ⟨rfl, rfl⟩ := h
+    show tCore (x, ax, bx) (y, ay, byv) ((x, y), b1, b2) =
+      cond (wBool x ax bx y ay byv (d12Of x y b1 b2).1
+        (d12Of x y b1 b2).2) 1 0
+    unfold tCore wBool d12Of
+    dsimp only
+    rw [cond_and_mul, cond_lamBool1, cond_lamBool2]
+    simp
+  · have ht : tCore (x, ax, bx) (y, ay, byv) ((x0, y0), b1, b2) = 0 := by
+      unfold tCore
+      dsimp only
+      rw [if_neg h, zero_mul, zero_mul]
+    rw [ht]
+    have hw : wBool x ax bx y ay byv (d12Of x0 y0 b1 b2).1
+        (d12Of x0 y0 b1 b2).2 = false := by
+      by_contra hcon
+      rw [Bool.not_eq_false] at hcon
+      unfold wBool at hcon
+      rw [Bool.and_eq_true] at hcon
+      obtain ⟨b1', hd1, -⟩ := lamBool_forces hcon.1
+      obtain ⟨b2', hd2, -⟩ := lamBool_forces hcon.2
+      have hpair : d12Of x0 y0 b1 b2 = d12Of x y b1' b2' :=
+        Prod.ext hd1 hd2
+      obtain ⟨hx, hy, -, -⟩ := d12Of_inj x0 y0 x y b1 b2 b1' b2' hpair
+      exact h ⟨hx.symm, hy.symm⟩
+    rw [hw]
+    rfl
+
+/-- Residual `X` rows: `(delta, C)` with `delta ∈ {0,1,2}`, as rows
+of `tCore`.  `d_C = (x, u, u)`, `e_C = (x, u-1, u)`,
+`b_C = (x, u-1, u+1)` for `u = x + 1 + 3*y`, `C = (x, y)`. -/
+def rowOf (delta : Fin 3) (Cq : C) : X125 :=
+  (Cq.1,
+    if delta = 0 then Cq.1 + 1 + 3 * Cq.2 else Cq.1 + 3 * Cq.2,
+    if delta = 0 then Cq.1 + 1 + 3 * Cq.2
+    else if delta = 1 then Cq.1 + 1 + 3 * Cq.2
+    else Cq.1 + 2 + 3 * Cq.2)
+
+/-- Diagonal row for slice `k`: `(x, u, u+1)`, the unique row where
+the `Phi_k` functional is nonzero. -/
+def diagRow (k : C) : X125 :=
+  (k.1, k.1 + 1 + 3 * k.2, k.1 + 2 + 3 * k.2)
+
+/-- Second-difference functional `Phi_k` on the `Y` mode, isolating
+the diagonal `p1p1` entry of slice `k`. -/
+def Phi (k : C) (Y : Y125) : F :=
+  (if Y = (k.2, k.1 + 1, k.1 + 2) then 1 else 0) -
+    (if Y = (k.2, k.1 + 1, k.1) then 1 else 0) -
+    (if Y = (k.2, k.1, k.1 + 2) then 1 else 0) +
+    (if Y = (k.2, k.1, k.1) then 1 else 0)
+
+/-- `Phi_k` applied to a function of `Y`, in closed form. -/
+def PhiSlice (f : Y125 → F) (k : C) : F :=
+  f (k.2, k.1 + 1, k.1 + 2) - f (k.2, k.1 + 1, k.1) -
+    f (k.2, k.1, k.1 + 2) + f (k.2, k.1, k.1)
+
+lemma sum_Phi_mul (f : Y125 → F) (k : C) :
+    (∑ Y, Phi k Y * f Y) = PhiSlice f k := by
+  unfold Phi PhiSlice
+  rw [Finset.sum_congr rfl (fun Y _ => by
+    rw [sub_mul, sub_mul, add_mul])]
+  rw [Finset.sum_add_distrib, Finset.sum_sub_distrib,
+    Finset.sum_sub_distrib]
+  have h1 : ∀ p : Y125, (∑ Y, (if Y = p then (1 : F) else 0) * f Y) =
+      f p := by
+    intro p
+    rw [Finset.sum_congr rfl (fun Y _ => by
+      by_cases hY : Y = p <;> simp [hY])]
+    simp [Finset.sum_ite_eq']
+  rw [h1, h1, h1, h1]
+
+/-- `X`-factor of the rank-one `Phi_k` slice: indicator of `diagRow k`. -/
+def Udiag (k : C) (x : X125) : F :=
+  if x = diagRow k then 1 else 0
+
+/-- `Z`-factor of the rank-one `Phi_k` slice: indicator of `p1p1` slice `k`. -/
+def Vp1p1 (k : C) (z : Z100) : F :=
+  if z = (k, false, false) then 1 else 0
+
+lemma Acond_ne_zero {b : Bool} {ax ay u xz : Fin 5}
+    (h : Acond b ax ay u xz ≠ 0) :
+    (b = true ∧ ax = u + 1) ∨
+      (b = false ∧ (ax = u - 1 ∨ (ax = u ∧ ay = xz + 1))) := by
+  cases b <;> unfold Acond at h <;> dsimp only at h
+  · right
+    refine ⟨rfl, ?_⟩
+    by_cases h1 : ax = u - 1
+    · exact Or.inl h1
+    · right
+      by_cases h2 : ax = u ∧ ay = xz + 1
+      · exact h2
+      · exfalso
+        apply h
+        rw [if_neg h1, if_neg h2, add_zero]
+  · left
+    refine ⟨rfl, ?_⟩
+    by_contra h1
+    exact h (if_neg h1)
+
+lemma Bcond_ne_zero {b : Bool} {bx byv u xz : Fin 5}
+    (h : Bcond b bx byv u xz ≠ 0) :
+    (b = true ∧ bx = u + 2) ∨
+      (b = false ∧ (bx = u ∨ (bx = u + 1 ∧ byv = xz + 2))) := by
+  cases b <;> unfold Bcond at h <;> dsimp only at h
+  · right
+    refine ⟨rfl, ?_⟩
+    by_cases h1 : bx = u
+    · exact Or.inl h1
+    · right
+      by_cases h2 : bx = u + 1 ∧ byv = xz + 2
+      · exact h2
+      · exfalso
+        apply h
+        rw [if_neg h1, if_neg h2, add_zero]
+  · left
+    refine ⟨rfl, ?_⟩
+    by_contra h1
+    exact h (if_neg h1)
+
+/-- Rows eliminated in the X phase: `delta = bx - ax ∈ {3, 4}`. -/
+def IX : Finset X125 :=
+  Finset.univ.filter (fun X => X.2.2 - X.2.1 = 3 ∨ X.2.2 - X.2.1 = 4)
+
+lemma card_IX : IX.card = 50 := by
+  unfold IX
+  decide
+
+lemma mem_IX {X : X125} :
+    X ∈ IX ↔ X.2.2 - X.2.1 = 3 ∨ X.2.2 - X.2.1 = 4 := by
+  unfold IX
+  simp
+
+/-- An X-phase row vanishes on `p1p1`/`p2p2` slices. -/
+lemma tCore_eq_zero_of_mem_IX {i : X125} (hi : i ∈ IX) {Y : Y125}
+    {z : Z100} (hz : z.2.1 = z.2.2) : tCore i Y z = 0 := by
+  by_contra h
+  unfold tCore at h
+  simp only [ne_eq, mul_eq_zero, not_or] at h
+  obtain ⟨-, hA, hB⟩ := h
+  obtain ⟨hδ⟩ := mem_IX.mp hi
+  rcases Acond_ne_zero hA with ⟨hb1, hax⟩ | ⟨hb1, hax⟩ <;>
+  rcases Bcond_ne_zero hB with ⟨hb2, hbx⟩ | ⟨hb2, hbx⟩
+  · -- pattern true/true: bx - ax = 1
+    have : ∀ a b u : Fin 5, b - a = 3 ∨ b - a = 4 →
+        a = u + 1 → b = u + 2 → False := by
+      intro a b u; revert a b u; decide
+    exact this i.2.1 i.2.2 _ hδ hax hbx
+  · rw [hb1, hb2] at hz
+    exact Bool.noConfusion hz
+  · rw [hb1, hb2] at hz
+    exact Bool.noConfusion hz
+  · have : ∀ a b u : Fin 5, b - a = 3 ∨ b - a = 4 →
+        (a = u - 1 ∨ a = u) → (b = u ∨ b = u + 1) → False := by
+      intro a b u; revert a b u; decide
+    exact this i.2.1 i.2.2 _ hδ
+      (hax.elim Or.inl (fun h => Or.inr h.1))
+      (hbx.elim Or.inl (fun h => Or.inr h.1))
+
+
+/-- The `Phi_k` contraction of `tCore` is the rank-one slice
+`Udiag k ⊗ Vp1p1 k`: second difference kills constant, `ay`-only
+and `by`-only entries, isolating the diagonal `p1p1` entry. -/
+lemma Phi_tCore (x : X125) (z : Z100) (k : C) :
+    PhiSlice (fun Y => tCore x Y z) k = Udiag k x * Vp1p1 k z := by
+  obtain ⟨x, ax, bx⟩ := x
+  obtain ⟨⟨x0, y0⟩, b1, b2⟩ := z
+  obtain ⟨kx, ky⟩ := k
+  unfold PhiSlice tCore Udiag Vp1p1 diagRow
+  dsimp only
+  cases b1 <;> cases b2 <;> unfold Acond Bcond <;> dsimp only
+  · -- p1p1
+    by_cases hk : (x0, y0) = (kx, ky)
+    · obtain ⟨rfl, rfl⟩ := Prod.mk.injEq .. |>.mp hk
+      by_cases hx : x = kx <;>
+      by_cases hax : ax = kx + 1 + 3 * ky <;>
+      by_cases hbx : bx = kx + 1 + 3 * ky + 1 <;>
+        simp [hx, hax, hbx]
+      all_goals
+        first
+          | (exfalso; revert hx hax hbx; decide)
+          | simp_all
+    · have hprod : ∀ p q : Fin 5, p ≠ q →
+          ((if q + 1 = p + 1 then (1 : F) else 0) -
+            (if q = p + 1 then 1 else 0)) *
+          ((if q + 2 = p + 2 then (1 : F) else 0) -
+            (if q = p + 2 then 1 else 0)) = 0 := by
+        intro p q hpq
+        fin_cases p <;> fin_cases q <;> simp_all
+      by_cases hsec : ky = y0
+      · subst hsec
+        have hx0 : x0 ≠ kx := fun h => hk (Prod.ext h rfl)
+        by_cases hx : x = x0 <;>
+        by_cases hax : ax = x0 + 1 + 3 * ky <;>
+        by_cases hbx : bx = x0 + 1 + 3 * ky + 1 <;>
+          simp [hx, hax, hbx, hk]
+        all_goals
+          first
+            | (have := hprod x0 kx hx0; linear_combination this)
+            | simp_all
+      · simp [hsec, hk]
+  · -- p1p2: Bcond independent of by, second difference vanishes
+    simp only [Bool.false_eq_true, if_false, if_true]
+    ring
+  · -- p2p1: Acond independent of ay
+    simp only [Bool.false_eq_true, if_false, if_true]
+    ring
+  · -- p2p2: both independent
+    simp only [Bool.false_eq_true, if_false, if_true]
+    ring
+
+/-- Pivot `Y` sector for an X-phase row: `y` is forced by `ax`. -/
+def pivotY (i : X125) : Y125 :=
+  (2 * (i.2.1 - i.1) + (if i.2.2 - i.2.1 = 4 then 1 else 0), 0, 0)
+
+/-- Pivot `Z` slice for an X-phase row: `p1p2` for `delta = 3`,
+`p2p1` for `delta = 4`. -/
+def pivotZ (i : X125) : Z100 :=
+  ((i.1, (pivotY i).1), i.2.2 - i.2.1 = 4, i.2.2 - i.2.1 = 3)
+
+lemma pivot_facts {i : X125} (hi : i ∈ IX) :
+    tCore i (pivotY i) (pivotZ i) = 1 ∧
+    ∀ j ∈ IX, j ≠ i → tCore j (pivotY i) (pivotZ i) = 0 := by
+  sorry
+
+/-- **X phase.** Eliminate the 50 rows `delta ∈ {3,4}`. -/
+lemma elim_X {r : ℕ} (h : CPle (tCore (F := F)) r) :
+    ∃ φ : X125 → X125 → F, ∃ s, s + 50 ≤ r ∧
+      CPle (fun x y z => tCore x y z -
+        ∑ i ∈ IX, φ i x * tCore i y z) s := by
+  have hperm : CPle (fun y z x => tCore (F := F) x y z) r := by
+    have := h.perm_zxy.perm_zxy
+    exact this
+  obtain ⟨η, s, hs, hT⟩ := cp_batch_z hperm
+    (I := IX) (px := pivotY) (py := pivotZ)
+    (fun i hi => by
+      show tCore i (pivotY i) (pivotZ i) ≠ 0
+      rw [(pivot_facts hi).1]
+      exact one_ne_zero)
+    (fun i hi j hj hij => by
+      show tCore i (pivotY j) (pivotZ j) = 0
+      exact (pivot_facts hj).2 i hi hij)
+  refine ⟨η, s, by rw [card_IX] at hs; exact hs, ?_⟩
+  have := hT.perm_zxy
+  exact this
 
 end Keccak196Elim
