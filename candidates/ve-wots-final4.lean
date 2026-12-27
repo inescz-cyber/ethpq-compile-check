@@ -8397,7 +8397,8 @@ theorem wHeadCond_eval {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
       decide (ds.getD i 0 = 15) := by
   simp only [wHeadCond, wDigitExpr_eval hi hx, SBool.eval, Sym.eval,
     CmpOp.apply, Width.bits]
-  by_cases h15 : ds.getD i 0 = 15 <;> simp [h15] <;> omega
+  generalize ds.getD i 0 = d at hx ⊢
+  interval_cases d <;> rfl
 
 namespace WotsLeaf
 open NativeRustcX64 NativeRustcX64.Sym
