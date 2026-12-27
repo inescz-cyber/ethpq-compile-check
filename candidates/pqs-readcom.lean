@@ -632,8 +632,7 @@ theorem readError_witness_eq (i : Fin k) (x₀ : X) (tic : TpIC k Cm)
       ‖(readComDefect (compressedVCOracle k X Y) ME code (QReg.of Unit) (i, x₀) a' *ᵥ
         (Pi.single (basR tic 0 () fun _ ↦ Database.empty) 1 :
           RegR X Y Cm Z Unit k → ℂ)) b‖ ^ 2) fun a' _ ↦ ?_).trans ?_
-  · simp only [← Matrix.trace_mul_vecMulVec_mul_conjTranspose_re, conjTranspose_mul,
-      Matrix.mul_assoc]
+  · exact Matrix.trace_mul_vecMulVec_mul_conjTranspose_re _ _
   · simp_rw [readComDefect_eq]
     exact sum_norm_readDefect ME code i x₀ tic () hY
 
