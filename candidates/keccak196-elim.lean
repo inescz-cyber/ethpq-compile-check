@@ -2748,6 +2748,7 @@ lemma Z50_sum {φ : X125 → X125 → F} {θ : C → Y125 → F}
 /-- `phi`-difference of `tCore` at a residual row on a `p1p1`
 slice: the spike part of `cell` for `delta ∈ {0,2}`, and the
 `delta = 1` difference itself (absorbed into `lamOf`). -/
+set_option maxHeartbeats 1000000 in
 lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
     tCore (F := F) (rowOf delta Cq) (yOfPhi phi) (Q, false, false) -
       tCore (F := F) (rowOf delta Cq) (yBase phi) (Q, false, false) =
@@ -2806,7 +2807,7 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
               rw [← hx] at hu; exact hu))
           · have hne' : ∀ a : Fin 5, (a - 1 = a) = False ∧
                 (a - 1 = a + 1) = False ∧ (a + 1 = a + 2) = False ∧
-                (a + 1 = a) = False := by
+                (a + 1 = a) = False ∧ (a + 1 = a - 1) = False := by
               intro a; revert a; decide
             have hkey0 : ∀ a b c d : Fin 5,
                 a + 1 + 3 * b = (c + 1 + 3 * d) - 1 →
