@@ -7062,7 +7062,7 @@ theorem wGeoChainE_ok {m₀ : MachineData} (hm : WPre m₀) {ds : List Nat}
             simp only [wvE, if_neg h1, wvD, if_neg h2, wv', if_neg h3,
               if_neg h4, if_neg h5, if_neg h6, if_neg h7]
             obtain ⟨k, rfl⟩ : ∃ k, j = 40 + k := ⟨j - 40, by omega⟩
-            rw [show 20 + (40 + k) = 60 + k from by omega]
+            rw [show 20 + (40 + k) = k + 60 from by omega]
             rfl
           show ((wvE m₀ ds i x t) (20 + j)).toNat < 16
           rw [e2, e]; omega
@@ -7417,8 +7417,9 @@ theorem wSatSuccE {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
     · have := h.regs .r13 _ rfl
       rw [this]
       have hb1 : ¬ (20 ≤ 19 ∧ 19 < 60) := by omega
-      simp [addEval, Sym.eval, wGeoChainE, Geo.env, wvE, hb1, wvD,
-        BitVec.ofNat_add]
+      simp only [addEval, Sym.eval, wGeoChainE, Geo.env, wvE, if_neg hb1,
+        wvD, if_pos rfl, BinOp.add_apply]
+      exact BitVec.ofNat_add t 1
     · exact h.regs .rbx _ rfl
     · exact h.regs .r12 _ rfl
     · exact h.regs .r14 (.ptr 0 1408) (by rfl)
@@ -7436,8 +7437,8 @@ theorem wSatSuccE {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
     simp only [wBaseSlotsE, wBaseSlots, wSaved, wGotF, wDigitSlots,
       List.mem_append, List.mem_cons, List.mem_singleton, List.mem_map,
       List.mem_range, List.not_mem_nil, or_false] at hw0
-    rcases hw0 with (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl | rfl | rfl | rfl | rfl | rfl) | ⟨k, hk, rfl⟩
+    rcases hw0 with ((rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+      rfl | rfl | rfl | rfl) | (rfl | rfl)) | ⟨k, hk, rfl⟩
     · exact .inl (by simp)
     · exact .inl (by simp)
     · exact .inl (by simp)
