@@ -1219,7 +1219,7 @@ lemma dead_d0_kill3 (x u t1 t2 : Fin 5)
         (Or.inr ⟨?_, ?_⟩)
       · have hbp : (x, x + (u - 1), x + (u - 1) + 1) =
             (x, x + u - 1, x + u) := by
-          congr 1 <;> clear * - x u <;> revert x u <;> decide
+          clear * - x u; revert x u; decide
         rwa [hbp] at this
       · intro hcon
         exact hp (by
@@ -1293,7 +1293,7 @@ lemma dead_d2_kill2 (x u : Fin 5) {a b : Fin 5 × Fin 5}
       have := dead_d3 heq x (u - 1) (a := a) (b := b) ?_ ?_
       · have hbp : (x, x + (u - 1), x + (u - 1) + 3) =
             (x, x + u - 1, x + u + 2) := by
-          congr 1 <;> clear * - x u <;> revert x u <;> decide
+          clear * - x u; revert x u; decide
         rwa [hbp] at this
       · intro hcon
         exact ha (by
@@ -1346,9 +1346,10 @@ lemma dead_d2_kill3 (x u t1 t2 : Fin 5)
     rw [e1, e2, zero_add] at h
     have htarget : lam (2 * u + 3, t1) (2 * u, t2)
         (x, x + u, x + u + 2) = 0 := by simpa using h
-    have := halt (2 * u, t2) (2 * u + 3, t1) (x, x + u, x + u + 2)
-    rw [htarget, neg_zero] at this
-    exact this
+    have hanti := halt (2 * u, t2) (2 * u + 3, t1)
+      (x, x + u, x + u + 2)
+    rw [htarget] at hanti
+    exact neg_eq_zero.mp hanti.symm
   · rcases supp_pivot_d1a x u (x + 2) bp hbp with rfl | ⟨-, ht⟩ |
       ⟨rfl, -⟩ | ⟨-, ht, -⟩
     · exact absurd rfl h0
@@ -1618,19 +1619,12 @@ lemma comp_E (x u t1 : Fin 5) :
       p.1 ≠ 2 * u + 4 → q.1 ≠ 2 * u + 4 →
       lam p q (x, x + u - 1, x + u) = 0 := by
     intro p q hp hq
+    have e : (2 : Fin 5) * (u - 1) + 1 = 2 * u + 4 := by
+      clear * - u; revert u; decide
     have hkill := dead_d1 heq x (u - 1) (a := p) (b := q)
-      (Or.inr ⟨?_, ?_⟩)
-    · rwa [fin5_add_sub_one, fin5_add_sub_one_add] at hkill
-    · intro hcon
-      exact hp (by
-        have e : (2 : Fin 5) * (u - 1) + 1 = 2 * u + 4 := by
-          clear * - u; revert u; decide
-        rw [e] at hcon; exact hcon)
-    · intro hcon
-      exact hq (by
-        have e : (2 : Fin 5) * (u - 1) + 1 = 2 * u + 4 := by
-          clear * - u; revert u; decide
-        rw [e] at hcon; exact hcon)
+      (Or.inr ⟨fun hcon => hp (e ▸ hcon),
+        fun hcon => hq (e ▸ hcon)⟩)
+    rwa [fin5_add_sub_one, fin5_add_sub_one_add] at hkill
   have hsum2 : (∑ bp, lam (2 * u + 1, t1) (2 * u + 3, x + 1) bp *
         Tval F bp (2 * u + 3, x + 2)
           (d12Of x (2 * u + 3) false false)) =
@@ -1798,8 +1792,8 @@ lemma diag_d4 (x u tc t2o : Fin 5) (htc : tc ≠ x + 2)
   rw [hsum1, hsum2, hsum3] at h
   linear_combination h
 
-/-- E component via the `δ = 4` side, for `t1 ≠ x + 2`. -/
 include heq halt
+/-- E component via the `δ = 4` side, for `t1 ≠ x + 2`. -/
 lemma E_det4 (x u t1 : Fin 5) (ht : t1 ≠ x + 2) :
     lam (2 * u + 1, t1) (2 * u + 3, x + 2) (x, x + u, x + u) =
       lam (2 * u + 1, x + 2) (2 * u + 3, x + 2)
@@ -1838,9 +1832,9 @@ lemma E_det4 (x u t1 : Fin 5) (ht : t1 ≠ x + 2) :
   rw [hsum1, hsum2, hsum3] at h
   linear_combination h
 
+include heq halt
 /-- E component via the `δ = 3` side, for `t1 ≠ x + 1`.
 Here the E coefficient is taken in its `δ = 2` form. -/
-include heq halt
 lemma E_det3 (x u t1 : Fin 5) (ht : t1 ≠ x + 1) :
     lam (2 * u + 1, t1) (2 * u + 3, x + 1)
         (x, x + u - 1, x + u + 1) =
@@ -1997,43 +1991,21 @@ lemma kernel_det {F : Type*} [Field F]
       lam (2 * uu, x + 1) (2 * uu, t2o) (x, x + uu, x + uu + 3) = 0 := by
     intro uu t2o hto
     obtain ⟨k, hk⟩ : ∃ k : Fin 4, x + 1 + off4 k = t2o := by
-      have h := off4_exists' t2o (x - 1) (by
-        intro hcon
-        exact hto (by
-          have e : (2 : Fin 5) * (x - 1) + 1 = x + 1 := by
-            clear * - x; revert x; decide
-          rw [e] at hcon; exact hcon))
-      obtain ⟨k, hk⟩ := h
-      refine ⟨k, ?_⟩
-      have e : (2 : Fin 5) * (x - 1) + 1 = x + 1 := by
-        clear * - x; revert x; decide
-      rw [e] at hk; exact hk
+      clear * - x t2o hto; revert x t2o hto; decide
     have h := hpar' (Sum.inr (Sum.inl
       (false, x, uu, ⟨k.val, by have := k.isLt; omega⟩)))
-    simp only [repVar] at h
     rw [← hk]
-    exact h
+    simpa [repVar, k.isLt] using h
   have star4 : ∀ (uu t2o : Fin 5), t2o ≠ x + 2 →
       lam (2 * uu + 1, x + 2) (2 * uu + 1, t2o)
         (x, x + uu, x + uu + 4) = 0 := by
     intro uu t2o hto
     obtain ⟨k, hk⟩ : ∃ k : Fin 4, x + 2 + off4 k = t2o := by
-      have h := off4_exists t2o (x + 1) (by
-        intro hcon
-        exact hto (by
-          have e : (2 : Fin 5) * (x + 1) = x + 2 := by
-            clear * - x; revert x; decide
-          rw [e] at hcon; exact hcon))
-      obtain ⟨k, hk⟩ := h
-      refine ⟨k, ?_⟩
-      have e : (2 : Fin 5) * (x + 1) = x + 2 := by
-        clear * - x; revert x; decide
-      rw [e] at hk; exact hk
+      clear * - x t2o hto; revert x t2o hto; decide
     have h := hpar' (Sum.inr (Sum.inl
       (true, x, uu, ⟨k.val, by have := k.isLt; omega⟩)))
-    simp only [repVar] at h
     rw [← hk]
-    exact h
+    simpa [repVar, k.isLt] using h
   -- δ = 3, core row first, other row different
   have det3 : ∀ (uu tc r t2o : Fin 5), r ≠ 2 * uu →
       lam (2 * uu, tc) (r, t2o) (x, x + uu, x + uu + 3) = 0 := by
@@ -2044,20 +2016,17 @@ lemma kernel_det {F : Type*} [Field F]
       rcases hto with rfl | rfl
       · have h := hpar' (Sum.inr (Sum.inl
           (false, x, uu, ⟨4, by omega⟩)))
-        simp only [repVar] at h
         rw [htc, hr2]
-        exact h
+        simpa [repVar] using h
       · have h := hpar' (Sum.inr (Sum.inl
           (false, x, uu, ⟨5, by omega⟩)))
-        simp only [repVar] at h
         rw [htc, hr2]
-        exact h
+        simpa [repVar] using h
     · rw [comp_d3 heq halt x uu tc r t2o hr hA]
       obtain ⟨k, hk⟩ := off4_exists r uu hr
       have h := hpar' (Sum.inl (false, x, uu, k, t2o))
-      simp only [repVar] at h
       rw [hk] at h
-      exact h
+      simpa [repVar] using h
   have det3diag : ∀ (uu tc t2o : Fin 5),
       lam (2 * uu, tc) (2 * uu, t2o) (x, x + uu, x + uu + 3) = 0 := by
     intro uu tc t2o
@@ -2082,20 +2051,17 @@ lemma kernel_det {F : Type*} [Field F]
       rcases hto with rfl | rfl
       · have h := hpar' (Sum.inr (Sum.inl
           (true, x, uu, ⟨4, by omega⟩)))
-        simp only [repVar] at h
         rw [htc, hr2]
-        exact h
+        simpa [repVar] using h
       · have h := hpar' (Sum.inr (Sum.inl
           (true, x, uu, ⟨5, by omega⟩)))
-        simp only [repVar] at h
         rw [htc, hr2]
-        exact h
+        simpa [repVar] using h
     · rw [comp_d4 heq halt x uu tc r t2o hr hA]
       obtain ⟨k, hk⟩ := off4_exists' r uu hr
       have h := hpar' (Sum.inl (true, x, uu, k, t2o))
-      simp only [repVar] at h
       rw [hk] at h
-      exact h
+      simpa [repVar] using h
   have det4diag : ∀ (uu tc t2o : Fin 5),
       lam (2 * uu + 1, tc) (2 * uu + 1, t2o)
         (x, x + uu, x + uu + 4) = 0 := by
@@ -2118,8 +2084,7 @@ lemma kernel_det {F : Type*} [Field F]
     by_cases ht2 : t2 = x + 1
     · rw [ht2]
       have h := hpar' (Sum.inr (Sum.inr (Sum.inr (Sum.inr (x, uu, t1)))))
-      simp only [repVar] at h
-      exact h
+      simpa [repVar] using h
     · by_cases ht2' : t2 = x + 2
       · rw [ht2']
         by_cases ht1 : t1 = x + 2
@@ -2131,7 +2096,7 @@ lemma kernel_det {F : Type*} [Field F]
               (x, x + uu - 2, x + uu + 1) = 0 := by
             have h := hpar' (Sum.inr (Sum.inl
               (false, x, uu - 2, ⟨4, by omega⟩)))
-            simp only [repVar] at h
+            simp only [repVar, Bool.false_eq_true, Bool.true_eq_true, if_false, if_true] at h
             have e1 : (2 : Fin 5) * (uu - 2) = 2 * uu + 1 := by
               clear * - uu; revert uu; decide
             have e2 : (2 : Fin 5) * (uu - 2) + 2 = 2 * uu + 3 := by
@@ -2141,7 +2106,7 @@ lemma kernel_det {F : Type*} [Field F]
             have e4 : x + (uu - 2) + 3 = x + uu + 1 := by
               clear * - x uu; revert x uu; decide
             rw [e1, e2, e3, e4] at h
-            exact h
+            simpa using h
           have hC : lam (2 * uu + 1, x + 2) (2 * uu + 3, x + 1)
               (x, x + uu - 2, x + uu + 1) = 0 := by
             have hcomp := comp_d3 heq halt x (uu - 2) (x + 2)
@@ -2166,19 +2131,19 @@ lemma kernel_det {F : Type*} [Field F]
             rw [hcomp]
             have h := hpar' (Sum.inl (false, x, uu - 2, ⟨1, by omega⟩,
               x + 1))
-            simp only [repVar] at h
+            simp only [repVar, Bool.false_eq_true, Bool.true_eq_true, if_false, if_true] at h
             have e2 : (2 : Fin 5) * (uu - 2) + off4 ⟨1, by omega⟩ =
                 2 * uu + 3 := by
               clear * - uu; revert uu; decide
             rw [e1, e2, e3, e4] at h
-            exact h
+            simpa using h
           rw [hA, hC, sub_zero]
         · rw [E_det4 heq halt x uu t1 ht1]
           have hA : lam (2 * uu + 1, x + 2) (2 * uu + 3, x + 2)
               (x, x + uu, x + uu + 4) = 0 := by
             have h := hpar' (Sum.inr (Sum.inl
               (true, x, uu, ⟨5, by omega⟩)))
-            simp only [repVar] at h
+            simp only [repVar, Bool.false_eq_true, Bool.true_eq_true, if_false, if_true] at h
             exact h
           have hC : lam (2 * uu + 1, t1) (2 * uu + 3, x + 2)
               (x, x + uu, x + uu + 4) = 0 :=
@@ -2194,8 +2159,7 @@ lemma kernel_det {F : Type*} [Field F]
     · rw [ht2]
       have h := hpar' (Sum.inr (Sum.inr (Sum.inr
         (Sum.inl (x, uu, t1)))))
-      simp only [repVar] at h
-      exact h
+      simpa [repVar] using h
     · by_cases ht2' : t2 = x + 1
       · rw [ht2']
         have hanti := halt (2 * uu, x + 1) (2 * uu + 3, t1)
@@ -2255,13 +2219,12 @@ lemma kernel_det {F : Type*} [Field F]
     rcases hpat with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | hrow
     · rw [comp_d1 heq halt x u t1 t2]
       have h := hpar' (Sum.inr (Sum.inr (Sum.inl (x, u))))
-      simp only [repVar] at h
-      exact h
+      simpa [repVar] using h
     · have hanti := halt (2 * u + 1, t1) (2 * u, t2)
         (x, x + u, x + u + 1)
       rw [comp_d1 heq halt x u t2 t1] at hanti
       have h := hpar' (Sum.inr (Sum.inr (Sum.inl (x, u))))
-      simp only [repVar] at h
+      simp only [repVar, Bool.false_eq_true, Bool.true_eq_true, if_false, if_true] at h
       rw [h, neg_zero] at hanti
       exact hanti
     · exact dead_d1 heq x u hrow
