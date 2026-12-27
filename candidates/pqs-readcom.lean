@@ -362,7 +362,6 @@ theorem jPort_some_mulVec_single (i : Fin k) (x₀ : X) (y : Y) (tic : TpIC k Cm
         simp only [Database.empty, ne_eq, not_true_eq_false, and_false, ite_false,
           cellCompress_none_some, cellCompress_some_none, true_and, ite_true, mul_one,
           add_zero]
-        ring
       · have hSne : S ≠ fun _ ↦ Database.empty := by
           intro h
           apply hcell
@@ -486,6 +485,7 @@ theorem sum_norm_defect_some (i : Fin k) (x₀ : X) (y : Y) (tic : TpIC k Cm) (e
           Complex.norm_real, Real.norm_eq_abs, sq_abs]
       · simp only [hy, ite_false, zero_sub, norm_neg, norm_inv, Complex.norm_natCast,
           inv_pow]
+        ring
     have hcoeff' : ‖cellAmp Y * (((if y' = y then (1 : ℂ) else 0) -
         (Fintype.card Y : ℂ)⁻¹) * -1)‖ ^ 2 =
         (Fintype.card Y : ℝ)⁻¹ *
@@ -616,34 +616,22 @@ theorem readError_witness_eq (i : Fin k) (x₀ : X) (tic : TpIC k Cm)
   unfold readComError
   rw [tsum_fintype, Fintype.sum_unique]
   simp only [hjoint]
-  calc (∑ a' : Option Y, ENNReal.ofReal
-          (readComDefect (compressedVCOracle k X Y) ME code (QReg.of Unit) (i, x₀) a' *
-            vecMulVec (Pi.single (basR tic 0 () fun _ ↦ Database.empty) 1)
-              (star (Pi.single (basR tic 0 () fun _ ↦ Database.empty) 1)) *
-            (readComDefect (compressedVCOracle k X Y) ME code (QReg.of Unit)
-              (i, x₀) a')ᴴ).trace.re)
-      = ENNReal.ofReal (∑ a' : Option Y,
-          (readComDefect (compressedVCOracle k X Y) ME code (QReg.of Unit) (i, x₀) a' *
-            vecMulVec (Pi.single (basR tic 0 () fun _ ↦ Database.empty) 1)
-              (star (Pi.single (basR tic 0 () fun _ ↦ Database.empty) 1)) *
-            (readComDefect (compressedVCOracle k X Y) ME code (QReg.of Unit)
-              (i, x₀) a')ᴴ).trace.re) :=
-        (ENNReal.ofReal_sum_of_nonneg (fun a' _ ↦
-          ((posSemidef_vecMulVec_self_star _).mul_mul_conjTranspose_same
-            _).trace_re_nonneg)).symm
-    _ = ENNReal.ofReal (∑ a' : Option Y, ∑ b,
-          ‖(readComDefect (compressedVCOracle k X Y) ME code (QReg.of Unit)
-              (i, x₀) a' *ᵥ
-            (Pi.single (basR tic 0 () fun _ ↦ Database.empty) 1 :
-              RegR X Y Cm Z Unit k → ℂ)) b‖ ^ 2) := by
-          congr 1
-          refine Finset.sum_congr rfl fun a' _ ↦ ?_
-          rw [← Matrix.trace_mul_vecMulVec_mul_conjTranspose_re, conjTranspose_mul]
-          simp only [Matrix.mul_assoc]
-    _ = _ := by
-          congr 1
-          simp_rw [readComDefect_eq]
-          exact sum_norm_readDefect ME code i x₀ tic () hY
+  rw [← ENNReal.ofReal_sum_of_nonneg (s := Finset.univ)
+    (f := fun a' : Option Y ↦
+      (readComDefect (compressedVCOracle k X Y) ME code (QReg.of Unit) (i, x₀) a' *
+        vecMulVec (Pi.single (basR tic 0 () fun _ ↦ Database.empty) 1)
+          (star (Pi.single (basR tic 0 () fun _ ↦ Database.empty) 1)) *
+        (readComDefect (compressedVCOracle k X Y) ME code (QReg.of Unit)
+          (i, x₀) a')ᴴ).trace.re)
+    (fun a' _ ↦ ((posSemidef_vecMulVec_self_star _).mul_mul_conjTranspose_same
+      _).trace_re_nonneg)]
+  congr 1
+  dsimp only
+  refine (Finset.sum_congr rfl fun a' _ ↦ ?_).trans ?_
+  · rw [← Matrix.trace_mul_vecMulVec_mul_conjTranspose_re, conjTranspose_mul]
+    simp only [Matrix.mul_assoc]
+  · simp_rw [readComDefect_eq]
+    exact sum_norm_readDefect ME code i x₀ tic () hY
 
 /-- The checked-read clause alone, as a hypothesis. -/
 def ReadBound (κ : ℕ → ℝ≥0∞) : Prop :=
@@ -918,7 +906,6 @@ theorem result :
   · obtain ⟨ρ, hρ⟩ := readError_witness_eq.{v, w} ME code i x₀ tic (by omega)
     refine ⟨ρ, hρ.trans (congrArg ENNReal.ofReal ?_)⟩
     congr 2
-    congr 1
   · exact readBound_instability_le.{v, w} ME code hY hκ i tic t
 
 end Contribution
