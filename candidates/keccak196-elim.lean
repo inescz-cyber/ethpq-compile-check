@@ -2878,7 +2878,7 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
              true_and, false_and, and_false, sub_self, sub_zero, zero_sub,
              mul_one, mul_zero, one_mul, zero_mul, add_zero, zero_add,
              eq_self_iff_true] <;> ring)
-        | (simp only [hs, hby, h0, heq1, heq2, hne', hne2', Pi.zero_apply,
+        | (simp only [hs, hby, h0, hne', hne2', Pi.zero_apply,
              Prod.ext_iff, ite_true, ite_false, ite_self, and_true,
              true_and, false_and, and_false, sub_self, sub_zero, zero_sub,
              mul_one, mul_zero, one_mul, zero_mul, add_zero, zero_add,
@@ -2952,26 +2952,6 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
               simp only [hne', ite_true, ite_false, and_true, true_and,
                 false_and, and_false, mul_one, one_mul, mul_zero, zero_mul,
                 add_zero, zero_add, sub_self, sub_zero, zero_sub] <;> ring
-            all_goals
-              first
-                | (exfalso
-                   exact hkey3 Cq.1 Cq.2 Q.1 Q.2 hx hu (Or.inl hu1)
-                     (Or.inl hu2))
-                | (exfalso
-                   exact hkey3 Cq.1 Cq.2 Q.1 Q.2 hx hu (Or.inl hu1)
-                     (Or.inr hB1))
-                | (exfalso
-                   exact hkey3 Cq.1 Cq.2 Q.1 Q.2 hx hu (Or.inr hA2)
-                     (Or.inl hu2))
-                | (exfalso
-                   exact hkey3 Cq.1 Cq.2 Q.1 Q.2 hx hu (Or.inr hA2)
-                     (Or.inr hB1))
-                | (exfalso
-                   exact hphi.1 (by
-                     rw [hby, hay]
-                     have heq : ∀ a : Fin 5, a + 2 = a + 1 + 1 := by decide
-                     exact heq Q.1))
-                | ring
         · simp only [hx, hs, ite_true, ite_false, and_true, true_and,
             false_and, and_false, mul_zero, zero_mul, sub_self, sub_zero] <;>
             ring
