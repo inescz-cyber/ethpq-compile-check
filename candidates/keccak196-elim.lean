@@ -2834,7 +2834,6 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
                      rw [hby, hay]
                      have heq : ∀ a : Fin 5, a + 2 = a + 1 + 1 := by decide
                      exact heq Q.1))
-                | ring
         · simp only [hx, hs, ite_true, ite_false, and_true, true_and,
             false_and, and_false, mul_zero, zero_mul, sub_self, sub_zero] <;>
             ring
@@ -2878,7 +2877,8 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
         unfold cell
         simp only [Bool.false_eq_true, ite_false, ite_true,
           show ¬((2 : Fin 3) = 0) by decide,
-          show ¬((2 : Fin 3) = 1) by decide, hC, sub_self]
+          show ¬((2 : Fin 3) = 1) by decide, hC, Pi.zero_apply, false_and,
+          ite_false, sub_self, add_zero, zero_add]
       simp only [show ¬((2 : Fin 3) = 1) by decide, ite_false]
       rw [hcell]
       unfold tCore rowOf Acond Bcond yOfPhi yBase
@@ -2926,7 +2926,6 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
                      rw [hby, hay]
                      have heq : ∀ a : Fin 5, a + 2 = a + 1 + 1 := by decide
                      exact heq Q.1))
-                | ring
         · simp only [hx, hs, ite_true, ite_false, and_true, true_and,
             false_and, and_false, mul_zero, zero_mul, sub_self, sub_zero] <;>
             ring
