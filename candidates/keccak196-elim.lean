@@ -2787,7 +2787,6 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
     · have hcell : cell (0 : C → C → F) 0 0 Cq s ay byv Q -
           cell (0 : C → C → F) 0 0 Cq s 0 0 Q = 0 := by
         unfold cell
-        dsimp only
         simp only [ite_true]
         simp [hC]
       simp only [show ¬((0 : Fin 3) = 1) by decide, ite_false]
@@ -2809,7 +2808,14 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
                 (Q.1 + 1 + 3 * Q.2) - 1 <;>
             by_cases hu2 : Cq.1 + 1 + 3 * Cq.2 =
                 (Q.1 + 1 + 3 * Q.2) + 1 <;>
-              simp [hx, hs, hu, hu1, hu2]
+            by_cases hay : ay = Q.1 + 1 <;>
+            by_cases hby : byv = Q.1 + 2 <;>
+            by_cases h0 : (0 : Fin 5) = Q.1 + 1 <;>
+            by_cases h02 : (0 : Fin 5) = Q.1 + 2 <;>
+              simp only [hx, hs, hu, hu1, hu2, hay, hby, h0, h02,
+                ite_true, ite_false, and_true, true_and, false_and,
+                and_false, mul_one, one_mul, mul_zero, zero_mul, add_zero,
+                zero_add, sub_self, sub_zero, zero_sub] <;> ring
             all_goals
               first
                 | (exfalso
@@ -2823,10 +2829,6 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
                      rw [hb, hay]
                      have heq : ∀ a : Fin 5, a + 2 = a + 1 + 1 := by decide
                      exact heq Q.1))
-                | (exfalso
-                   revert Cq.1 Cq.2 Q.1 Q.2 hx hu hu1 hu2 hA2 hB1
-                   decide)
-                | simp_all
         · simp [hx, hs]
       · simp [hx]
   · simp only [eq_self_iff_true, ite_true]
@@ -2910,10 +2912,6 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
                      rw [hb, hay]
                      have heq : ∀ a : Fin 5, a + 2 = a + 1 + 1 := by decide
                      exact heq Q.1))
-                | (exfalso
-                   revert Cq.1 Cq.2 Q.1 Q.2 hx hu hu1 hu2 hA2 hB1
-                   decide)
-                | simp_all
         · simp [hx, hs]
       · simp [hx]
 
