@@ -2804,7 +2804,11 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
               intro a b c; revert a b c; decide
             exact Prod.ext hx (hkey Cq.1 Cq.2 Q.2 (by
               rw [← hx] at hu; exact hu))
-          · by_cases hu1 : Cq.1 + 1 + 3 * Cq.2 =
+          · have hkey0 : ∀ a b c d : Fin 5,
+                a + 1 + 3 * b = (c + 1 + 3 * d) - 1 →
+                a + 1 + 3 * b = (c + 1 + 3 * d) + 1 → False := by
+              intro a b c d; revert a b c d; decide
+            by_cases hu1 : Cq.1 + 1 + 3 * Cq.2 =
                 (Q.1 + 1 + 3 * Q.2) - 1 <;>
             by_cases hu2 : Cq.1 + 1 + 3 * Cq.2 =
                 (Q.1 + 1 + 3 * Q.2) + 1 <;>
@@ -2820,11 +2824,7 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
               first
                 | ring
                 | (exfalso
-                   have hkey : ∀ a b c d : Fin 5,
-                       a + 1 + 3 * b = (c + 1 + 3 * d) - 1 →
-                       a + 1 + 3 * b = (c + 1 + 3 * d) + 1 → False := by
-                     intro a b c d; revert a b c d; decide
-                   exact hkey Cq.1 Cq.2 Q.1 Q.2 hu1 hu2)
+                   exact hkey0 Cq.1 Cq.2 Q.1 Q.2 hu1 hu2)
                 | (exfalso
                    exact hphi.1 (by
                      rw [hby, hay]
@@ -2871,9 +2871,9 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
     · have hcell : cell (0 : C → C → F) 0 2 Cq s ay byv Q -
           cell (0 : C → C → F) 0 2 Cq s 0 0 Q = 0 := by
         unfold cell
-        simp only [show ¬((2 : Fin 3) = 0) by decide,
-          show ¬((2 : Fin 3) = 1) by decide, Pi.zero_apply, false_and,
-          ite_false, ite_self, sub_self, add_zero, zero_add, hC]
+        simp only [show ¬((2 : Fin 3) = 0) by decide, ite_false,
+          show ((2 : Fin 3) = 2) from rfl, ite_true, hC, false_and,
+          Pi.zero_apply, ite_self, sub_self, add_zero]
       simp only [show ¬((2 : Fin 3) = 1) by decide, ite_false]
       rw [hcell]
       unfold tCore rowOf Acond Bcond yOfPhi yBase
