@@ -8276,6 +8276,8 @@ theorem wCkTailE : ∀ i, i < 40 → check wShE2 wWinE (wTailEE i)
   | 39, _ => by decide +kernel
   | _ + 40, h => absurd h (by omega)
 
+attribute [local irreducible] wDigitSlots
+
 /-! Final4 chain + encoding helpers (append inside namespace WotsLeaf,
 after lane E geometry/Abs/checks/step/leaf). -/
 
@@ -8599,7 +8601,7 @@ theorem wHeadFallToStep {m₀ : MachineData} {ds : List Nat} {i : Nat}
           simp only [Sym.eval, BinOp.mul] at h15 ⊢
           rw [h15]
           show BitVec.ofNat 64 (5 * i) = 5#64 * BitVec.ofNat 64 i
-          exact (BitVec.ofNat_mul 5 i).symm⟩
+          exact BitVec.ofNat_mul 5 i⟩
       · exact ⟨w, by
           show w ∈ (wHeadFallE i).slots
           simp only [wHeadFallE]
@@ -8647,9 +8649,8 @@ theorem wStepExitToTail {m₀ : MachineData} {ds : List Nat} {i x : Nat}
           (t := 15) (m := m) (ret := 0)
         simp only [Sym.eval, BinOp.mul] at h15 ⊢
         rw [h15]
-        show BinOp.mul.apply Width.W64 (5#64) (BitVec.ofNat 64 i) =
-          BitVec.ofNat 64 (5 * i)
-        exact BitVec.ofNat_mul 5 i⟩
+        show 5#64 * BitVec.ofNat 64 i = BitVec.ofNat 64 (5 * i)
+        exact (BitVec.ofNat_mul 5 i).symm⟩
     · exact ⟨w, by
         show w ∈ wStepDE.slots
         simp only [wStepDE]
@@ -8736,6 +8737,7 @@ theorem wStepIterE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData}
         exact wStepIterE hw hc hs hk hm₀ hds hlen hC hi hx r (t + 1) m'
           (by omega) hr' h1 h2
 
+set_option maxRecDepth 8192 in
 theorem wTailRunE {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
     {ds : List Nat} (hw : Placed wCode kw) (hm₀ : WPre m₀)
     (hds : ∀ x ∈ ds, x ≤ 15) (hlen : ds.length = 40)
@@ -8778,6 +8780,7 @@ theorem wTailRunE {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
     subst h3
     exact ⟨⟨h1, h2⟩, rfl⟩
 
+set_option maxRecDepth 8192 in
 theorem wChainRunE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData}
     {ds : List Nat} (hw : Placed wCode kw) (hc : Placed Common.Memcpy.code kc)
     (hs : Placed Common.Memset.code ks) (hk : Placed Common.KeccakF.code kk)
@@ -8811,7 +8814,7 @@ theorem wChainRunE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData}
   simp only [PcOk] at h3
   rw [wHeadCond_eval hi hx] at h3
   by_cases hx15 : ds.getD i 0 = 15
-  · have hcond : decide (ds.getD i 0 = 15) = true := by rw [hx15]
+  · have hcond : decide (ds.getD i 0 = 15) = true := by simp [hx15]
     have hlab : Labels.label ".LWotsLeaf_22" = Host.addrOf (kw + 247) :=
       hw.label (j := 247) rfl
     rw [if_pos hcond, hlab] at h3
@@ -8908,6 +8911,7 @@ theorem wChain40E {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData}
         exact wChain40E hw hc hs hk hm₀ hds hlen hC r (i + 1) m'
           (by omega) (by omega) (wTailOutToHead h1) h2
 
+set_option maxHeartbeats 1600000 in
 theorem wSomeChainE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop}
     {m₀ : MachineData} {ds : List Nat}
     (hw : Placed wCode kw) (hc : Placed Common.Memcpy.code kc)
