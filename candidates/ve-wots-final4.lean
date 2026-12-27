@@ -8670,7 +8670,7 @@ theorem wGeoChainE_regions (m₀ : MachineData) (ds : List Nat) (i x t : Nat) :
 
 attribute [local irreducible] wGeoChainE
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 1600000 maxRecDepth 8192 in
 theorem wTailOutToHead {m₀ : MachineData} {ds : List Nat} {i x : Nat}
     {m : MachineData}
     (h : Sat (wGeoChainE m₀ ds i x 0) (wTailOutE i) m) :
@@ -8918,7 +8918,7 @@ theorem wChain40E {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData}
         exact wChain40E hw hc hs hk hm₀ hds hlen hC r (i + 1) m'
           (by omega) (by omega) (wTailOutToHead h1) h2
 
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 6400000 maxRecDepth 8192 in
 theorem wSomeChainE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop}
     {m₀ : MachineData} {ds : List Nat}
     (hw : Placed wCode kw) (hc : Placed Common.Memcpy.code kc)
