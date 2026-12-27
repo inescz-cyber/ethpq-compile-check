@@ -8386,7 +8386,8 @@ theorem wDigitExpr_eval {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
     UnOp.apply, Width.bits]
   apply BitVec.eq_of_toNat_eq
   have he : ds[i]?.getD 0 = ds.getD i 0 := rfl
-  simp [ext, low, Sym.bytesOf, Width.bits, he]
+  simp only [ext, low, Sym.bytesOf, Width.bits, BitVec.toNat_ofNat,
+    BitVec.toNat_setWidth]
   omega
 
 theorem wHeadCond_eval {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
@@ -8394,9 +8395,12 @@ theorem wHeadCond_eval {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
     (hx : ds.getD i 0 ≤ 15) :
     (wHeadCond (20 + i)).eval ((wGeoChainE m₀ ds i x t).env m ret) =
       decide (ds.getD i 0 = 15) := by
+  have he : ds[i]?.getD 0 = ds.getD i 0 := rfl
   by_cases h15 : ds.getD i 0 = 15
-  · simp [wHeadCond, wDigitExpr_eval hi hx, SBool.eval, Sym.eval, h15]
-  · simp [wHeadCond, wDigitExpr_eval hi hx, SBool.eval, Sym.eval, h15]
+  · simp [wHeadCond, wDigitExpr_eval hi hx, SBool.eval, Sym.eval, CmpOp.apply,
+      he, h15]
+  · simp [wHeadCond, wDigitExpr_eval hi hx, SBool.eval, Sym.eval, CmpOp.apply,
+      he, h15]
     omega
 
 namespace WotsLeaf
