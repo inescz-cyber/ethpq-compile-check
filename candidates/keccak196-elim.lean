@@ -1762,7 +1762,13 @@ lemma pivot_facts {i : X125} (hi : i ∈ IX) :
       have hne : ∀ a : Fin 5, a - 1 ≠ a := by decide
       have huu : ∀ x u : Fin 5, u = x + 1 + 3 * (2 * (u - 1 - x)) := by
         intro x u; revert x u; decide
-      simp [hax, hbx, huu]
+      simp only [hax, hbx, ite_true, ite_false]
+      rw [if_pos (huu x u), if_pos (huu x u),
+        if_neg (fun hh => hne u (by
+          have h2 := hh.1
+          rw [← huu x u] at h2
+          exact h2))]
+      norm_num
     · have h1 : ∀ a b c : Fin 5, c - b = 4 →
           b = (a + 1 + 3 * (2 * (b - a) + 1)) + 1 ∧
             c = a + 1 + 3 * (2 * (b - a) + 1) := by
@@ -1783,7 +1789,14 @@ lemma pivot_facts {i : X125} (hi : i ∈ IX) :
       simp only [Bool.false_eq_true, ite_false, ite_true]
       have huu : ∀ x u : Fin 5, u = x + 1 + 3 * (2 * (u + 1 - x) + 1) := by
         intro x u; revert x u; decide
-      simp [hax, hbx, huu]
+      have hne : ∀ a : Fin 5, a ≠ a + 1 := by decide
+      simp only [hax, hbx, ite_true, ite_false]
+      rw [if_pos (huu x u), if_pos (huu x u),
+        if_neg (fun hh => hne u (by
+          have h2 := hh.1
+          rw [← huu x u] at h2
+          exact h2))]
+      norm_num
   · intro j hj hji
     obtain ⟨xj, axj, bxj⟩ := j
     rw [mem_IX] at hj
@@ -1803,7 +1816,7 @@ lemma pivot_facts {i : X125} (hi : i ∈ IX) :
       dsimp only at hA hB
       simp only [hδ, show ¬((3 : Fin 5) = 4) by decide,
         show ¬((4 : Fin 5) = 3) by decide, eq_self_iff_true,
-        ite_false, ite_true] at hA hB
+        ite_false, ite_true, add_zero] at hA hB
       rcases Acond_ne_zero hA with ⟨hcon, -⟩ | ⟨-, hax⟩
       · exact Bool.noConfusion hcon
       · rcases Bcond_ne_zero hB with ⟨-, hbx⟩ | ⟨hcon, -⟩
@@ -1823,7 +1836,7 @@ lemma pivot_facts {i : X125} (hi : i ∈ IX) :
       dsimp only at hA hB
       simp only [hδ, show ¬((3 : Fin 5) = 4) by decide,
         show ¬((4 : Fin 5) = 3) by decide, eq_self_iff_true,
-        ite_false, ite_true] at hA hB
+        ite_false, ite_true, add_zero] at hA hB
       rcases Acond_ne_zero hA with ⟨-, hax⟩ | ⟨hcon, -⟩
       · rcases Bcond_ne_zero hB with ⟨hcon, -⟩ | ⟨-, hbx⟩
         · exact Bool.noConfusion hcon
@@ -2153,7 +2166,14 @@ lemma tCore_diff_slice (D : C × Bool) (x : X125) (phi : YIdx) :
       by_cases hs : s = y0 <;>
       by_cases hay : ay = x + 1 <;>
       by_cases h0 : (0 : Fin 5) = x + 1 <;>
-        simp only [hs, hay, h0, hax, hbx, hne, ite_true, ite_false, and_true, true_and, false_and, and_false, sub_self, sub_zero, zero_sub]
+        have hne2 : ∀ a b : Fin 5, a + 1 + 3 * b + 2 ≠ a + 1 + 3 * b ∧
+          a + 1 + 3 * b + 2 ≠ a + 1 + 3 * b + 1 := by
+        intro a b; revert a b; decide
+      have hne3 : ∀ a : Fin 5, a + 1 ≠ a + 2 := by decide
+      simp only [hs, hay, h0, hax, hbx, hne, hne2, hne3, Bool.not_false,
+        Bool.not_true, ite_true, ite_false, and_true, true_and, false_and,
+        and_false, sub_self, sub_zero, zero_sub, mul_zero, mul_one,
+        one_mul, zero_mul, add_zero, zero_add] <;> ring
     · have hne : ¬(x = x0 ∧ ax = x0 + 1 + 3 * y0 ∧
           bx = x0 + 1 + 3 * y0 + 2) :=
         fun hh => hx ((hrow (x, ax, bx)).mpr hh)
@@ -2201,7 +2221,12 @@ lemma tCore_diff_slice (D : C × Bool) (x : X125) (phi : YIdx) :
       by_cases hs : s = y0 <;>
       by_cases hby : byv = x + 2 <;>
       by_cases h0 : (0 : Fin 5) = x + 2 <;>
-        simp only [hs, hby, h0, hax, hbx, hne, ite_true, ite_false, and_true, true_and, false_and, and_false, sub_self, sub_zero, zero_sub]
+        have hne2 : ∀ a b : Fin 5, a + 1 + 3 * b + 1 ≠ a + 1 + 3 * b := by
+        intro a b; revert a b; decide
+      simp only [hs, hby, h0, hax, hbx, hne, hne2, Bool.not_false,
+        Bool.not_true, ite_true, ite_false, and_true, true_and, false_and,
+        and_false, sub_self, sub_zero, zero_sub, mul_zero, mul_one,
+        one_mul, zero_mul, add_zero, zero_add] <;> ring
     · have hne : ¬(x = x0 ∧ ax = x0 + 1 + 3 * y0 + 1 ∧
           bx = x0 + 1 + 3 * y0 + 1) :=
         fun hh => hx ((hrow (x, ax, bx)).mpr hh)
@@ -2716,9 +2741,13 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
       by_cases hs : s = Q.2 <;>
       by_cases hay : ay = Q.1 + 1 <;>
       by_cases h0 : (0 : Fin 5) = Q.1 + 1 <;>
-        simp only [hs, hay, h0, ite_true, ite_false, and_true, true_and,
+        have hne : ∀ a : Fin 5, a ≠ a - 1 ∧ a ≠ a + 1 ∧ a + 1 ≠ a + 2 := by
+          intro a; revert a; decide
+        simp only [hs, hay, h0, hne, Pi.zero_apply, Prod.ext_iff,
+          ite_true, ite_false, and_true, true_and,
           false_and, and_false, sub_self, sub_zero, zero_sub,
-          mul_one, mul_zero, one_mul, zero_mul, add_zero, zero_add]
+          mul_one, mul_zero, one_mul, zero_mul, add_zero, zero_add] <;>
+          ring
     · have hcell : cell (0 : C → C → F) 0 0 Cq s ay byv Q -
           cell (0 : C → C → F) 0 0 Cq s 0 0 Q = 0 := by
         unfold cell
@@ -2777,9 +2806,13 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
       by_cases hs : s = Q.2 <;>
       by_cases hby : byv = Q.1 + 2 <;>
       by_cases h0 : (0 : Fin 5) = Q.1 + 2 <;>
-        simp only [hs, hby, h0, heq1, heq2, ite_true, ite_false, and_true,
+        have hne : ∀ a : Fin 5, a ≠ a - 1 ∧ a ≠ a + 1 ∧ a + 1 ≠ a + 2 := by
+          intro a; revert a; decide
+        simp only [hs, hby, h0, heq1, heq2, hne, Pi.zero_apply,
+          Prod.ext_iff, ite_true, ite_false, and_true,
           true_and, false_and, and_false, sub_self, sub_zero, zero_sub,
-          mul_one, mul_zero, one_mul, zero_mul, add_zero, zero_add]
+          mul_one, mul_zero, one_mul, zero_mul, add_zero, zero_add] <;>
+          ring
     · have hcell : cell (0 : C → C → F) 0 2 Cq s ay byv Q -
           cell (0 : C → C → F) 0 2 Cq s 0 0 Q = 0 := by
         unfold cell
@@ -2903,12 +2936,14 @@ lemma landing {φ : X125 → X125 → F} {θ : C → Y125 → F}
       exact hkey Cq.1
     have hiff : ∀ b : Fin 5, (-2 = b - 2) ↔ b = 0 := by
       intro b; revert b; decide
+    have hiff2 : ∀ a b : Fin 5, (a = b - 2) ↔ b = a + 2 := by
+      intro a b; revert a b; decide
     by_cases hs : s = Cq.2 - 2 <;>
     by_cases hby : byv = Cq.1 + 2 <;>
     by_cases hCq1 : Cq.1 = -2 <;>
     by_cases hby0 : byv = 0 <;>
       simp [hs, hby, hCq1, hby0, hcond1, hcond2, Prod.ext_iff, h0cond,
-        hiff] <;>
+        hiff, hiff2] <;>
       first | ring | simp_all
   · -- delta = 1: lambda
     simp only [eq_self_iff_true, ite_true, Bool.false_eq_true, ite_false,
@@ -2944,12 +2979,14 @@ lemma landing {φ : X125 → X125 → F} {θ : C → Y125 → F}
       exact hkey Cq.1
     have hiff : ∀ b : Fin 5, (-1 = b - 1) ↔ b = 0 := by
       intro b; revert b; decide
+    have hiff2 : ∀ a b : Fin 5, (a = b - 1) ↔ b = a + 1 := by
+      intro a b; revert a b; decide
     by_cases hs : s = Cq.2 - 2 <;>
     by_cases hay : ay = Cq.1 + 1 <;>
     by_cases hCq1 : Cq.1 = -1 <;>
     by_cases hay0 : ay = 0 <;>
       simp [hs, hay, hCq1, hay0, hcond1, hcond2, Prod.ext_iff, h0cond,
-        hiff] <;>
+        hiff, hiff2] <;>
       first | ring | simp_all
 
 /-- **Elimination theorem.** `CP(tCore) ≥ 196` over every field:
