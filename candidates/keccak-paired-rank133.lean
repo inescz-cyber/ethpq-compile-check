@@ -1170,7 +1170,7 @@ abbrev ParamIdx := {q : TripleIdx × (Fin 5 × Fin 5 × Fin 5) //
 
 set_option maxRecDepth 1048576 in
 set_option maxHeartbeats 0 in
-lemma paramIdx_card : Fintype.card ParamIdx = 20275 := by sorry
+lemma paramIdx_card : Fintype.card ParamIdx = 20275 := by decide
 
 /-- Restriction of coefficients to the 20275 parameters. -/
 def paramMap (F : Type*) [Field F] :
