@@ -14,6 +14,7 @@ set_option linter.unusedVariables false
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
 set_option synthInstance.maxSize 4096
+set_option linter.style.haveILetI false
 
 namespace Contribution
 
@@ -3595,6 +3596,7 @@ end KernelDet120
 
 /-! ### Kernel determination -/
 
+set_option maxHeartbeats 0 in
 lemma kernel_det {F : Type*} [Field F]
     {lam : (Fin 5 × Fin 5) → (Fin 5 × Fin 5) → (Fin 5 × Fin 5) →
       (Fin 5 × Fin 5 × Fin 5) → F}
@@ -3688,29 +3690,29 @@ lemma kernel_det {F : Type*} [Field F]
       rw [hcyc (2 * u + 1, t3) (2 * u + 3, t1) (2 * u + 3, t2) (x, x + u, x + u)]
       exact det_d0_133 halt0 halt hcyc heq hpar x u t3 t1 t2
     · -- rows [0, 1, 3]
-      rw [← hcyc (2 * u + 0, t1) (2 * u + 1, t2) (2 * u + 3, t3) (x, x + u, x + u)]
+      rw [← hcyc (2 * u, t1) (2 * u + 1, t2) (2 * u + 3, t3) (x, x + u, x + u)]
       have h := det_d0_013 halt0 halt hcyc heq hpar x u t2 t1 t3
-      have hanti := lam_swap23 halt hcyc (2 * u + 1, t2) (2 * u + 3, t3) (2 * u + 0, t1) (x, x + u, x + u)
+      have hanti := lam_swap23 halt hcyc (2 * u + 1, t2) (2 * u + 3, t3) (2 * u, t1) (x, x + u, x + u)
       rw [h] at hanti
       exact neg_eq_zero.mp hanti.symm
     · -- rows [0, 3, 1]
-      rw [hcyc (2 * u + 1, t3) (2 * u + 0, t1) (2 * u + 3, t2) (x, x + u, x + u)]
+      rw [hcyc (2 * u + 1, t3) (2 * u, t1) (2 * u + 3, t2) (x, x + u, x + u)]
       exact det_d0_013 halt0 halt hcyc heq hpar x u t3 t1 t2
     · -- rows [1, 0, 3]
       exact det_d0_013 halt0 halt hcyc heq hpar x u t1 t2 t3
     · -- rows [1, 3, 0]
       have h := det_d0_013 halt0 halt hcyc heq hpar x u t1 t3 t2
-      have hanti := lam_swap23 halt hcyc (2 * u + 1, t1) (2 * u + 3, t2) (2 * u + 0, t3) (x, x + u, x + u)
+      have hanti := lam_swap23 halt hcyc (2 * u + 1, t1) (2 * u + 3, t2) (2 * u, t3) (x, x + u, x + u)
       rw [h] at hanti
       exact neg_eq_zero.mp hanti.symm
     · -- rows [3, 0, 1]
-      rw [hcyc (2 * u + 1, t3) (2 * u + 3, t1) (2 * u + 0, t2) (x, x + u, x + u)]
+      rw [hcyc (2 * u + 1, t3) (2 * u + 3, t1) (2 * u, t2) (x, x + u, x + u)]
       have h := det_d0_013 halt0 halt hcyc heq hpar x u t3 t2 t1
-      have hanti := lam_swap23 halt hcyc (2 * u + 1, t3) (2 * u + 3, t1) (2 * u + 0, t2) (x, x + u, x + u)
+      have hanti := lam_swap23 halt hcyc (2 * u + 1, t3) (2 * u + 3, t1) (2 * u, t2) (x, x + u, x + u)
       rw [h] at hanti
       exact neg_eq_zero.mp hanti.symm
     · -- rows [3, 1, 0]
-      rw [← hcyc (2 * u + 3, t1) (2 * u + 1, t2) (2 * u + 0, t3) (x, x + u, x + u)]
+      rw [← hcyc (2 * u + 3, t1) (2 * u + 1, t2) (2 * u, t3) (x, x + u, x + u)]
       exact det_d0_013 halt0 halt hcyc heq hpar x u t2 t3 t1
     · -- rows [1, 2, 3]
       exact det_d0_123 halt0 halt hcyc heq hpar x u t1 t2 t3
@@ -3805,87 +3807,87 @@ lemma kernel_det {F : Type*} [Field F]
       exact det_d1_001 halt0 halt hcyc heq hpar x u t1 t2 t3
     · -- rows [0, 1, 0]
       have h := det_d1_001 halt0 halt hcyc heq hpar x u t1 t3 t2
-      have hanti := lam_swap23 halt hcyc (2 * u + 0, t1) (2 * u + 1, t2) (2 * u + 0, t3) (x, x + u, x + u + 1)
+      have hanti := lam_swap23 halt hcyc (2 * u, t1) (2 * u + 1, t2) (2 * u, t3) (x, x + u, x + u + 1)
       rw [h] at hanti
       exact neg_eq_zero.mp hanti.symm
     · -- rows [1, 0, 0]
-      rw [← hcyc (2 * u + 1, t1) (2 * u + 0, t2) (2 * u + 0, t3) (x, x + u, x + u + 1)]
+      rw [← hcyc (2 * u + 1, t1) (2 * u, t2) (2 * u, t3) (x, x + u, x + u + 1)]
       exact det_d1_001 halt0 halt hcyc heq hpar x u t2 t3 t1
     · -- rows [0, 1, 1]
       exact det_d1_011 halt0 halt hcyc heq hpar x u t1 t2 t3
     · -- rows [1, 0, 1]
       have h := det_d1_011 halt0 halt hcyc heq hpar x u t2 t1 t3
-      have hanti := halt (2 * u + 1, t1) (2 * u + 0, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)
+      have hanti := halt (2 * u + 1, t1) (2 * u, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)
       rw [h] at hanti
       exact neg_eq_zero.mp hanti.symm
     · -- rows [1, 1, 0]
-      rw [hcyc (2 * u + 0, t3) (2 * u + 1, t1) (2 * u + 1, t2) (x, x + u, x + u + 1)]
+      rw [hcyc (2 * u, t3) (2 * u + 1, t1) (2 * u + 1, t2) (x, x + u, x + u + 1)]
       exact det_d1_011 halt0 halt hcyc heq hpar x u t3 t1 t2
     · -- rows [0, 1, 2]
       exact det_d1_0124 halt0 halt hcyc heq hpar x u t1 t2 (s := (2 * u + 2, t3)) (Or.inl rfl)
     · -- rows [0, 2, 1]
       have h := det_d1_0124 halt0 halt hcyc heq hpar x u t1 t3 (s := (2 * u + 2, t2)) (Or.inl rfl)
-      have hanti := lam_swap23 halt hcyc (2 * u + 0, t1) (2 * u + 2, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)
+      have hanti := lam_swap23 halt hcyc (2 * u, t1) (2 * u + 2, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)
       rw [h] at hanti
       exact neg_eq_zero.mp hanti.symm
     · -- rows [1, 0, 2]
       have h := det_d1_0124 halt0 halt hcyc heq hpar x u t2 t1 (s := (2 * u + 2, t3)) (Or.inl rfl)
-      have hanti := halt (2 * u + 1, t1) (2 * u + 0, t2) (2 * u + 2, t3) (x, x + u, x + u + 1)
+      have hanti := halt (2 * u + 1, t1) (2 * u, t2) (2 * u + 2, t3) (x, x + u, x + u + 1)
       rw [h] at hanti
       exact neg_eq_zero.mp hanti.symm
     · -- rows [1, 2, 0]
-      rw [hcyc (2 * u + 0, t3) (2 * u + 1, t1) (2 * u + 2, t2) (x, x + u, x + u + 1)]
+      rw [hcyc (2 * u, t3) (2 * u + 1, t1) (2 * u + 2, t2) (x, x + u, x + u + 1)]
       exact det_d1_0124 halt0 halt hcyc heq hpar x u t3 t1 (s := (2 * u + 2, t2)) (Or.inl rfl)
     · -- rows [2, 0, 1]
-      rw [← hcyc (2 * u + 2, t1) (2 * u + 0, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)]
+      rw [← hcyc (2 * u + 2, t1) (2 * u, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)]
       exact det_d1_0124 halt0 halt hcyc heq hpar x u t2 t3 (s := (2 * u + 2, t1)) (Or.inl rfl)
     · -- rows [2, 1, 0]
       have h := det_d1_0124 halt0 halt hcyc heq hpar x u t3 t2 (s := (2 * u + 2, t1)) (Or.inl rfl)
-      rw [halt (2 * u + 1, t2) (2 * u + 0, t3) (2 * u + 2, t1) (x, x + u, x + u + 1), hcyc (2 * u + 2, t1) (2 * u + 1, t2) (2 * u + 0, t3) (x, x + u, x + u + 1)] at h
+      rw [halt (2 * u + 1, t2) (2 * u, t3) (2 * u + 2, t1) (x, x + u, x + u + 1), hcyc (2 * u + 2, t1) (2 * u + 1, t2) (2 * u, t3) (x, x + u, x + u + 1)] at h
       exact neg_eq_zero.mp h
     · -- rows [0, 1, 3]
       exact det_d1_013 halt0 halt hcyc heq hpar x u t1 t2 t3
     · -- rows [0, 3, 1]
       have h := det_d1_013 halt0 halt hcyc heq hpar x u t1 t3 t2
-      have hanti := lam_swap23 halt hcyc (2 * u + 0, t1) (2 * u + 3, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)
+      have hanti := lam_swap23 halt hcyc (2 * u, t1) (2 * u + 3, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)
       rw [h] at hanti
       exact neg_eq_zero.mp hanti.symm
     · -- rows [1, 0, 3]
       have h := det_d1_013 halt0 halt hcyc heq hpar x u t2 t1 t3
-      have hanti := halt (2 * u + 1, t1) (2 * u + 0, t2) (2 * u + 3, t3) (x, x + u, x + u + 1)
+      have hanti := halt (2 * u + 1, t1) (2 * u, t2) (2 * u + 3, t3) (x, x + u, x + u + 1)
       rw [h] at hanti
       exact neg_eq_zero.mp hanti.symm
     · -- rows [1, 3, 0]
-      rw [hcyc (2 * u + 0, t3) (2 * u + 1, t1) (2 * u + 3, t2) (x, x + u, x + u + 1)]
+      rw [hcyc (2 * u, t3) (2 * u + 1, t1) (2 * u + 3, t2) (x, x + u, x + u + 1)]
       exact det_d1_013 halt0 halt hcyc heq hpar x u t3 t1 t2
     · -- rows [3, 0, 1]
-      rw [← hcyc (2 * u + 3, t1) (2 * u + 0, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)]
+      rw [← hcyc (2 * u + 3, t1) (2 * u, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)]
       exact det_d1_013 halt0 halt hcyc heq hpar x u t2 t3 t1
     · -- rows [3, 1, 0]
       have h := det_d1_013 halt0 halt hcyc heq hpar x u t3 t2 t1
-      rw [halt (2 * u + 1, t2) (2 * u + 0, t3) (2 * u + 3, t1) (x, x + u, x + u + 1), hcyc (2 * u + 3, t1) (2 * u + 1, t2) (2 * u + 0, t3) (x, x + u, x + u + 1)] at h
+      rw [halt (2 * u + 1, t2) (2 * u, t3) (2 * u + 3, t1) (x, x + u, x + u + 1), hcyc (2 * u + 3, t1) (2 * u + 1, t2) (2 * u, t3) (x, x + u, x + u + 1)] at h
       exact neg_eq_zero.mp h
     · -- rows [0, 1, 4]
       exact det_d1_0124 halt0 halt hcyc heq hpar x u t1 t2 (s := (2 * u + 4, t3)) (Or.inr rfl)
     · -- rows [0, 4, 1]
       have h := det_d1_0124 halt0 halt hcyc heq hpar x u t1 t3 (s := (2 * u + 4, t2)) (Or.inr rfl)
-      have hanti := lam_swap23 halt hcyc (2 * u + 0, t1) (2 * u + 4, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)
+      have hanti := lam_swap23 halt hcyc (2 * u, t1) (2 * u + 4, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)
       rw [h] at hanti
       exact neg_eq_zero.mp hanti.symm
     · -- rows [1, 0, 4]
       have h := det_d1_0124 halt0 halt hcyc heq hpar x u t2 t1 (s := (2 * u + 4, t3)) (Or.inr rfl)
-      have hanti := halt (2 * u + 1, t1) (2 * u + 0, t2) (2 * u + 4, t3) (x, x + u, x + u + 1)
+      have hanti := halt (2 * u + 1, t1) (2 * u, t2) (2 * u + 4, t3) (x, x + u, x + u + 1)
       rw [h] at hanti
       exact neg_eq_zero.mp hanti.symm
     · -- rows [1, 4, 0]
-      rw [hcyc (2 * u + 0, t3) (2 * u + 1, t1) (2 * u + 4, t2) (x, x + u, x + u + 1)]
+      rw [hcyc (2 * u, t3) (2 * u + 1, t1) (2 * u + 4, t2) (x, x + u, x + u + 1)]
       exact det_d1_0124 halt0 halt hcyc heq hpar x u t3 t1 (s := (2 * u + 4, t2)) (Or.inr rfl)
     · -- rows [4, 0, 1]
-      rw [← hcyc (2 * u + 4, t1) (2 * u + 0, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)]
+      rw [← hcyc (2 * u + 4, t1) (2 * u, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)]
       exact det_d1_0124 halt0 halt hcyc heq hpar x u t2 t3 (s := (2 * u + 4, t1)) (Or.inr rfl)
     · -- rows [4, 1, 0]
       have h := det_d1_0124 halt0 halt hcyc heq hpar x u t3 t2 (s := (2 * u + 4, t1)) (Or.inr rfl)
-      rw [halt (2 * u + 1, t2) (2 * u + 0, t3) (2 * u + 4, t1) (x, x + u, x + u + 1), hcyc (2 * u + 4, t1) (2 * u + 1, t2) (2 * u + 0, t3) (x, x + u, x + u + 1)] at h
+      rw [halt (2 * u + 1, t2) (2 * u, t3) (2 * u + 4, t1) (x, x + u, x + u + 1), hcyc (2 * u + 4, t1) (2 * u + 1, t2) (2 * u, t3) (x, x + u, x + u + 1)] at h
       exact neg_eq_zero.mp h
   · -- δ = 2
     have hpat :
@@ -3930,98 +3932,98 @@ lemma kernel_det {F : Type*} [Field F]
     · -- rows [0, 3, 3]
       exact det_d2_033 halt0 halt hcyc heq hpar x u t1 t2 t3
     · -- rows [3, 0, 3]
-      rw [← hcyc (2 * u + 3, t1) (2 * u + 0, t2) (2 * u + 3, t3) (x, x + u, x + u + 2)]
+      rw [← hcyc (2 * u + 3, t1) (2 * u, t2) (2 * u + 3, t3) (x, x + u, x + u + 2)]
       have h := det_d2_033 halt0 halt hcyc heq hpar x u t2 t1 t3
-      have hanti := lam_swap23 halt hcyc (2 * u + 0, t2) (2 * u + 3, t3) (2 * u + 3, t1) (x, x + u, x + u + 2)
+      have hanti := lam_swap23 halt hcyc (2 * u, t2) (2 * u + 3, t3) (2 * u + 3, t1) (x, x + u, x + u + 2)
       rw [h] at hanti
       exact neg_eq_zero.mp hanti.symm
     · -- rows [3, 3, 0]
-      rw [hcyc (2 * u + 0, t3) (2 * u + 3, t1) (2 * u + 3, t2) (x, x + u, x + u + 2)]
+      rw [hcyc (2 * u, t3) (2 * u + 3, t1) (2 * u + 3, t2) (x, x + u, x + u + 2)]
       exact det_d2_033 halt0 halt hcyc heq hpar x u t3 t1 t2
     · -- rows [0, 0, 3]
       exact det_d2_003 halt0 halt hcyc heq hpar x u t1 t2 t3
     · -- rows [0, 3, 0]
       have h := det_d2_003 halt0 halt hcyc heq hpar x u t1 t3 t2
-      have hanti := lam_swap23 halt hcyc (2 * u + 0, t1) (2 * u + 3, t2) (2 * u + 0, t3) (x, x + u, x + u + 2)
+      have hanti := lam_swap23 halt hcyc (2 * u, t1) (2 * u + 3, t2) (2 * u, t3) (x, x + u, x + u + 2)
       rw [h] at hanti
       exact neg_eq_zero.mp hanti.symm
     · -- rows [3, 0, 0]
-      rw [← hcyc (2 * u + 3, t1) (2 * u + 0, t2) (2 * u + 0, t3) (x, x + u, x + u + 2)]
+      rw [← hcyc (2 * u + 3, t1) (2 * u, t2) (2 * u, t3) (x, x + u, x + u + 2)]
       exact det_d2_003 halt0 halt hcyc heq hpar x u t2 t3 t1
     · -- rows [0, 1, 3]
       exact det_d2_013 halt0 halt hcyc heq hpar x u t1 t2 t3
     · -- rows [0, 3, 1]
       have h := det_d2_013 halt0 halt hcyc heq hpar x u t1 t3 t2
-      have hanti := lam_swap23 halt hcyc (2 * u + 0, t1) (2 * u + 3, t2) (2 * u + 1, t3) (x, x + u, x + u + 2)
+      have hanti := lam_swap23 halt hcyc (2 * u, t1) (2 * u + 3, t2) (2 * u + 1, t3) (x, x + u, x + u + 2)
       rw [h] at hanti
       exact neg_eq_zero.mp hanti.symm
     · -- rows [1, 0, 3]
-      rw [← hcyc (2 * u + 1, t1) (2 * u + 0, t2) (2 * u + 3, t3) (x, x + u, x + u + 2)]
+      rw [← hcyc (2 * u + 1, t1) (2 * u, t2) (2 * u + 3, t3) (x, x + u, x + u + 2)]
       have h := det_d2_013 halt0 halt hcyc heq hpar x u t2 t1 t3
-      have hanti := lam_swap23 halt hcyc (2 * u + 0, t2) (2 * u + 3, t3) (2 * u + 1, t1) (x, x + u, x + u + 2)
+      have hanti := lam_swap23 halt hcyc (2 * u, t2) (2 * u + 3, t3) (2 * u + 1, t1) (x, x + u, x + u + 2)
       rw [h] at hanti
       exact neg_eq_zero.mp hanti.symm
     · -- rows [1, 3, 0]
-      rw [hcyc (2 * u + 0, t3) (2 * u + 1, t1) (2 * u + 3, t2) (x, x + u, x + u + 2)]
+      rw [hcyc (2 * u, t3) (2 * u + 1, t1) (2 * u + 3, t2) (x, x + u, x + u + 2)]
       exact det_d2_013 halt0 halt hcyc heq hpar x u t3 t1 t2
     · -- rows [3, 0, 1]
-      rw [← hcyc (2 * u + 3, t1) (2 * u + 0, t2) (2 * u + 1, t3) (x, x + u, x + u + 2)]
+      rw [← hcyc (2 * u + 3, t1) (2 * u, t2) (2 * u + 1, t3) (x, x + u, x + u + 2)]
       exact det_d2_013 halt0 halt hcyc heq hpar x u t2 t3 t1
     · -- rows [3, 1, 0]
-      rw [hcyc (2 * u + 0, t3) (2 * u + 3, t1) (2 * u + 1, t2) (x, x + u, x + u + 2)]
+      rw [hcyc (2 * u, t3) (2 * u + 3, t1) (2 * u + 1, t2) (x, x + u, x + u + 2)]
       have h := det_d2_013 halt0 halt hcyc heq hpar x u t3 t2 t1
-      have hanti := lam_swap23 halt hcyc (2 * u + 0, t3) (2 * u + 3, t1) (2 * u + 1, t2) (x, x + u, x + u + 2)
+      have hanti := lam_swap23 halt hcyc (2 * u, t3) (2 * u + 3, t1) (2 * u + 1, t2) (x, x + u, x + u + 2)
       rw [h] at hanti
       exact neg_eq_zero.mp hanti.symm
     · -- rows [0, 2, 3]
       exact det_d2_023 halt0 halt hcyc heq hpar x u t1 t2 t3
     · -- rows [0, 3, 2]
       have h := det_d2_023 halt0 halt hcyc heq hpar x u t1 t3 t2
-      have hanti := lam_swap23 halt hcyc (2 * u + 0, t1) (2 * u + 3, t2) (2 * u + 2, t3) (x, x + u, x + u + 2)
+      have hanti := lam_swap23 halt hcyc (2 * u, t1) (2 * u + 3, t2) (2 * u + 2, t3) (x, x + u, x + u + 2)
       rw [h] at hanti
       exact neg_eq_zero.mp hanti.symm
     · -- rows [2, 0, 3]
-      rw [← hcyc (2 * u + 2, t1) (2 * u + 0, t2) (2 * u + 3, t3) (x, x + u, x + u + 2)]
+      rw [← hcyc (2 * u + 2, t1) (2 * u, t2) (2 * u + 3, t3) (x, x + u, x + u + 2)]
       have h := det_d2_023 halt0 halt hcyc heq hpar x u t2 t1 t3
-      have hanti := lam_swap23 halt hcyc (2 * u + 0, t2) (2 * u + 3, t3) (2 * u + 2, t1) (x, x + u, x + u + 2)
+      have hanti := lam_swap23 halt hcyc (2 * u, t2) (2 * u + 3, t3) (2 * u + 2, t1) (x, x + u, x + u + 2)
       rw [h] at hanti
       exact neg_eq_zero.mp hanti.symm
     · -- rows [2, 3, 0]
-      rw [hcyc (2 * u + 0, t3) (2 * u + 2, t1) (2 * u + 3, t2) (x, x + u, x + u + 2)]
+      rw [hcyc (2 * u, t3) (2 * u + 2, t1) (2 * u + 3, t2) (x, x + u, x + u + 2)]
       exact det_d2_023 halt0 halt hcyc heq hpar x u t3 t1 t2
     · -- rows [3, 0, 2]
-      rw [← hcyc (2 * u + 3, t1) (2 * u + 0, t2) (2 * u + 2, t3) (x, x + u, x + u + 2)]
+      rw [← hcyc (2 * u + 3, t1) (2 * u, t2) (2 * u + 2, t3) (x, x + u, x + u + 2)]
       exact det_d2_023 halt0 halt hcyc heq hpar x u t2 t3 t1
     · -- rows [3, 2, 0]
-      rw [hcyc (2 * u + 0, t3) (2 * u + 3, t1) (2 * u + 2, t2) (x, x + u, x + u + 2)]
+      rw [hcyc (2 * u, t3) (2 * u + 3, t1) (2 * u + 2, t2) (x, x + u, x + u + 2)]
       have h := det_d2_023 halt0 halt hcyc heq hpar x u t3 t2 t1
-      have hanti := lam_swap23 halt hcyc (2 * u + 0, t3) (2 * u + 3, t1) (2 * u + 2, t2) (x, x + u, x + u + 2)
+      have hanti := lam_swap23 halt hcyc (2 * u, t3) (2 * u + 3, t1) (2 * u + 2, t2) (x, x + u, x + u + 2)
       rw [h] at hanti
       exact neg_eq_zero.mp hanti.symm
     · -- rows [0, 3, 4]
       have h := det_d2_034 halt0 halt hcyc heq hpar x u t1 t3 t2
-      have hanti := lam_swap23 halt hcyc (2 * u + 0, t1) (2 * u + 3, t2) (2 * u + 4, t3) (x, x + u, x + u + 2)
+      have hanti := lam_swap23 halt hcyc (2 * u, t1) (2 * u + 3, t2) (2 * u + 4, t3) (x, x + u, x + u + 2)
       rw [h] at hanti
       exact neg_eq_zero.mp hanti.symm
     · -- rows [0, 4, 3]
       exact det_d2_034 halt0 halt hcyc heq hpar x u t1 t2 t3
     · -- rows [3, 0, 4]
-      rw [← hcyc (2 * u + 3, t1) (2 * u + 0, t2) (2 * u + 4, t3) (x, x + u, x + u + 2)]
+      rw [← hcyc (2 * u + 3, t1) (2 * u, t2) (2 * u + 4, t3) (x, x + u, x + u + 2)]
       exact det_d2_034 halt0 halt hcyc heq hpar x u t2 t3 t1
     · -- rows [3, 4, 0]
-      rw [hcyc (2 * u + 0, t3) (2 * u + 3, t1) (2 * u + 4, t2) (x, x + u, x + u + 2)]
+      rw [hcyc (2 * u, t3) (2 * u + 3, t1) (2 * u + 4, t2) (x, x + u, x + u + 2)]
       have h := det_d2_034 halt0 halt hcyc heq hpar x u t3 t2 t1
-      have hanti := lam_swap23 halt hcyc (2 * u + 0, t3) (2 * u + 3, t1) (2 * u + 4, t2) (x, x + u, x + u + 2)
+      have hanti := lam_swap23 halt hcyc (2 * u, t3) (2 * u + 3, t1) (2 * u + 4, t2) (x, x + u, x + u + 2)
       rw [h] at hanti
       exact neg_eq_zero.mp hanti.symm
     · -- rows [4, 0, 3]
-      rw [← hcyc (2 * u + 4, t1) (2 * u + 0, t2) (2 * u + 3, t3) (x, x + u, x + u + 2)]
+      rw [← hcyc (2 * u + 4, t1) (2 * u, t2) (2 * u + 3, t3) (x, x + u, x + u + 2)]
       have h := det_d2_034 halt0 halt hcyc heq hpar x u t2 t1 t3
-      have hanti := lam_swap23 halt hcyc (2 * u + 0, t2) (2 * u + 3, t3) (2 * u + 4, t1) (x, x + u, x + u + 2)
+      have hanti := lam_swap23 halt hcyc (2 * u, t2) (2 * u + 3, t3) (2 * u + 4, t1) (x, x + u, x + u + 2)
       rw [h] at hanti
       exact neg_eq_zero.mp hanti.symm
     · -- rows [4, 3, 0]
-      rw [hcyc (2 * u + 0, t3) (2 * u + 4, t1) (2 * u + 3, t2) (x, x + u, x + u + 2)]
+      rw [hcyc (2 * u, t3) (2 * u + 4, t1) (2 * u + 3, t2) (x, x + u, x + u + 2)]
       exact det_d2_034 halt0 halt hcyc heq hpar x u t3 t1 t2
   · -- δ = 3
     by_cases h1 : y1 = 2 * u <;> by_cases h2 : y2 = 2 * u <;> by_cases h3 : y3 = 2 * u
@@ -4096,6 +4098,7 @@ lemma kernel_det {F : Type*} [Field F]
 
 /-! ### Dimension count -/
 
+set_option maxHeartbeats 0 in
 lemma altSub_finrank (F : Type*) [Field F] :
     Module.finrank F (altSub F) = 287500 := by
   classical
@@ -4412,14 +4415,15 @@ lemma lower133_field {F : Type*} [Field F] {r : ℕ}
           ring
         by_cases hbd : b = d
         · subst hbd
-          simp only [hW, hMdiag23, hManti]
+          simp only [hW, hMdiag23, hMdiag]
           ring
         by_cases had : a = d
         · subst had
           have h1 : Mmap t lam a b a = 0 := by
             rw [hMcyc a a b]
             exact hMdiag a b
-          simp only [hW, h1, hMdiag, hManti]
+          simp only [hW, h1, hMdiag]
+          rw [hManti a b (a0 t)]
           ring
         have eab : encPt a ≠ encPt b :=
           fun hh => hab (encPt_inj a b hh)
@@ -4440,8 +4444,7 @@ lemma lower133_field {F : Type*} [Field F] {r : ℕ}
             · exact absurd h3 ead
             · have h : W t lam d a b = 0 := congrFun hlam
                 ⟨t, ⟨⟨(d, a, b), h3, h1⟩, hd, ha, hb⟩⟩
-              rw [← hWcyc a b d] at h
-              exact h
+              exact (hWcyc d a b).trans h
         · exact absurd h1 eab
         · rcases lt_trichotomy (encPt a) (encPt d) with h2 | h2 | h2
           · have h : W t lam b a d = 0 := congrFun hlam
@@ -4519,14 +4522,15 @@ lemma lower133_field {F : Type*} [Field F] {r : ℕ}
             (fun hcon => h23 hcon.symm)
             (fun hcon => h24 hcon.symm)
           simp only [hW] at h
-          rw [hManti a1 a3 (a0 t), hManti a1 (a0 t) a4]
+          rw [hManti a3 (a0 t) a4, hMswap23 a3 a4 (a0 t),
+            hMswap23 a1 a4 (a0 t), hMswap23 a1 a3 (a0 t)]
           linear_combination -h
         by_cases h3 : a3 = a0 t
         · subst h3
           have h := hTheta a1 a2 a4 h1 h2
             (fun hcon => h34 hcon.symm)
           simp only [hW] at h
-          rw [hManti a1 (a0 t) a4, hMswap23 a1 a2 (a0 t)]
+          rw [hMswap23 a2 a4 (a0 t), hMswap23 a1 a4 (a0 t)]
           linear_combination h
         by_cases h4 : a4 = a0 t
         · subst h4
