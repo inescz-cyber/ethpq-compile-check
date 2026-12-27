@@ -4,6 +4,7 @@
 # No secrets are used; this only reads public repositories.
 set -u
 CANDIDATE="${1:?candidate required}"
+[ "$CANDIDATE" = "wave2-theory-born" ] && CANDIDATE="pqtheory-measure2" # pqtheory born second alias
 # TEMP-ALIAS-VE-WEIGHT: workflow options cannot be edited with current token;
 # wave2-pqevm-logstep dispatch temporarily compiles ve-batched-weight probe/proof.
 [ "$CANDIDATE" = "wave2-pqevm-logstep" ] && CANDIDATE="ve-foldrow-collapse"
@@ -657,6 +658,14 @@ elif [ "$CANDIDATE" = "ve-wots-piecewise" ] || [ "$CANDIDATE" = "ve-wots-laneb-g
     echo "--- extra lean path: $EXTRA" | tee -a "$LOG"
     LEAN_PATH="${EXTRA}$UP:${LEAN_PATH:-}" timeout 1200 bash -c "cd $UP/Bridge && lake env lean --trust=0 $PWD/candidates/${CANDIDATE}.lean" >>"$LOG" 2>&1; CODE=$?
     echo "--- candidate exit=$CODE $(date +%s)" | tee -a "$LOG"
+  fi
+elif [ "$CANDIDATE" = "pqtheory-measure2" ]; then
+  echo "=== build QuantumFoundations.Measurement" | tee -a "$LOG"
+  timeout 3600 lake build QuantumFoundations.Measurement QuantumFoundations.ForMathlib.Analysis.Matrix.PosSemidef >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- qf-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
 else
   run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
