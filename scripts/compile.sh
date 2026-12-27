@@ -4,7 +4,6 @@
 # No secrets are used; this only reads public repositories.
 set -u
 CANDIDATE="${1:?candidate required}"
-[ "$CANDIDATE" = "ssz-depth" ] && CANDIDATE="pqtheory-measure2" # pqtheory born second alias
 [ "$CANDIDATE" = "wave2-theory-born" ] && CANDIDATE="pqtheory-measure2" # pqtheory born second alias
 # TEMP-ALIAS-VE-WEIGHT: workflow options cannot be edited with current token;
 # wave2-pqevm-logstep dispatch temporarily compiles ve-batched-weight probe/proof.
