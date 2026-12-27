@@ -847,24 +847,32 @@ def altSub (F : Type*) [Field F] :
     Submodule F ((Fin 5 × Fin 5) → (Fin 5 × Fin 5) →
       (Fin 5 × Fin 5) → (Fin 5 × Fin 5 × Fin 5) → F) where
   carrier := {lam | (∀ a b bp, lam a a b bp = 0) ∧
-    ∀ a b c bp, lam b a c bp = -lam a b c bp}
+    (∀ a b c bp, lam b a c bp = -lam a b c bp) ∧
+    ∀ a b c bp, lam b c a bp = lam a b c bp}
   add_mem' := by
-    rintro lam mu ⟨h1, h2⟩ ⟨h3, h4⟩
+    rintro lam mu ⟨h1, h2, h2'⟩ ⟨h3, h4, h4'⟩
     exact ⟨fun a b bp => by
         show lam a a b bp + mu a a b bp = 0
         rw [h1, h3, add_zero],
       fun a b c bp => by
         show lam b a c bp + mu b a c bp = -(lam a b c bp + mu a b c bp)
-        rw [h2, h4, neg_add]⟩
-  zero_mem' := ⟨fun a b bp => rfl, fun a b c bp => by simp⟩
+        rw [h2, h4, neg_add],
+      fun a b c bp => by
+        show lam b c a bp + mu b c a bp = lam a b c bp + mu a b c bp
+        rw [h2', h4']⟩
+  zero_mem' := ⟨fun a b bp => rfl, fun a b c bp => by simp,
+    fun a b c bp => rfl⟩
   smul_mem' := by
-    rintro c lam ⟨h1, h2⟩
+    rintro c lam ⟨h1, h2, h2'⟩
     exact ⟨fun a b bp => by
-        show c • lam a a b bp = 0
+        show (c • lam) a a b bp = 0
         rw [h1, smul_zero],
       fun a b c bp => by
-        show c • lam b a c bp = -(c • lam a b c bp)
-        rw [h2, smul_neg]⟩
+        show (c • lam) b a c bp = -((c • lam) a b c bp)
+        rw [h2, smul_neg],
+      fun a b c bp => by
+        show (c • lam) b c a bp = (c • lam) a b c bp
+        rw [h2']⟩
 
 /-- Degree-three Koszul map on alternating coefficients. -/
 def koszul3Map (F : Type*) [Field F] :
@@ -1160,6 +1168,7 @@ def repBool (a b c : Fin 5 × Fin 5) (bp : Fin 5 × Fin 5 × Fin 5) :
 abbrev ParamIdx := {q : TripleIdx × (Fin 5 × Fin 5 × Fin 5) //
   repBool q.1.1.1 q.1.1.2.1 q.1.1.2.2 q.2 = true}
 
+set_option maxRecDepth 1048576 in
 lemma paramIdx_card : Fintype.card ParamIdx = 20275 := by decide
 
 /-- Restriction of coefficients to the 20275 parameters. -/
@@ -1170,6 +1179,7 @@ def paramMap (F : Type*) [Field F] :
     lam idx.1.1.1.1 idx.1.1.1.2.1 idx.1.1.1.2.2 idx.1.2
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
+
 
 end Contribution
 
