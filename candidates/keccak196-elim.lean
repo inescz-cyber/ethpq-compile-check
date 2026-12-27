@@ -2944,7 +2944,7 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
             all_goals
               first
                 | (exfalso
-                   exact hu (hkey2 Cq.1 Cq.2 Q.1 Q.2 hx hu1 hu2))
+                   exact hu (hkey2 Q.1 Cq.2 Q.1 Q.2 rfl hu1 hu2))
                 | (by_cases hay : ay = Q.1 + 1 <;>
                    by_cases hby : byv = Q.1 + 2 <;>
                    by_cases h0 : (0 : Fin 5) = Q.1 + 1 <;>
