@@ -3077,7 +3077,7 @@ lemma landing {φ : X125 → X125 → F} {θ : C → Y125 → F}
     unfold T3 cell lamOf
     dsimp only
     simp only [ite_true]
-    by_cases h : Cq = (Q.1, Q.2 + 2) <;> (simp [h]; ring)
+    by_cases h : Cq = (Q.1, Q.2 + 2) <;> first | (simp [h]; ring) | simp [h]
   · -- delta = 2: spike + mu
     simp only [ite_false, ite_true,
       show ¬((2 : Fin 3) = 1) by decide,
