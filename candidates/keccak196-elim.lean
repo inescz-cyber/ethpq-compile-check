@@ -3369,6 +3369,7 @@ theorem cp_Wpair_restriction_ge_196 {r : ℕ}
     196 ≤ r :=
   cp_tCore_ge_196 (CPle.congr (fun X Y Z => (tCore_eq_Wpair X Y Z).symm) h)
 
+end Keccak196Elim
 
 /-! ## Lower bound 196 over every nontrivial commutative ring -/
 
