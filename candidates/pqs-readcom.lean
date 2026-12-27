@@ -263,7 +263,8 @@ theorem jPort_mulVec_single_apply (i : Fin k) (x₀ : X) (a : Option Y)
       simp
     · have hne : ¬ ((tic' = tic ∧ z' = z) ∧ e' = e) :=
         fun ⟨⟨h1, h2⟩, h3⟩ ↦ h (by simp [h1, h2, h3])
-      rw [ite_eq_right hne, ite_eq_right h]
+      rw [ite_eq_right hne, zero_mul,
+        ite_eq_right (fun h' ↦ hne ⟨⟨h'.1, h'.2.1⟩, h'.2.2⟩)]
   · intro b _ hb
     simp [hb]
   · simp
@@ -330,7 +331,10 @@ theorem jPort_some_mulVec_single (i : Fin k) (x₀ : X) (y : Y) (tic : TpIC k Cm
         subst hSeq
         refine ⟨fun j hj ↦ by simp [fill, Function.update_of_ne hj], fun x hx ↦ ?_, ?_⟩
         · simp [fill, Function.update_of_ne hx, Database.empty]
-        · exact Option.some_ne_none y'
+        · have hcell : fill (fun _ ↦ Database.empty) i x₀ y' i x₀ = some y' := by
+            simp [fill]
+          rw [hcell]
+          exact Option.some_ne_none y'
       · simp [hSeq]
   funext ⟨⟨⟨tic', z'⟩, e'⟩, S⟩
   rw [jPort_mulVec_single_apply]
@@ -341,7 +345,7 @@ theorem jPort_some_mulVec_single (i : Fin k) (x₀ : X) (y : Y) (tic : TpIC k Cm
       basR, Prod.mk.injEq, and_self, true_and]
     by_cases hcond : (∀ j, j ≠ i → S j = Database.empty) ∧
         (∀ x, x ≠ x₀ → S i x = none)
-    · simp only [hcond, ite_true]
+    · rw [ite_eq_left hcond]
       by_cases hcell : S i x₀ = none
       · have hSeq : S = fun _ ↦ Database.empty := by
           funext j
@@ -370,17 +374,19 @@ theorem jPort_some_mulVec_single (i : Fin k) (x₀ : X) (y : Y) (tic : TpIC k Cm
         subst h
         exact ⟨fun j _ ↦ rfl, fun x _ ↦ rfl⟩
       rw [ite_eq_right hcond, hsum,
-        ite_eq_right (fun h ↦ hcond ⟨h.1, h.2.1⟩)]
-      simp [hSne]
+        ite_eq_right (show ¬ ((∀ j, j ≠ i → S j = Database.empty) ∧
+            (∀ x, x ≠ x₀ → S i x = none) ∧ S i x₀ ≠ none) from
+          fun h ↦ hcond ⟨h.1, h.2.1⟩)]
+      simp only [hSne, ite_false, mul_zero, add_zero, mul_zero]
   · simp only [hout, ite_false]
     simp only [Pi.smul_apply, Pi.add_apply, Finset.sum_apply, smul_eq_mul, Pi.single_apply,
       basR, Prod.mk.injEq]
-    have h1 : ¬ ((tic' = tic ∧ z' = z) ∧ e' = e ∧ S = fun _ ↦ Database.empty) := by
-      rintro ⟨⟨h1, h2⟩, h3, -⟩
+    have h1 : ¬ (tic' = tic ∧ z' = z ∧ e' = e ∧ S = fun _ ↦ Database.empty) := by
+      rintro ⟨h1, h2, h3, -⟩
       exact hout (Prod.ext h1 (Prod.ext h2 h3))
-    have h2 : ∀ y' : Y, ¬ ((tic' = tic ∧ z' = z) ∧ e' = e ∧
+    have h2 : ∀ y' : Y, ¬ (tic' = tic ∧ z' = z ∧ e' = e ∧
         S = fill (fun _ ↦ Database.empty) i x₀ y') := by
-      rintro y' ⟨⟨h1, h2⟩, h3, -⟩
+      rintro y' ⟨h1, h2, h3, -⟩
       exact hout (Prod.ext h1 (Prod.ext h2 h3))
     simp only [h1, h2, ite_false, mul_zero, Finset.sum_const_zero, add_zero, mul_zero]
 
@@ -459,8 +465,8 @@ theorem sum_norm_defect_some (i : Fin k) (x₀ : X) (y : Y) (tic : TpIC k Cm) (e
       Fintype.sum_prod_type]
     refine Finset.sum_congr rfl fun y' _ ↦ ?_
     simp only [Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false]
-    rw [smul_sub, smul_smul, smul_smul, mul_one, mul_neg, mul_one, neg_smul,
-      sub_eq_add_neg, add_comm]
+    simp only [mul_one, mul_neg, neg_smul]
+    rw [smul_smul, smul_sub, sub_eq_add_neg, add_comm]
   rw [hvec, sum_norm_sq_sum_single]
   · rw [Fintype.sum_prod_type]
     simp only [Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false]
@@ -573,7 +579,7 @@ theorem readError_witness_eq (i : Fin k) (x₀ : X) (tic : TpIC k Cm)
   have hnorm : ∑ p, ‖a p‖ ^ 2 ≤ 1 := by
     have h1 : ∑ p, ‖a p‖ ^ 2 = 1 := by
       simp only [ha, Pi.single_apply, apply_ite (‖·‖ ^ 2), norm_one, norm_zero, ne_eq,
-        OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, Finset.sum_ite_eq', Finset.mem_univ,
+        OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, one_pow, Finset.sum_ite_eq', Finset.mem_univ,
         ite_true]
     rw [h1]
   have htr : (vecMulVec a (star a)).trace.re ≤ 1 := by
@@ -602,7 +608,7 @@ theorem readError_witness_eq (i : Fin k) (x₀ : X) (tic : TpIC k Cm)
     congr 1 <;> simp [ha, lift_single, basR]
   unfold readComError
   rw [tsum_fintype, Fintype.sum_unique]
-  rw [hjoint]
+  simp only [hjoint]
   rw [← ENNReal.ofReal_sum_of_nonneg (fun a' _ ↦
     ((posSemidef_vecMulVec_self_star _).mul_mul_conjTranspose_same _).trace_re_nonneg)]
   congr 1
@@ -893,7 +899,7 @@ theorem result :
             code x ρ c ≤ κ t) →
       ∀ t, 2 * (1 - (Fintype.card Y : ℝ≥0∞)⁻¹) / (Fintype.card Y : ℝ≥0∞) ≤ κ t) := by
   refine ⟨fun ME code i tic x₀ hY ↦ ⟨?_, fun κ hκ t ↦ ?_⟩,
-    fun enc d code κ hY hk hκ t ↦ merkle_readBound_le.{v, w} enc d code hY hk hκ t⟩
+    fun enc _ d code κ hY hk hκ t ↦ merkle_readBound_le.{v, w} enc d code hY hk hκ t⟩
   · obtain ⟨ρ, hρ⟩ := readError_witness_eq.{v, w} ME code i x₀ tic (by omega)
     refine ⟨ρ, hρ.trans (congrArg ENNReal.ofReal ?_)⟩
     congr 2
