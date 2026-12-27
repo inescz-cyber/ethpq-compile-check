@@ -1098,24 +1098,22 @@ abbrev TripleIdx := {q : (Fin 5 × Fin 5) × (Fin 5 × Fin 5) ×
 
 lemma tripleIdx_card : Fintype.card TripleIdx = 2300 := by decide
 
-/-- Representative predicate: selects exactly one coefficient from
-each parameter component (size at least four, star singleton, or
-undetermined singleton) and none from a determined component.
-Rows are relative to `2u`, coordinates `t` relative to `x`, where
-`bp = (x, x + u, x + u + δ)`. -/
-def repBool (a b c : Fin 5 × Fin 5) (bp : Fin 5 × Fin 5 × Fin 5) :
-    Bool :=
-  let x := bp.1
-  let u := bp.2.1 - x
-  let δ := bp.2.2 - bp.2.1
-  let cnt : Fin 5 → ℕ := fun r =>
-    (if a.1 = 2 * u + r then 1 else 0) +
-    (if b.1 = 2 * u + r then 1 else 0) +
-    (if c.1 = 2 * u + r then 1 else 0)
-  let ex : Fin 5 → Fin 5 → Bool := fun r t =>
-    (a.1 = 2 * u + r && a.2 = x + t) ||
-    (b.1 = 2 * u + r && b.2 = x + t) ||
-    (c.1 = 2 * u + r && c.2 = x + t)
+/-- Row counts of the three points, rows relative to `2u`. -/
+def repCnt (u : Fin 5) (a b c : Fin 5 × Fin 5) (r : Fin 5) : ℕ :=
+  (if a.1 = 2 * u + r then 1 else 0) +
+  (if b.1 = 2 * u + r then 1 else 0) +
+  (if c.1 = 2 * u + r then 1 else 0)
+
+/-- Existence of a point at relative row `r`, relative coordinate `t`. -/
+def repEx (x u : Fin 5) (a b c : Fin 5 × Fin 5) (r t : Fin 5) : Bool :=
+  (a.1 = 2 * u + r && a.2 = x + t) ||
+  (b.1 = 2 * u + r && b.2 = x + t) ||
+  (c.1 = 2 * u + r && c.2 = x + t)
+
+/-- Representative core: depends only on `δ` and the symmetric
+statistics `cnt`/`ex`, never on the order of the three points. -/
+def repCore (δ : Fin 5) (cnt : Fin 5 → ℕ)
+    (ex : Fin 5 → Fin 5 → Bool) : Bool :=
   let alive : Bool :=
     if δ = 3 then decide (1 ≤ cnt 0)
     else if δ = 4 then decide (1 ≤ cnt 1)
@@ -1163,6 +1161,208 @@ def repBool (a b c : Fin 5 × Fin 5) (bp : Fin 5 × Fin 5 × Fin 5) :
        (decide ((cnt 2 = 1 ∨ cnt 4 = 1) ∧ cnt 0 = 1 ∧ cnt 3 = 1) &&
          ex 0 2)))
   else false
+
+/-- Representative predicate: selects exactly one coefficient from
+each parameter component (size at least four, star singleton, or
+undetermined singleton) and none from a determined component.
+Rows are relative to `2u`, coordinates `t` relative to `x`, where
+`bp = (x, x + u, x + u + δ)`. -/
+def repBool (a b c : Fin 5 × Fin 5) (bp : Fin 5 × Fin 5 × Fin 5) :
+    Bool :=
+  repCore (bp.2.2 - bp.2.1) (repCnt (bp.2.1 - bp.1) a b c)
+    (repEx bp.1 (bp.2.1 - bp.1) a b c)
+
+/-- Distinct offsets give distinct rows/coordinates in `Fin 5`.
+The simp lemma the det callers were missing. -/
+lemma fin5_add_left_ne : ∀ (x i j : Fin 5), i ≠ j → x + i ≠ x + j := by
+  decide
+
+/-- Per-`δ` equations for `repCore`: only one branch survives.
+Each is `rfl`: the `δ` literal reduces the two if-chains. -/
+lemma repCore_three (cnt : Fin 5 → ℕ) (ex : Fin 5 → Fin 5 → Bool) :
+    repCore 3 cnt ex = decide (1 ≤ cnt 0) &&
+      (if cnt 0 = 1 then
+        ex 0 0 || (ex 0 1 && (ex 2 1 || ex 2 2 ||
+          decide (1 ≤ cnt 2 ∧ 1 ≤ cnt 3)))
+       else if cnt 0 = 2 then
+        ex 0 1 || (decide (cnt 2 = 1) && (ex 2 1 || ex 2 2))
+       else decide (cnt 0 = 3)) := rfl
+
+lemma repCore_four (cnt : Fin 5 → ℕ) (ex : Fin 5 → Fin 5 → Bool) :
+    repCore 4 cnt ex = decide (1 ≤ cnt 1) &&
+      (if cnt 1 = 1 then
+        ex 1 0 || (ex 1 2 && decide (1 ≤ cnt 3) &&
+          (ex 3 1 || ex 3 2 || decide (1 ≤ cnt 4)))
+       else if cnt 1 = 2 then
+        ex 1 2 || (decide (cnt 3 = 1) && (ex 3 1 || ex 3 2))
+       else decide (cnt 1 = 3)) := rfl
+
+lemma repCore_one (cnt : Fin 5 → ℕ) (ex : Fin 5 → Fin 5 → Bool) :
+    repCore 1 cnt ex = decide (1 ≤ cnt 0 ∧ 1 ≤ cnt 1) &&
+      ((decide (cnt 0 = 2 ∧ cnt 1 = 1) && ex 1 0) ||
+       (decide (cnt 0 = 1 ∧ cnt 1 = 2) && ex 0 0) ||
+       (decide ((cnt 2 = 1 ∨ cnt 4 = 1) ∧ cnt 0 = 1 ∧ cnt 1 = 1) &&
+         ex 0 0 && ex 1 0) ||
+       (decide (cnt 3 = 1 ∧ cnt 0 = 1 ∧ cnt 1 = 1) && ex 1 0 &&
+         (ex 0 0 || ex 0 1 || ex 0 2))) := rfl
+
+lemma repCore_zero (cnt : Fin 5 → ℕ) (ex : Fin 5 → Fin 5 → Bool) :
+    repCore 0 cnt ex =
+      (decide (1 ≤ cnt 1 ∧ 1 ≤ cnt 3) && (ex 3 1 || ex 3 2 ||
+        decide (1 ≤ cnt 4))) &&
+      ((decide (cnt 1 = 2 ∧ cnt 3 = 1) && ex 3 1) ||
+       (decide (cnt 4 = 1 ∧ cnt 1 = 1 ∧ cnt 3 = 1) && ex 1 2 &&
+         (ex 3 1 || ex 3 2)) ||
+       (decide (cnt 1 = 1 ∧ cnt 4 = 0) && ex 1 2 && ex 3 1)) := rfl
+
+lemma repCore_two (cnt : Fin 5 → ℕ) (ex : Fin 5 → Fin 5 → Bool) :
+    repCore 2 cnt ex =
+      (decide (1 ≤ cnt 0 ∧ 1 ≤ cnt 3) && (ex 0 1 || ex 0 2 ||
+        decide (1 ≤ cnt 1))) &&
+      (decide (cnt 3 = 2 ∧ cnt 0 = 1) ||
+       (ex 3 1 &&
+         ((decide (cnt 0 = 2 ∧ cnt 3 = 1) && ex 0 2) ||
+          (decide (cnt 0 = 1 ∧ cnt 1 = 1 ∧ cnt 3 = 1) &&
+            (ex 0 1 || ex 0 2)) ||
+          (decide ((cnt 2 = 1 ∨ cnt 4 = 1) ∧ cnt 0 = 1 ∧ cnt 3 = 1) &&
+            ex 0 2)))) := rfl
+
+lemma repBool_d3 (x u : Fin 5) (a b c : Fin 5 × Fin 5) :
+    repBool a b c (x, x + u, x + u + 3) =
+      decide (1 ≤ repCnt u a b c 0) &&
+        (if repCnt u a b c 0 = 1 then
+          repEx x u a b c 0 0 || (repEx x u a b c 0 1 &&
+            (repEx x u a b c 2 1 || repEx x u a b c 2 2 ||
+              decide (1 ≤ repCnt u a b c 2 ∧
+                1 ≤ repCnt u a b c 3)))
+         else if repCnt u a b c 0 = 2 then
+          repEx x u a b c 0 1 ||
+            (decide (repCnt u a b c 2 = 1) &&
+              (repEx x u a b c 2 1 || repEx x u a b c 2 2))
+         else decide (repCnt u a b c 0 = 3)) := by
+  have hu : (x + u) - x = u := by
+    clear * - x u; decide +revert
+  have hδ : (x + u + 3) - (x + u) = 3 := by
+    clear * - x u; decide +revert
+  dsimp only [repBool]
+  rw [hu, hδ]
+  exact repCore_three _ _
+
+lemma repBool_d4 (x u : Fin 5) (a b c : Fin 5 × Fin 5) :
+    repBool a b c (x, x + u, x + u + 4) =
+      decide (1 ≤ repCnt u a b c 1) &&
+        (if repCnt u a b c 1 = 1 then
+          repEx x u a b c 1 0 || (repEx x u a b c 1 2 &&
+            decide (1 ≤ repCnt u a b c 3) &&
+            (repEx x u a b c 3 1 || repEx x u a b c 3 2 ||
+              decide (1 ≤ repCnt u a b c 4)))
+         else if repCnt u a b c 1 = 2 then
+          repEx x u a b c 1 2 ||
+            (decide (repCnt u a b c 3 = 1) &&
+              (repEx x u a b c 3 1 || repEx x u a b c 3 2))
+         else decide (repCnt u a b c 1 = 3)) := by
+  have hu : (x + u) - x = u := by
+    clear * - x u; decide +revert
+  have hδ : (x + u + 4) - (x + u) = 4 := by
+    clear * - x u; decide +revert
+  dsimp only [repBool]
+  rw [hu, hδ]
+  exact repCore_four _ _
+
+lemma repBool_d1 (x u : Fin 5) (a b c : Fin 5 × Fin 5) :
+    repBool a b c (x, x + u, x + u + 1) =
+      decide (1 ≤ repCnt u a b c 0 ∧ 1 ≤ repCnt u a b c 1) &&
+        ((decide (repCnt u a b c 0 = 2 ∧ repCnt u a b c 1 = 1) &&
+            repEx x u a b c 1 0) ||
+         (decide (repCnt u a b c 0 = 1 ∧ repCnt u a b c 1 = 2) &&
+            repEx x u a b c 0 0) ||
+         (decide ((repCnt u a b c 2 = 1 ∨ repCnt u a b c 4 = 1) ∧
+              repCnt u a b c 0 = 1 ∧ repCnt u a b c 1 = 1) &&
+            repEx x u a b c 0 0 && repEx x u a b c 1 0) ||
+         (decide (repCnt u a b c 3 = 1 ∧ repCnt u a b c 0 = 1 ∧
+              repCnt u a b c 1 = 1) && repEx x u a b c 1 0 &&
+            (repEx x u a b c 0 0 || repEx x u a b c 0 1 ||
+              repEx x u a b c 0 2))) := by
+  have hu : (x + u) - x = u := by
+    clear * - x u; decide +revert
+  have hδ : (x + u + 1) - (x + u) = 1 := by
+    clear * - x u; decide +revert
+  dsimp only [repBool]
+  rw [hu, hδ]
+  exact repCore_one _ _
+
+lemma repBool_d0 (x u : Fin 5) (a b c : Fin 5 × Fin 5) :
+    repBool a b c (x, x + u, x + u) =
+      (decide (1 ≤ repCnt u a b c 1 ∧ 1 ≤ repCnt u a b c 3) &&
+        (repEx x u a b c 3 1 || repEx x u a b c 3 2 ||
+          decide (1 ≤ repCnt u a b c 4))) &&
+      ((decide (repCnt u a b c 1 = 2 ∧ repCnt u a b c 3 = 1) &&
+          repEx x u a b c 3 1) ||
+       (decide (repCnt u a b c 4 = 1 ∧ repCnt u a b c 1 = 1 ∧
+            repCnt u a b c 3 = 1) && repEx x u a b c 1 2 &&
+          (repEx x u a b c 3 1 || repEx x u a b c 3 2)) ||
+       (decide (repCnt u a b c 1 = 1 ∧ repCnt u a b c 4 = 0) &&
+          repEx x u a b c 1 2 && repEx x u a b c 3 1)) := by
+  have hu : (x + u) - x = u := by
+    clear * - x u; decide +revert
+  have hδ : (x + u) - (x + u) = 0 := by
+    clear * - x u; decide +revert
+  dsimp only [repBool]
+  rw [hu, hδ]
+  exact repCore_zero _ _
+
+lemma repBool_d2 (x u : Fin 5) (a b c : Fin 5 × Fin 5) :
+    repBool a b c (x, x + u, x + u + 2) =
+      (decide (1 ≤ repCnt u a b c 0 ∧ 1 ≤ repCnt u a b c 3) &&
+        (repEx x u a b c 0 1 || repEx x u a b c 0 2 ||
+          decide (1 ≤ repCnt u a b c 1))) &&
+      (decide (repCnt u a b c 3 = 2 ∧ repCnt u a b c 0 = 1) ||
+       (repEx x u a b c 3 1 &&
+         ((decide (repCnt u a b c 0 = 2 ∧ repCnt u a b c 3 = 1) &&
+              repEx x u a b c 0 2) ||
+          (decide (repCnt u a b c 0 = 1 ∧ repCnt u a b c 1 = 1 ∧
+              repCnt u a b c 3 = 1) &&
+            (repEx x u a b c 0 1 || repEx x u a b c 0 2)) ||
+          (decide ((repCnt u a b c 2 = 1 ∨ repCnt u a b c 4 = 1) ∧
+                repCnt u a b c 0 = 1 ∧ repCnt u a b c 3 = 1) &&
+              repEx x u a b c 0 2)))) := by
+  have hu : (x + u) - x = u := by
+    clear * - x u; decide +revert
+  have hδ : (x + u + 2) - (x + u) = 2 := by
+    clear * - x u; decide +revert
+  dsimp only [repBool]
+  rw [hu, hδ]
+  exact repCore_two _ _
+
+lemma repCnt_swap12 (u : Fin 5) (a b c : Fin 5 × Fin 5) :
+    repCnt u b a c = repCnt u a b c := by
+  funext r
+  unfold repCnt
+  split_ifs <;> omega
+
+lemma repCnt_swap23 (u : Fin 5) (a b c : Fin 5 × Fin 5) :
+    repCnt u a c b = repCnt u a b c := by
+  funext r
+  unfold repCnt
+  split_ifs <;> omega
+
+lemma repEx_swap12 (x u : Fin 5) (a b c : Fin 5 × Fin 5) :
+    repEx x u b a c = repEx x u a b c := by
+  funext r t
+  unfold repEx
+  generalize h1 : (a.1 = 2 * u + r && a.2 = x + t) = p
+  generalize h2 : (b.1 = 2 * u + r && b.2 = x + t) = q
+  generalize h3 : (c.1 = 2 * u + r && c.2 = x + t) = s
+  cases p <;> cases q <;> cases s <;> rfl
+
+lemma repEx_swap23 (x u : Fin 5) (a b c : Fin 5 × Fin 5) :
+    repEx x u a c b = repEx x u a b c := by
+  funext r t
+  unfold repEx
+  generalize h1 : (a.1 = 2 * u + r && a.2 = x + t) = p
+  generalize h2 : (b.1 = 2 * u + r && b.2 = x + t) = q
+  generalize h3 : (c.1 = 2 * u + r && c.2 = x + t) = s
+  cases p <;> cases q <;> cases s <;> rfl
 
 /-- Parameter index type: the 20275 representative coefficients. -/
 abbrev ParamIdx := {q : TripleIdx × (Fin 5 × Fin 5 × Fin 5) //
@@ -1853,6 +2053,87 @@ lemma comp_E (x u t1 : Fin 5) {s : Fin 5 × Fin 5}
   rw [hsum1, hsum2, hsum3, hsum4] at h
   linear_combination -h
 
+include heq
+/-- Mirror of `comp_E`: a `δ = 2` coefficient whose row-`0` point is
+at `x + 1` equals the `δ = 0` coefficient at `u + 1` with that point
+moved to `x + 2`. -/
+lemma comp_F (x u : Fin 5) {s : Fin 5 × Fin 5}
+    (hs1 : s.1 ≠ 2 * u + 1)
+    (hs0 : s.1 = 2 * u → s.2 ≠ x + 1 ∧ s.2 ≠ x + 2) :
+    lam (2 * u, x + 1) s (2 * u + 3, x + 1) (x, x + u, x + u + 2) =
+      lam (2 * u, x + 2) s (2 * u + 3, x + 1)
+        (x, x + u + 1, x + u + 1) := by
+  have hd1 : ∀ t : Fin 5,
+      lam (2 * u, t) s (2 * u + 3, x + 1) (x, x + u, x + u + 1) = 0 := by
+    intro t
+    exact dead_d1 heq x u (Or.inr
+      ⟨by clear * - u; decide +revert, hs1,
+        by clear * - u; decide +revert⟩)
+  have h := heq (2 * u, x + 2) (2 * u, x + 1) s (2 * u + 3, x + 1)
+    (d12Of x (2 * u) false false)
+  have hsum1 : (∑ bp, lam (2 * u, x + 1) s (2 * u + 3, x + 1) bp *
+        Tval F bp (2 * u, x + 2) (d12Of x (2 * u) false false)) =
+      lam (2 * u, x + 1) s (2 * u + 3, x + 1) (x, x + u, x + u + 2) := by
+    rw [sum_Tval_pair (bp0 := (x, x + u, x + u + 2))
+      (bp1 := (x, x + u, x + u + 1))
+      (by clear * - x u; decide +revert)
+      (by clear * - x u; decide +revert)
+      (entry_pivot_d1a x u (x + 2))
+      (fun bp h0 h1' hbp => by
+        rcases supp_pivot_d1a x u (x + 2) bp hbp with rfl |
+          ⟨-, ht⟩ | ⟨rfl, -⟩ | ⟨-, ht, -⟩
+        · exact absurd rfl h1'
+        · exact absurd ht (by clear * - x; decide +revert)
+        · exact absurd rfl h0
+        · exact absurd ht (by clear * - x; decide +revert)),
+      hd1 (x + 1), add_zero]
+  have hsum2 : (∑ bp, lam (2 * u, x + 2) s (2 * u + 3, x + 1) bp *
+        Tval F bp (2 * u, x + 1) (d12Of x (2 * u) false false)) =
+      lam (2 * u, x + 2) s (2 * u + 3, x + 1)
+        (x, x + u + 1, x + u + 1) := by
+    rw [sum_Tval_pair (bp0 := (x, x + u + 1, x + u + 1))
+      (bp1 := (x, x + u, x + u + 1))
+      (by clear * - x u; decide +revert)
+      (by clear * - x u; decide +revert)
+      (entry_pivot_d1a x u (x + 1))
+      (fun bp h0 h1' hbp => by
+        rcases supp_pivot_d1a x u (x + 1) bp hbp with rfl |
+          ⟨rfl, -⟩ | ⟨-, ht⟩ | ⟨-, -, ht⟩
+        · exact absurd rfl h1'
+        · exact absurd rfl h0
+        · exact absurd ht (by clear * - x; decide +revert)
+        · exact absurd ht (by clear * - x; decide +revert)),
+      hd1 (x + 2), add_zero]
+  have hsum3 : (∑ bp, lam (2 * u, x + 2) (2 * u, x + 1)
+        (2 * u + 3, x + 1) bp *
+        Tval F bp s (d12Of x (2 * u) false false)) = 0 := by
+    by_cases hsrow : s.1 = 2 * u
+    · obtain ⟨ht1, ht2⟩ := hs0 hsrow
+      have hs' : s = (2 * u, s.2) := Prod.ext hsrow rfl
+      rw [hs']
+      refine (sum_Tval_single (bp0 := (x, x + u, x + u + 1))
+        (entry_pivot_d1a x u s.2)
+        (fun bp hne hbp => ?_)).trans ?_
+      · rcases supp_pivot_d1a x u s.2 bp hbp with rfl |
+          ⟨-, ht⟩ | ⟨-, ht⟩ | ⟨-, ht, -⟩
+        · exact absurd rfl hne
+        · exact absurd ht ht1
+        · exact absurd ht ht2
+        · exact absurd ht ht1
+      · exact dead_d1 heq x u (Or.inr
+          ⟨by clear * - u; decide +revert,
+            by clear * - u; decide +revert,
+            by clear * - u; decide +revert⟩)
+    · exact sum_Tval_zero (fun bp hbp =>
+        absurd (Tbool_row hbp).2 hsrow)
+  have hsum4 : (∑ bp, lam (2 * u, x + 2) (2 * u, x + 1) s bp *
+        Tval F bp (2 * u + 3, x + 1)
+          (d12Of x (2 * u) false false)) = 0 :=
+    sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2
+      (by clear * - u; decide +revert))
+  rw [hsum1, hsum2, hsum3, hsum4] at h
+  linear_combination h
+
 end StageC
 
 /-! ### Stage D: determined components -/
@@ -2150,15 +2431,15 @@ lemma repBool_swap12 : ∀ (a b c : Fin 5 × Fin 5)
     (bp : Fin 5 × Fin 5 × Fin 5),
     repBool b a c bp = repBool a b c bp := by
   intro a b c bp
-  simp only [repBool]
-  split_ifs <;> simp [add_comm, add_left_comm, or_comm, or_left_comm]
+  dsimp only [repBool]
+  rw [repCnt_swap12, repEx_swap12]
 
 lemma repBool_swap23 : ∀ (a b c : Fin 5 × Fin 5)
     (bp : Fin 5 × Fin 5 × Fin 5),
     repBool a c b bp = repBool a b c bp := by
   intro a b c bp
-  simp only [repBool]
-  split_ifs <;> simp [add_comm, add_left_comm, or_comm, or_left_comm]
+  dsimp only [repBool]
+  rw [repCnt_swap23, repEx_swap23]
 
 lemma repBool_cyc : ∀ (a b c : Fin 5 × Fin 5)
     (bp : Fin 5 × Fin 5 × Fin 5),
@@ -2324,16 +2605,35 @@ lemma shiftPt_neg_shiftPt (x u : Fin 5) (p : Fin 5 × Fin 5) :
   apply Prod.ext <;> simp only [shiftPt] <;>
     generalize p.1 = y <;> generalize p.2 = t <;> decide +revert
 
-lemma repBool_shift (x u δ : Fin 5) (a b c : Fin 5 × Fin 5) :
-    repBool (shiftPt x u a) (shiftPt x u b) (shiftPt x u c)
-        (0, 0, δ) =
-      repBool a b c (x, x + u, x + u + δ) := by
+lemma repCnt_shift (x u : Fin 5) (a b c : Fin 5 × Fin 5) :
+    repCnt 0 (shiftPt x u a) (shiftPt x u b) (shiftPt x u c) =
+      repCnt u a b c := by
+  have hrow : ∀ y r : Fin 5, (y - 2 * u = r) ↔ y = 2 * u + r := by
+    decide +revert
+  funext r
+  simp only [repCnt, shiftPt, mul_zero, zero_add, hrow]
+
+lemma repEx_shift (x u : Fin 5) (a b c : Fin 5 × Fin 5) :
+    repEx 0 0 (shiftPt x u a) (shiftPt x u b) (shiftPt x u c) =
+      repEx x u a b c := by
   have hrow : ∀ y r : Fin 5, (y - 2 * u = r) ↔ y = 2 * u + r := by
     decide +revert
   have ht : ∀ t s : Fin 5, (t - x = s) ↔ t = x + s := by
     decide +revert
-  simp only [repBool, shiftPt, hrow, ht]
-  split_ifs <;> simp [add_comm, add_left_comm, or_comm, or_left_comm]
+  funext r t
+  simp only [repEx, shiftPt, mul_zero, zero_add, hrow, ht]
+
+lemma repBool_shift (x u δ : Fin 5) (a b c : Fin 5 × Fin 5) :
+    repBool (shiftPt x u a) (shiftPt x u b) (shiftPt x u c)
+        (0, 0, δ) =
+      repBool a b c (x, x + u, x + u + δ) := by
+  have hu : (x + u) - x = u := by
+    clear * - x u; decide +revert
+  have hδ : (x + u + δ) - (x + u) = δ := by
+    clear * - x u δ; decide +revert
+  dsimp only [repBool]
+  simp only [hu, hδ, sub_zero]
+  rw [repCnt_shift, repEx_shift]
 
 /-- Translate a sorted triple and re-sort. -/
 def shiftTriple (x u : Fin 5) (q : TripleIdx) : TripleIdx :=
@@ -2580,80 +2880,75 @@ lemma companion_d4_dead (x u : Fin 5) {s1 s2 : Fin 5 × Fin 5}
     clear * - u; decide +revert
 
 include halt0 halt hcyc heq hpar
-set_option maxRecDepth 1048576 in
-set_option maxHeartbeats 0 in
 lemma det_d3_one (x u tc : Fin 5) {s1 s2 : Fin 5 × Fin 5}
     (h1 : s1.1 ≠ 2 * u) (h2 : s2.1 ≠ 2 * u) :
     lam (2 * u, tc) s1 s2 (x, x + u, x + u + 3) = 0 := by
   by_cases hstar : tc = x + 1 ∧ compAlive3 x u s1 s2
   · obtain ⟨rfl, hP⟩ := hstar
     refine rep_zero' halt0 halt hcyc hpar ?_
-    have hu : (x + u) - x = u := by
-      clear * - x u; decide +revert
-    have hδ : (x + u + 3) - (x + u) = 3 := by
-      clear * - x u; decide +revert
     rcases hP with ⟨hr, ht⟩ | ⟨hr, ht⟩ | ⟨hr2, hr3⟩
-    · simp [repBool, hu, hδ, h1, h2, hr, ht, compAlive3] <;>
-        split_ifs <;> simp_all <;> omega
-    · simp [repBool, hu, hδ, h1, h2, hr, ht, compAlive3] <;>
-        split_ifs <;> simp_all <;> omega
-    · simp [repBool, hu, hδ, h1, h2, hr2, hr3, compAlive3] <;>
-        split_ifs <;> simp_all <;> omega
+    · rcases ht with ht | ht <;> rw [repBool_d3] <;>
+        simp [repCnt, repEx, fin5_add_left_ne, h1, h2, hr, ht]
+    · rcases ht with ht | ht <;> rw [repBool_d3] <;>
+        simp [repCnt, repEx, fin5_add_left_ne, h1, h2, hr, ht]
+    · rcases hr2 with hr2 | hr2 <;> rcases hr3 with hr3 | hr3 <;>
+        rw [repBool_d3] <;>
+        simp [repCnt, repEx, fin5_add_left_ne, h1, h2, hr2, hr3]
   · rw [comp_d3 heq x u tc h1 h2 (fun htc =>
       companion_d3_dead halt0 halt hcyc heq x u h1 h2 (fun hP =>
         hstar ⟨htc, hP⟩))]
     refine rep_zero' halt0 halt hcyc hpar ?_
-    have hu : (x + u) - x = u := by
-      clear * - x u; decide +revert
-    have hδ : (x + u + 3) - (x + u) = 3 := by
-      clear * - x u; decide +revert
-    simp [repBool, hu, hδ, h1, h2]
+    rw [repBool_d3]
+    simp [repCnt, repEx, fin5_add_left_ne, h1, h2]
 
 include halt0 halt hcyc heq hpar
-set_option maxRecDepth 1048576 in
-set_option maxHeartbeats 0 in
 lemma det_d4_one (x u tc : Fin 5) {s1 s2 : Fin 5 × Fin 5}
     (h1 : s1.1 ≠ 2 * u + 1) (h2 : s2.1 ≠ 2 * u + 1) :
     lam (2 * u + 1, tc) s1 s2 (x, x + u, x + u + 4) = 0 := by
   by_cases hstar : tc = x + 2 ∧ compAlive4 x u s1 s2
   · obtain ⟨rfl, hP⟩ := hstar
     refine rep_zero' halt0 halt hcyc hpar ?_
-    have hu : (x + u) - x = u := by
-      clear * - x u; decide +revert
-    have hδ : (x + u + 4) - (x + u) = 4 := by
-      clear * - x u; decide +revert
     obtain ⟨hr3, hgood⟩ := hP
     rcases hr3 with hr | hr <;> rcases hgood with ⟨hr', ht⟩ |
-      ⟨hr', ht⟩ | hr' | hr' <;>
-      simp [repBool, hu, hδ, h1, h2, hr, hr'] <;>
-      simp_all <;> tauto
+      ⟨hr', ht⟩ | hr' | hr'
+    · rcases ht with ht | ht <;> rw [repBool_d4] <;>
+        simp [repCnt, repEx, fin5_add_left_ne, h1, h2, hr, hr', ht]
+    · rcases ht with ht | ht <;> rw [repBool_d4] <;>
+        simp [repCnt, repEx, fin5_add_left_ne, h1, h2, hr, hr', ht]
+    · rw [repBool_d4]
+      simp [repCnt, repEx, fin5_add_left_ne, h1, h2, hr, hr']
+    · rw [repBool_d4]
+      simp [repCnt, repEx, fin5_add_left_ne, h1, h2, hr, hr']
+    · rcases ht with ht | ht <;> rw [repBool_d4] <;>
+        simp [repCnt, repEx, fin5_add_left_ne, h1, h2, hr, hr', ht]
+    · rcases ht with ht | ht <;> rw [repBool_d4] <;>
+        simp [repCnt, repEx, fin5_add_left_ne, h1, h2, hr, hr', ht]
+    · rw [repBool_d4]
+      simp [repCnt, repEx, fin5_add_left_ne, h1, h2, hr, hr']
+    · rw [repBool_d4]
+      simp [repCnt, repEx, fin5_add_left_ne, h1, h2, hr, hr']
   · rw [comp_d4 heq x u tc h1 h2 (fun htc =>
       companion_d4_dead halt0 halt hcyc heq x u h1 h2 (fun hP =>
         hstar ⟨htc, hP⟩))]
     refine rep_zero' halt0 halt hcyc hpar ?_
-    have hu : (x + u) - x = u := by
-      clear * - x u; decide +revert
-    have hδ : (x + u + 4) - (x + u) = 4 := by
-      clear * - x u; decide +revert
-    simp [repBool, hu, hδ, h1, h2]
+    rw [repBool_d4]
+    simp [repCnt, repEx, fin5_add_left_ne, h1, h2]
 
 include halt0 halt hcyc heq hpar
 lemma det_d3_two (x u t1 t2 : Fin 5) {s : Fin 5 × Fin 5}
     (hs : s.1 ≠ 2 * u) :
     lam (2 * u, t1) (2 * u, t2) s (x, x + u, x + u + 3) = 0 := by
-  have hu : (x + u) - x = u := by
-    clear * - x u; decide +revert
-  have hδ : (x + u + 3) - (x + u) = 3 := by
-    clear * - x u; decide +revert
   by_cases ht : t1 = x + 1 ∨ t2 = x + 1
   · refine rep_zero' halt0 halt hcyc hpar ?_
-    rcases ht with rfl | rfl <;> simp [repBool, hu, hδ, hs]
+    rcases ht with rfl | rfl <;> rw [repBool_d3] <;>
+        simp [repCnt, repEx, fin5_add_left_ne, hs]
   · push Not at ht
     by_cases hunk : s.1 = 2 * u + 2 ∧ (s.2 = x + 1 ∨ s.2 = x + 2)
     · refine rep_zero' halt0 halt hcyc hpar ?_
       obtain ⟨hr, ht'⟩ := hunk
       rcases ht' with ht' | ht' <;>
-        simp [repBool, hu, hδ, hs, hr, ht', ht.1, ht.2]
+        rw [repBool_d3] <;>
+        simp [repCnt, repEx, fin5_add_left_ne, hs, hr, ht', ht.1, ht.2]
     · have hcomp : lam (2 * u, t1) (2 * u, t2) s
           (x, x + u + 1, x + u + 3) = 0 := by
         have hbp : (x, x + (u + 1), x + (u + 1) + 2) =
@@ -2693,31 +2988,29 @@ lemma det_d3_two (x u t1 t2 : Fin 5) {s : Fin 5 × Fin 5}
       rw [diag_d3 heq x u t1 t2 hs ht.1 ht.2 hcomp]
       have hstar1 : lam (2 * u, x + 1) (2 * u, t2) s
           (x, x + u, x + u + 3) = 0 :=
-        rep_zero' halt0 halt hcyc hpar (by
-          simp [repBool, hu, hδ, hs])
+        rep_zero' halt0 halt hcyc hpar (by rw [repBool_d3]
+          simp [repCnt, repEx, fin5_add_left_ne, hs])
       have hstar2 : lam (2 * u, x + 1) (2 * u, t1) s
           (x, x + u, x + u + 3) = 0 :=
-        rep_zero' halt0 halt hcyc hpar (by
-          simp [repBool, hu, hδ, hs])
+        rep_zero' halt0 halt hcyc hpar (by rw [repBool_d3]
+          simp [repCnt, repEx, fin5_add_left_ne, hs])
       rw [hstar1, hstar2, sub_zero]
 
 include halt0 halt hcyc heq hpar
 lemma det_d4_two (x u t1 t2 : Fin 5) {s : Fin 5 × Fin 5}
     (hs : s.1 ≠ 2 * u + 1) :
     lam (2 * u + 1, t1) (2 * u + 1, t2) s (x, x + u, x + u + 4) = 0 := by
-  have hu : (x + u) - x = u := by
-    clear * - x u; decide +revert
-  have hδ : (x + u + 4) - (x + u) = 4 := by
-    clear * - x u; decide +revert
   by_cases ht : t1 = x + 2 ∨ t2 = x + 2
   · refine rep_zero' halt0 halt hcyc hpar ?_
-    rcases ht with rfl | rfl <;> simp [repBool, hu, hδ, hs]
+    rcases ht with rfl | rfl <;> rw [repBool_d4] <;>
+        simp [repCnt, repEx, fin5_add_left_ne, hs]
   · push Not at ht
     by_cases hunk : s.1 = 2 * u + 3 ∧ (s.2 = x + 1 ∨ s.2 = x + 2)
     · refine rep_zero' halt0 halt hcyc hpar ?_
       obtain ⟨hr, ht'⟩ := hunk
       rcases ht' with ht' | ht' <;>
-        simp [repBool, hu, hδ, hs, hr, ht', ht.1, ht.2]
+        rw [repBool_d4] <;>
+        simp [repCnt, repEx, fin5_add_left_ne, hs, hr, ht', ht.1, ht.2]
     · have hcomp : lam (2 * u + 1, t1) (2 * u + 1, t2) s
           (x, x + u, x + u) = 0 := by
         by_cases hr : s.1 = 2 * u + 3
@@ -2740,133 +3033,57 @@ lemma det_d4_two (x u t1 t2 : Fin 5) {s : Fin 5 × Fin 5}
       rw [diag_d4 heq x u t1 t2 hs ht.1 ht.2 hcomp]
       have hstar1 : lam (2 * u + 1, x + 2) (2 * u + 1, t2) s
           (x, x + u, x + u + 4) = 0 :=
-        rep_zero' halt0 halt hcyc hpar (by
-          simp [repBool, hu, hδ, hs])
+        rep_zero' halt0 halt hcyc hpar (by rw [repBool_d4]
+          simp [repCnt, repEx, fin5_add_left_ne, hs])
       have hstar2 : lam (2 * u + 1, x + 2) (2 * u + 1, t1) s
           (x, x + u, x + u + 4) = 0 :=
-        rep_zero' halt0 halt hcyc hpar (by
-          simp [repBool, hu, hδ, hs])
+        rep_zero' halt0 halt hcyc hpar (by rw [repBool_d4]
+          simp [repCnt, repEx, fin5_add_left_ne, hs])
       rw [hstar1, hstar2, sub_zero]
 
 end KernelDet34
 
-/-! ### Generalised determination when the distinguished point is
-already at the star coordinate -/
-
-section StageDGen
-variable {F : Type*} [Field F]
-  {lam : (Fin 5 × Fin 5) → (Fin 5 × Fin 5) → (Fin 5 × Fin 5) →
-    (Fin 5 × Fin 5 × Fin 5) → F}
-  (heq : ∀ a1 a2 a3 a4 c,
-    (∑ bp, lam a2 a3 a4 bp * Tval F bp a1 c) -
-      (∑ bp, lam a1 a3 a4 bp * Tval F bp a2 c) +
-      (∑ bp, lam a1 a2 a4 bp * Tval F bp a3 c) -
-      (∑ bp, lam a1 a2 a3 bp * Tval F bp a4 c) = 0)
-
-include heq
-lemma det_d0_gen (x u p : Fin 5) {s1 s2 : Fin 5 × Fin 5}
-    (h1 : s1.1 ≠ 2 * u + 1) (h2 : s2.1 ≠ 2 * u + 1)
-    (hp : p ≠ x + 2) :
-    lam (2 * u + 1, x + 2) s1 s2 (x, x + u, x + u) =
-      lam (2 * u + 1, x + 2) s1 s2 (x, x + u, x + u + 4) -
-        lam (2 * u + 1, p) s1 s2 (x, x + u, x + u + 4) := by
-  have h := heq (2 * u + 1, p) (2 * u + 1, x + 2) s1 s2
-    (d12Of x (2 * u + 1) true false)
-  have hsum1 : (∑ bp, lam (2 * u + 1, x + 2) s1 s2 bp *
-        Tval F bp (2 * u + 1, p)
-          (d12Of x (2 * u + 1) true false)) =
-      lam (2 * u + 1, x + 2) s1 s2 (x, x + u, x + u + 4) :=
-    sum_Tval_single (entry_pivot_d4 x u p) (fun bp hne hbp => by
-      rcases supp_pivot_d4 x u p bp hbp with rfl | ⟨-, ht⟩
-      · exact absurd rfl hne
-      · exact absurd ht hp)
-  have hsum2 : (∑ bp, lam (2 * u + 1, p) s1 s2 bp *
-        Tval F bp (2 * u + 1, x + 2)
-          (d12Of x (2 * u + 1) true false)) =
-      lam (2 * u + 1, p) s1 s2 (x, x + u, x + u + 4) +
-        lam (2 * u + 1, p) s1 s2 (x, x + u, x + u) :=
-    sum_Tval_pair
-      (by clear * - x u; decide +revert)
-      (entry_pivot_d4 x u (x + 2))
-      (entry_pivot_d0b x u)
-      (fun bp h0 h1' hbp => by
-        rcases supp_pivot_d4 x u (x + 2) bp hbp with rfl | ⟨rfl, -⟩
-        · exact absurd rfl h0
-        · exact absurd rfl h1')
-  have hsum3 : (∑ bp, lam (2 * u + 1, p) (2 * u + 1, x + 2) s2 bp *
-        Tval F bp s1 (d12Of x (2 * u + 1) true false)) = 0 :=
-    sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2 h1)
-  have hsum4 : (∑ bp, lam (2 * u + 1, p) (2 * u + 1, x + 2) s1 bp *
-        Tval F bp s2 (d12Of x (2 * u + 1) true false)) = 0 :=
-    sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2 h2)
-  -- the pair sum is at the pivot point `(2u+1, p)`, not the target;
-  -- use instead the equation with the two row-1 points swapped
-  have h' := heq (2 * u + 1, x + 2) (2 * u + 1, p) s1 s2
-    (d12Of x (2 * u + 1) true false)
-  have hsum1' : (∑ bp, lam (2 * u + 1, p) s1 s2 bp *
-        Tval F bp (2 * u + 1, x + 2)
-          (d12Of x (2 * u + 1) true false)) =
-      lam (2 * u + 1, p) s1 s2 (x, x + u, x + u + 4) +
-        lam (2 * u + 1, p) s1 s2 (x, x + u, x + u) := hsum2
-  have hsum2' : (∑ bp, lam (2 * u + 1, x + 2) s1 s2 bp *
-        Tval F bp (2 * u + 1, p)
-          (d12Of x (2 * u + 1) true false)) =
-      lam (2 * u + 1, x + 2) s1 s2 (x, x + u, x + u + 4) := hsum1
-  have hsum3' : (∑ bp, lam (2 * u + 1, x + 2) (2 * u + 1, p) s2 bp *
-        Tval F bp s1 (d12Of x (2 * u + 1) true false)) = 0 :=
-    sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2 h1)
-  have hsum4' : (∑ bp, lam (2 * u + 1, x + 2) (2 * u + 1, p) s1 bp *
-        Tval F bp s2 (d12Of x (2 * u + 1) true false)) = 0 :=
-    sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2 h2)
-  rw [hsum1', hsum2', hsum3', hsum4'] at h'
-  -- `h'` determines `lam (2u+1, p) s1 s2 bp0`, not the target;
-  -- the target is obtained from `det_d0` applied at `p` instead
-  have hdet := det_d0 heq x u p h1 h2 hp
-  linear_combination hdet - h'
-
-include heq
-lemma det_d2_gen (x u p : Fin 5) {s1 s2 : Fin 5 × Fin 5}
-    (h1 : s1.1 ≠ 2 * u + 3) (h2 : s2.1 ≠ 2 * u + 3)
-    (hp : p ≠ x + 1) :
-    lam s1 s2 (2 * u + 3, x + 1) (x, x + u, x + u + 2) =
-      lam s1 s2 (2 * u + 3, x + 1) (x, x + u - 1, x + u + 2) -
-        lam s1 s2 (2 * u + 3, p) (x, x + u - 1, x + u + 2) := by
-  have hdet := det_d2 heq x u p h1 h2 hp
-  have h := heq s1 s2 (2 * u + 3, x + 1) (2 * u + 3, p)
-    (d12Of x (2 * u + 3) false true)
-  have hsum1 : (∑ bp, lam s2 (2 * u + 3, x + 1) (2 * u + 3, p) bp *
-        Tval F bp s1 (d12Of x (2 * u + 3) false true)) = 0 :=
-    sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2 h1)
-  have hsum2 : (∑ bp, lam s1 (2 * u + 3, x + 1) (2 * u + 3, p) bp *
-        Tval F bp s2 (d12Of x (2 * u + 3) false true)) = 0 :=
-    sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2 h2)
-  have hsum3 : (∑ bp, lam s1 s2 (2 * u + 3, p) bp *
-        Tval F bp (2 * u + 3, x + 1)
-          (d12Of x (2 * u + 3) false true)) =
-      lam s1 s2 (2 * u + 3, p) (x, x + u - 1, x + u + 2) +
-        lam s1 s2 (2 * u + 3, p) (x, x + u, x + u + 2) :=
-    sum_Tval_pair
-      (by clear * - x u; decide +revert)
-      (by clear * - x u; decide +revert)
-      (entry_pivot_d2b x u)
-      (fun bp h0 h1' hbp => by
-        rcases supp_pivot_d2b x u (x + 1) bp hbp with rfl | ⟨rfl, -⟩
-        · exact absurd rfl h0
-        · exact absurd rfl h1')
-  have hsum4 : (∑ bp, lam s1 s2 (2 * u + 3, x + 1) bp *
-        Tval F bp (2 * u + 3, p)
-          (d12Of x (2 * u + 3) false true)) =
-      lam s1 s2 (2 * u + 3, x + 1) (x, x + u - 1, x + u + 2) :=
-    sum_Tval_single
-      (by clear * - x u p; decide +revert)
-      (fun bp hne hbp => by
-        rcases supp_pivot_d2b x u p bp hbp with rfl | ⟨-, ht⟩
-        · exact absurd rfl hne
-        · exact absurd ht hp)
-  rw [hsum1, hsum2, hsum3, hsum4] at h
-  linear_combination hdet + h
-
-end StageDGen
+lemma rep_d0_113 : ∀ x u t1a t1b t3 : Fin 5,
+    repBool (2 * u + 1, t1a) (2 * u + 1, t1b) (2 * u + 3, t3)
+        (x, x + u, x + u) = true ↔ t3 = x + 1 := by decide
+lemma rep_d0_133 : ∀ x u t1 t3a t3b : Fin 5,
+    repBool (2 * u + 1, t1) (2 * u + 3, t3a) (2 * u + 3, t3b)
+        (x, x + u, x + u) = true ↔
+      t1 = x + 2 ∧ (t3a = x + 1 ∨ t3b = x + 1) := by decide
+lemma rep_d0_013 : ∀ x u t1 t0 t3 : Fin 5,
+    repBool (2 * u + 1, t1) (2 * u, t0) (2 * u + 3, t3)
+        (x, x + u, x + u) = true ↔ t1 = x + 2 ∧ t3 = x + 1 := by decide
+lemma rep_d0_123 : ∀ x u t1 t2 t3 : Fin 5,
+    repBool (2 * u + 1, t1) (2 * u + 2, t2) (2 * u + 3, t3)
+        (x, x + u, x + u) = true ↔ t1 = x + 2 ∧ t3 = x + 1 := by decide
+lemma rep_d0_134 : ∀ x u t1 t3 t4 : Fin 5,
+    repBool (2 * u + 1, t1) (2 * u + 3, t3) (2 * u + 4, t4)
+        (x, x + u, x + u) = true ↔
+      t1 = x + 2 ∧ (t3 = x + 1 ∨ t3 = x + 2) := by decide
+lemma rep_d2_033 : ∀ x u t0 t3a t3b : Fin 5,
+    repBool (2 * u, t0) (2 * u + 3, t3a) (2 * u + 3, t3b)
+        (x, x + u, x + u + 2) = true ↔ t0 = x + 1 ∨ t0 = x + 2 := by
+  decide
+lemma rep_d2_003 : ∀ x u t0a t0b t3 : Fin 5,
+    repBool (2 * u, t0a) (2 * u, t0b) (2 * u + 3, t3)
+        (x, x + u, x + u + 2) = true ↔
+      t3 = x + 1 ∧ (t0a = x + 2 ∨ t0b = x + 2) := by decide
+lemma rep_d2_013 : ∀ x u t0 t1 t3 : Fin 5,
+    repBool (2 * u, t0) (2 * u + 1, t1) (2 * u + 3, t3)
+        (x, x + u, x + u + 2) = true ↔
+      t3 = x + 1 ∧ (t0 = x + 1 ∨ t0 = x + 2) := by decide
+lemma rep_d2_023 : ∀ x u t0 t2 t3 : Fin 5,
+    repBool (2 * u, t0) (2 * u + 2, t2) (2 * u + 3, t3)
+        (x, x + u, x + u + 2) = true ↔ t3 = x + 1 ∧ t0 = x + 2 := by
+  decide
+lemma rep_d2_034 : ∀ x u t0 t4 t3 : Fin 5,
+    repBool (2 * u, t0) (2 * u + 4, t4) (2 * u + 3, t3)
+        (x, x + u, x + u + 2) = true ↔ t3 = x + 1 ∧ t0 = x + 2 := by
+  decide
+/-- RHS of `comp_E` in profile 113 is a `δ = 2` representative. -/
+lemma rep_d2_033_compE : ∀ x u t1a t1b : Fin 5,
+    repBool (2 * u + 1, t1a) (2 * u + 1, t1b) (2 * u + 3, x + 1)
+      (x, x + u - 1, x + u + 1) = true := by decide
 
 /-! ### Kernel determination, `δ = 1, 0, 2` -/
 
@@ -2916,11 +3133,8 @@ lemma det_d1_001 (x u t0a t0b t1 : Fin 5) :
     comp_d1_row1 heq x u t0b t1
       (s := (2 * u, t0a)) (by clear * - u; decide +revert)]
   refine rep_zero' halt0 halt hcyc hpar ?_
-  have hu : (x + u) - x = u := by
-    clear * - x u; decide +revert
-  have hδ : (x + u + 1) - (x + u) = 1 := by
-    clear * - x u; decide +revert
-  simp [repBool, hu, hδ]
+  rw [repBool_d1]
+  simp [repCnt, repEx, fin5_add_left_ne]
 
 include halt0 halt hcyc heq hpar
 lemma det_d1_011 (x u t0 t1a t1b : Fin 5) :
@@ -2932,11 +3146,8 @@ lemma det_d1_011 (x u t0 t1a t1b : Fin 5) :
     (s := (2 * u + 1, t1b)) (by clear * - u; decide +revert)
     (fun _ => hcomp.1) (fun _ => hcomp.2)]
   refine rep_zero' halt0 halt hcyc hpar ?_
-  have hu : (x + u) - x = u := by
-    clear * - x u; decide +revert
-  have hδ : (x + u + 1) - (x + u) = 1 := by
-    clear * - x u; decide +revert
-  simp [repBool, hu, hδ]
+  rw [repBool_d1]
+  simp [repCnt, repEx, fin5_add_left_ne]
 
 include halt0 halt hcyc heq hpar
 lemma det_d1_0124 (x u t0 t1 : Fin 5) {s : Fin 5 × Fin 5}
@@ -2956,11 +3167,8 @@ lemma det_d1_0124 (x u t0 t1 : Fin 5) {s : Fin 5 × Fin 5}
     comp_d1_row0 heq x u t0 x hs0 (fun _ => hcomp.1)
       (fun _ => hcomp.2)]
   refine rep_zero' halt0 halt hcyc hpar ?_
-  have hu : (x + u) - x = u := by
-    clear * - x u; decide +revert
-  have hδ : (x + u + 1) - (x + u) = 1 := by
-    clear * - x u; decide +revert
-  rcases hs with h | h <;> simp [repBool, hu, hδ, h]
+  rcases hs with h | h <;> rw [repBool_d1] <;>
+    simp [repCnt, repEx, fin5_add_left_ne, h]
 
 include halt0 halt hcyc heq hpar
 lemma det_d1_013 (x u t0 t1 t3 : Fin 5) :
@@ -2968,41 +3176,35 @@ lemma det_d1_013 (x u t0 t1 t3 : Fin 5) :
       (x, x + u, x + u + 1) = 0 := by
   rw [comp_d1_row1 heq x u t0 t1
     (s := (2 * u + 3, t3)) (by clear * - u; decide +revert)]
-  have hu : (x + u) - x = u := by
-    clear * - x u; decide +revert
-  have hδ : (x + u + 1) - (x + u) = 1 := by
-    clear * - x u; decide +revert
   by_cases ht0 : t0 = x ∨ t0 = x + 1 ∨ t0 = x + 2
   · refine rep_zero' halt0 halt hcyc hpar ?_
-    rcases ht0 with rfl | rfl | rfl <;> simp [repBool, hu, hδ]
+    rcases ht0 with rfl | rfl | rfl <;> rw [repBool_d1] <;>
+      simp [repCnt, repEx, fin5_add_left_ne]
   · push Not at ht0
     rw [comp_d1_row0 heq x u t0 x
       (s := (2 * u + 3, t3)) (by clear * - u; decide +revert)
       (fun h => absurd h ht0.2.1) (fun h => absurd h ht0.2.2)]
     refine rep_zero' halt0 halt hcyc hpar ?_
-    simp [repBool, hu, hδ]
+    rw [repBool_d1]
+    simp [repCnt, repEx, fin5_add_left_ne]
 
 include halt0 halt hcyc heq hpar
-/-- `δ = 0` with exactly one row-`1` point: determined by two
-`δ = 4` coefficients. -/
-lemma det_d0_one (x u t1 : Fin 5) {s1 s2 : Fin 5 × Fin 5}
-    (h1 : s1.1 ≠ 2 * u + 1) (h2 : s2.1 ≠ 2 * u + 1) :
+/-- `δ = 0`, one row-`1` point off the star coordinate: determined
+by two `δ = 4` coefficients.  (The star case is per-profile below;
+there is no such formula at `t1 = x + 2`.) -/
+lemma det_d0_one_ne (x u t1 : Fin 5) {s1 s2 : Fin 5 × Fin 5}
+    (h1 : s1.1 ≠ 2 * u + 1) (h2 : s2.1 ≠ 2 * u + 1)
+    (ht1 : t1 ≠ x + 2) :
     lam (2 * u + 1, t1) s1 s2 (x, x + u, x + u) = 0 := by
-  by_cases ht1 : t1 = x + 2
-  · subst ht1
-    rw [det_d0_gen heq x u x h1 h2
-      (by clear * - x; decide +revert),
-      det_d4_one halt0 halt hcyc heq hpar x u (x + 2) h1 h2,
-      det_d4_one halt0 halt hcyc heq hpar x u x h1 h2, sub_zero]
-  · rw [det_d0 heq x u t1 h1 h2 ht1,
-      det_d4_one halt0 halt hcyc heq hpar x u (x + 2) h1 h2,
-      det_d4_one halt0 halt hcyc heq hpar x u t1 h1 h2, sub_zero]
+  rw [det_d0 heq x u t1 h1 h2 ht1,
+    det_d4_one halt0 halt hcyc heq hpar x u (x + 2) h1 h2,
+    det_d4_one halt0 halt hcyc heq hpar x u t1 h1 h2, sub_zero]
 
 include halt0 halt hcyc heq hpar
-/-- `δ = 2` with exactly one row-`3` point: determined by two
-`δ = 3` coefficients. -/
-lemma det_d2_one (x u t3 : Fin 5) {s1 s2 : Fin 5 × Fin 5}
-    (h1 : s1.1 ≠ 2 * u + 3) (h2 : s2.1 ≠ 2 * u + 3) :
+/-- `δ = 2`, one row-`3` point off the star coordinate. -/
+lemma det_d2_one_ne (x u t3 : Fin 5) {s1 s2 : Fin 5 × Fin 5}
+    (h1 : s1.1 ≠ 2 * u + 3) (h2 : s2.1 ≠ 2 * u + 3)
+    (ht3 : t3 ≠ x + 1) :
     lam s1 s2 (2 * u + 3, t3) (x, x + u, x + u + 2) = 0 := by
   have hd3 : ∀ t : Fin 5,
       lam s1 s2 (2 * u + 3, t) (x, x + u - 1, x + u + 2) = 0 := by
@@ -3016,62 +3218,368 @@ lemma det_d2_one (x u t3 : Fin 5) {s1 s2 : Fin 5 × Fin 5}
       (x, x + (u - 1), x + (u - 1) + 3)]
     exact det_d3_one halt0 halt hcyc heq hpar x (u - 1) t
       (by rw [hrow]; exact h1) (by rw [hrow]; exact h2)
-  by_cases ht3 : t3 = x + 1
-  · subst ht3
-    rw [det_d2_gen heq x u x h1 h2
-      (by clear * - x; decide +revert), hd3 (x + 1), hd3 x,
-      sub_zero]
-  · rw [det_d2 heq x u t3 h1 h2 ht3, hd3 (x + 1), hd3 t3, sub_zero]
+  rw [det_d2 heq x u t3 h1 h2 ht3, hd3 (x + 1), hd3 t3, sub_zero]
 
 include halt0 halt hcyc heq hpar
-set_option maxRecDepth 1048576 in
+/-- RHS of `comp_E` when it is not a representative: a `δ = 2`
+coefficient at `u - 1` whose row-`3'` point is at `x + 2 ≠ x + 1`. -/
+lemma det_d2_ne_at_compE (x u : Fin 5) {s1 s2 : Fin 5 × Fin 5}
+    (h1 : s1.1 ≠ 2 * u + 1) (h2 : s2.1 ≠ 2 * u + 1) :
+    lam (2 * u + 1, x + 2) s1 s2 (x, x + u - 1, x + u + 1) = 0 := by
+  have hrow : (2 : Fin 5) * (u - 1) + 3 = 2 * u + 1 := by
+    clear * - u; decide +revert
+  have hbp : (x, x + (u - 1), x + (u - 1) + 2) =
+      (x, x + u - 1, x + u + 1) := by
+    clear * - x u; decide +revert
+  rw [← hcyc (2 * u + 1, x + 2) s1 s2 (x, x + u - 1, x + u + 1),
+    ← hrow, ← hbp]
+  exact det_d2_one_ne halt0 halt hcyc heq hpar x (u - 1) (x + 2)
+    (by rw [hrow]; exact h1) (by rw [hrow]; exact h2)
+    (by clear * - x; decide +revert)
+
+include halt0 halt hcyc heq hpar
+/-- RHS of `comp_F`: a `δ = 0` coefficient at `u + 1` whose
+row-`1'` point `(2u+3, x+1)` is off the star `x + 2`. -/
+lemma det_d0_ne_at_compF (x u : Fin 5) {s : Fin 5 × Fin 5}
+    (hs : s.1 ≠ 2 * u + 3) :
+    lam (2 * u, x + 2) s (2 * u + 3, x + 1)
+      (x, x + u + 1, x + u + 1) = 0 := by
+  have hrow : (2 : Fin 5) * (u + 1) + 1 = 2 * u + 3 := by
+    clear * - u; decide +revert
+  have hbp : (x, x + (u + 1), x + (u + 1)) =
+      (x, x + u + 1, x + u + 1) := by
+    clear * - x u; decide +revert
+  rw [hcyc (2 * u + 3, x + 1) (2 * u, x + 2) s
+      (x, x + u + 1, x + u + 1), ← hrow, ← hbp]
+  exact det_d0_one_ne halt0 halt hcyc heq hpar x (u + 1) (x + 1)
+    (s1 := (2 * u, x + 2)) (s2 := s)
+    (by clear * - u; decide +revert)
+    (by rw [hrow]; exact hs)
+    (by clear * - x; decide +revert)
+
+include halt0 halt hcyc heq hpar
+/-- RHS terms of `det_d0_alt` in profile 134: `δ = 1` profile 013
+at `u - 1`. -/
+lemma det_d1_013_shift (x u t3 t4 : Fin 5) :
+    lam (2 * u + 1, x + 2) (2 * u + 3, t3) (2 * u + 4, t4)
+      (x, x + u - 1, x + u) = 0 := by
+  have h0 : (2 : Fin 5) * (u - 1) = 2 * u + 3 := by
+    clear * - u; decide +revert
+  have h1 : (2 : Fin 5) * (u - 1) + 1 = 2 * u + 4 := by
+    clear * - u; decide +revert
+  have h3 : (2 : Fin 5) * (u - 1) + 3 = 2 * u + 1 := by
+    clear * - u; decide +revert
+  have hbp : (x, x + (u - 1), x + (u - 1) + 1) =
+      (x, x + u - 1, x + u) := by
+    clear * - x u; decide +revert
+  rw [← hcyc (2 * u + 1, x + 2) (2 * u + 3, t3) (2 * u + 4, t4)
+      (x, x + u - 1, x + u), ← h0, ← h1, ← h3, ← hbp]
+  exact det_d1_013 halt0 halt hcyc heq hpar x (u - 1) t3 t4 (x + 2)
+
+include halt0 halt hcyc heq hpar
 lemma det_d0_113 (x u t1a t1b t3 : Fin 5) :
     lam (2 * u + 1, t1a) (2 * u + 1, t1b) (2 * u + 3, t3)
       (x, x + u, x + u) = 0 := by
   by_cases ht3 : t3 = x + 1
-  · subst ht3
-    refine rep_zero' halt0 halt hcyc hpar ?_
-    have hu : (x + u) - x = u := by
-      clear * - x u; decide +revert
-    have hδ : (x + u) - (x + u) = 0 := by
-      clear * - x u; decide +revert
-    simp [repBool, hu, hδ]
+  · exact rep_zero' halt0 halt hcyc hpar
+      ((rep_d0_113 x u t1a t1b t3).mpr ht3)
   · by_cases ht3' : t3 = x + 2
     · subst ht3'
       rw [comp_E heq x u t1a (s := (2 * u + 1, t1b))
         (by clear * - u; decide +revert)
         (fun h => absurd h (by clear * - u; decide +revert))]
-      refine rep_zero' halt0 halt hcyc hpar ?_
-      have hu : (x + u - 1) - x = u - 1 := by
-        clear * - x u; decide +revert
-      have hδ : (x + u + 1) - (x + u - 1) = 2 := by
-        clear * - x u; decide +revert
-      simp [repBool, hu, hδ]
-      split_ifs <;> simp_all
-      · clear * - u; decide +revert
-      · clear * - u; decide +revert
-    · refine dead_d0_kill3 heq x u ?_ ?_ ?_ ?_
-      · clear * - u; decide +revert
-      · clear * - u; decide +revert
-      · clear * - u; decide +revert
-      · intro p hmem hrow
+      exact rep_zero' halt0 halt hcyc hpar
+        (rep_d2_033_compE x u t1a t1b)
+    · refine dead_d0_kill3 heq x u
+      (by clear * - u; decide +revert)
+      (by clear * - u; decide +revert)
+      (by clear * - u; decide +revert) ?_
+      intro p hmem hrow
+      rcases hmem with rfl | rfl | rfl
+      · exact absurd hrow (by clear * - u; decide +revert)
+      · exact absurd hrow (by clear * - u; decide +revert)
+      · exact ⟨ht3, ht3'⟩
+
+include halt0 halt hcyc heq hpar
+lemma det_d0_133 (x u t1 t3a t3b : Fin 5) :
+    lam (2 * u + 1, t1) (2 * u + 3, t3a) (2 * u + 3, t3b)
+      (x, x + u, x + u) = 0 := by
+  by_cases ht1 : t1 = x + 2
+  · subst ht1
+    by_cases h1 : t3a = x + 1 ∨ t3b = x + 1
+    · exact rep_zero' halt0 halt hcyc hpar
+        ((rep_d0_133 x u (x + 2) t3a t3b).mpr ⟨rfl, h1⟩)
+    · push Not at h1
+      by_cases h2 : t3a = x + 2 ∨ t3b = x + 2
+      · rcases h2 with rfl | rfl
+        · by_cases hb : t3b = x + 2
+          · subst hb
+            exact lam_diag23 halt hcyc _ _ _ halt0
+          · have hcomp := comp_E heq x u (x + 2)
+              (s := (2 * u + 3, t3b))
+              (by clear * - u; decide +revert)
+              (fun _ => ⟨h1.2, hb⟩)
+            have hanti := lam_swap23 halt hcyc (2 * u + 1, x + 2)
+              (2 * u + 3, x + 2) (2 * u + 3, t3b) (x, x + u, x + u)
+            rw [hcomp, det_d2_ne_at_compE halt0 halt hcyc heq hpar
+              x u (s1 := (2 * u + 3, t3b)) (s2 := (2 * u + 3, x + 1))
+              (by clear * - u; decide +revert)
+              (by clear * - u; decide +revert)] at hanti
+            exact neg_eq_zero.mp hanti.symm
+        · by_cases ha : t3a = x + 2
+          · subst ha
+            exact lam_diag23 halt hcyc _ _ _ halt0
+          · rw [comp_E heq x u (x + 2) (s := (2 * u + 3, t3a))
+              (by clear * - u; decide +revert)
+              (fun _ => ⟨h1.1, ha⟩)]
+            exact det_d2_ne_at_compE halt0 halt hcyc heq hpar x u
+              (s1 := (2 * u + 3, t3a)) (s2 := (2 * u + 3, x + 1))
+              (by clear * - u; decide +revert)
+              (by clear * - u; decide +revert)
+      · push Not at h2
+        refine dead_d0_kill3 heq x u
+          (by clear * - u; decide +revert)
+          (by clear * - u; decide +revert)
+          (by clear * - u; decide +revert) ?_
+        intro p hmem hrow
+        rcases hmem with rfl | rfl | rfl
+        · exact absurd hrow (by clear * - u; decide +revert)
+        · exact ⟨h1.1, h2.1⟩
+        · exact ⟨h1.2, h2.2⟩
+  · exact det_d0_one_ne halt0 halt hcyc heq hpar x u t1
+      (s1 := (2 * u + 3, t3a)) (s2 := (2 * u + 3, t3b))
+      (by clear * - u; decide +revert)
+      (by clear * - u; decide +revert) ht1
+
+include halt0 halt hcyc heq hpar
+lemma det_d0_013 (x u t1 t0 t3 : Fin 5) :
+    lam (2 * u + 1, t1) (2 * u, t0) (2 * u + 3, t3)
+      (x, x + u, x + u) = 0 := by
+  by_cases ht1 : t1 = x + 2
+  · subst ht1
+    by_cases h3 : t3 = x + 1
+    · exact rep_zero' halt0 halt hcyc hpar
+        ((rep_d0_013 x u (x + 2) t0 t3).mpr ⟨rfl, h3⟩)
+    · by_cases h3' : t3 = x + 2
+      · subst h3'
+        rw [comp_E heq x u (x + 2) (s := (2 * u, t0))
+          (by clear * - u; decide +revert)
+          (fun h => absurd h (by clear * - u; decide +revert))]
+        exact det_d2_ne_at_compE halt0 halt hcyc heq hpar x u
+          (s1 := (2 * u, t0)) (s2 := (2 * u + 3, x + 1))
+          (by clear * - u; decide +revert)
+          (by clear * - u; decide +revert)
+      · refine dead_d0_kill3 heq x u
+        (by clear * - u; decide +revert)
+        (by clear * - u; decide +revert)
+        (by clear * - u; decide +revert) ?_
+        intro p hmem hrow
         rcases hmem with rfl | rfl | rfl
         · exact absurd hrow (by clear * - u; decide +revert)
         · exact absurd hrow (by clear * - u; decide +revert)
-        · exact ⟨ht3, ht3'⟩
+        · exact ⟨h3, h3'⟩
+  · exact det_d0_one_ne halt0 halt hcyc heq hpar x u t1
+      (s1 := (2 * u, t0)) (s2 := (2 * u + 3, t3))
+      (by clear * - u; decide +revert)
+      (by clear * - u; decide +revert) ht1
 
-include halt0 halt hcyc hpar
-set_option maxRecDepth 1048576 in
-set_option maxHeartbeats 0 in
+include halt0 halt hcyc heq hpar
+lemma det_d0_123 (x u t1 t2 t3 : Fin 5) :
+    lam (2 * u + 1, t1) (2 * u + 2, t2) (2 * u + 3, t3)
+      (x, x + u, x + u) = 0 := by
+  by_cases ht1 : t1 = x + 2
+  · subst ht1
+    by_cases h3 : t3 = x + 1
+    · exact rep_zero' halt0 halt hcyc hpar
+        ((rep_d0_123 x u (x + 2) t2 t3).mpr ⟨rfl, h3⟩)
+    · by_cases h3' : t3 = x + 2
+      · subst h3'
+        rw [comp_E heq x u (x + 2) (s := (2 * u + 2, t2))
+          (by clear * - u; decide +revert)
+          (fun h => absurd h (by clear * - u; decide +revert))]
+        exact det_d2_ne_at_compE halt0 halt hcyc heq hpar x u
+          (s1 := (2 * u + 2, t2)) (s2 := (2 * u + 3, x + 1))
+          (by clear * - u; decide +revert)
+          (by clear * - u; decide +revert)
+      · refine dead_d0_kill3 heq x u
+        (by clear * - u; decide +revert)
+        (by clear * - u; decide +revert)
+        (by clear * - u; decide +revert) ?_
+        intro p hmem hrow
+        rcases hmem with rfl | rfl | rfl
+        · exact absurd hrow (by clear * - u; decide +revert)
+        · exact absurd hrow (by clear * - u; decide +revert)
+        · exact ⟨h3, h3'⟩
+  · exact det_d0_one_ne halt0 halt hcyc heq hpar x u t1
+      (s1 := (2 * u + 2, t2)) (s2 := (2 * u + 3, t3))
+      (by clear * - u; decide +revert)
+      (by clear * - u; decide +revert) ht1
+
+include halt0 halt hcyc heq hpar
+lemma det_d0_134 (x u t1 t3 t4 : Fin 5) :
+    lam (2 * u + 1, t1) (2 * u + 3, t3) (2 * u + 4, t4)
+      (x, x + u, x + u) = 0 := by
+  by_cases ht1 : t1 = x + 2
+  · subst ht1
+    by_cases h3 : t3 = x + 1 ∨ t3 = x + 2
+    · exact rep_zero' halt0 halt hcyc hpar
+        ((rep_d0_134 x u (x + 2) t3 t4).mpr ⟨rfl, h3⟩)
+    · push Not at h3
+      rw [det_d0_alt heq x u (x + 2) t3 (s := (2 * u + 4, t4))
+        (by clear * - u; decide +revert) h3.1 h3.2,
+        det_d1_013_shift halt0 halt hcyc heq hpar x u (x + 1) t4,
+        det_d1_013_shift halt0 halt hcyc heq hpar x u t3 t4,
+        sub_zero]
+  · exact det_d0_one_ne halt0 halt hcyc heq hpar x u t1
+      (s1 := (2 * u + 3, t3)) (s2 := (2 * u + 4, t4))
+      (by clear * - u; decide +revert)
+      (by clear * - u; decide +revert) ht1
+
+include halt0 halt hcyc heq hpar
 lemma det_d2_033 (x u t0 t3a t3b : Fin 5) :
     lam (2 * u, t0) (2 * u + 3, t3a) (2 * u + 3, t3b)
       (x, x + u, x + u + 2) = 0 := by
-  refine rep_zero' halt0 halt hcyc hpar ?_
-  have hu : (x + u) - x = u := by
-    clear * - x u; decide +revert
-  have hδ : (x + u + 2) - (x + u) = 2 := by
-    clear * - x u; decide +revert
-  simp [repBool, hu, hδ]
+  by_cases h0 : t0 = x + 1 ∨ t0 = x + 2
+  · exact rep_zero' halt0 halt hcyc hpar
+      ((rep_d2_033 x u t0 t3a t3b).mpr h0)
+  · push Not at h0
+    refine dead_d2_kill3 heq x u
+      (by clear * - u; decide +revert)
+      (by clear * - u; decide +revert)
+      (by clear * - u; decide +revert) ?_
+    intro p hmem hrow
+    rcases hmem with rfl | rfl | rfl
+    · exact ⟨h0.1, h0.2⟩
+    · exact absurd hrow (by clear * - u; decide +revert)
+    · exact absurd hrow (by clear * - u; decide +revert)
+
+include halt0 halt hcyc heq hpar
+lemma det_d2_003 (x u t0a t0b t3 : Fin 5) :
+    lam (2 * u, t0a) (2 * u, t0b) (2 * u + 3, t3)
+      (x, x + u, x + u + 2) = 0 := by
+  by_cases ht3 : t3 = x + 1
+  · subst ht3
+    by_cases h2 : t0a = x + 2 ∨ t0b = x + 2
+    · exact rep_zero' halt0 halt hcyc hpar
+        ((rep_d2_003 x u t0a t0b (x + 1)).mpr ⟨rfl, h2⟩)
+    · push Not at h2
+      by_cases h1 : t0a = x + 1 ∨ t0b = x + 1
+      · rcases h1 with rfl | rfl
+        · by_cases hb : t0b = x + 1
+          · subst hb
+            exact halt0 _ _ _
+          · rw [comp_F heq x u (s := (2 * u, t0b))
+              (by clear * - u; decide +revert)
+              (fun _ => ⟨hb, h2.2⟩)]
+            exact det_d0_ne_at_compF halt0 halt hcyc heq hpar x u
+              (s := (2 * u, t0b))
+              (by clear * - u; decide +revert)
+        · by_cases ha : t0a = x + 1
+          · subst ha
+            exact halt0 _ _ _
+          · have hcomp := comp_F heq x u (s := (2 * u, t0a))
+              (by clear * - u; decide +revert)
+              (fun _ => ⟨ha, h2.1⟩)
+            have hanti := halt (2 * u, x + 1) (2 * u, t0a)
+              (2 * u + 3, x + 1) (x, x + u, x + u + 2)
+            rw [hcomp, det_d0_ne_at_compF halt0 halt hcyc heq hpar
+              x u (s := (2 * u, t0a))
+              (by clear * - u; decide +revert)] at hanti
+            simpa using hanti
+      · push Not at h1
+        refine dead_d2_kill3 heq x u
+          (by clear * - u; decide +revert)
+          (by clear * - u; decide +revert)
+          (by clear * - u; decide +revert) ?_
+        intro p hmem hrow
+        rcases hmem with rfl | rfl | rfl
+        · exact ⟨h1.1, h2.1⟩
+        · exact ⟨h1.2, h2.2⟩
+        · exact absurd hrow (by clear * - u; decide +revert)
+  · exact det_d2_one_ne halt0 halt hcyc heq hpar x u t3
+      (s1 := (2 * u, t0a)) (s2 := (2 * u, t0b))
+      (by clear * - u; decide +revert)
+      (by clear * - u; decide +revert) ht3
+
+include halt0 halt hcyc heq hpar
+lemma det_d2_013 (x u t0 t1 t3 : Fin 5) :
+    lam (2 * u, t0) (2 * u + 1, t1) (2 * u + 3, t3)
+      (x, x + u, x + u + 2) = 0 := by
+  by_cases ht3 : t3 = x + 1
+  · subst ht3
+    by_cases h0 : t0 = x + 1 ∨ t0 = x + 2
+    · exact rep_zero' halt0 halt hcyc hpar
+        ((rep_d2_013 x u t0 t1 (x + 1)).mpr ⟨rfl, h0⟩)
+    · push Not at h0
+      rw [det_d2_alt heq x u t0 (s := (2 * u + 1, t1))
+        (by clear * - u; decide +revert) h0.1 h0.2,
+        det_d1_013 halt0 halt hcyc heq hpar x u (x + 2) t1 (x + 1),
+        det_d1_013 halt0 halt hcyc heq hpar x u t0 t1 (x + 1),
+        sub_zero]
+  · exact det_d2_one_ne halt0 halt hcyc heq hpar x u t3
+      (s1 := (2 * u, t0)) (s2 := (2 * u + 1, t1))
+      (by clear * - u; decide +revert)
+      (by clear * - u; decide +revert) ht3
+
+include halt0 halt hcyc heq hpar
+lemma det_d2_023 (x u t0 t2 t3 : Fin 5) :
+    lam (2 * u, t0) (2 * u + 2, t2) (2 * u + 3, t3)
+      (x, x + u, x + u + 2) = 0 := by
+  by_cases ht3 : t3 = x + 1
+  · subst ht3
+    by_cases h0 : t0 = x + 2
+    · exact rep_zero' halt0 halt hcyc hpar
+        ((rep_d2_023 x u t0 t2 (x + 1)).mpr ⟨rfl, h0⟩)
+    · by_cases h0' : t0 = x + 1
+      · subst h0'
+        rw [comp_F heq x u (s := (2 * u + 2, t2))
+          (by clear * - u; decide +revert)
+          (fun h => absurd h (by clear * - u; decide +revert))]
+        exact det_d0_ne_at_compF halt0 halt hcyc heq hpar x u
+          (s := (2 * u + 2, t2)) (by clear * - u; decide +revert)
+      · refine dead_d2_kill3 heq x u
+        (by clear * - u; decide +revert)
+        (by clear * - u; decide +revert)
+        (by clear * - u; decide +revert) ?_
+        intro p hmem hrow
+        rcases hmem with rfl | rfl | rfl
+        · exact ⟨h0', h0⟩
+        · exact absurd hrow (by clear * - u; decide +revert)
+        · exact absurd hrow (by clear * - u; decide +revert)
+  · exact det_d2_one_ne halt0 halt hcyc heq hpar x u t3
+      (s1 := (2 * u, t0)) (s2 := (2 * u + 2, t2))
+      (by clear * - u; decide +revert)
+      (by clear * - u; decide +revert) ht3
+
+include halt0 halt hcyc heq hpar
+lemma det_d2_034 (x u t0 t4 t3 : Fin 5) :
+    lam (2 * u, t0) (2 * u + 4, t4) (2 * u + 3, t3)
+      (x, x + u, x + u + 2) = 0 := by
+  by_cases ht3 : t3 = x + 1
+  · subst ht3
+    by_cases h0 : t0 = x + 2
+    · exact rep_zero' halt0 halt hcyc hpar
+        ((rep_d2_034 x u t0 t4 (x + 1)).mpr ⟨rfl, h0⟩)
+    · by_cases h0' : t0 = x + 1
+      · subst h0'
+        rw [comp_F heq x u (s := (2 * u + 4, t4))
+          (by clear * - u; decide +revert)
+          (fun h => absurd h (by clear * - u; decide +revert))]
+        exact det_d0_ne_at_compF halt0 halt hcyc heq hpar x u
+          (s := (2 * u + 4, t4)) (by clear * - u; decide +revert)
+      · refine dead_d2_kill3 heq x u
+        (by clear * - u; decide +revert)
+        (by clear * - u; decide +revert)
+        (by clear * - u; decide +revert) ?_
+        intro p hmem hrow
+        rcases hmem with rfl | rfl | rfl
+        · exact ⟨h0', h0⟩
+        · exact absurd hrow (by clear * - u; decide +revert)
+        · exact absurd hrow (by clear * - u; decide +revert)
+  · exact det_d2_one_ne halt0 halt hcyc heq hpar x u t3
+      (s1 := (2 * u, t0)) (s2 := (2 * u + 4, t4))
+      (by clear * - u; decide +revert)
+      (by clear * - u; decide +revert) ht3
 
 end KernelDet120
 
@@ -3137,100 +3645,110 @@ lemma kernel_det {F : Type*} [Field F]
         (y1 = 2 * u + 4 ∧ y2 = 2 * u + 3 ∧ y3 = 2 * u + 1) := by
       have key : ∀ y u : Fin 5, y = 2 * u ∨ y = 2 * u + 1 ∨
             y = 2 * u + 2 ∨ y = 2 * u + 3 ∨ y = 2 * u + 4 := by
-          decide +revert
-        rcases key y1 u with rfl | rfl | rfl | rfl | rfl <;>
-          rcases key y2 u with rfl | rfl | rfl | rfl | rfl <;>
-          rcases key y3 u with rfl | rfl | rfl | rfl | rfl <;>
-          simp_all <;> decide +revert
+        decide +revert
+      rcases key y1 u with rfl | rfl | rfl | rfl | rfl <;>
+        rcases key y2 u with rfl | rfl | rfl | rfl | rfl <;>
+        rcases key y3 u with rfl | rfl | rfl | rfl | rfl <;>
+        simp_all <;> decide +revert
     rcases hpat with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact dead_d0_kill2 heq x u h1 h2 h3
     · exact dead_d0_kill1 heq x u h1 h2 h3
     · -- rows [1, 1, 3]
-    exact det_d0_113 halt0 halt hcyc heq hpar x u t1 t2 t3
+      exact det_d0_113 halt0 halt hcyc heq hpar x u t1 t2 t3
     · -- rows [1, 3, 1]
-    have h := det_d0_113 halt0 halt hcyc heq hpar x u t1 t3 t2
-    have hanti := lam_swap23 halt hcyc (2 * u + 1, t1) (2 * u + 3, t2) (2 * u + 1, t3) (x, x + u, x + u)
-    rw [h] at hanti
-    exact neg_eq_zero.mp hanti.symm
+      have h := det_d0_113 halt0 halt hcyc heq hpar x u t1 t3 t2
+      have hanti := lam_swap23 halt hcyc (2 * u + 1, t1) (2 * u + 3, t2) (2 * u + 1, t3) (x, x + u, x + u)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [3, 1, 1]
-    rw [← hcyc (2 * u + 3, t1) (2 * u + 1, t2) (2 * u + 1, t3) (x, x + u, x + u)]
-    exact det_d0_113 halt0 halt hcyc heq hpar x u t2 t3 t1
+      rw [← hcyc (2 * u + 3, t1) (2 * u + 1, t2) (2 * u + 1, t3) (x, x + u, x + u)]
+      exact det_d0_113 halt0 halt hcyc heq hpar x u t2 t3 t1
     · -- rows [1, 3, 3]
-    exact det_d0_one halt0 halt hcyc heq hpar x u t1 (s1 := (2 * u + 3, t2)) (s2 := (2 * u + 3, t3)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
+      exact det_d0_133 halt0 halt hcyc heq hpar x u t1 t2 t3
     · -- rows [3, 1, 3]
-    have h := det_d0_one halt0 halt hcyc heq hpar x u t2 (s1 := (2 * u + 3, t1)) (s2 := (2 * u + 3, t3)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
-    have hanti := halt (2 * u + 3, t1) (2 * u + 1, t2) (2 * u + 3, t3) (x, x + u, x + u)
-    rw [h] at hanti
-    exact neg_eq_zero.mp hanti.symm
+      rw [← hcyc (2 * u + 3, t1) (2 * u + 1, t2) (2 * u + 3, t3) (x, x + u, x + u)]
+      have h := det_d0_133 halt0 halt hcyc heq hpar x u t2 t1 t3
+      have hanti := lam_swap23 halt hcyc (2 * u + 1, t2) (2 * u + 3, t3) (2 * u + 3, t1) (x, x + u, x + u)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [3, 3, 1]
-    rw [hcyc (2 * u + 1, t3) (2 * u + 3, t1) (2 * u + 3, t2) (x, x + u, x + u)]
-    exact det_d0_one halt0 halt hcyc heq hpar x u t3 (s1 := (2 * u + 3, t1)) (s2 := (2 * u + 3, t2)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
+      rw [hcyc (2 * u + 1, t3) (2 * u + 3, t1) (2 * u + 3, t2) (x, x + u, x + u)]
+      exact det_d0_133 halt0 halt hcyc heq hpar x u t3 t1 t2
     · -- rows [0, 1, 3]
-    have h := det_d0_one halt0 halt hcyc heq hpar x u t2 (s1 := (2 * u + 0, t1)) (s2 := (2 * u + 3, t3)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
-    have hanti := halt (2 * u + 0, t1) (2 * u + 1, t2) (2 * u + 3, t3) (x, x + u, x + u)
-    rw [h] at hanti
-    exact neg_eq_zero.mp hanti.symm
+      rw [← hcyc (2 * u + 0, t1) (2 * u + 1, t2) (2 * u + 3, t3) (x, x + u, x + u)]
+      have h := det_d0_013 halt0 halt hcyc heq hpar x u t2 t1 t3
+      have hanti := lam_swap23 halt hcyc (2 * u + 1, t2) (2 * u + 3, t3) (2 * u + 0, t1) (x, x + u, x + u)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [0, 3, 1]
-    rw [hcyc (2 * u + 1, t3) (2 * u + 0, t1) (2 * u + 3, t2) (x, x + u, x + u)]
-    exact det_d0_one halt0 halt hcyc heq hpar x u t3 (s1 := (2 * u + 0, t1)) (s2 := (2 * u + 3, t2)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
+      rw [hcyc (2 * u + 1, t3) (2 * u + 0, t1) (2 * u + 3, t2) (x, x + u, x + u)]
+      exact det_d0_013 halt0 halt hcyc heq hpar x u t3 t1 t2
     · -- rows [1, 0, 3]
-    exact det_d0_one halt0 halt hcyc heq hpar x u t1 (s1 := (2 * u + 0, t2)) (s2 := (2 * u + 3, t3)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
+      exact det_d0_013 halt0 halt hcyc heq hpar x u t1 t2 t3
     · -- rows [1, 3, 0]
-    have h := det_d0_one halt0 halt hcyc heq hpar x u t1 (s1 := (2 * u + 0, t3)) (s2 := (2 * u + 3, t2)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
-    have hanti := lam_swap23 halt hcyc (2 * u + 1, t1) (2 * u + 3, t2) (2 * u + 0, t3) (x, x + u, x + u)
-    rw [h] at hanti
-    exact neg_eq_zero.mp hanti.symm
+      have h := det_d0_013 halt0 halt hcyc heq hpar x u t1 t3 t2
+      have hanti := lam_swap23 halt hcyc (2 * u + 1, t1) (2 * u + 3, t2) (2 * u + 0, t3) (x, x + u, x + u)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [3, 0, 1]
-    have h := det_d0_one halt0 halt hcyc heq hpar x u t3 (s1 := (2 * u + 0, t2)) (s2 := (2 * u + 3, t1)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
-    rw [halt (2 * u + 0, t2) (2 * u + 1, t3) (2 * u + 3, t1) (x, x + u, x + u), hcyc (2 * u + 3, t1) (2 * u + 0, t2) (2 * u + 1, t3) (x, x + u, x + u)] at h
-    exact neg_eq_zero.mp h
+      rw [hcyc (2 * u + 1, t3) (2 * u + 3, t1) (2 * u + 0, t2) (x, x + u, x + u)]
+      have h := det_d0_013 halt0 halt hcyc heq hpar x u t3 t2 t1
+      have hanti := lam_swap23 halt hcyc (2 * u + 1, t3) (2 * u + 3, t1) (2 * u + 0, t2) (x, x + u, x + u)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [3, 1, 0]
-    rw [← hcyc (2 * u + 3, t1) (2 * u + 1, t2) (2 * u + 0, t3) (x, x + u, x + u)]
-    exact det_d0_one halt0 halt hcyc heq hpar x u t2 (s1 := (2 * u + 0, t3)) (s2 := (2 * u + 3, t1)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
+      rw [← hcyc (2 * u + 3, t1) (2 * u + 1, t2) (2 * u + 0, t3) (x, x + u, x + u)]
+      exact det_d0_013 halt0 halt hcyc heq hpar x u t2 t3 t1
     · -- rows [1, 2, 3]
-    exact det_d0_one halt0 halt hcyc heq hpar x u t1 (s1 := (2 * u + 2, t2)) (s2 := (2 * u + 3, t3)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
+      exact det_d0_123 halt0 halt hcyc heq hpar x u t1 t2 t3
     · -- rows [1, 3, 2]
-    have h := det_d0_one halt0 halt hcyc heq hpar x u t1 (s1 := (2 * u + 2, t3)) (s2 := (2 * u + 3, t2)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
-    have hanti := lam_swap23 halt hcyc (2 * u + 1, t1) (2 * u + 3, t2) (2 * u + 2, t3) (x, x + u, x + u)
-    rw [h] at hanti
-    exact neg_eq_zero.mp hanti.symm
+      have h := det_d0_123 halt0 halt hcyc heq hpar x u t1 t3 t2
+      have hanti := lam_swap23 halt hcyc (2 * u + 1, t1) (2 * u + 3, t2) (2 * u + 2, t3) (x, x + u, x + u)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [2, 1, 3]
-    have h := det_d0_one halt0 halt hcyc heq hpar x u t2 (s1 := (2 * u + 2, t1)) (s2 := (2 * u + 3, t3)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
-    have hanti := halt (2 * u + 2, t1) (2 * u + 1, t2) (2 * u + 3, t3) (x, x + u, x + u)
-    rw [h] at hanti
-    exact neg_eq_zero.mp hanti.symm
+      rw [← hcyc (2 * u + 2, t1) (2 * u + 1, t2) (2 * u + 3, t3) (x, x + u, x + u)]
+      have h := det_d0_123 halt0 halt hcyc heq hpar x u t2 t1 t3
+      have hanti := lam_swap23 halt hcyc (2 * u + 1, t2) (2 * u + 3, t3) (2 * u + 2, t1) (x, x + u, x + u)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [2, 3, 1]
-    rw [hcyc (2 * u + 1, t3) (2 * u + 2, t1) (2 * u + 3, t2) (x, x + u, x + u)]
-    exact det_d0_one halt0 halt hcyc heq hpar x u t3 (s1 := (2 * u + 2, t1)) (s2 := (2 * u + 3, t2)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
+      rw [hcyc (2 * u + 1, t3) (2 * u + 2, t1) (2 * u + 3, t2) (x, x + u, x + u)]
+      exact det_d0_123 halt0 halt hcyc heq hpar x u t3 t1 t2
     · -- rows [3, 1, 2]
-    rw [← hcyc (2 * u + 3, t1) (2 * u + 1, t2) (2 * u + 2, t3) (x, x + u, x + u)]
-    exact det_d0_one halt0 halt hcyc heq hpar x u t2 (s1 := (2 * u + 2, t3)) (s2 := (2 * u + 3, t1)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
+      rw [← hcyc (2 * u + 3, t1) (2 * u + 1, t2) (2 * u + 2, t3) (x, x + u, x + u)]
+      exact det_d0_123 halt0 halt hcyc heq hpar x u t2 t3 t1
     · -- rows [3, 2, 1]
-    have h := det_d0_one halt0 halt hcyc heq hpar x u t3 (s1 := (2 * u + 2, t2)) (s2 := (2 * u + 3, t1)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
-    rw [halt (2 * u + 2, t2) (2 * u + 1, t3) (2 * u + 3, t1) (x, x + u, x + u), hcyc (2 * u + 3, t1) (2 * u + 2, t2) (2 * u + 1, t3) (x, x + u, x + u)] at h
-    exact neg_eq_zero.mp h
+      rw [hcyc (2 * u + 1, t3) (2 * u + 3, t1) (2 * u + 2, t2) (x, x + u, x + u)]
+      have h := det_d0_123 halt0 halt hcyc heq hpar x u t3 t2 t1
+      have hanti := lam_swap23 halt hcyc (2 * u + 1, t3) (2 * u + 3, t1) (2 * u + 2, t2) (x, x + u, x + u)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [1, 3, 4]
-    exact det_d0_one halt0 halt hcyc heq hpar x u t1 (s1 := (2 * u + 3, t2)) (s2 := (2 * u + 4, t3)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
+      exact det_d0_134 halt0 halt hcyc heq hpar x u t1 t2 t3
     · -- rows [1, 4, 3]
-    have h := det_d0_one halt0 halt hcyc heq hpar x u t1 (s1 := (2 * u + 3, t3)) (s2 := (2 * u + 4, t2)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
-    have hanti := lam_swap23 halt hcyc (2 * u + 1, t1) (2 * u + 4, t2) (2 * u + 3, t3) (x, x + u, x + u)
-    rw [h] at hanti
-    exact neg_eq_zero.mp hanti.symm
+      have h := det_d0_134 halt0 halt hcyc heq hpar x u t1 t3 t2
+      have hanti := lam_swap23 halt hcyc (2 * u + 1, t1) (2 * u + 4, t2) (2 * u + 3, t3) (x, x + u, x + u)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [3, 1, 4]
-    have h := det_d0_one halt0 halt hcyc heq hpar x u t2 (s1 := (2 * u + 3, t1)) (s2 := (2 * u + 4, t3)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
-    have hanti := halt (2 * u + 3, t1) (2 * u + 1, t2) (2 * u + 4, t3) (x, x + u, x + u)
-    rw [h] at hanti
-    exact neg_eq_zero.mp hanti.symm
+      rw [← hcyc (2 * u + 3, t1) (2 * u + 1, t2) (2 * u + 4, t3) (x, x + u, x + u)]
+      have h := det_d0_134 halt0 halt hcyc heq hpar x u t2 t1 t3
+      have hanti := lam_swap23 halt hcyc (2 * u + 1, t2) (2 * u + 4, t3) (2 * u + 3, t1) (x, x + u, x + u)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [3, 4, 1]
-    rw [hcyc (2 * u + 1, t3) (2 * u + 3, t1) (2 * u + 4, t2) (x, x + u, x + u)]
-    exact det_d0_one halt0 halt hcyc heq hpar x u t3 (s1 := (2 * u + 3, t1)) (s2 := (2 * u + 4, t2)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
+      rw [hcyc (2 * u + 1, t3) (2 * u + 3, t1) (2 * u + 4, t2) (x, x + u, x + u)]
+      exact det_d0_134 halt0 halt hcyc heq hpar x u t3 t1 t2
     · -- rows [4, 1, 3]
-    rw [← hcyc (2 * u + 4, t1) (2 * u + 1, t2) (2 * u + 3, t3) (x, x + u, x + u)]
-    exact det_d0_one halt0 halt hcyc heq hpar x u t2 (s1 := (2 * u + 3, t3)) (s2 := (2 * u + 4, t1)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
+      rw [← hcyc (2 * u + 4, t1) (2 * u + 1, t2) (2 * u + 3, t3) (x, x + u, x + u)]
+      exact det_d0_134 halt0 halt hcyc heq hpar x u t2 t3 t1
     · -- rows [4, 3, 1]
-    have h := det_d0_one halt0 halt hcyc heq hpar x u t3 (s1 := (2 * u + 3, t2)) (s2 := (2 * u + 4, t1)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
-    rw [halt (2 * u + 3, t2) (2 * u + 1, t3) (2 * u + 4, t1) (x, x + u, x + u), hcyc (2 * u + 4, t1) (2 * u + 3, t2) (2 * u + 1, t3) (x, x + u, x + u)] at h
-    exact neg_eq_zero.mp h
+      rw [hcyc (2 * u + 1, t3) (2 * u + 4, t1) (2 * u + 3, t2) (x, x + u, x + u)]
+      have h := det_d0_134 halt0 halt hcyc heq hpar x u t3 t2 t1
+      have hanti := lam_swap23 halt hcyc (2 * u + 1, t3) (2 * u + 4, t1) (2 * u + 3, t2) (x, x + u, x + u)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
   · -- δ = 1
     have hpat :
         ((y1 ≠ 2 * u + 0 ∧ y2 ≠ 2 * u + 0 ∧ y3 ≠ 2 * u + 0) ∨
@@ -3261,99 +3779,99 @@ lemma kernel_det {F : Type*} [Field F]
         (y1 = 2 * u + 4 ∧ y2 = 2 * u + 1 ∧ y3 = 2 * u + 0) := by
       have key : ∀ y u : Fin 5, y = 2 * u ∨ y = 2 * u + 1 ∨
             y = 2 * u + 2 ∨ y = 2 * u + 3 ∨ y = 2 * u + 4 := by
-          decide +revert
-        rcases key y1 u with rfl | rfl | rfl | rfl | rfl <;>
-          rcases key y2 u with rfl | rfl | rfl | rfl | rfl <;>
-          rcases key y3 u with rfl | rfl | rfl | rfl | rfl <;>
-          simp_all <;> decide +revert
+        decide +revert
+      rcases key y1 u with rfl | rfl | rfl | rfl | rfl <;>
+        rcases key y2 u with rfl | rfl | rfl | rfl | rfl <;>
+        rcases key y3 u with rfl | rfl | rfl | rfl | rfl <;>
+        simp_all <;> decide +revert
     rcases hpat with hrow | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact dead_d1 heq x u (by simpa using hrow)
     · -- rows [0, 0, 1]
-    exact det_d1_001 halt0 halt hcyc heq hpar x u t1 t2 t3
+      exact det_d1_001 halt0 halt hcyc heq hpar x u t1 t2 t3
     · -- rows [0, 1, 0]
-    have h := det_d1_001 halt0 halt hcyc heq hpar x u t1 t3 t2
-    have hanti := lam_swap23 halt hcyc (2 * u + 0, t1) (2 * u + 1, t2) (2 * u + 0, t3) (x, x + u, x + u + 1)
-    rw [h] at hanti
-    exact neg_eq_zero.mp hanti.symm
+      have h := det_d1_001 halt0 halt hcyc heq hpar x u t1 t3 t2
+      have hanti := lam_swap23 halt hcyc (2 * u + 0, t1) (2 * u + 1, t2) (2 * u + 0, t3) (x, x + u, x + u + 1)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [1, 0, 0]
-    rw [← hcyc (2 * u + 1, t1) (2 * u + 0, t2) (2 * u + 0, t3) (x, x + u, x + u + 1)]
-    exact det_d1_001 halt0 halt hcyc heq hpar x u t2 t3 t1
+      rw [← hcyc (2 * u + 1, t1) (2 * u + 0, t2) (2 * u + 0, t3) (x, x + u, x + u + 1)]
+      exact det_d1_001 halt0 halt hcyc heq hpar x u t2 t3 t1
     · -- rows [0, 1, 1]
-    exact det_d1_011 halt0 halt hcyc heq hpar x u t1 t2 t3
+      exact det_d1_011 halt0 halt hcyc heq hpar x u t1 t2 t3
     · -- rows [1, 0, 1]
-    have h := det_d1_011 halt0 halt hcyc heq hpar x u t2 t1 t3
-    have hanti := halt (2 * u + 1, t1) (2 * u + 0, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)
-    rw [h] at hanti
-    exact neg_eq_zero.mp hanti.symm
+      have h := det_d1_011 halt0 halt hcyc heq hpar x u t2 t1 t3
+      have hanti := halt (2 * u + 1, t1) (2 * u + 0, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [1, 1, 0]
-    rw [hcyc (2 * u + 0, t3) (2 * u + 1, t1) (2 * u + 1, t2) (x, x + u, x + u + 1)]
-    exact det_d1_011 halt0 halt hcyc heq hpar x u t3 t1 t2
+      rw [hcyc (2 * u + 0, t3) (2 * u + 1, t1) (2 * u + 1, t2) (x, x + u, x + u + 1)]
+      exact det_d1_011 halt0 halt hcyc heq hpar x u t3 t1 t2
     · -- rows [0, 1, 2]
-    exact det_d1_0124 halt0 halt hcyc heq hpar x u t1 t2 (s := (2 * u + 2, t3)) (Or.inl rfl)
+      exact det_d1_0124 halt0 halt hcyc heq hpar x u t1 t2 (s := (2 * u + 2, t3)) (Or.inl rfl)
     · -- rows [0, 2, 1]
-    have h := det_d1_0124 halt0 halt hcyc heq hpar x u t1 t3 (s := (2 * u + 2, t2)) (Or.inl rfl)
-    have hanti := lam_swap23 halt hcyc (2 * u + 0, t1) (2 * u + 2, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)
-    rw [h] at hanti
-    exact neg_eq_zero.mp hanti.symm
+      have h := det_d1_0124 halt0 halt hcyc heq hpar x u t1 t3 (s := (2 * u + 2, t2)) (Or.inl rfl)
+      have hanti := lam_swap23 halt hcyc (2 * u + 0, t1) (2 * u + 2, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [1, 0, 2]
-    have h := det_d1_0124 halt0 halt hcyc heq hpar x u t2 t1 (s := (2 * u + 2, t3)) (Or.inl rfl)
-    have hanti := halt (2 * u + 1, t1) (2 * u + 0, t2) (2 * u + 2, t3) (x, x + u, x + u + 1)
-    rw [h] at hanti
-    exact neg_eq_zero.mp hanti.symm
+      have h := det_d1_0124 halt0 halt hcyc heq hpar x u t2 t1 (s := (2 * u + 2, t3)) (Or.inl rfl)
+      have hanti := halt (2 * u + 1, t1) (2 * u + 0, t2) (2 * u + 2, t3) (x, x + u, x + u + 1)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [1, 2, 0]
-    rw [hcyc (2 * u + 0, t3) (2 * u + 1, t1) (2 * u + 2, t2) (x, x + u, x + u + 1)]
-    exact det_d1_0124 halt0 halt hcyc heq hpar x u t3 t1 (s := (2 * u + 2, t2)) (Or.inl rfl)
+      rw [hcyc (2 * u + 0, t3) (2 * u + 1, t1) (2 * u + 2, t2) (x, x + u, x + u + 1)]
+      exact det_d1_0124 halt0 halt hcyc heq hpar x u t3 t1 (s := (2 * u + 2, t2)) (Or.inl rfl)
     · -- rows [2, 0, 1]
-    rw [← hcyc (2 * u + 2, t1) (2 * u + 0, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)]
-    exact det_d1_0124 halt0 halt hcyc heq hpar x u t2 t3 (s := (2 * u + 2, t1)) (Or.inl rfl)
+      rw [← hcyc (2 * u + 2, t1) (2 * u + 0, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)]
+      exact det_d1_0124 halt0 halt hcyc heq hpar x u t2 t3 (s := (2 * u + 2, t1)) (Or.inl rfl)
     · -- rows [2, 1, 0]
-    have h := det_d1_0124 halt0 halt hcyc heq hpar x u t3 t2 (s := (2 * u + 2, t1)) (Or.inl rfl)
-    rw [halt (2 * u + 1, t2) (2 * u + 0, t3) (2 * u + 2, t1) (x, x + u, x + u + 1), hcyc (2 * u + 2, t1) (2 * u + 1, t2) (2 * u + 0, t3) (x, x + u, x + u + 1)] at h
-    exact neg_eq_zero.mp h
+      have h := det_d1_0124 halt0 halt hcyc heq hpar x u t3 t2 (s := (2 * u + 2, t1)) (Or.inl rfl)
+      rw [halt (2 * u + 1, t2) (2 * u + 0, t3) (2 * u + 2, t1) (x, x + u, x + u + 1), hcyc (2 * u + 2, t1) (2 * u + 1, t2) (2 * u + 0, t3) (x, x + u, x + u + 1)] at h
+      exact neg_eq_zero.mp h
     · -- rows [0, 1, 3]
-    exact det_d1_013 halt0 halt hcyc heq hpar x u t1 t2 t3
+      exact det_d1_013 halt0 halt hcyc heq hpar x u t1 t2 t3
     · -- rows [0, 3, 1]
-    have h := det_d1_013 halt0 halt hcyc heq hpar x u t1 t3 t2
-    have hanti := lam_swap23 halt hcyc (2 * u + 0, t1) (2 * u + 3, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)
-    rw [h] at hanti
-    exact neg_eq_zero.mp hanti.symm
+      have h := det_d1_013 halt0 halt hcyc heq hpar x u t1 t3 t2
+      have hanti := lam_swap23 halt hcyc (2 * u + 0, t1) (2 * u + 3, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [1, 0, 3]
-    have h := det_d1_013 halt0 halt hcyc heq hpar x u t2 t1 t3
-    have hanti := halt (2 * u + 1, t1) (2 * u + 0, t2) (2 * u + 3, t3) (x, x + u, x + u + 1)
-    rw [h] at hanti
-    exact neg_eq_zero.mp hanti.symm
+      have h := det_d1_013 halt0 halt hcyc heq hpar x u t2 t1 t3
+      have hanti := halt (2 * u + 1, t1) (2 * u + 0, t2) (2 * u + 3, t3) (x, x + u, x + u + 1)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [1, 3, 0]
-    rw [hcyc (2 * u + 0, t3) (2 * u + 1, t1) (2 * u + 3, t2) (x, x + u, x + u + 1)]
-    exact det_d1_013 halt0 halt hcyc heq hpar x u t3 t1 t2
+      rw [hcyc (2 * u + 0, t3) (2 * u + 1, t1) (2 * u + 3, t2) (x, x + u, x + u + 1)]
+      exact det_d1_013 halt0 halt hcyc heq hpar x u t3 t1 t2
     · -- rows [3, 0, 1]
-    rw [← hcyc (2 * u + 3, t1) (2 * u + 0, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)]
-    exact det_d1_013 halt0 halt hcyc heq hpar x u t2 t3 t1
+      rw [← hcyc (2 * u + 3, t1) (2 * u + 0, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)]
+      exact det_d1_013 halt0 halt hcyc heq hpar x u t2 t3 t1
     · -- rows [3, 1, 0]
-    have h := det_d1_013 halt0 halt hcyc heq hpar x u t3 t2 t1
-    rw [halt (2 * u + 1, t2) (2 * u + 0, t3) (2 * u + 3, t1) (x, x + u, x + u + 1), hcyc (2 * u + 3, t1) (2 * u + 1, t2) (2 * u + 0, t3) (x, x + u, x + u + 1)] at h
-    exact neg_eq_zero.mp h
+      have h := det_d1_013 halt0 halt hcyc heq hpar x u t3 t2 t1
+      rw [halt (2 * u + 1, t2) (2 * u + 0, t3) (2 * u + 3, t1) (x, x + u, x + u + 1), hcyc (2 * u + 3, t1) (2 * u + 1, t2) (2 * u + 0, t3) (x, x + u, x + u + 1)] at h
+      exact neg_eq_zero.mp h
     · -- rows [0, 1, 4]
-    exact det_d1_0124 halt0 halt hcyc heq hpar x u t1 t2 (s := (2 * u + 4, t3)) (Or.inr rfl)
+      exact det_d1_0124 halt0 halt hcyc heq hpar x u t1 t2 (s := (2 * u + 4, t3)) (Or.inr rfl)
     · -- rows [0, 4, 1]
-    have h := det_d1_0124 halt0 halt hcyc heq hpar x u t1 t3 (s := (2 * u + 4, t2)) (Or.inr rfl)
-    have hanti := lam_swap23 halt hcyc (2 * u + 0, t1) (2 * u + 4, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)
-    rw [h] at hanti
-    exact neg_eq_zero.mp hanti.symm
+      have h := det_d1_0124 halt0 halt hcyc heq hpar x u t1 t3 (s := (2 * u + 4, t2)) (Or.inr rfl)
+      have hanti := lam_swap23 halt hcyc (2 * u + 0, t1) (2 * u + 4, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [1, 0, 4]
-    have h := det_d1_0124 halt0 halt hcyc heq hpar x u t2 t1 (s := (2 * u + 4, t3)) (Or.inr rfl)
-    have hanti := halt (2 * u + 1, t1) (2 * u + 0, t2) (2 * u + 4, t3) (x, x + u, x + u + 1)
-    rw [h] at hanti
-    exact neg_eq_zero.mp hanti.symm
+      have h := det_d1_0124 halt0 halt hcyc heq hpar x u t2 t1 (s := (2 * u + 4, t3)) (Or.inr rfl)
+      have hanti := halt (2 * u + 1, t1) (2 * u + 0, t2) (2 * u + 4, t3) (x, x + u, x + u + 1)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [1, 4, 0]
-    rw [hcyc (2 * u + 0, t3) (2 * u + 1, t1) (2 * u + 4, t2) (x, x + u, x + u + 1)]
-    exact det_d1_0124 halt0 halt hcyc heq hpar x u t3 t1 (s := (2 * u + 4, t2)) (Or.inr rfl)
+      rw [hcyc (2 * u + 0, t3) (2 * u + 1, t1) (2 * u + 4, t2) (x, x + u, x + u + 1)]
+      exact det_d1_0124 halt0 halt hcyc heq hpar x u t3 t1 (s := (2 * u + 4, t2)) (Or.inr rfl)
     · -- rows [4, 0, 1]
-    rw [← hcyc (2 * u + 4, t1) (2 * u + 0, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)]
-    exact det_d1_0124 halt0 halt hcyc heq hpar x u t2 t3 (s := (2 * u + 4, t1)) (Or.inr rfl)
+      rw [← hcyc (2 * u + 4, t1) (2 * u + 0, t2) (2 * u + 1, t3) (x, x + u, x + u + 1)]
+      exact det_d1_0124 halt0 halt hcyc heq hpar x u t2 t3 (s := (2 * u + 4, t1)) (Or.inr rfl)
     · -- rows [4, 1, 0]
-    have h := det_d1_0124 halt0 halt hcyc heq hpar x u t3 t2 (s := (2 * u + 4, t1)) (Or.inr rfl)
-    rw [halt (2 * u + 1, t2) (2 * u + 0, t3) (2 * u + 4, t1) (x, x + u, x + u + 1), hcyc (2 * u + 4, t1) (2 * u + 1, t2) (2 * u + 0, t3) (x, x + u, x + u + 1)] at h
-    exact neg_eq_zero.mp h
+      have h := det_d1_0124 halt0 halt hcyc heq hpar x u t3 t2 (s := (2 * u + 4, t1)) (Or.inr rfl)
+      rw [halt (2 * u + 1, t2) (2 * u + 0, t3) (2 * u + 4, t1) (x, x + u, x + u + 1), hcyc (2 * u + 4, t1) (2 * u + 1, t2) (2 * u + 0, t3) (x, x + u, x + u + 1)] at h
+      exact neg_eq_zero.mp h
   · -- δ = 2
     have hpat :
         (y1 ≠ 2 * u + 0 ∧ y2 ≠ 2 * u + 0 ∧ y3 ≠ 2 * u + 0) ∨
@@ -3384,102 +3902,117 @@ lemma kernel_det {F : Type*} [Field F]
         (y1 = 2 * u + 4 ∧ y2 = 2 * u + 3 ∧ y3 = 2 * u + 0) := by
       have key : ∀ y u : Fin 5, y = 2 * u ∨ y = 2 * u + 1 ∨
             y = 2 * u + 2 ∨ y = 2 * u + 3 ∨ y = 2 * u + 4 := by
-          decide +revert
-        rcases key y1 u with rfl | rfl | rfl | rfl | rfl <;>
-          rcases key y2 u with rfl | rfl | rfl | rfl | rfl <;>
-          rcases key y3 u with rfl | rfl | rfl | rfl | rfl <;>
-          simp_all <;> decide +revert
+        decide +revert
+      rcases key y1 u with rfl | rfl | rfl | rfl | rfl <;>
+        rcases key y2 u with rfl | rfl | rfl | rfl | rfl <;>
+        rcases key y3 u with rfl | rfl | rfl | rfl | rfl <;>
+        simp_all <;> decide +revert
     rcases hpat with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact dead_d2_kill1 heq x u (by simpa using h1) (by simpa using h2) (by simpa using h3)
     · exact dead_d2_kill2 heq x u h1 h2 h3
     · -- rows [0, 3, 3]
-    exact det_d2_033 halt0 halt hcyc heq hpar x u t1 t2 t3
+      exact det_d2_033 halt0 halt hcyc heq hpar x u t1 t2 t3
     · -- rows [3, 0, 3]
-    have h := det_d2_033 halt0 halt hcyc heq hpar x u t2 t1 t3
-    have hanti := halt (2 * u + 3, t1) (2 * u + 0, t2) (2 * u + 3, t3) (x, x + u, x + u + 2)
-    rw [h] at hanti
-    exact neg_eq_zero.mp hanti.symm
+      rw [← hcyc (2 * u + 3, t1) (2 * u + 0, t2) (2 * u + 3, t3) (x, x + u, x + u + 2)]
+      have h := det_d2_033 halt0 halt hcyc heq hpar x u t2 t1 t3
+      have hanti := lam_swap23 halt hcyc (2 * u + 0, t2) (2 * u + 3, t3) (2 * u + 3, t1) (x, x + u, x + u + 2)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [3, 3, 0]
-    rw [hcyc (2 * u + 0, t3) (2 * u + 3, t1) (2 * u + 3, t2) (x, x + u, x + u + 2)]
-    exact det_d2_033 halt0 halt hcyc heq hpar x u t3 t1 t2
+      rw [hcyc (2 * u + 0, t3) (2 * u + 3, t1) (2 * u + 3, t2) (x, x + u, x + u + 2)]
+      exact det_d2_033 halt0 halt hcyc heq hpar x u t3 t1 t2
     · -- rows [0, 0, 3]
-    exact det_d2_one halt0 halt hcyc heq hpar x u t3 (s1 := (2 * u + 0, t1)) (s2 := (2 * u + 0, t2)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
+      exact det_d2_003 halt0 halt hcyc heq hpar x u t1 t2 t3
     · -- rows [0, 3, 0]
-    have h := det_d2_one halt0 halt hcyc heq hpar x u t2 (s1 := (2 * u + 0, t1)) (s2 := (2 * u + 0, t3)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
-    have hanti := lam_swap23 halt hcyc (2 * u + 0, t1) (2 * u + 3, t2) (2 * u + 0, t3) (x, x + u, x + u + 2)
-    rw [h] at hanti
-    exact neg_eq_zero.mp hanti.symm
+      have h := det_d2_003 halt0 halt hcyc heq hpar x u t1 t3 t2
+      have hanti := lam_swap23 halt hcyc (2 * u + 0, t1) (2 * u + 3, t2) (2 * u + 0, t3) (x, x + u, x + u + 2)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [3, 0, 0]
-    rw [← hcyc (2 * u + 3, t1) (2 * u + 0, t2) (2 * u + 0, t3) (x, x + u, x + u + 2)]
-    exact det_d2_one halt0 halt hcyc heq hpar x u t1 (s1 := (2 * u + 0, t2)) (s2 := (2 * u + 0, t3)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
+      rw [← hcyc (2 * u + 3, t1) (2 * u + 0, t2) (2 * u + 0, t3) (x, x + u, x + u + 2)]
+      exact det_d2_003 halt0 halt hcyc heq hpar x u t2 t3 t1
     · -- rows [0, 1, 3]
-    exact det_d2_one halt0 halt hcyc heq hpar x u t3 (s1 := (2 * u + 0, t1)) (s2 := (2 * u + 1, t2)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
+      exact det_d2_013 halt0 halt hcyc heq hpar x u t1 t2 t3
     · -- rows [0, 3, 1]
-    have h := det_d2_one halt0 halt hcyc heq hpar x u t2 (s1 := (2 * u + 0, t1)) (s2 := (2 * u + 1, t3)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
-    have hanti := lam_swap23 halt hcyc (2 * u + 0, t1) (2 * u + 3, t2) (2 * u + 1, t3) (x, x + u, x + u + 2)
-    rw [h] at hanti
-    exact neg_eq_zero.mp hanti.symm
+      have h := det_d2_013 halt0 halt hcyc heq hpar x u t1 t3 t2
+      have hanti := lam_swap23 halt hcyc (2 * u + 0, t1) (2 * u + 3, t2) (2 * u + 1, t3) (x, x + u, x + u + 2)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [1, 0, 3]
-    exact det_d2_one halt0 halt hcyc heq hpar x u t3 (s1 := (2 * u + 1, t1)) (s2 := (2 * u + 0, t2)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
+      rw [← hcyc (2 * u + 1, t1) (2 * u + 0, t2) (2 * u + 3, t3) (x, x + u, x + u + 2)]
+      have h := det_d2_013 halt0 halt hcyc heq hpar x u t2 t1 t3
+      have hanti := lam_swap23 halt hcyc (2 * u + 0, t2) (2 * u + 3, t3) (2 * u + 1, t1) (x, x + u, x + u + 2)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [1, 3, 0]
-    have h := det_d2_one halt0 halt hcyc heq hpar x u t2 (s1 := (2 * u + 1, t1)) (s2 := (2 * u + 0, t3)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
-    have hanti := lam_swap23 halt hcyc (2 * u + 1, t1) (2 * u + 3, t2) (2 * u + 0, t3) (x, x + u, x + u + 2)
-    rw [h] at hanti
-    exact neg_eq_zero.mp hanti.symm
+      rw [hcyc (2 * u + 0, t3) (2 * u + 1, t1) (2 * u + 3, t2) (x, x + u, x + u + 2)]
+      exact det_d2_013 halt0 halt hcyc heq hpar x u t3 t1 t2
     · -- rows [3, 0, 1]
-    rw [← hcyc (2 * u + 3, t1) (2 * u + 0, t2) (2 * u + 1, t3) (x, x + u, x + u + 2)]
-    exact det_d2_one halt0 halt hcyc heq hpar x u t1 (s1 := (2 * u + 0, t2)) (s2 := (2 * u + 1, t3)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
+      rw [← hcyc (2 * u + 3, t1) (2 * u + 0, t2) (2 * u + 1, t3) (x, x + u, x + u + 2)]
+      exact det_d2_013 halt0 halt hcyc heq hpar x u t2 t3 t1
     · -- rows [3, 1, 0]
-    rw [← hcyc (2 * u + 3, t1) (2 * u + 1, t2) (2 * u + 0, t3) (x, x + u, x + u + 2)]
-    exact det_d2_one halt0 halt hcyc heq hpar x u t1 (s1 := (2 * u + 1, t2)) (s2 := (2 * u + 0, t3)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
+      rw [hcyc (2 * u + 0, t3) (2 * u + 3, t1) (2 * u + 1, t2) (x, x + u, x + u + 2)]
+      have h := det_d2_013 halt0 halt hcyc heq hpar x u t3 t2 t1
+      have hanti := lam_swap23 halt hcyc (2 * u + 0, t3) (2 * u + 3, t1) (2 * u + 1, t2) (x, x + u, x + u + 2)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [0, 2, 3]
-    exact det_d2_one halt0 halt hcyc heq hpar x u t3 (s1 := (2 * u + 0, t1)) (s2 := (2 * u + 2, t2)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
+      exact det_d2_023 halt0 halt hcyc heq hpar x u t1 t2 t3
     · -- rows [0, 3, 2]
-    have h := det_d2_one halt0 halt hcyc heq hpar x u t2 (s1 := (2 * u + 0, t1)) (s2 := (2 * u + 2, t3)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
-    have hanti := lam_swap23 halt hcyc (2 * u + 0, t1) (2 * u + 3, t2) (2 * u + 2, t3) (x, x + u, x + u + 2)
-    rw [h] at hanti
-    exact neg_eq_zero.mp hanti.symm
+      have h := det_d2_023 halt0 halt hcyc heq hpar x u t1 t3 t2
+      have hanti := lam_swap23 halt hcyc (2 * u + 0, t1) (2 * u + 3, t2) (2 * u + 2, t3) (x, x + u, x + u + 2)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [2, 0, 3]
-    exact det_d2_one halt0 halt hcyc heq hpar x u t3 (s1 := (2 * u + 2, t1)) (s2 := (2 * u + 0, t2)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
+      rw [← hcyc (2 * u + 2, t1) (2 * u + 0, t2) (2 * u + 3, t3) (x, x + u, x + u + 2)]
+      have h := det_d2_023 halt0 halt hcyc heq hpar x u t2 t1 t3
+      have hanti := lam_swap23 halt hcyc (2 * u + 0, t2) (2 * u + 3, t3) (2 * u + 2, t1) (x, x + u, x + u + 2)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [2, 3, 0]
-    have h := det_d2_one halt0 halt hcyc heq hpar x u t2 (s1 := (2 * u + 2, t1)) (s2 := (2 * u + 0, t3)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
-    have hanti := lam_swap23 halt hcyc (2 * u + 2, t1) (2 * u + 3, t2) (2 * u + 0, t3) (x, x + u, x + u + 2)
-    rw [h] at hanti
-    exact neg_eq_zero.mp hanti.symm
+      rw [hcyc (2 * u + 0, t3) (2 * u + 2, t1) (2 * u + 3, t2) (x, x + u, x + u + 2)]
+      exact det_d2_023 halt0 halt hcyc heq hpar x u t3 t1 t2
     · -- rows [3, 0, 2]
-    rw [← hcyc (2 * u + 3, t1) (2 * u + 0, t2) (2 * u + 2, t3) (x, x + u, x + u + 2)]
-    exact det_d2_one halt0 halt hcyc heq hpar x u t1 (s1 := (2 * u + 0, t2)) (s2 := (2 * u + 2, t3)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
+      rw [← hcyc (2 * u + 3, t1) (2 * u + 0, t2) (2 * u + 2, t3) (x, x + u, x + u + 2)]
+      exact det_d2_023 halt0 halt hcyc heq hpar x u t2 t3 t1
     · -- rows [3, 2, 0]
-    rw [← hcyc (2 * u + 3, t1) (2 * u + 2, t2) (2 * u + 0, t3) (x, x + u, x + u + 2)]
-    exact det_d2_one halt0 halt hcyc heq hpar x u t1 (s1 := (2 * u + 2, t2)) (s2 := (2 * u + 0, t3)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
+      rw [hcyc (2 * u + 0, t3) (2 * u + 3, t1) (2 * u + 2, t2) (x, x + u, x + u + 2)]
+      have h := det_d2_023 halt0 halt hcyc heq hpar x u t3 t2 t1
+      have hanti := lam_swap23 halt hcyc (2 * u + 0, t3) (2 * u + 3, t1) (2 * u + 2, t2) (x, x + u, x + u + 2)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [0, 3, 4]
-    have h := det_d2_one halt0 halt hcyc heq hpar x u t2 (s1 := (2 * u + 0, t1)) (s2 := (2 * u + 4, t3)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
-    have hanti := lam_swap23 halt hcyc (2 * u + 0, t1) (2 * u + 3, t2) (2 * u + 4, t3) (x, x + u, x + u + 2)
-    rw [h] at hanti
-    exact neg_eq_zero.mp hanti.symm
+      have h := det_d2_034 halt0 halt hcyc heq hpar x u t1 t3 t2
+      have hanti := lam_swap23 halt hcyc (2 * u + 0, t1) (2 * u + 3, t2) (2 * u + 4, t3) (x, x + u, x + u + 2)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [0, 4, 3]
-    exact det_d2_one halt0 halt hcyc heq hpar x u t3 (s1 := (2 * u + 0, t1)) (s2 := (2 * u + 4, t2)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
+      exact det_d2_034 halt0 halt hcyc heq hpar x u t1 t2 t3
     · -- rows [3, 0, 4]
-    rw [← hcyc (2 * u + 3, t1) (2 * u + 0, t2) (2 * u + 4, t3) (x, x + u, x + u + 2)]
-    exact det_d2_one halt0 halt hcyc heq hpar x u t1 (s1 := (2 * u + 0, t2)) (s2 := (2 * u + 4, t3)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
+      rw [← hcyc (2 * u + 3, t1) (2 * u + 0, t2) (2 * u + 4, t3) (x, x + u, x + u + 2)]
+      exact det_d2_034 halt0 halt hcyc heq hpar x u t2 t3 t1
     · -- rows [3, 4, 0]
-    rw [← hcyc (2 * u + 3, t1) (2 * u + 4, t2) (2 * u + 0, t3) (x, x + u, x + u + 2)]
-    exact det_d2_one halt0 halt hcyc heq hpar x u t1 (s1 := (2 * u + 4, t2)) (s2 := (2 * u + 0, t3)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
+      rw [hcyc (2 * u + 0, t3) (2 * u + 3, t1) (2 * u + 4, t2) (x, x + u, x + u + 2)]
+      have h := det_d2_034 halt0 halt hcyc heq hpar x u t3 t2 t1
+      have hanti := lam_swap23 halt hcyc (2 * u + 0, t3) (2 * u + 3, t1) (2 * u + 4, t2) (x, x + u, x + u + 2)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [4, 0, 3]
-    exact det_d2_one halt0 halt hcyc heq hpar x u t3 (s1 := (2 * u + 4, t1)) (s2 := (2 * u + 0, t2)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
+      rw [← hcyc (2 * u + 4, t1) (2 * u + 0, t2) (2 * u + 3, t3) (x, x + u, x + u + 2)]
+      have h := det_d2_034 halt0 halt hcyc heq hpar x u t2 t1 t3
+      have hanti := lam_swap23 halt hcyc (2 * u + 0, t2) (2 * u + 3, t3) (2 * u + 4, t1) (x, x + u, x + u + 2)
+      rw [h] at hanti
+      exact neg_eq_zero.mp hanti.symm
     · -- rows [4, 3, 0]
-    have h := det_d2_one halt0 halt hcyc heq hpar x u t2 (s1 := (2 * u + 4, t1)) (s2 := (2 * u + 0, t3)) (by clear * - u; decide +revert) (by clear * - u; decide +revert)
-    have hanti := lam_swap23 halt hcyc (2 * u + 4, t1) (2 * u + 3, t2) (2 * u + 0, t3) (x, x + u, x + u + 2)
-    rw [h] at hanti
-    exact neg_eq_zero.mp hanti.symm
+      rw [hcyc (2 * u + 0, t3) (2 * u + 4, t1) (2 * u + 3, t2) (x, x + u, x + u + 2)]
+      exact det_d2_034 halt0 halt hcyc heq hpar x u t3 t1 t2
   · -- δ = 3
     by_cases h1 : y1 = 2 * u <;> by_cases h2 : y2 = 2 * u <;> by_cases h3 : y3 = 2 * u
     · -- core rows (1, 1, 1)
       rw [h1, h2, h3]
       refine rep_zero' halt0 halt hcyc hpar ?_
-      have hu' : (x + u) - x = u := by clear * - x u; decide +revert
-      have hδ : (x + u + 3) - (x + u) = 3 := by clear * - x u; decide +revert
-      simp [repBool, hu', hδ]
+      rw [repBool_d3]
+      simp [repCnt, repEx, fin5_add_left_ne]
     · -- core rows (1, 1, 0)
       rw [h1, h2]
       exact det_d3_two halt0 halt hcyc heq hpar x u t1 t2 (s := (y3, t3)) h3
@@ -3513,9 +4046,8 @@ lemma kernel_det {F : Type*} [Field F]
     · -- core rows (1, 1, 1)
       rw [h1, h2, h3]
       refine rep_zero' halt0 halt hcyc hpar ?_
-      have hu' : (x + u) - x = u := by clear * - x u; decide +revert
-      have hδ : (x + u + 4) - (x + u) = 4 := by clear * - x u; decide +revert
-      simp [repBool, hu', hδ]
+      rw [repBool_d4]
+      simp [repCnt, repEx, fin5_add_left_ne]
     · -- core rows (1, 1, 0)
       rw [h1, h2]
       exact det_d4_two halt0 halt hcyc heq hpar x u t1 t2 (s := (y3, t3)) h3
@@ -3585,12 +4117,13 @@ lemma altSub_finrank (F : Type*) [Field F] :
         apply Subtype.ext
         funext a b c bp
         dsimp only
-        split_ifs <;> simp [Pi.add_apply, neg_add]
+        split_ifs <;> simp_all [Submodule.coe_add, Pi.add_apply, neg_add]
       map_smul' := fun c g => by
         apply Subtype.ext
         funext a b c bp
         dsimp only
-        split_ifs <;> simp [Pi.smul_apply, smul_eq_mul, mul_neg] }
+        split_ifs <;> simp_all [SetLike.val_smul, Pi.smul_apply,
+              smul_eq_mul, mul_neg] }
   have hequiv : altSub F ≃ₗ[F]
       (TripleIdx × (Fin 5 × Fin 5 × Fin 5) → F) :=
     LinearEquiv.ofLinearMap e1 e2
@@ -3851,7 +4384,7 @@ lemma lower133_field {F : Type*} [Field F] {r : ℕ}
     have hWswap23 : ∀ a b d : Fin 5 × Fin 5,
         W t lam a d b = -W t lam a b d := by
       intro a b d
-              rw [← hWcyc a d b, hWswap b d a, hWcyc a b d]
+      rw [← hWcyc a d b, hWswap b d a, hWcyc a b d]
     rcases ha0_spec t with hG0 | hGall
     · have hTheta : ∀ a b d : Fin 5 × Fin 5, a ≠ a0 t →
           b ≠ a0 t → d ≠ a0 t → W t lam a b d = 0 := by
@@ -3896,7 +4429,7 @@ lemma lower133_field {F : Type*} [Field F] {r : ℕ}
         · rcases lt_trichotomy (encPt a) (encPt d) with h2 | h2 | h2
           · have h : W t lam b a d = 0 := congrFun hlam
               ⟨t, ⟨⟨(b, a, d), h1, h2⟩, hb, ha, hd⟩⟩
-              rw [hWswap a b d] at h
+            rw [hWswap a b d] at h
             exact neg_eq_zero.mp h
           · exact absurd h2 ead
           · rcases lt_trichotomy (encPt b) (encPt d) with h3 | h3 | h3
@@ -3915,7 +4448,7 @@ lemma lower133_field {F : Type*} [Field F] {r : ℕ}
           Mmap t lam a1 a2 a3 * G t a4 = 0 := by
         by_cases h12 : a1 = a2
         · subst h12
-          rw [hMdiag a1 a4]
+          rw [hMdiag a1 a4, hMdiag a1 a3]
           ring
         by_cases h13 : a1 = a3
         · subst h13
@@ -4030,7 +4563,7 @@ lemma lower133 {R : Type*} [CommRing R] [Nontrivial R] {r : ℕ}
     unfold Wpair
     cases lamBit (X.1 + 1) X.2.1 Y.1 Y.2.1 Z.1 Z.2.1 <;>
     cases lamBit (X.1 + 2) X.2.2 Y.1 Y.2.2 Z.1 Z.2.2 <;> simp
-              rw [hW, hcp X Y Z, map_sum]
+  rw [hW, hcp X Y Z, map_sum]
   refine Finset.sum_congr rfl fun t _ => by
     simp [map_mul]
 private lemma sum_fin_pad {R : Type*} [AddCommMonoid R] {k r : ℕ}
