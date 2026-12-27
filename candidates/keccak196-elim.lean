@@ -1253,7 +1253,8 @@ lemma cp_batch_z {X Y Z : Type*} [DecidableEq Z] {T : X → Y → Z → F}
               else η i z - ψ z * η i j) * T x y i) =
             ∑ i ∈ I, (η i z - ψ z * η i j) * T x y i :=
           Finset.sum_congr rfl (fun i hi => by
-            rw [ite_eq_right (fun h => hjI (h ▸ hi))])
+            have hij : i ≠ j := fun h => hjI (h ▸ hi)
+            rw [ite_eq_right hij])
         rw [hsumI]
         linear_combination -hsplit
 
@@ -1411,7 +1412,8 @@ lemma cp_batch_fun {X Y Z ι : Type*} [Fintype Y] [DecidableEq ι]
             ∑ k ∈ I, (θ k y - φ y * (∑ y', ψ j y' * θ k y')) *
               (U k x * V k z) :=
           Finset.sum_congr rfl (fun k hk => by
-            rw [ite_eq_right (fun h => hjI (h ▸ hk))])
+            have hkj : k ≠ j := fun h => hjI (h ▸ hk)
+            rw [ite_eq_right hkj])
         rw [hsumI]
         linear_combination -hsplit
 
@@ -1464,7 +1466,7 @@ lemma cond_lamBool1 (x ax y ay : Fin 5) (b : Bool) :
   · by_cases h1 : ax = x + 1 + 3 * y - 1 <;>
     by_cases h2 : ax = x + 1 + 3 * y <;>
     by_cases h3 : ay = x + 1 <;>
-      simp [h1, h2, h3, hr, hne.1, hne.2.1]
+      simp [h1, h2, h3, hne.1, hne.2.1]
   · by_cases h1 : ax = x + 1 + 3 * y + 1 <;>
       simp [h1, hr]
 
@@ -1484,7 +1486,7 @@ lemma cond_lamBool2 (x bx y byv : Fin 5) (b : Bool) :
   · by_cases h1 : bx = x + 1 + 3 * y <;>
     by_cases h2 : bx = x + 1 + 3 * y + 1 <;>
     by_cases h3 : byv = x + 2 <;>
-      simp [h1, h2, h3, hr, h5, h5']
+      simp [h1, h2, h3, h5]
   · by_cases h1 : bx = x + 1 + 3 * y + 2 <;>
       simp [h1, hr, h5'']
 
@@ -1508,10 +1510,10 @@ lemma tCore_eq_Wpair (X : X125) (Y : Y125) (Z : Z100) :
     dsimp only
     rw [cond_and_mul, cond_lamBool1, cond_lamBool2]
     simp
-  · have ht : tCore (x, ax, bx) (y, ay, byv) ((x0, y0), b1, b2) = 0 := by
+  · have ht : tCore (F := F) (x, ax, bx) (y, ay, byv) ((x0, y0), b1, b2) = 0 := by
       unfold tCore
       dsimp only
-      rw [if_neg h, zero_mul, zero_mul]
+      rw [ite_eq_right h, zero_mul, zero_mul]
     rw [ht]
     have hw : wBool x ax bx y ay byv (d12Of x0 y0 b1 b2).1
         (d12Of x0 y0 b1 b2).2 = false := by
@@ -1559,10 +1561,8 @@ def PhiSlice (f : Y125 → F) (k : C) : F :=
 lemma sum_Phi_mul (f : Y125 → F) (k : C) :
     (∑ Y, Phi k Y * f Y) = PhiSlice f k := by
   unfold Phi PhiSlice
-  rw [Finset.sum_congr rfl (fun Y _ => by
-    rw [sub_mul, sub_mul, add_mul])]
-  rw [Finset.sum_add_distrib, Finset.sum_sub_distrib,
-    Finset.sum_sub_distrib]
+  simp only [sub_mul, add_mul, Finset.sum_sub_distrib,
+    Finset.sum_add_distrib]
   have h1 : ∀ p : Y125, (∑ Y, (if Y = p then (1 : F) else 0) * f Y) =
       f p := by
     intro p
@@ -1580,10 +1580,10 @@ def Vp1p1 (k : C) (z : Z100) : F :=
   if z = (k, false, false) then 1 else 0
 
 lemma Acond_ne_zero {b : Bool} {ax ay u xz : Fin 5}
-    (h : Acond b ax ay u xz ≠ 0) :
+    (h : Acond (F := F) b ax ay u xz ≠ 0) :
     (b = true ∧ ax = u + 1) ∨
       (b = false ∧ (ax = u - 1 ∨ (ax = u ∧ ay = xz + 1))) := by
-  cases b <;> unfold Acond at h <;> dsimp only at h
+  cases b <;> unfold Acond at h <;> simp only [Bool.false_eq_true, if_false, if_true] at h
   · right
     refine ⟨rfl, ?_⟩
     by_cases h1 : ax = u - 1
@@ -1593,17 +1593,17 @@ lemma Acond_ne_zero {b : Bool} {ax ay u xz : Fin 5}
       · exact h2
       · exfalso
         apply h
-        rw [if_neg h1, if_neg h2, add_zero]
+        rw [ite_eq_right h1, ite_eq_right h2, add_zero]
   · left
     refine ⟨rfl, ?_⟩
     by_contra h1
-    exact h (if_neg h1)
+    exact h (ite_eq_right h1)
 
 lemma Bcond_ne_zero {b : Bool} {bx byv u xz : Fin 5}
-    (h : Bcond b bx byv u xz ≠ 0) :
+    (h : Bcond (F := F) b bx byv u xz ≠ 0) :
     (b = true ∧ bx = u + 2) ∨
       (b = false ∧ (bx = u ∨ (bx = u + 1 ∧ byv = xz + 2))) := by
-  cases b <;> unfold Bcond at h <;> dsimp only at h
+  cases b <;> unfold Bcond at h <;> simp only [Bool.false_eq_true, if_false, if_true] at h
   · right
     refine ⟨rfl, ?_⟩
     by_cases h1 : bx = u
@@ -1613,11 +1613,11 @@ lemma Bcond_ne_zero {b : Bool} {bx byv u xz : Fin 5}
       · exact h2
       · exfalso
         apply h
-        rw [if_neg h1, if_neg h2, add_zero]
+        rw [ite_eq_right h1, ite_eq_right h2, add_zero]
   · left
     refine ⟨rfl, ?_⟩
     by_contra h1
-    exact h (if_neg h1)
+    exact h (ite_eq_right h1)
 
 /-- Rows eliminated in the X phase: `delta = bx - ax ∈ {3, 4}`. -/
 def IX : Finset X125 :=
@@ -1634,7 +1634,7 @@ lemma mem_IX {X : X125} :
 
 /-- An X-phase row vanishes on `p1p1`/`p2p2` slices. -/
 lemma tCore_eq_zero_of_mem_IX {i : X125} (hi : i ∈ IX) {Y : Y125}
-    {z : Z100} (hz : z.2.1 = z.2.2) : tCore i Y z = 0 := by
+    {z : Z100} (hz : z.2.1 = z.2.2) : tCore (F := F) i Y z = 0 := by
   by_contra h
   unfold tCore at h
   simp only [ne_eq, mul_eq_zero, not_or] at h
@@ -1663,7 +1663,7 @@ lemma tCore_eq_zero_of_mem_IX {i : X125} (hi : i ∈ IX) {Y : Y125}
 `Udiag k ⊗ Vp1p1 k`: second difference kills constant, `ay`-only
 and `by`-only entries, isolating the diagonal `p1p1` entry. -/
 lemma Phi_tCore (x : X125) (z : Z100) (k : C) :
-    PhiSlice (fun Y => tCore x Y z) k = Udiag k x * Vp1p1 k z := by
+    PhiSlice (fun Y => tCore (F := F) x Y z) k = Udiag k x * Vp1p1 k z := by
   obtain ⟨x, ax, bx⟩ := x
   obtain ⟨⟨x0, y0⟩, b1, b2⟩ := z
   obtain ⟨kx, ky⟩ := k
@@ -1720,8 +1720,8 @@ def pivotZ (i : X125) : Z100 :=
   ((i.1, (pivotY i).1), i.2.2 - i.2.1 = 4, i.2.2 - i.2.1 = 3)
 
 lemma pivot_facts {i : X125} (hi : i ∈ IX) :
-    tCore i (pivotY i) (pivotZ i) = 1 ∧
-    ∀ j ∈ IX, j ≠ i → tCore j (pivotY i) (pivotZ i) = 0 := by
+    tCore (F := F) i (pivotY i) (pivotZ i) = 1 ∧
+    ∀ j ∈ IX, j ≠ i → tCore (F := F) j (pivotY i) (pivotZ i) = 0 := by
   sorry
 
 /-- **X phase.** Eliminate the 50 rows `delta ∈ {3,4}`. -/
@@ -1744,5 +1744,310 @@ lemma elim_X {r : ℕ} (h : CPle (tCore (F := F)) r) :
   refine ⟨η, s, by rw [card_IX] at hs; exact hs, ?_⟩
   have := hT.perm_zxy
   exact this
+
+
+lemma Udiag_eq_zero_of_mem_IX {k : C} {i : X125} (hi : i ∈ IX) :
+    Udiag (F := F) k i = 0 := by
+  unfold Udiag
+  rw [ite_eq_right]
+  intro h
+  rw [h] at hi
+  rw [mem_IX] at hi
+  unfold diagRow at hi
+  dsimp only at hi
+  have : ∀ a b : Fin 5, (a + 2 + 3 * b) - (a + 1 + 3 * b) = 3 ∨
+      (a + 2 + 3 * b) - (a + 1 + 3 * b) = 4 → False := by
+    intro a b; revert a b; decide
+  exact this k.1 k.2 hi
+
+/-- **Y phase.** Eliminate the 25 `Phi` functionals.  The X-phase
+perturbation is invisible to `Phi` (its rows are not diagonal rows),
+so the contracted slices are exactly `Udiag k ⊗ Vp1p1 k`. -/
+lemma elim_Y {φ : X125 → X125 → F} {s : ℕ}
+    (h : CPle (fun x y z => tCore x y z -
+      ∑ i ∈ IX, φ i x * tCore i y z) s) :
+    ∃ θ : C → Y125 → F, ∃ s', s' + 25 ≤ s ∧
+      CPle (fun x y z => (tCore x y z -
+        ∑ i ∈ IX, φ i x * tCore i y z) -
+        ∑ k ∈ Finset.univ, θ k y * (Udiag k x * Vp1p1 k z)) s' := by
+  obtain ⟨θ, s', hs', hT⟩ := cp_batch_fun h
+    (I := Finset.univ) (ψ := Phi) (U := Udiag) (V := Vp1p1)
+    (px := diagRow) (pz := fun k => (k, false, false))
+    (by
+      intro k _ x z
+      show (∑ Y, Phi k Y * (tCore x Y z -
+        ∑ i ∈ IX, φ i x * tCore i Y z)) = Udiag k x * Vp1p1 k z
+      rw [Finset.sum_congr rfl (fun Y _ => mul_sub _ _ _),
+        Finset.sum_sub_distrib, ← sum_Phi_mul, Phi_tCore]
+      have hzero : (∑ Y, Phi k Y *
+          ∑ i ∈ IX, φ i x * tCore i Y z) = 0 := by
+        rw [Finset.sum_comm]
+        apply Finset.sum_eq_zero
+        intro i hi
+        rw [Finset.mul_sum]
+        have : (∑ Y, Phi k Y * (φ i x * tCore i Y z)) =
+            φ i x * (Udiag k i * Vp1p1 k z) := by
+          rw [Finset.mul_sum, ← sum_Phi_mul, Phi_tCore]
+          apply Finset.sum_congr rfl
+          intro Y _
+          ring
+        rw [this, Udiag_eq_zero_of_mem_IX hi, zero_mul, mul_zero]
+      rw [hzero, sub_zero])
+    (by
+      intro k _
+      simp [Udiag, Vp1p1])
+    (by
+      intro k _ j _ hkj
+      have : Vp1p1 k (j, false, false) = 0 := by
+        unfold Vp1p1
+        rw [ite_eq_right]
+        simp [hkj]
+      rw [this, mul_zero])
+  exact ⟨θ, s', by
+    rwa [Finset.card_univ, card_C] at hs', hT⟩
+
+/-- Slices eliminated in the first Z phase: `p2p2`, 25 slices. -/
+def I22 : Finset Z100 :=
+  Finset.univ.image (fun q : C => (q, true, true))
+
+lemma card_I22 : I22.card = 25 := by
+  unfold I22
+  rw [Finset.card_image_of_injective _ (by
+    intro a b h
+    exact congrArg Prod.fst h), Finset.card_univ, card_C]
+
+/-- Pivot row for a `p2p2` slice: `(x, u+1, u+2)`. -/
+def row22 (z : Z100) : X125 :=
+  (z.1.1, z.1.1 + 2 + 3 * z.1.2, z.1.1 + 3 + 3 * z.1.2)
+
+lemma pivot22 {φ : X125 → X125 → F} {θ : C → Y125 → F}
+    {w : Z100} (hw : w ∈ I22) :
+    (fun x y z => (tCore x y z - ∑ i ∈ IX, φ i x * tCore i y z) -
+      ∑ k ∈ Finset.univ, θ k y * (Udiag k x * Vp1p1 k z))
+        (row22 w) (w.1.2, 0, 0) w = 1 ∧
+    ∀ w' ∈ I22, w' ≠ w →
+      (fun x y z => (tCore x y z - ∑ i ∈ IX, φ i x * tCore i y z) -
+        ∑ k ∈ Finset.univ, θ k y * (Udiag k x * Vp1p1 k z))
+          (row22 w') (w'.1.2, 0, 0) w = 0 := by
+  sorry
+
+/-- **First Z phase.** Eliminate the 25 `p2p2` slices.  Both earlier
+perturbations vanish on these slices. -/
+lemma elim_Z22 {φ : X125 → X125 → F} {θ : C → Y125 → F} {s : ℕ}
+    (h : CPle (fun x y z => (tCore x y z -
+      ∑ i ∈ IX, φ i x * tCore i y z) -
+      ∑ k ∈ Finset.univ, θ k y * (Udiag k x * Vp1p1 k z)) s) :
+    ∃ ξ : Z100 → Z100 → F, ∃ s', s' + 25 ≤ s ∧
+      CPle (fun x y z => ((tCore x y z -
+        ∑ i ∈ IX, φ i x * tCore i y z) -
+        ∑ k ∈ Finset.univ, θ k y * (Udiag k x * Vp1p1 k z)) -
+        ∑ w ∈ I22, ξ w z * ((tCore x y w -
+          ∑ i ∈ IX, φ i x * tCore i y w) -
+          ∑ k ∈ Finset.univ, θ k y * (Udiag k x * Vp1p1 k w))) s' := by
+  obtain ⟨ξ, s', hs', hT⟩ := cp_batch_z h
+    (I := I22) (px := row22) (py := fun w => (w.1.2, 0, 0))
+    (fun w hw => by
+      rw [(pivot22 hw).1]
+      exact one_ne_zero)
+    (fun w hw w' hw' hww' => (pivot22 hw').2 w hw (Ne.symm hww'))
+  exact ⟨ξ, s', by rwa [card_I22] at hs', hT⟩
+
+/-- `Y` coordinate of a `phi` basis index. -/
+def yOfPhi (phi : YIdx) : Y125 := (phi.1.1, phi.1.2.1, phi.1.2.2)
+
+/-- Base `Y` coordinate of the sector of a `phi` basis index. -/
+def yBase (phi : YIdx) : Y125 := (phi.1.1, 0, 0)
+
+/-- Contract the `Y` mode to the sum-zero `phi` basis (95 values):
+`Tphi T x phi z = T x (yOfPhi phi) z - T x (yBase phi) z`. -/
+def Tphi (T : X125 → Y125 → Z100 → F) (x : X125) (phi : YIdx)
+    (z : Z100) : F :=
+  T x (yOfPhi phi) z - T x (yBase phi) z
+
+lemma cp_Tphi {T : X125 → Y125 → Z100 → F} {s : ℕ}
+    (h : CPle T s) : CPle (Tphi T) s := by
+  obtain ⟨a, b, c, hT⟩ := h
+  refine ⟨a, fun t phi => b t (yOfPhi phi) - b t (yBase phi), c,
+    fun x phi z => ?_⟩
+  show T x (yOfPhi phi) z - T x (yBase phi) z =
+    ∑ t, a t x * (b t (yOfPhi phi) - b t (yBase phi)) * c t z
+  rw [hT x (yOfPhi phi) z, hT x (yBase phi) z,
+    ← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro t _
+  ring
+
+/-- Row supporting the `p1p2`/`p2p1` slice `D` after `phi`
+contraction: `b`-row for `p1p2` (`D.2 = false`), `d`-row for
+`p2p1` (`D.2 = true`), at slice `(D.1.1, D.1.2 + 2)`. -/
+def sliceRow (D : C × Bool) : X125 :=
+  if D.2 then rowOf 0 (D.1.1, D.1.2 + 2)
+  else rowOf 2 (D.1.1, D.1.2 + 2)
+
+/-- `phi` factor of the contracted `p1p2`/`p2p1` slice `D`:
+`ay`-difference for `p1p2`, `by`-difference for `p2p1`. -/
+def slicePhi (D : C × Bool) (phi : YIdx) : F :=
+  if D.2 then
+    (if phi.1.1 = D.1.2 ∧ phi.1.2.2 = D.1.1 + 2 then 1 else 0) -
+      (if phi.1.1 = D.1.2 ∧ (0 : Fin 5) = D.1.1 + 2 then 1 else 0)
+  else
+    (if phi.1.1 = D.1.2 ∧ phi.1.2.1 = D.1.1 + 1 then 1 else 0) -
+      (if phi.1.1 = D.1.2 ∧ (0 : Fin 5) = D.1.1 + 1 then 1 else 0)
+
+/-- The tensor after X50 + Y25 + Z25, before `phi` contraction. -/
+def Tphase (φ : X125 → X125 → F) (θ : C → Y125 → F)
+    (ξ : Z100 → Z100 → F) (x : X125) (y : Y125) (z : Z100) : F :=
+  ((tCore x y z - ∑ i ∈ IX, φ i x * tCore i y z) -
+    ∑ k ∈ Finset.univ, θ k y * (Udiag k x * Vp1p1 k z)) -
+    ∑ w ∈ I22, ξ w z * ((tCore x y w -
+      ∑ i ∈ IX, φ i x * tCore i y w) -
+      ∑ k ∈ Finset.univ, θ k y * (Udiag k x * Vp1p1 k w))
+
+/-- **Clean slice form.** After `phi` contraction, the `p1p2`/`p2p1`
+slice `D` of the phase tensor is exactly the rank-one tensor
+`[x = sliceRow D] ⊗ slicePhi D`: all three earlier perturbations
+are killed by the contraction on these slices. -/
+lemma slice_clean {φ : X125 → X125 → F} {θ : C → Y125 → F}
+    {ξ : Z100 → Z100 → F} (D : C × Bool) (x : X125) (phi : YIdx) :
+    Tphi (Tphase φ θ ξ) x phi (D.1, D.2, !D.2) =
+      (if x = sliceRow D then 1 else 0) * slicePhi D phi := by
+  sorry
+
+/-- Slices eliminated in the second Z phase: `p1p2` and `p2p1`,
+50 slices, indexed by `D : C × Bool`. -/
+def I50 : Finset Z100 :=
+  Finset.univ.image (fun D : C × Bool => (D.1, D.2, !D.2))
+
+lemma card_I50 : I50.card = 50 := by
+  unfold I50
+  rw [Finset.card_image_of_injective _ (by
+    intro a b h
+    apply Prod.ext (congrArg Prod.fst h)
+    exact congrArg (fun z : Z100 => z.2.1) h),
+    Finset.card_univ]
+  decide
+
+lemma sliceRow_injective : Function.Injective sliceRow := by
+  sorry
+
+/-- Pivot `phi` index for a `p1p2`/`p2p1` slice. -/
+def pivotPhi (z : Z100) : YIdx :=
+  if hz : z.2.1 then
+    ⟨(z.1.2, (if z.1.1 = -2 then 1 else z.1.1 + 2) + 1,
+      if z.1.1 = -2 then 1 else z.1.1 + 2), by
+      constructor
+      · have : ∀ a : Fin 5, a ≠ a + 2 := by decide
+        exact this _
+      · rintro ⟨h1, h2⟩
+        have : ∀ a : Fin 5, a + 1 = 0 → a ≠ 0 := by decide
+        exact this _ h1 h2⟩
+  else
+    ⟨(z.1.2, if z.1.1 = -1 then 1 else z.1.1 + 1,
+      (if z.1.1 = -1 then 1 else z.1.1 + 1) + 2), by
+      constructor
+      · have : ∀ a : Fin 5, a + 2 ≠ a + 1 := by decide
+        exact this _
+      · rintro ⟨h1, h2⟩
+        rw [h1] at h2
+        exact (by decide : (0 : Fin 5) + 2 ≠ 0) h2⟩
+
+lemma slicePhi_pivot_ne (D : C × Bool) :
+    slicePhi D (pivotPhi (D.1, D.2, !D.2)) ≠ 0 := by
+  sorry
+
+/-- **Second Z phase.** Eliminate the 50 `p1p2`/`p2p1` slices of
+the `phi`-contracted tensor, using the clean rank-one slice form. -/
+lemma elim_Z50 {φ : X125 → X125 → F} {θ : C → Y125 → F}
+    {ξ : Z100 → Z100 → F} {s : ℕ}
+    (h : CPle (Tphi (Tphase φ θ ξ)) s) :
+    ∃ η : Z100 → Z100 → F, ∃ s', s' + 50 ≤ s ∧
+      CPle (fun x phi z => Tphi (Tphase φ θ ξ) x phi z -
+        ∑ w ∈ I50, η w z * Tphi (Tphase φ θ ξ) x phi w) s' := by
+  obtain ⟨η, s', hs', hT⟩ := cp_batch_z h
+    (I := I50)
+    (px := fun z => sliceRow (z.1, z.2.1))
+    (py := pivotPhi)
+    (by
+      intro w hw
+      obtain ⟨D, -, rfl⟩ := Finset.mem_image.mp hw
+      show Tphi (Tphase φ θ ξ) (sliceRow (D.1, D.2))
+        (pivotPhi (D.1, D.2, !D.2)) (D.1, D.2, !D.2) ≠ 0
+      rw [slice_clean]
+      simp only [ite_true, one_mul]
+      exact slicePhi_pivot_ne D)
+    (by
+      intro w hw w' hw' hww'
+      obtain ⟨D, -, rfl⟩ := Finset.mem_image.mp hw
+      obtain ⟨D', -, rfl⟩ := Finset.mem_image.mp hw'
+      show Tphi (Tphase φ θ ξ) (sliceRow (D'.1, D'.2))
+        (pivotPhi (D'.1, D'.2, !D'.2)) (D.1, D.2, !D.2) = 0
+      rw [slice_clean]
+      have hne : sliceRow (D'.1, D'.2) ≠ sliceRow (D.1, D.2) := by
+        intro hrow
+        apply hww'
+        have hDD : (D'.1, D'.2) = (D.1, D.2) :=
+          sliceRow_injective hrow
+        obtain ⟨h1, h2⟩ := Prod.mk.injEq .. |>.mp hDD
+        simp [h1, h2]
+      rw [ite_eq_right hne, zero_mul])
+  exact ⟨η, s', by rwa [card_I50] at hs', hT⟩
+
+/-- Residual parameter `mu` from the Z50 coefficients. -/
+def muOf (η : Z100 → Z100 → F) (D Q : C) : F :=
+  -η (D, false, true) (Q, false, false)
+
+/-- Residual parameter `nu` from the Z50 coefficients. -/
+def nuOf (η : Z100 → Z100 → F) (D Q : C) : F :=
+  -η (D, true, false) (Q, false, false)
+
+/-- Residual parameter `lambda` from the Y25 coefficients. -/
+def lamOf (θ : C → Y125 → F) (Cq : C) (phi : YIdx) (Q : C) : F :=
+  if Cq = (Q.1, Q.2 + 2) then -(θ Q (yOfPhi phi) - θ Q (yBase phi))
+  else 0
+
+/-- **Landing.** The fully eliminated tensor, restricted to residual
+rows `(delta, C)`, `phi` basis and `p1p1` slices `Q`, is exactly
+the bridge family `T3 (muOf η) (nuOf η) (lamOf θ)`. -/
+lemma landing {φ : X125 → X125 → F} {θ : C → Y125 → F}
+    {ξ η : Z100 → Z100 → F} (delta : Fin 3) (Cq : C) (phi : YIdx)
+    (Q : C) :
+    Tphi (Tphase φ θ ξ) (rowOf delta Cq) phi (Q, false, false) -
+      ∑ w ∈ I50, η w (Q, false, false) *
+        Tphi (Tphase φ θ ξ) (rowOf delta Cq) phi w =
+      T3 (muOf η) (nuOf η) (lamOf θ) (delta, Cq) phi Q := by
+  sorry
+
+/-- **Elimination theorem.** `CP(tCore) ≥ 196` over every field:
+150 eliminations land in `T3(mu,nu,lambda)`, which has CP rank
+at least 46 by the bridge theorem. -/
+theorem cp_tCore_ge_196 {r : ℕ} (h : CPle (tCore (F := F)) r) :
+    196 ≤ r := by
+  obtain ⟨φ, s1, hs1, h1⟩ := elim_X h
+  obtain ⟨θ, s2, hs2, h2⟩ := elim_Y h1
+  obtain ⟨ξ, s3, hs3, h3⟩ := elim_Z22 h2
+  have h3' : CPle (Tphase φ θ ξ) s3 := h3
+  obtain ⟨η, s5, hs5, h5⟩ := elim_Z50 (cp_Tphi h3')
+  have hT3 : CPle (fun x phi Q =>
+      T3 (muOf η) (nuOf η) (lamOf θ) x phi Q) s5 := by
+    apply CPle.congr _ (h5.restrict
+      (fun p : Fin 3 × C => rowOf p.1 p.2) id
+      (fun Q : C => (Q, false, false)))
+    intro x phi Q
+    obtain ⟨delta, Cq⟩ := x
+    exact landing delta Cq phi Q
+  obtain ⟨a, b, c, hT3'⟩ := hT3
+  have h46 : 46 ≤ s5 := cp_ge_46 (muOf η) (nuOf η) (lamOf θ)
+    ⟨a, b, c, hT3'⟩
+  omega
+
+/-- `CP(Wpair restricted to d12Of) ≥ 196` over every field. -/
+theorem cp_Wpair_restriction_ge_196 {r : ℕ}
+    (h : CPle (fun X Y Z => Wpair F X Y
+      (0, -(d12Of Z.1.1 Z.1.2 Z.2.1 Z.2.2).1,
+        -(d12Of Z.1.1 Z.1.2 Z.2.1 Z.2.2).2)) r) :
+    196 ≤ r :=
+  cp_tCore_ge_196 (CPle.congr (fun X Y Z => (tCore_eq_Wpair X Y Z).symm) h)
+
+#print axioms cp_Wpair_restriction_ge_196
 
 end Keccak196Elim
