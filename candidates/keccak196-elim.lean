@@ -1256,7 +1256,7 @@ lemma cp_batch_z {X Y Z : Type*} [DecidableEq Z] {T : X → Y → Z → F}
             have hij : i ≠ j := fun h => hjI (h ▸ hi)
             rw [ite_eq_right hij])
         rw [hsumI]
-        linear_combination -hsplit
+        linear_combination hsplit
 
 /-- **Narrow pivot substitution, functional on the second mode.**
 If `∑ y, ψ y * T x0 y z0 ≠ 0`, subtracting `φ(y)` times the
@@ -1415,7 +1415,7 @@ lemma cp_batch_fun {X Y Z ι : Type*} [Fintype Y] [DecidableEq ι]
             have hkj : k ≠ j := fun h => hjI (h ▸ hk)
             rw [ite_eq_right hkj])
         rw [hsumI]
-        linear_combination -hsplit
+        linear_combination hsplit
 
 
 /-- `X` mode of `tCore`: `(x, ax, bx)`, 125 values. -/
@@ -1566,9 +1566,11 @@ lemma sum_Phi_mul (f : Y125 → F) (k : C) :
   have h1 : ∀ p : Y125, (∑ Y, (if Y = p then (1 : F) else 0) * f Y) =
       f p := by
     intro p
-    rw [Finset.sum_congr rfl (fun Y _ => by
-      by_cases hY : Y = p <;> simp [hY])]
-    simp [Finset.sum_ite_eq']
+    calc (∑ Y, (if Y = p then (1 : F) else 0) * f Y) =
+          ∑ Y, (if Y = p then f Y else 0) :=
+        Finset.sum_congr rfl (fun Y _ => by
+          by_cases hY : Y = p <;> simp [hY])
+      _ = f p := by simp [Finset.sum_ite_eq']
   rw [h1, h1, h1, h1]
 
 /-- `X`-factor of the rank-one `Phi_k` slice: indicator of `diagRow k`. -/
@@ -1583,7 +1585,7 @@ lemma Acond_ne_zero {b : Bool} {ax ay u xz : Fin 5}
     (h : Acond (F := F) b ax ay u xz ≠ 0) :
     (b = true ∧ ax = u + 1) ∨
       (b = false ∧ (ax = u - 1 ∨ (ax = u ∧ ay = xz + 1))) := by
-  cases b <;> unfold Acond at h <;> simp only [Bool.false_eq_true, if_false, if_true] at h
+  cases b <;> unfold Acond at h <;> simp only [Bool.false_eq_true, ite_false, ite_true] at h
   · right
     refine ⟨rfl, ?_⟩
     by_cases h1 : ax = u - 1
@@ -1603,7 +1605,7 @@ lemma Bcond_ne_zero {b : Bool} {bx byv u xz : Fin 5}
     (h : Bcond (F := F) b bx byv u xz ≠ 0) :
     (b = true ∧ bx = u + 2) ∨
       (b = false ∧ (bx = u ∨ (bx = u + 1 ∧ byv = xz + 2))) := by
-  cases b <;> unfold Bcond at h <;> simp only [Bool.false_eq_true, if_false, if_true] at h
+  cases b <;> unfold Bcond at h <;> simp only [Bool.false_eq_true, ite_false, ite_true] at h
   · right
     refine ⟨rfl, ?_⟩
     by_cases h1 : bx = u
@@ -1637,8 +1639,8 @@ lemma tCore_eq_zero_of_mem_IX {i : X125} (hi : i ∈ IX) {Y : Y125}
     {z : Z100} (hz : z.2.1 = z.2.2) : tCore (F := F) i Y z = 0 := by
   by_contra h
   unfold tCore at h
-  simp only [ne_eq, mul_eq_zero, not_or] at h
-  obtain ⟨-, hA, hB⟩ := h
+  simp only [mul_eq_zero, not_or] at h
+  obtain ⟨⟨-, hA⟩, hB⟩ := h
   obtain ⟨hδ⟩ := mem_IX.mp hi
   rcases Acond_ne_zero hA with ⟨hb1, hax⟩ | ⟨hb1, hax⟩ <;>
   rcases Bcond_ne_zero hB with ⟨hb2, hbx⟩ | ⟨hb2, hbx⟩
@@ -1669,7 +1671,7 @@ lemma Phi_tCore (x : X125) (z : Z100) (k : C) :
   obtain ⟨kx, ky⟩ := k
   unfold PhiSlice tCore Udiag Vp1p1 diagRow
   dsimp only
-  cases b1 <;> cases b2 <;> unfold Acond Bcond <;> dsimp only
+  cases b1 <;> cases b2 <;> unfold Acond Bcond <;> simp only [Bool.false_eq_true, ite_false, ite_true]
   · -- p1p1
     by_cases hk : (x0, y0) = (kx, ky)
     · obtain ⟨rfl, rfl⟩ := Prod.mk.injEq .. |>.mp hk
@@ -1722,7 +1724,83 @@ def pivotZ (i : X125) : Z100 :=
 lemma pivot_facts {i : X125} (hi : i ∈ IX) :
     tCore (F := F) i (pivotY i) (pivotZ i) = 1 ∧
     ∀ j ∈ IX, j ≠ i → tCore (F := F) j (pivotY i) (pivotZ i) = 0 := by
-  sorry
+  obtain ⟨x, ax, bx⟩ := i
+  rw [mem_IX] at hi
+  dsimp only at hi
+  constructor
+  · rcases hi with hδ | hδ
+    · have h1 : ∀ a b c : Fin 5, c - b = 3 →
+          b = (a + 1 + 3 * (2 * (b - a))) - 1 ∧
+            c = (a + 1 + 3 * (2 * (b - a))) + 2 := by
+        intro a b c; revert a b c; decide
+      obtain ⟨hax, hbx⟩ := h1 x ax bx hδ
+      unfold tCore pivotY pivotZ Acond Bcond
+      dsimp only
+      simp [hδ, hax, hbx]
+    · have h1 : ∀ a b c : Fin 5, c - b = 4 →
+          b = (a + 1 + 3 * (2 * (b - a) + 1)) + 1 ∧
+            c = a + 1 + 3 * (2 * (b - a) + 1) := by
+        intro a b c; revert a b c; decide
+      obtain ⟨hax, hbx⟩ := h1 x ax bx hδ
+      unfold tCore pivotY pivotZ Acond Bcond
+      dsimp only
+      simp [hδ, hax, hbx]
+  · intro j hj hji
+    obtain ⟨xj, axj, bxj⟩ := j
+    rw [mem_IX] at hj
+    dsimp only at hj
+    by_contra h
+    unfold tCore pivotY pivotZ at h
+    dsimp only at h
+    simp only [mul_eq_zero, not_or] at h
+    obtain ⟨⟨hsec, hA⟩, hB⟩ := h
+    have hxj : xj = x := by
+      by_contra hx
+      exact hsec (ite_eq_right (fun hh => hx hh.1))
+    subst hxj
+    rcases hi with hδ | hδ
+    · -- pattern p1p2
+      have hb1 : (bx - ax = 4) = false := by
+        simp [hδ]
+      have hb2 : (bx - ax = 3) = true := by
+        simp [hδ]
+      rw [hb1] at hA
+      rw [hb2] at hB
+      rcases Acond_ne_zero hA with ⟨hcon, -⟩ | ⟨-, hax⟩
+      · exact Bool.noConfusion hcon
+      · rcases Bcond_ne_zero hB with ⟨-, hbx⟩ | ⟨hcon, -⟩
+        · have hkey : ∀ a b c d e : Fin 5, c - b = 3 →
+              (e - d = 3 ∨ e - d = 4) →
+              (d = (a + 1 + 3 * (2 * (b - a))) - 1 ∨
+                d = a + 1 + 3 * (2 * (b - a))) →
+              e = (a + 1 + 3 * (2 * (b - a))) + 2 →
+              d = b ∧ e = c := by
+            intro a b c d e; revert a b c d e; decide
+          obtain ⟨h1, h2⟩ := hkey x ax bx axj bxj hδ hj
+            (hax.elim Or.inl (fun hh => Or.inr hh.1)) hbx
+          exact hji (by simp [h1, h2])
+        · exact Bool.noConfusion hcon
+    · -- pattern p2p1
+      have hb1 : (bx - ax = 4) = true := by
+        simp [hδ]
+      have hb2 : (bx - ax = 3) = false := by
+        simp [hδ]
+      rw [hb1] at hA
+      rw [hb2] at hB
+      rcases Acond_ne_zero hA with ⟨-, hax⟩ | ⟨hcon, -⟩
+      · rcases Bcond_ne_zero hB with ⟨hcon, -⟩ | ⟨-, hbx⟩
+        · exact Bool.noConfusion hcon
+        · have hkey : ∀ a b c d e : Fin 5, c - b = 4 →
+              (e - d = 3 ∨ e - d = 4) →
+              d = (a + 1 + 3 * (2 * (b - a) + 1)) + 1 →
+              (e = a + 1 + 3 * (2 * (b - a) + 1) ∨
+                e = (a + 1 + 3 * (2 * (b - a) + 1)) + 1) →
+              d = b ∧ e = c := by
+            intro a b c d e; revert a b c d e; decide
+          obtain ⟨h1, h2⟩ := hkey x ax bx axj bxj hδ hj hax
+            (hbx.elim Or.inl (fun hh => Or.inr hh.1))
+          exact hji (by simp [h1, h2])
+      · exact Bool.noConfusion hcon
 
 /-- **X phase.** Eliminate the 50 rows `delta ∈ {3,4}`. -/
 lemma elim_X {r : ℕ} (h : CPle (tCore (F := F)) r) :
@@ -1778,7 +1856,7 @@ lemma elim_Y {φ : X125 → X125 → F} {s : ℕ}
       show (∑ Y, Phi k Y * (tCore x Y z -
         ∑ i ∈ IX, φ i x * tCore i Y z)) = Udiag k x * Vp1p1 k z
       rw [Finset.sum_congr rfl (fun Y _ => mul_sub _ _ _),
-        Finset.sum_sub_distrib, ← sum_Phi_mul, Phi_tCore]
+        Finset.sum_sub_distrib, sum_Phi_mul, Phi_tCore]
       have hzero : (∑ Y, Phi k Y *
           ∑ i ∈ IX, φ i x * tCore i Y z) = 0 := by
         rw [Finset.sum_comm]
@@ -1787,10 +1865,14 @@ lemma elim_Y {φ : X125 → X125 → F} {s : ℕ}
         rw [Finset.mul_sum]
         have : (∑ Y, Phi k Y * (φ i x * tCore i Y z)) =
             φ i x * (Udiag k i * Vp1p1 k z) := by
-          rw [Finset.mul_sum, ← sum_Phi_mul, Phi_tCore]
-          apply Finset.sum_congr rfl
-          intro Y _
-          ring
+          calc (∑ Y, Phi k Y * (φ i x * tCore i Y z)) =
+                φ i x * ∑ Y, Phi k Y * tCore i Y z := by
+              rw [Finset.mul_sum]
+              apply Finset.sum_congr rfl
+              intro Y _
+              ring
+            _ = φ i x * (Udiag k i * Vp1p1 k z) := by
+              rw [sum_Phi_mul, Phi_tCore]
         rw [this, Udiag_eq_zero_of_mem_IX hi, zero_mul, mul_zero]
       rw [hzero, sub_zero])
     (by
@@ -1798,10 +1880,10 @@ lemma elim_Y {φ : X125 → X125 → F} {s : ℕ}
       simp [Udiag, Vp1p1])
     (by
       intro k _ j _ hkj
-      have : Vp1p1 k (j, false, false) = 0 := by
+      have : Vp1p1 (F := F) k (j, false, false) = 0 := by
         unfold Vp1p1
         rw [ite_eq_right]
-        simp [hkj]
+        simp [Ne.symm hkj]
       rw [this, mul_zero])
   exact ⟨θ, s', by
     rwa [Finset.card_univ, card_C] at hs', hT⟩
@@ -1822,14 +1904,46 @@ def row22 (z : Z100) : X125 :=
 
 lemma pivot22 {φ : X125 → X125 → F} {θ : C → Y125 → F}
     {w : Z100} (hw : w ∈ I22) :
-    (fun x y z => (tCore x y z - ∑ i ∈ IX, φ i x * tCore i y z) -
-      ∑ k ∈ Finset.univ, θ k y * (Udiag k x * Vp1p1 k z))
-        (row22 w) (w.1.2, 0, 0) w = 1 ∧
+    ((tCore (row22 w) (w.1.2, 0, 0) w -
+      ∑ i ∈ IX, φ i (row22 w) * tCore i (w.1.2, 0, 0) w) -
+      ∑ k ∈ Finset.univ, θ k (w.1.2, 0, 0) *
+        (Udiag k (row22 w) * Vp1p1 k w)) = 1 ∧
     ∀ w' ∈ I22, w' ≠ w →
-      (fun x y z => (tCore x y z - ∑ i ∈ IX, φ i x * tCore i y z) -
-        ∑ k ∈ Finset.univ, θ k y * (Udiag k x * Vp1p1 k z))
-          (row22 w') (w'.1.2, 0, 0) w = 0 := by
-  sorry
+      ((tCore (row22 w') (w'.1.2, 0, 0) w -
+        ∑ i ∈ IX, φ i (row22 w') * tCore i (w'.1.2, 0, 0) w) -
+        ∑ k ∈ Finset.univ, θ k (w'.1.2, 0, 0) *
+          (Udiag k (row22 w') * Vp1p1 k w)) = 0 := by
+  obtain ⟨q, -, rfl⟩ := Finset.mem_image.mp hw
+  have hY : ∀ (x : X125) (y : Y125),
+      (∑ k ∈ Finset.univ, θ k y *
+        (Udiag k x * Vp1p1 k (q, true, true))) = 0 := by
+    intro x y
+    apply Finset.sum_eq_zero
+    intro k _
+    have : Vp1p1 (F := F) k (q, true, true) = 0 := by
+      unfold Vp1p1
+      rw [ite_eq_right]
+      simp
+    rw [this, mul_zero, mul_zero]
+  have hX : ∀ (x : X125) (y : Y125),
+      (∑ i ∈ IX, φ i x * tCore i y (q, true, true)) = 0 := by
+    intro x y
+    apply Finset.sum_eq_zero
+    intro i hi
+    rw [tCore_eq_zero_of_mem_IX hi rfl, mul_zero]
+  constructor
+  · rw [hX, hY, sub_zero, sub_zero]
+    unfold tCore row22 Acond Bcond
+    dsimp only
+    simp
+  · intro w' hw' hww'
+    obtain ⟨q', -, rfl⟩ := Finset.mem_image.mp hw'
+    rw [hX, hY, sub_zero, sub_zero]
+    have hq : q' ≠ q := fun h => hww' (by simp [h])
+    unfold tCore row22
+    dsimp only
+    rw [ite_eq_right (fun hh => hq (Prod.ext hh.1 hh.2)),
+      zero_mul, zero_mul]
 
 /-- **First Z phase.** Eliminate the 25 `p2p2` slices.  Both earlier
 perturbations vanish on these slices. -/
@@ -1849,7 +1963,7 @@ lemma elim_Z22 {φ : X125 → X125 → F} {θ : C → Y125 → F} {s : ℕ}
     (fun w hw => by
       rw [(pivot22 hw).1]
       exact one_ne_zero)
-    (fun w hw w' hw' hww' => (pivot22 hw').2 w hw (Ne.symm hww'))
+    (fun w hw w' hw' hww' => (pivot22 hw).2 w' hw' (Ne.symm hww'))
   exact ⟨ξ, s', by rwa [card_I22] at hs', hT⟩
 
 /-- `Y` coordinate of a `phi` basis index. -/
@@ -1922,13 +2036,47 @@ lemma card_I50 : I50.card = 50 := by
   unfold I50
   rw [Finset.card_image_of_injective _ (by
     intro a b h
-    apply Prod.ext (congrArg Prod.fst h)
-    exact congrArg (fun z : Z100 => z.2.1) h),
+    apply Prod.ext
+    · exact congrArg Prod.fst h
+    · exact congrArg (fun z : Z100 => z.2.1) h),
     Finset.card_univ]
   decide
 
 lemma sliceRow_injective : Function.Injective sliceRow := by
-  sorry
+  intro D D' h
+  obtain ⟨⟨x, y⟩, b⟩ := D
+  obtain ⟨⟨x', y'⟩, b'⟩ := D'
+  have h1 := congrArg Prod.fst h
+  have h2 := congrArg (fun r : X125 => r.2.1) h
+  have h3 := congrArg (fun r : X125 => r.2.2) h
+  cases b <;> cases b' <;>
+    simp only [sliceRow, rowOf, Bool.false_eq_true, ite_false, ite_true] at h1 h2 h3
+  · -- both p1p2 rows
+    have hy : y = y' := by
+      have hkey : ∀ a b c : Fin 5, a + 3 * (b + 2) = a + 3 * (c + 2) →
+          b = c := by
+        intro a b c; revert a b c; decide
+      exact hkey x y y' (by rw [← h1]; exact h2)
+    simp [h1, hy]
+  · -- p1p2 vs p2p1: bx - ax differs
+    exfalso
+    have hkey : ∀ a b c d : Fin 5, a = c →
+        a + 3 * (b + 2) = c + 1 + 3 * (d + 2) →
+        a + 2 + 3 * (b + 2) = c + 1 + 3 * (d + 2) → False := by
+      intro a b c d; revert a b c d; decide
+    exact hkey x y x' y' h1 h2 h3
+  · exfalso
+    have hkey : ∀ a b c d : Fin 5, a = c →
+        a + 1 + 3 * (b + 2) = c + 3 * (d + 2) →
+        a + 1 + 3 * (b + 2) = c + 2 + 3 * (d + 2) → False := by
+      intro a b c d; revert a b c d; decide
+    exact hkey x y x' y' h1 h2 h3
+  · have hy : y = y' := by
+      have hkey : ∀ a b c : Fin 5,
+          a + 1 + 3 * (b + 2) = a + 1 + 3 * (c + 2) → b = c := by
+        intro a b c; revert a b c; decide
+      exact hkey x y y' (by rw [← h1]; exact h2)
+    simp [h1, hy]
 
 /-- Pivot `phi` index for a `p1p2`/`p2p1` slice. -/
 def pivotPhi (z : Z100) : YIdx :=
@@ -1936,24 +2084,55 @@ def pivotPhi (z : Z100) : YIdx :=
     ⟨(z.1.2, (if z.1.1 = -2 then 1 else z.1.1 + 2) + 1,
       if z.1.1 = -2 then 1 else z.1.1 + 2), by
       constructor
-      · have : ∀ a : Fin 5, a ≠ a + 2 := by decide
+      · show (if z.1.1 = -2 then (1 : Fin 5) else z.1.1 + 2) ≠
+          ((if z.1.1 = -2 then (1 : Fin 5) else z.1.1 + 2) + 1) + 1
+        have : ∀ a : Fin 5, a ≠ (a + 1) + 1 := by decide
         exact this _
       · rintro ⟨h1, h2⟩
+        change (if z.1.1 = -2 then (1 : Fin 5) else z.1.1 + 2) + 1 = 0 at h1
+        change (if z.1.1 = -2 then (1 : Fin 5) else z.1.1 + 2) = 0 at h2
         have : ∀ a : Fin 5, a + 1 = 0 → a ≠ 0 := by decide
         exact this _ h1 h2⟩
   else
     ⟨(z.1.2, if z.1.1 = -1 then 1 else z.1.1 + 1,
       (if z.1.1 = -1 then 1 else z.1.1 + 1) + 2), by
       constructor
-      · have : ∀ a : Fin 5, a + 2 ≠ a + 1 := by decide
+      · show (if z.1.1 = -1 then (1 : Fin 5) else z.1.1 + 1) + 2 ≠
+          (if z.1.1 = -1 then (1 : Fin 5) else z.1.1 + 1) + 1
+        have : ∀ a : Fin 5, a + 2 ≠ a + 1 := by decide
         exact this _
       · rintro ⟨h1, h2⟩
+        change (if z.1.1 = -1 then (1 : Fin 5) else z.1.1 + 1) = 0 at h1
+        change (if z.1.1 = -1 then (1 : Fin 5) else z.1.1 + 1) + 2 = 0 at h2
         rw [h1] at h2
         exact (by decide : (0 : Fin 5) + 2 ≠ 0) h2⟩
 
 lemma slicePhi_pivot_ne (D : C × Bool) :
-    slicePhi D (pivotPhi (D.1, D.2, !D.2)) ≠ 0 := by
-  sorry
+    slicePhi (F := F) D (pivotPhi (D.1, D.2, !D.2)) ≠ 0 := by
+  obtain ⟨⟨x, y⟩, b⟩ := D
+  cases b <;> unfold slicePhi pivotPhi <;> dsimp only
+  · by_cases h : x = -1 <;> simp [h]
+    · have h1 : (1 : Fin 5) ≠ x + 1 := by rw [h]; decide
+      have h2 : (0 : Fin 5) = x + 1 := by rw [h]; decide
+      simp [h1, h2]
+    · have h2 : ¬((0 : Fin 5) = x + 1) := by
+        intro hh
+        apply h
+        have hkey : ∀ a : Fin 5, (0 : Fin 5) = a + 1 → a = -1 := by
+          decide
+        exact hkey x hh
+      simp [h2]
+  · by_cases h : x = -2 <;> simp [h]
+    · have h1 : (1 : Fin 5) ≠ x + 2 := by rw [h]; decide
+      have h2 : (0 : Fin 5) = x + 2 := by rw [h]; decide
+      simp [h1, h2]
+    · have h2 : ¬((0 : Fin 5) = x + 2) := by
+        intro hh
+        apply h
+        have hkey : ∀ a : Fin 5, (0 : Fin 5) = a + 2 → a = -2 := by
+          decide
+        exact hkey x hh
+      simp [h2]
 
 /-- **Second Z phase.** Eliminate the 50 `p1p2`/`p2p1` slices of
 the `phi`-contracted tensor, using the clean rank-one slice form. -/
@@ -2002,8 +2181,10 @@ def nuOf (η : Z100 → Z100 → F) (D Q : C) : F :=
 
 /-- Residual parameter `lambda` from the Y25 coefficients. -/
 def lamOf (θ : C → Y125 → F) (Cq : C) (phi : YIdx) (Q : C) : F :=
-  if Cq = (Q.1, Q.2 + 2) then -(θ Q (yOfPhi phi) - θ Q (yBase phi))
-  else 0
+  (tCore (rowOf 1 Cq) (yOfPhi phi) (Q, false, false) -
+    tCore (rowOf 1 Cq) (yBase phi) (Q, false, false)) +
+    (if Cq = (Q.1, Q.2 + 2) then -(θ Q (yOfPhi phi) - θ Q (yBase phi))
+     else 0)
 
 /-- **Landing.** The fully eliminated tensor, restricted to residual
 rows `(delta, C)`, `phi` basis and `p1p1` slices `Q`, is exactly
@@ -2042,7 +2223,7 @@ theorem cp_tCore_ge_196 {r : ℕ} (h : CPle (tCore (F := F)) r) :
 
 /-- `CP(Wpair restricted to d12Of) ≥ 196` over every field. -/
 theorem cp_Wpair_restriction_ge_196 {r : ℕ}
-    (h : CPle (fun X Y Z => Wpair F X Y
+    (h : CPle (fun (X : X125) (Y : Y125) (Z : Z100) => Wpair F X Y
       (0, -(d12Of Z.1.1 Z.1.2 Z.2.1 Z.2.2).1,
         -(d12Of Z.1.1 Z.1.2 Z.2.1 Z.2.2).2)) r) :
     196 ≤ r :=
