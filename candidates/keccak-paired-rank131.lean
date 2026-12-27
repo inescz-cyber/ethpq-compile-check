@@ -1585,7 +1585,11 @@ lemma comp_d1 (x u t1 t2 : Fin 5) :
                     rw [fin5_two_add_one u]
                     exact (by decide : ∀ u : Fin 5,
                       2 * u + 1 ≠ 2 * u + 2 + 1) u⟩)
-              rwa [fin5_add1_add1 x u, fin5_add_add_one x u] at hkill))
+              simpa [(by clear * - x u; revert x u; decide :
+                ∀ x u : Fin 5, x + (u + 1) = x + u + 1) x u,
+              (by clear * - x u; revert x u; decide :
+                ∀ x u : Fin 5, x + (u + 1) + 1 = x + u + 2) x u]
+              using hkill))
     rw [hsum1, hsum2, hsum3] at h
     have : lam (2 * u, x) (2 * u + 1, x) (x, x + u, x + u + 1) -
         lam (2 * u, t1) (2 * u + 1, x) (x, x + u, x + u + 1) = 0 := by
@@ -2094,7 +2098,7 @@ lemma kernel_det {F : Type*} [Field F]
               clear * - x uu; revert x uu; decide
             have e4 : x + uu - 2 + 3 = x + uu + 1 := by
               clear * - x uu; revert x uu; decide
-            simpa [e1, e2, e3, e4] using h
+            simpa [e1, e3, e4, fin5_two_add_one_add2] using h
           have hC : lam (2 * uu + 1, x + 2) (2 * uu + 3, x + 1)
               (x, x + uu - 2, x + uu + 1) = 0 := by
             have hcomp := comp_d3 heq halt x (uu - 2) (x + 2)
@@ -2120,10 +2124,9 @@ lemma kernel_det {F : Type*} [Field F]
             have h := hpar' (Sum.inl (false, x, uu - 2, ⟨1, by omega⟩,
               x + 1))
             simp [repVar] at h
-            have e2 : (2 : Fin 5) * (uu - 2) + off4 ⟨1, by omega⟩ =
-                2 * uu + 3 := by
+            have e2 : (2 : Fin 5) * (uu - 2) + 2 = 2 * uu + 3 := by
               clear * - uu; revert uu; decide
-            simpa [e3, e4, fin5_two_add_one_add2] using h
+            simpa [e1, e2, off4] using h
           rw [hA, hC, sub_zero]
         · rw [E_det4 heq halt x uu t1 ht1]
           have hA : lam (2 * uu + 1, x + 2) (2 * uu + 3, x + 2)
@@ -2345,6 +2348,7 @@ lemma altSub_finrank (F : Type*) [Field F] :
         apply LinearMap.ext fun g => ?_
         funext p
         obtain ⟨⟨a, b⟩, hab⟩ := p.1
+        simp only [LinearMap.comp_apply, LinearMap.id_apply]
         show (if h : encPt a < encPt b then g (⟨(a, b), h⟩, p.2)
             else if h2 : encPt b < encPt a then
               -g (⟨(b, a), h2⟩, p.2) else 0) = g p
@@ -2354,6 +2358,7 @@ lemma altSub_finrank (F : Type*) [Field F] :
         apply Subtype.ext
         funext a b bp
         obtain ⟨hdiag, hanti⟩ := lam.2
+        simp only [LinearMap.comp_apply, LinearMap.id_apply]
         show (if h : encPt a < encPt b then lam.1 a b bp
             else if h2 : encPt b < encPt a then -lam.1 b a bp
             else 0) = lam.1 a b bp
