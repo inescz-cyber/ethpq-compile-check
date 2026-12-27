@@ -8382,8 +8382,8 @@ theorem wDigitExpr_eval {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
     (wDigitExpr (20 + i)).eval ((wGeoChainE m₀ ds i x t).env m ret) =
       BitVec.ofNat 64 (ds.getD i 0) := by
   have hb : 20 ≤ 20 + i ∧ 20 + i < 60 := by omega
-  simp only [wDigitExpr, wGeoChainE, wvE, Geo.env, Sym.eval, hb, ite_true,
-    UnOp.apply, Width.bits]
+  simp only [wDigitExpr, wGeoChainE, wvE, Geo.env, Sym.eval, hb, and_self,
+    if_true, Nat.add_sub_cancel_left, UnOp.apply, Width.bits]
   apply BitVec.eq_of_toNat_eq
   have he : ds[i]?.getD 0 = ds.getD i 0 := rfl
   simp only [ext, low, Sym.bytesOf, Width.bits, BitVec.toNat_ofNat,
@@ -8395,13 +8395,9 @@ theorem wHeadCond_eval {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
     (hx : ds.getD i 0 ≤ 15) :
     (wHeadCond (20 + i)).eval ((wGeoChainE m₀ ds i x t).env m ret) =
       decide (ds.getD i 0 = 15) := by
-  have he : ds[i]?.getD 0 = ds.getD i 0 := rfl
-  by_cases h15 : ds.getD i 0 = 15
-  · simp [wHeadCond, wDigitExpr_eval hi hx, SBool.eval, Sym.eval, CmpOp.apply,
-      he, h15]
-  · simp [wHeadCond, wDigitExpr_eval hi hx, SBool.eval, Sym.eval, CmpOp.apply,
-      he, h15]
-    omega
+  simp only [wHeadCond, wDigitExpr_eval hi hx, SBool.eval, Sym.eval,
+    CmpOp.apply, Width.bits]
+  by_cases h15 : ds.getD i 0 = 15 <;> simp [h15] <;> omega
 
 namespace WotsLeaf
 open NativeRustcX64 NativeRustcX64.Sym
