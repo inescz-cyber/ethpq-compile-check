@@ -2829,8 +2829,18 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
                      rw [hb, hay]
                      have heq : ∀ a : Fin 5, a + 2 = a + 1 + 1 := by decide
                      exact heq Q.1))
-        · simp [hx, hs]
-      · simp [hx]
+                | (exfalso
+                   exact hphi.1 (by
+                     rw [hby, hay]
+                     have heq : ∀ a : Fin 5, a + 2 = a + 1 + 1 := by decide
+                     exact heq Q.1))
+                | ring
+        · simp only [hx, hs, ite_true, ite_false, and_true, true_and,
+            false_and, and_false, mul_zero, zero_mul, sub_self, sub_zero]
+          ring
+      · simp only [hx, ite_true, ite_false, and_true, true_and,
+          false_and, and_false, mul_zero, zero_mul, sub_self, sub_zero]
+        ring
   · simp only [eq_self_iff_true, ite_true]
   · -- delta = 2
     by_cases hC : Cq = Q
@@ -2912,8 +2922,18 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
                      rw [hb, hay]
                      have heq : ∀ a : Fin 5, a + 2 = a + 1 + 1 := by decide
                      exact heq Q.1))
-        · simp [hx, hs]
-      · simp [hx]
+                | (exfalso
+                   exact hphi.1 (by
+                     rw [hby, hay]
+                     have heq : ∀ a : Fin 5, a + 2 = a + 1 + 1 := by decide
+                     exact heq Q.1))
+                | ring
+        · simp only [hx, hs, ite_true, ite_false, and_true, true_and,
+            false_and, and_false, mul_zero, zero_mul, sub_self, sub_zero]
+          ring
+      · simp only [hx, ite_true, ite_false, and_true, true_and,
+          false_and, and_false, mul_zero, zero_mul, sub_self, sub_zero]
+        ring
 
 
 /-- **Landing.** The fully eliminated tensor, restricted to residual
