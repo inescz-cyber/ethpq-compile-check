@@ -1576,7 +1576,7 @@ lemma comp_d1 (x u t1 t2 : Fin 5) :
             · exact dead_d2_kill2 heq halt x u
                 (by first | (clear * - x u t1 t2 tc t2o r; revert x u t1 t2 tc t2o r; decide) | (clear * - x u t1 t2; revert x u t1 t2; decide) | (clear * - x u t1; revert x u t1; decide) | (clear * - x u tc t2o; revert x u tc t2o; decide) | (clear * - x u; revert x u; decide))
                 (by first | (clear * - x u t1 t2 tc t2o r; revert x u t1 t2 tc t2o r; decide) | (clear * - x u t1 t2; revert x u t1 t2; decide) | (clear * - x u t1; revert x u t1; decide) | (clear * - x u tc t2o; revert x u tc t2o; decide) | (clear * - x u; revert x u; decide))
-            · have hkill := dead_d1 heq x (u + 1)
+            · have hkill := dead_d1 heq x (u + 1) (a := (2 * u, x)) (b := (2 * u + 1, x))
                 (Or.inr ⟨by
                   rw [fin5_two_add_one u]
                   exact (by decide : ∀ u : Fin 5,
@@ -2094,7 +2094,7 @@ lemma kernel_det {F : Type*} [Field F]
               clear * - x uu; revert x uu; decide
             have e4 : x + uu - 2 + 3 = x + uu + 1 := by
               clear * - x uu; revert x uu; decide
-            simpa [e1, e2, e4] using h
+            simpa [e1, e2, e3, e4] using h
           have hC : lam (2 * uu + 1, x + 2) (2 * uu + 3, x + 1)
               (x, x + uu - 2, x + uu + 1) = 0 := by
             have hcomp := comp_d3 heq halt x (uu - 2) (x + 2)
@@ -2131,7 +2131,7 @@ lemma kernel_det {F : Type*} [Field F]
             have h := hpar' (Sum.inr (Sum.inl
               (true, x, uu, ⟨5, by omega⟩)))
             simp [repVar] at h
-            exact h
+            simpa [fin5_two_add_one_add2] using h
           have hC : lam (2 * uu + 1, t1) (2 * uu + 3, x + 2)
               (x, x + uu, x + uu + 4) = 0 :=
             det4 uu t1 (2 * uu + 3) (x + 2)
@@ -2348,7 +2348,7 @@ lemma altSub_finrank (F : Type*) [Field F] :
         show (if h : encPt a < encPt b then g (⟨(a, b), h⟩, p.2)
             else if h2 : encPt b < encPt a then
               -g (⟨(b, a), h2⟩, p.2) else 0) = g p
-        rw [dif_pos hab]
+        rw [dif_pos hab])
       (by
         apply LinearMap.ext fun lam => ?_
         apply Subtype.ext
