@@ -1557,7 +1557,9 @@ lemma comp_d1 (x u t1 t2 : Fin 5) :
         (fun (bp : Fin 5 × Fin 5 × Fin 5)
           (hne : bp ≠ (x, x + u, x + u + 1))
           (hbp : Tbool bp (2 * u, t1)
-            (d12Of x (2 * u) false false) = true) => by
+            (d12Of x (2 * u) false false) = true) =>
+          (by
+            show lam (2 * u, x) (2 * u + 1, x) bp = 0
         rcases supp_pivot_d1a x u t1 bp hbp with rfl |
           ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -, -⟩
         · exact absurd rfl hne
@@ -1583,7 +1585,7 @@ lemma comp_d1 (x u t1 t2 : Fin 5) :
                 rw [fin5_two_add_one u]
                 exact (by decide : ∀ u : Fin 5,
                   2 * u + 1 ≠ 2 * u + 2 + 1) u⟩)
-          rwa [fin5_add1_add1 x u, fin5_add_add_one x u] at hkill
+          rwa [fin5_add1_add1 x u, fin5_add_add_one x u] at hkill))
     rw [hsum1, hsum2, hsum3] at h
     have : lam (2 * u, x) (2 * u + 1, x) (x, x + u, x + u + 1) -
         lam (2 * u, t1) (2 * u + 1, x) (x, x + u, x + u + 1) = 0 := by
@@ -1974,6 +1976,7 @@ lemma kernel_det {F : Type*} [Field F]
   have hbx : bx = x + u + (bx - ax) := by
     rw [hu]; clear * - x ax bx; revert x ax bx; decide
   rw [hax, hbx]
+  show lam (y1, t1) (y2, t2) (x, x + u, x + u + (bx - ax)) = 0
   -- star parameters, δ = 3 and δ = 4
   have star3 : ∀ (uu t2o : Fin 5), t2o ≠ x + 1 →
       lam (2 * uu, x + 1) (2 * uu, t2o) (x, x + uu, x + uu + 3) = 0 := by
@@ -2083,7 +2086,6 @@ lemma kernel_det {F : Type*} [Field F]
             have h := hpar' (Sum.inr (Sum.inl
               (false, x, uu - 2, ⟨4, by omega⟩)))
             simp only [repVar, Bool.false_eq_true, if_false, if_true] at h
-            norm_num at h
             have e1 : (2 : Fin 5) * (uu - 2) = 2 * uu + 1 := by
               clear * - uu; revert uu; decide
             have e2 : (2 : Fin 5) * (uu - 2) + 2 = 2 * uu + 3 := by
@@ -2119,7 +2121,6 @@ lemma kernel_det {F : Type*} [Field F]
             have h := hpar' (Sum.inl (false, x, uu - 2, ⟨1, by omega⟩,
               x + 1))
             simp only [repVar, Bool.false_eq_true, if_false, if_true] at h
-            norm_num at h
             have e2 : (2 : Fin 5) * (uu - 2) + off4 ⟨1, by omega⟩ =
                 2 * uu + 3 := by
               clear * - uu; revert uu; decide
@@ -2132,7 +2133,6 @@ lemma kernel_det {F : Type*} [Field F]
             have h := hpar' (Sum.inr (Sum.inl
               (true, x, uu, ⟨5, by omega⟩)))
             simp only [repVar, Bool.false_eq_true, if_false, if_true] at h
-            norm_num at h
             exact h
           have hC : lam (2 * uu + 1, t1) (2 * uu + 3, x + 2)
               (x, x + uu, x + uu + 4) = 0 :=
@@ -2213,7 +2213,6 @@ lemma kernel_det {F : Type*} [Field F]
       rw [comp_d1 heq halt x u t2 t1] at hanti
       have h := hpar' (Sum.inr (Sum.inr (Sum.inl (x, u))))
       simp only [repVar, Bool.false_eq_true, if_false, if_true] at h
-            norm_num at h
       rw [h] at hanti
       exact neg_eq_zero.mp hanti.symm
     · exact dead_d1 heq x u hrow
@@ -2518,6 +2517,7 @@ lemma lower131_field {F : Type*} [Field F] {r : ℕ}
                 Mmap t lam a (a0 t) * G t b = 0 :=
               congrFun hlam ⟨t, ⟨(b, a), hb, ha, henc2⟩⟩
             rw [hanti a b, hanti (a0 t) a, hanti (a0 t) b] at h
+            rw [hanti a (a0 t), hanti b (a0 t)]
             linear_combination -h
       -- wedge expression vanishes
       have hwedge : Mmap t lam a2 a3 * G t a1 -
@@ -2537,15 +2537,15 @@ lemma lower131_field {F : Type*} [Field F] {r : ℕ}
             rw [lam.2.1 p bp, zero_mul]
         by_cases h12 : a1 = a2
         · subst h12
-          rw [hdiag a2]
+          rw [hdiag a1]
           ring
         by_cases h13 : a1 = a3
         · subst h13
-          rw [hdiag a3, hanti a2 a3]
+          rw [hdiag a1, hanti a2 a1]
           ring
         by_cases h23 : a2 = a3
         · subst h23
-          rw [hdiag a3]
+          rw [hdiag a2]
           ring
         by_cases h1 : a1 = a0 t
         · subst h1
