@@ -1762,8 +1762,8 @@ lemma pivot_facts {i : X125} (hi : i ∈ IX) :
       have hne : ∀ a : Fin 5, a - 1 ≠ a := by decide
       have huu : ∀ x u : Fin 5, u = x + 1 + 3 * (2 * (u - 1 - x)) := by
         intro x u; revert x u; decide
-      simp only [hax, hbx, ← huu x u, hne, eq_self_iff_true, ite_true,
-        ite_false, and_true, true_and, false_and, mul_one, one_mul,
+      simp only [hax, hbx, ← huu x u, hne, ite_true,
+        ite_false, and_true, false_and, mul_one, 
         add_zero]
     · have h1 : ∀ a b c : Fin 5, c - b = 4 →
           b = (a + 1 + 3 * (2 * (b - a) + 1)) + 1 ∧
@@ -1786,8 +1786,8 @@ lemma pivot_facts {i : X125} (hi : i ∈ IX) :
       have huu : ∀ x u : Fin 5, u = x + 1 + 3 * (2 * (u + 1 - x) + 1) := by
         intro x u; revert x u; decide
       have hne : ∀ a : Fin 5, a ≠ a + 1 := by decide
-      simp only [hax, hbx, ← huu x u, hne, eq_self_iff_true, ite_true,
-        ite_false, and_true, true_and, false_and, mul_one, one_mul,
+      simp only [hax, hbx, ← huu x u, hne, ite_true,
+        ite_false, and_true, false_and, mul_one, 
         add_zero]
   · intro j hj hji
     obtain ⟨xj, axj, bxj⟩ := j
@@ -1807,8 +1807,8 @@ lemma pivot_facts {i : X125} (hi : i ∈ IX) :
       unfold pivotY at hA hB
       dsimp only at hA hB
       simp only [hδ, show ¬((3 : Fin 5) = 4) by decide,
-        show ¬((4 : Fin 5) = 3) by decide, eq_self_iff_true,
-        ite_false, ite_true, add_zero] at hA hB
+        
+        ite_false, add_zero] at hA hB
       rcases Acond_ne_zero hA with ⟨hcon, -⟩ | ⟨-, hax⟩
       · exact Bool.noConfusion hcon
       · rcases Bcond_ne_zero hB with ⟨-, hbx⟩ | ⟨hcon, -⟩
@@ -1826,9 +1826,9 @@ lemma pivot_facts {i : X125} (hi : i ∈ IX) :
     · -- pattern p2p1
       unfold pivotY at hA hB
       dsimp only at hA hB
-      simp only [hδ, show ¬((3 : Fin 5) = 4) by decide,
-        show ¬((4 : Fin 5) = 3) by decide, eq_self_iff_true,
-        ite_false, ite_true, add_zero] at hA hB
+      simp only [hδ, 
+        show ¬((4 : Fin 5) = 3) by decide, 
+        ite_true] at hA hB
       rcases Acond_ne_zero hA with ⟨-, hax⟩ | ⟨hcon, -⟩
       · rcases Bcond_ne_zero hB with ⟨hcon, -⟩ | ⟨-, hbx⟩
         · exact Bool.noConfusion hcon
@@ -2153,7 +2153,7 @@ lemma tCore_diff_slice (D : C × Bool) (x : X125) (phi : YIdx) :
       dsimp only at hax hbx
       unfold tCore Acond Bcond slicePhi yOfPhi yBase
       dsimp only
-      simp only [Bool.false_eq_true, ite_false, ite_true]
+      simp only [Bool.false_eq_true, ite_false]
       have hne : ∀ a : Fin 5, a ≠ a - 1 := by decide
       have hne2 : ∀ a b : Fin 5, a + 1 + 3 * b + 2 ≠ a + 1 + 3 * b ∧
           a + 1 + 3 * b + 2 ≠ a + 1 + 3 * b + 1 := by
@@ -2182,16 +2182,16 @@ lemma tCore_diff_slice (D : C × Bool) (x : X125) (phi : YIdx) :
         | (simp only [hs, hay, h0, hax, hbx, hne', hne2', hne3',
              show (x, x + 1 + 3 * y0, x + 1 + 3 * y0 + 2) =
                sliceRow ((x, y0), false) from (hrow _).mpr ⟨rfl, rfl, rfl⟩,
-             Bool.not_false, Bool.false_eq_true, eq_self_iff_true,
-             ite_true, ite_false, and_true, true_and, false_and, and_false,
-             mul_one, one_mul, mul_zero, zero_mul, add_zero, zero_add,
+             Bool.not_false, 
+             ite_true, ite_false, and_true, false_and, and_false,
+             mul_one, one_mul, mul_zero, add_zero, zero_add,
              sub_self, sub_zero, zero_sub] <;> ring)
     · have hne : ¬(x = x0 ∧ ax = x0 + 1 + 3 * y0 ∧
           bx = x0 + 1 + 3 * y0 + 2) :=
         fun hh => hx ((hrow (x, ax, bx)).mpr hh)
       unfold tCore Acond Bcond slicePhi yOfPhi yBase
       dsimp only
-      simp only [Bool.false_eq_true, ite_false, ite_true]
+      simp only [Bool.false_eq_true, ite_false]
       rw [ite_eq_right hx, zero_mul]
       by_cases hx1 : x = x0
       · by_cases hbx : bx = x0 + 1 + 3 * y0 + 2
@@ -2214,12 +2214,12 @@ lemma tCore_diff_slice (D : C × Bool) (x : X125) (phi : YIdx) :
         intro a b; revert a b; decide
       constructor
       · intro h
-        simp only [Prod.mk.injEq, ite_true] at h
+        simp only [Prod.mk.injEq] at h
         obtain ⟨h1, h2, h3⟩ := h
         exact ⟨h1, by rw [h2]; exact heq x0 y0,
           by rw [h3]; exact heq x0 y0⟩
       · rintro ⟨h1, h2, h3⟩
-        simp only [Prod.mk.injEq, ite_true]
+        simp only [Prod.mk.injEq]
         exact ⟨h1, by rw [h2]; exact (heq x0 y0).symm,
           by rw [h3]; exact (heq x0 y0).symm⟩
     by_cases hx : (x, ax, bx) = sliceRow ((x0, y0), true)
@@ -2228,7 +2228,7 @@ lemma tCore_diff_slice (D : C × Bool) (x : X125) (phi : YIdx) :
       dsimp only at hax hbx
       unfold tCore Acond Bcond slicePhi yOfPhi yBase
       dsimp only
-      simp only [Bool.false_eq_true, ite_false, ite_true]
+      simp only [ite_true]
       have hne : ∀ a : Fin 5, a ≠ a + 1 := by decide
       have hne2 : ∀ a b : Fin 5, a + 1 + 3 * b + 1 ≠ a + 1 + 3 * b := by
         intro a b; revert a b; decide
@@ -2249,19 +2249,19 @@ lemma tCore_diff_slice (D : C × Bool) (x : X125) (phi : YIdx) :
              and_true, true_and, false_and, and_false, mul_one, one_mul,
              mul_zero, zero_mul, add_zero, zero_add, sub_self, sub_zero,
              zero_sub] <;> ring)
-        | (simp only [hs, hby, h0, hax, hbx, hne', hne2',
+        | (simp only [hs, hby, h0, hax, hbx, hne2',
              show (x, x + 1 + 3 * y0 + 1, x + 1 + 3 * y0 + 1) =
                sliceRow ((x, y0), true) from (hrow _).mpr ⟨rfl, rfl, rfl⟩,
-             Bool.not_true, Bool.false_eq_true, eq_self_iff_true,
-             ite_true, ite_false, and_true, true_and, false_and, and_false,
-             mul_one, one_mul, mul_zero, zero_mul, add_zero, zero_add,
+             Bool.not_true, Bool.false_eq_true, 
+             ite_true, ite_false, and_true, and_false,
+             mul_one, one_mul, mul_zero, add_zero, zero_add,
              sub_self, sub_zero, zero_sub] <;> ring)
     · have hne : ¬(x = x0 ∧ ax = x0 + 1 + 3 * y0 + 1 ∧
           bx = x0 + 1 + 3 * y0 + 1) :=
         fun hh => hx ((hrow (x, ax, bx)).mpr hh)
       unfold tCore Acond Bcond slicePhi yOfPhi yBase
       dsimp only
-      simp only [Bool.false_eq_true, ite_false, ite_true]
+      simp only [ite_true]
       rw [ite_eq_right hx, zero_mul]
       by_cases hx1 : x = x0
       · by_cases hax : ax = x0 + 1 + 3 * y0 + 1
@@ -2455,7 +2455,7 @@ lemma slicePhi_pivot_ne (D : C × Bool) :
     · exfalso; apply h
       have hkey : ∀ a : Fin 5, (0 : Fin 5) = a + 1 → a = -1 := by decide
       exact hkey x h0
-    · simp only [Bool.false_eq_true, dite_false, dite_true, h, ite_false, ite_true, h0, eq_self_iff_true, and_true, true_and, false_and, and_false, sub_zero]
+    · simp only [Bool.false_eq_true, dite_false, h, ite_false, ite_true, h0, and_true, true_and, and_false, sub_zero]
       norm_num
   · by_cases h : x = -2 <;> by_cases h0 : (0 : Fin 5) = x + 2
     · subst h; simp
@@ -2463,7 +2463,7 @@ lemma slicePhi_pivot_ne (D : C × Bool) :
     · exfalso; apply h
       have hkey : ∀ a : Fin 5, (0 : Fin 5) = a + 2 → a = -2 := by decide
       exact hkey x h0
-    · simp only [Bool.false_eq_true, dite_false, dite_true, h, ite_false, ite_true, h0, eq_self_iff_true, and_true, true_and, false_and, and_false, sub_zero]
+    · simp only [dite_true, h, ite_false, ite_true, h0, and_true, true_and, and_false, sub_zero]
       norm_num
 
 /-- **Second Z phase.** Eliminate the 50 `p1p2`/`p2p1` slices of
@@ -2614,7 +2614,7 @@ lemma rowOf_eq_sliceRow_iff (delta : Fin 3) (Cq : C) (D : C × Bool) :
             a + 1 + 3 * b = a + 1 + 3 * ((b - 2) + 2) := by
           intro a b; revert a b; decide
         rw [h1, h2']
-        simp only [Prod.mk.injEq, ite_true]
+        simp only [Prod.mk.injEq]
         exact ⟨trivial, heq Cq.1 Cq.2, heq Cq.1 Cq.2⟩
       · exact absurd h (by decide)
   · constructor
@@ -2662,8 +2662,8 @@ lemma rowOf_eq_sliceRow_iff (delta : Fin 3) (Cq : C) (D : C × Bool) :
             a + 2 + 3 * b = a + 2 + 3 * ((b - 2) + 2) := by
           intro a b; revert a b; decide
         rw [h1, h2']
-        simp only [Prod.mk.injEq, show ¬((2 : Fin 3) = 0) by decide,
-          show ¬((2 : Fin 3) = 1) by decide, ite_false]
+        simp only [Prod.mk.injEq, 
+          ]
         exact ⟨trivial, heq1 Cq.1 Cq.2, heq2 Cq.1 Cq.2⟩
   · constructor
     · intro h
@@ -2710,7 +2710,7 @@ lemma Z50_sum {φ : X125 → X125 → F} {θ : C → Y125 → F}
   have hdelta : ∀ d : Fin 3, d = 0 ∨ d = 1 ∨ d = 2 := by decide
   rcases hdelta delta with rfl | rfl | rfl
   · rw [Finset.sum_eq_single ((Cq.1, Cq.2 - 2), true)]
-    · simp only [Bool.not_true, Bool.not_false]
+    · simp only [Bool.not_true]
       have hrow : rowOf 0 Cq = sliceRow ((Cq.1, Cq.2 - 2), true) :=
         (rowOf_eq_sliceRow_iff 0 Cq _).mpr (Or.inl ⟨rfl, rfl⟩)
       simp [hrow]
@@ -2731,7 +2731,7 @@ lemma Z50_sum {φ : X125 → X125 → F} {θ : C → Y125 → F}
         ⟨hcon, -⟩ | ⟨hcon, -⟩ <;> exact absurd hcon (by decide)
     simp [hrow]
   · rw [Finset.sum_eq_single ((Cq.1, Cq.2 - 2), false)]
-    · simp only [Bool.not_false, Bool.not_true]
+    · simp only [Bool.not_false]
       have hrow : rowOf 2 Cq = sliceRow ((Cq.1, Cq.2 - 2), false) :=
         (rowOf_eq_sliceRow_iff 2 Cq _).mpr (Or.inr ⟨rfl, rfl⟩)
       simp [hrow]
@@ -2782,8 +2782,8 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
              false_and, and_false, mul_one, one_mul, mul_zero, zero_mul,
              add_zero, zero_add, sub_self, sub_zero, zero_sub] <;> ring)
         | (simp only [hs, hay, h0, hne', Pi.zero_apply, Prod.ext_iff,
-             eq_self_iff_true, ite_true, ite_false, ite_self, and_true, true_and,
-             false_and, and_false, mul_one, one_mul, mul_zero, zero_mul,
+             ite_true, ite_false, ite_self, and_true, 
+             false_and, and_false, mul_one, mul_zero, 
              add_zero, zero_add, sub_self, sub_zero, zero_sub] <;> ring)
     · have hcell : cell (0 : C → C → F) 0 0 Cq s ay byv Q -
           cell (0 : C → C → F) 0 0 Cq s 0 0 Q = 0 := by
@@ -2825,10 +2825,10 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
                 by_cases hby : byv = Q.1 + 2 <;>
                 by_cases h0 : (0 : Fin 5) = Q.1 + 1 <;>
                 by_cases h02 : (0 : Fin 5) = Q.1 + 2 <;>
-                  simp only [hx, hs, hu, hu1, hu2, hay, hby, h0, h02, hne',
-                    ite_true, ite_false, and_true, true_and, false_and,
-                    and_false, mul_one, one_mul, mul_zero, zero_mul,
-                    add_zero, zero_add, sub_self, sub_zero, zero_sub] <;>
+                  simp only [hx, hs, hu1, hay, hby, h0, h02, hne',
+                    ite_true, ite_false, and_true, 
+                    and_false, mul_one, mul_zero, 
+                    add_zero, sub_self] <;>
                   ring
             · by_cases hu2 : Cq.1 + 1 + 3 * Cq.2 =
                   (Q.1 + 1 + 3 * Q.2) + 1 <;>
@@ -2838,16 +2838,16 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
               by_cases h0 : (0 : Fin 5) = Q.1 + 1 <;>
               by_cases h02 : (0 : Fin 5) = Q.1 + 2 <;>
                 simp only [hx, hs, hu, hu1, hu2, hay, hby, h0, h02, hne',
-                  ite_true, ite_false, and_true, true_and, false_and,
-                  and_false, mul_one, one_mul, mul_zero, zero_mul, add_zero,
-                  zero_add, sub_self, sub_zero, zero_sub] <;> ring
-        · simp only [hx, hs, ite_true, ite_false, and_true, true_and,
-            false_and, and_false, mul_zero, zero_mul, sub_self, sub_zero] <;>
+                  ite_true, ite_false, and_true, 
+                  and_false, mul_one, mul_zero, add_zero,
+                  zero_add, sub_self] <;> ring
+        · simp only [hx, hs, ite_false, 
+            and_false, zero_mul, sub_self] <;>
             ring
-      · simp only [hx, ite_true, ite_false, and_true, true_and,
-          false_and, and_false, mul_zero, zero_mul, sub_self, sub_zero] <;>
+      · simp only [hx, ite_false, 
+          false_and, zero_mul, sub_self] <;>
           ring
-  · simp only [eq_self_iff_true, ite_true]
+  · simp only [ite_true]
   · -- delta = 2
     by_cases hC : Cq = Q
     · rw [hC]
@@ -2884,9 +2884,9 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
              eq_self_iff_true] <;> ring)
         | (simp only [hs, hby, h0, heq1', hne', hne2', Pi.zero_apply,
              Prod.ext_iff, ite_true, ite_false, ite_self, and_true,
-             true_and, false_and, and_false, sub_self, sub_zero, zero_sub,
-             mul_one, mul_zero, one_mul, zero_mul, add_zero, zero_add,
-             eq_self_iff_true] <;> ring)
+             false_and, and_false, sub_self, sub_zero, zero_sub,
+             mul_one, mul_zero, add_zero, zero_add,
+             ] <;> ring)
     · have hcell : cell (0 : C → C → F) 0 2 Cq s ay byv Q -
           cell (0 : C → C → F) 0 2 Cq s 0 0 Q = 0 := by
         show ((if Cq = Q ∧ s = Q.2 ∧ byv = Q.1 + 2 then (1 : F) else 0) +
@@ -2901,7 +2901,7 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
       simp only [show ¬((2 : Fin 3) = 1) by decide, ite_false]
       rw [hcell]
       unfold tCore rowOf Acond Bcond yOfPhi yBase
-      simp only [Bool.false_eq_true, ite_false, ite_true,
+      simp only [Bool.false_eq_true, ite_false, 
         show ¬((2 : Fin 3) = 0) by decide,
         show ¬((2 : Fin 3) = 1) by decide]
       by_cases hx : Cq.1 = Q.1
@@ -2941,8 +2941,8 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
               rw [hx] at hu hu1 hu2 hA2 hB1 <;>
               simp only [hx, hs, hu1, hu2, hA2, hB1,
                 ite_true, ite_false, and_true, true_and, false_and,
-                and_false, mul_one, one_mul, mul_zero, zero_mul, add_zero,
-                zero_add, sub_self, sub_zero, zero_sub] <;> ring
+                one_mul, mul_zero, zero_mul, add_zero,
+                sub_self] <;> ring
             all_goals
               first
                 | (exfalso
@@ -2952,8 +2952,8 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
                    by_cases h0 : (0 : Fin 5) = Q.1 + 1 <;>
                    by_cases h02 : (0 : Fin 5) = Q.1 + 2 <;>
                      simp only [hay, hby, h0, h02, hne', ite_true, ite_false,
-                       and_true, true_and, false_and, and_false, mul_one,
-                       one_mul, mul_zero, zero_mul, add_zero, zero_add,
+                       and_true, and_false, mul_one,
+                       mul_zero, add_zero, zero_add,
                        sub_self, sub_zero, zero_sub])
             all_goals
               first
@@ -2975,11 +2975,11 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
                      have heq : ∀ a : Fin 5, a + 2 = a + 1 + 1 := by decide
                      exact heq Q.1))
                 | ring
-        · simp only [hx, hs, ite_true, ite_false, and_true, true_and,
-            false_and, and_false, mul_zero, zero_mul, sub_self, sub_zero] <;>
+        · simp only [hx, hs, ite_false, 
+            and_false, zero_mul, sub_self] <;>
             ring
-      · simp only [hx, ite_true, ite_false, and_true, true_and,
-          false_and, and_false, mul_zero, zero_mul, sub_self, sub_zero] <;>
+      · simp only [hx, ite_false, 
+          false_and, zero_mul, sub_self] <;>
           ring
 
 
@@ -3034,13 +3034,13 @@ lemma landing {φ : X125 → X125 → F} {θ : C → Y125 → F}
   have hdelta : ∀ d : Fin 3, d = 0 ∨ d = 1 ∨ d = 2 := by decide
   rcases hdelta delta with rfl | rfl | rfl
   · -- delta = 0: spike + nu
-    simp only [Bool.false_eq_true, ite_false, ite_true,
+    simp only [ite_false, ite_true,
       show ¬((0 : Fin 3) = 1) by decide,
-      show ¬((0 : Fin 3) = 2) by decide, eq_self_iff_true,
-      false_and, and_false]
+      show ¬((0 : Fin 3) = 2) by decide, 
+      false_and]
     unfold T3 cell lamOf muOf nuOf slicePhi
     dsimp only
-    simp only [Bool.false_eq_true, ite_false, ite_true]
+    simp only [ite_true]
     have hcond1 : (Cq = (byv - 2, s + 2)) ↔
         (s = Cq.2 - 2 ∧ byv = Cq.1 + 2) := by
       have hkey : ∀ a b s byv : Fin 5,
@@ -3071,18 +3071,18 @@ lemma landing {φ : X125 → X125 → F} {θ : C → Y125 → F}
         hiff, hiff2, hiff3] <;>
       first | ring | simp_all
   · -- delta = 1: lambda
-    simp only [eq_self_iff_true, ite_true, Bool.false_eq_true, ite_false,
+    simp only [ite_true, ite_false,
       show ¬((1 : Fin 3) = 2) by decide,
       show ¬((1 : Fin 3) = 0) by decide, true_and]
     unfold T3 cell lamOf
     dsimp only
-    simp only [Bool.false_eq_true, ite_false, ite_true]
-    by_cases h : Cq = (Q.1, Q.2 + 2) <;> simp [h] <;> ring
+    simp only [ite_true]
+    by_cases h : Cq = (Q.1, Q.2 + 2) <;> (simp [h]; ring)
   · -- delta = 2: spike + mu
-    simp only [Bool.false_eq_true, ite_false, ite_true,
+    simp only [ite_false, ite_true,
       show ¬((2 : Fin 3) = 1) by decide,
-      show ¬((2 : Fin 3) = 0) by decide, eq_self_iff_true,
-      false_and, and_false]
+      show ¬((2 : Fin 3) = 0) by decide, 
+      false_and]
     unfold T3 cell lamOf muOf nuOf slicePhi
     dsimp only
     simp only [Bool.false_eq_true, ite_false, ite_true]
