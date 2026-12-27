@@ -6976,7 +6976,11 @@ theorem wNoneRunE {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
     hm h0 nofun hC hW).seq 0 (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
   show Done (WR m₀) m₀ st
-  exact wDoneOf (by intro j hj1 hj2; simp [wGeoF, wv, mv])
+  exact wDoneOf (by
+        intro j hj1 hj2
+        have hj : j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 := by omega
+        rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+          simp [wGeoF, wv, mv])
     (by simp only [wGeoF, Geo.base, List.getElem?_cons_zero, Option.map_some,
           Option.getD_some]
         rw [show BitVec.ofInt 64 3096 = BitVec.ofNat 64 (3088 + 8) from rfl,
@@ -7039,13 +7043,27 @@ theorem wGeoChainE_ok {m₀ : MachineData} (hm : WPre m₀) {ds : List Nat}
             rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega)]
             exact hds _ (List.getElem_mem _)
           have e : ((wvE m₀ ds i x t) (20 + j)).toNat = ds.getD j 0 := by
-            simp [wvE, show 20 ≤ 20 + j ∧ 20 + j < 60 by omega, Nat.mod_eq_of_lt (show ds.getD j 0 < 2 ^ 64 by omega)]
+            have hb : 20 ≤ 20 + j ∧ 20 + j < 60 := by omega
+            simp only [wvE, hb, if_true, Nat.add_sub_cancel_left,
+              BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show ds.getD j 0 < 2 ^ 64 by omega)]
           show ((wvE m₀ ds i x t) (20 + j)).toNat < 16; omega
         · have e : ds.getD j 0 = 0 := by
             rw [List.getD_eq_getElem?_getD,
               List.getElem?_eq_none (by omega)]; rfl
           have e2 : ((wvE m₀ ds i x t) (20 + j)).toNat = ds.getD j 0 := by
-            simp [wvE, show ¬ (20 ≤ 20 + j ∧ 20 + j < 60) by omega, wvD, wv', wv, mv]
+            rw [e]
+            have h1 : ¬ (20 ≤ 20 + j ∧ 20 + j < 60) := by omega
+            have h2 : ¬ (20 + j = 19) := by omega
+            have h3 : ¬ (20 + j = 14) := by omega
+            have h4 : ¬ (20 + j = 15) := by omega
+            have h5 : ¬ (20 + j = 16) := by omega
+            have h6 : ¬ (20 + j = 17) := by omega
+            have h7 : ¬ (20 + j = 18) := by omega
+            simp only [wvE, if_neg h1, wvD, if_neg h2, wv', if_neg h3,
+              if_neg h4, if_neg h5, if_neg h6, if_neg h7]
+            have hj60 : 60 ≤ 20 + j := by omega
+            obtain ⟨k, rfl⟩ : ∃ k, j = 40 + k := ⟨j - 40, by omega⟩
+            rfl
           show ((wvE m₀ ds i x t) (20 + j)).toNat < 16
           rw [e2, e]; omega
     exact key (List.range 40)
@@ -7398,11 +7416,14 @@ theorem wSatSuccE {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
     rcases hmem with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | hmem
     · have := h.regs .r13 _ rfl
       rw [this]
-      simp [wGeoChainE, wvE, wvD, Geo.env, addEval]
+      have hb1 : ¬ (20 ≤ 19 ∧ 19 < 60) := by omega
+      simp only [addEval, Sym.eval, wGeoChainE, Geo.env, wvE, if_neg hb1,
+        wvD, if_pos rfl]
+      rfl
     · exact h.regs .rbx _ rfl
     · exact h.regs .r12 _ rfl
-    · exact h.regs .r14 _ (by decide +kernel)
-    · exact h.regs .rsp _ (by decide +kernel)
+    · exact h.regs .r14 _ rfl
+    · exact h.regs .rsp _ rfl
     · cases hmem
   · have hw' : w ∈ wStepNextE.slots := by
       simp only [wStepNextE, wStepDE] at hw ⊢
@@ -7415,14 +7436,19 @@ theorem wSatSuccE {m₀ : MachineData} {ds : List Nat} {i x t : Nat}
     have hw0 : w ∈ wBaseSlotsE := hw
     simp only [wBaseSlotsE, wBaseSlots, wDigitSlots, List.mem_append,
       List.mem_map, List.mem_range] at hw0
-    rcases hw0 with hw0 | ⟨j, hj, rfl⟩
+    rcases hw0 with hw0 | ⟨k, hk, rfl⟩
     · left
       simp only [wSaved, wGotF, List.mem_cons, List.mem_append,
         List.mem_singleton] at hw0
       simp only [List.mem_cons, List.mem_singleton]
-      rcases hw0 with hw0 | hw0 | hw0 | hw0 | hw0 | hw0 | hw0 | hw0 | hw0 |
-        hw0 | hw0 | hw0 | hw0 | hw0 | hw0 | hw0 <;> simp_all
-    · exact .inr ⟨j, hj, by simp⟩
+      rcases hw0 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+        rfl | rfl | rfl | rfl | hw0 | hw0
+      all_goals simp
+      · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr
+          (.inr (.inr (.inr (.inl hw0)))))))))))))
+      · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr
+          (.inr (.inr (.inr (.inr hw0)))))))))))))
+    · exact .inr ⟨k, hk, rfl⟩
 def wStepA2E' : Abs := ⟨wStepA2E.regs, wBaseSlotsE⟩
 def wLeafMidE' : Abs := ⟨(wLeafPosE 0).regs, wLeafSlotsE⟩
 
@@ -8035,15 +8061,15 @@ theorem wLeafRunE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
   obtain ⟨gs1, gs2, gs3, -⟩ := hgot.1 "memset" (.tail _ (.head _))
   have hmemC : (⟨3, 0, 8, .label "memcpy"⟩ : Write) ∈
       (wLeafUpCallE 0 20 (.ptr 6 0)).slots := by
-    simp [wLeafUpCallE, wLeafSlotsE, wSaved, wGotF]
+    simp [wLeafUpCallE, wLeafSlotsE, wSaved, wGotF, wLeafSlots, wDigitSlots, List.mem_append]
   have hmemC' : ∀ (p n : Nat) (src : Sym),
       (⟨3, 0, 8, .label "memcpy"⟩ : Write) ∈ (wLeafUpCallE p n src).slots := by
     intro p n src
-    simp [wLeafUpCallE, wLeafSlotsE, wSaved, wGotF]
+    simp [wLeafUpCallE, wLeafSlotsE, wSaved, wGotF, wLeafSlots, wDigitSlots, List.mem_append]
   have hmemS : (⟨1, 0, 8, .label "memset"⟩ : Write) ∈ wLeafFiCallE.slots := by
-    simp [wLeafFiCallE, wLeafSlotsE, wSaved, wGotF]
+    simp [wLeafFiCallE, wLeafSlotsE, wSaved, wGotF, wLeafSlots, wDigitSlots, List.mem_append]
   have hmemC2 : (⟨3, 0, 8, .label "memcpy"⟩ : Write) ∈ wLeafFiCallE.slots := by
-    simp [wLeafFiCallE, wLeafSlotsE, wSaved, wGotF]
+    simp [wLeafFiCallE, wLeafSlotsE, wSaved, wGotF, wLeafSlots, wDigitSlots, List.mem_append]
   -- L3 update20 seed (rsi region 6 = reg m₀ .rsi)
   refine (seg (by decide +kernel) wCkL3E h1 h2).seq _ (fun st h => ?_) rfl
   obtain ⟨⟨h1, h2⟩, h3⟩ := h
@@ -8138,7 +8164,7 @@ theorem wLeafRunE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop} {m₀ : Machine
         intro j hj1 hj2
         have hj : j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 := by omega
         rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-          simp [wGeoChainE, wvD, wv', wv, mv])
+          simp [wGeoChainE, wvE, wvD, wv', wv, mv])
       (by simp only [wGeoChainE, wGeoF, Geo.base, List.getElem?_cons_zero, Option.map_some,
             Option.getD_some]
           rw [show BitVec.ofInt 64 3096 = BitVec.ofNat 64 (3088 + 8) from rfl,
@@ -8462,4 +8488,8 @@ theorem wE3bcheck : check wShE [(0, 680, 3088)] (wE2b 20)
 #print axioms wCkHeadFallE
 #print axioms wDigitExpr_eval
 #print axioms wHeadCond_eval
+#print axioms wHashSurvive
+#print axioms wPreE2check
+#print axioms wE2bcheck
+#print axioms wE3bcheck
 end WotsLeaf
