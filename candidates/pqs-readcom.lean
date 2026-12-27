@@ -625,7 +625,7 @@ theorem readError_witness_eq (i : Fin k) (x₀ : X) (tic : TpIC k Cm)
     (ENNReal.ofReal_sum_of_nonneg (fun a' _ ↦
       ((posSemidef_vecMulVec_self_star _).mul_mul_conjTranspose_same
         _).trace_re_nonneg)).symm
-  rw [hENN]
+  refine hENN.trans ?_
   congr 1
   dsimp only
   refine (Finset.sum_congr rfl fun a' _ ↦ ?_).trans ?_
