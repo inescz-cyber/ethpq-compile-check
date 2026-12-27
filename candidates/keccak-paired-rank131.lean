@@ -1031,6 +1031,10 @@ lemma fin5_add_add_one_add2 : ∀ x u : Fin 5,
     x + (u + 1) + 2 = x + u + 3 := by decide
 lemma fin5_add_add_one_add1 : ∀ x u : Fin 5,
     x + (u + 1) + 1 = x + u + 2 := by decide
+lemma fin5_add1_add2 : ∀ x u : Fin 5, x + u + 1 + 2 = x + u + 3 := by
+  decide
+lemma fin5_add1_add1 : ∀ x u : Fin 5, x + u + 1 + 1 = x + u + 2 := by
+  decide
 lemma fin5_ne_self_add : ∀ (x : Fin 5) (k : Fin 5), k ≠ 0 → x ≠ x + k := by
   decide
 
@@ -1235,41 +1239,39 @@ lemma dead_d0_kill3 (x u t1 t2 : Fin 5)
       hd1 _ _ (by first | (clear * - x u t1 t2 tc t2o r; revert x u t1 t2 tc t2o r; decide) | (clear * - x u t1 t2; revert x u t1 t2; decide) | (clear * - x u; revert x u; decide)) (by first | (clear * - x u t1 t2 tc t2o r; revert x u t1 t2 tc t2o r; decide) | (clear * - x u t1 t2; revert x u t1 t2; decide) | (clear * - x u; revert x u; decide))
     rw [e1, e2, add_zero] at h
     simpa using h
-  · rcases supp_pivot_d0a x u t2 bp hbp with rfl | ⟨-, ht⟩ |
-      ⟨-, ht⟩ | ⟨-, ht, -⟩
-    · exact absurd rfl hne
-    · exact absurd ht ht1
-    · exact absurd ht ht2
-    · exact absurd ht ht1
   · rcases supp_pivot_d0a x u (x + 1) bp hbp with rfl | ⟨rfl, -⟩ |
       ⟨-, ht⟩ | ⟨-, -, ht⟩
     · exact absurd rfl h1
     · exact absurd rfl h0
     · exact absurd ht (by first | (clear * - x u t1 t2 tc t2o r; revert x u t1 t2 tc t2o r; decide) | (clear * - x u t1 t2; revert x u t1 t2; decide) | (clear * - x u; revert x u; decide))
     · exact absurd ht (by first | (clear * - x u t1 t2 tc t2o r; revert x u t1 t2 tc t2o r; decide) | (clear * - x u t1 t2; revert x u t1 t2; decide) | (clear * - x u; revert x u; decide))
-
+  · rcases supp_pivot_d0a x u t2 bp hbp with rfl | ⟨-, ht⟩ |
+      ⟨-, ht⟩ | ⟨-, ht, -⟩
+    · exact absurd rfl hne
+    · exact absurd ht ht1
+    · exact absurd ht ht2
+    · exact absurd ht ht1
 include heq halt
 lemma dead_d2_kill1 (x u : Fin 5) {a b : Fin 5 × Fin 5}
     (ha : a.1 ≠ 2 * u) (hb : b.1 ≠ 2 * u) :
     lam a b (x, x + u, x + u + 2) = 0 := by
-  have h := heq a b (2 * u, x + 1) (d12Of x (2 * u) false true)
-  rw [sum_Tval_zero (a := b) (b := (2 * u, x + 1))
+  have h := heq a b (2 * u, x + 2) (d12Of x (2 * u) false false)
+  rw [sum_Tval_zero (a := b) (b := (2 * u, x + 2))
       (fun bp hbp => absurd (Tbool_row hbp).2 ha),
-    sum_Tval_zero (a := a) (b := (2 * u, x + 1))
+    sum_Tval_zero (a := a) (b := (2 * u, x + 2))
       (fun bp hbp => absurd (Tbool_row hbp).2 hb),
-    sum_Tval_pair (bp0 := (x, x + u, x + u + 3))
-      (bp1 := (x, x + u, x + u + 2))
+    sum_Tval_single (bp0 := (x, x + u, x + u + 2))
       (by first | (clear * - x u t1 t2 tc t2o r; revert x u t1 t2 tc t2o r; decide) | (clear * - x u t1 t2; revert x u t1 t2; decide) | (clear * - x u; revert x u; decide))
-      (entry_pivot_d3 x u (x + 1))
-      (by first | (clear * - x u t1 t2 tc t2o r; revert x u t1 t2 tc t2o r; decide) | (clear * - x u t1 t2; revert x u t1 t2; decide) | (clear * - x u; revert x u; decide))
-      (fun bp h0 h1 hbp => ?_)] at h
-  · have hcomp : lam a b (x, x + u, x + u + 3) = 0 :=
-      dead_d3 heq x u ha hb
-    rw [hcomp, zero_add] at h
-    simpa using h
-  · rcases supp_pivot_d3 x u (x + 1) bp hbp with rfl | ⟨rfl, -⟩
-    · exact absurd rfl h0
-    · exact absurd rfl h1
+      (fun bp hne hbp => by
+        rcases supp_pivot_d1a x u (x + 2) bp hbp with
+          ⟨rfl, -⟩ | ⟨-, ht⟩ | ⟨rfl, -⟩ | ⟨-, ht, -⟩
+        · have hd1 : lam a b (x, x + u, x + u + 1) = 0 :=
+            dead_d1 heq x u (Or.inl ⟨ha, hb⟩)
+          exact hd1
+        · exact absurd ht (by first | (clear * - x u t1 t2 tc t2o r; revert x u t1 t2 tc t2o r; decide) | (clear * - x u t1 t2; revert x u t1 t2; decide) | (clear * - x u; revert x u; decide))
+        · exact absurd rfl hne
+        · exact absurd ht (by first | (clear * - x u t1 t2 tc t2o r; revert x u t1 t2 tc t2o r; decide) | (clear * - x u t1 t2; revert x u t1 t2; decide) | (clear * - x u; revert x u; decide)))] at h
+  simpa using h
 
 include heq halt
 lemma dead_d2_kill2 (x u : Fin 5) {a b : Fin 5 × Fin 5}
@@ -1341,25 +1343,24 @@ lemma dead_d2_kill3 (x u t1 t2 : Fin 5)
     have e2 : lam (2 * u + 3, t1) (2 * u, t2)
         (x, x + u, x + u + 1) = 0 :=
       hd1 _ _ (by first | (clear * - x u t1 t2 tc t2o r; revert x u t1 t2 tc t2o r; decide) | (clear * - x u t1 t2; revert x u t1 t2; decide) | (clear * - x u; revert x u; decide)) (by first | (clear * - x u t1 t2 tc t2o r; revert x u t1 t2 tc t2o r; decide) | (clear * - x u t1 t2; revert x u t1 t2; decide) | (clear * - x u; revert x u; decide))
-    rw [e1, e2, add_zero] at h
+    rw [e1, e2, zero_add] at h
     have htarget : lam (2 * u + 3, t1) (2 * u, t2)
         (x, x + u, x + u + 2) = 0 := by simpa using h
     have := halt (2 * u, t2) (2 * u + 3, t1) (x, x + u, x + u + 2)
     rw [htarget, neg_zero] at this
     exact this
-  · rcases supp_pivot_d1a x u t2 bp hbp with rfl | ⟨-, ht⟩ |
-      ⟨-, ht⟩ | ⟨-, ht, -⟩
-    · exact absurd rfl hne
-    · exact absurd ht ht1
-    · exact absurd ht ht2
-    · exact absurd ht ht1
   · rcases supp_pivot_d1a x u (x + 2) bp hbp with rfl | ⟨-, ht⟩ |
       ⟨rfl, -⟩ | ⟨-, ht, -⟩
     · exact absurd rfl h0
     · exact absurd ht (by first | (clear * - x u t1 t2 tc t2o r; revert x u t1 t2 tc t2o r; decide) | (clear * - x u t1 t2; revert x u t1 t2; decide) | (clear * - x u; revert x u; decide))
     · exact absurd rfl h1
     · exact absurd ht (by first | (clear * - x u t1 t2 tc t2o r; revert x u t1 t2 tc t2o r; decide) | (clear * - x u t1 t2; revert x u t1 t2; decide) | (clear * - x u; revert x u; decide))
-
+  · rcases supp_pivot_d1a x u t2 bp hbp with rfl | ⟨-, ht⟩ |
+      ⟨-, ht⟩ | ⟨-, ht, -⟩
+    · exact absurd rfl hne
+    · exact absurd ht ht1
+    · exact absurd ht ht2
+    · exact absurd ht ht1
 end StageB
 
 /-! ### Stage C: component equalities -/
@@ -1419,7 +1420,7 @@ lemma comp_d3 (x u tc r t2o : Fin 5) (hr : r ≠ 2 * u)
           (by
             rw [fin5_two_add_one]
             exact hr2)
-        rwa [fin5_add_add_one_add2, fin5_add_add_one] at hkill
+        rwa [fin5_add1_add2, fin5_add_add_one] at hkill
     have hsum1 : (∑ bp, lam (2 * u, x) (r, t2o) bp *
           Tval F bp (2 * u, tc) (d12Of x (2 * u) false true)) =
         lam (2 * u, x) (r, t2o) (x, x + u, x + u + 3) := by
@@ -1434,8 +1435,8 @@ lemma comp_d3 (x u tc r t2o : Fin 5) (hr : r ≠ 2 * u)
               (d12Of x (2 * u) false true) = true) x u)
         (fun bp h0 h1 hbp => by
           rcases supp_pivot_d3 x u tc bp hbp with rfl | ⟨rfl, -⟩
-          · exact absurd rfl h1
-          · exact absurd rfl h0), hcomp, add_zero]
+          · exact absurd rfl h0
+          · exact absurd rfl h1), hcomp, add_zero]
     rw [hsum1, hsum2, hsum3] at h
     have : lam (2 * u, x) (r, t2o) (x, x + u, x + u + 3) -
         lam (2 * u, tc) (r, t2o) (x, x + u, x + u + 3) = 0 := by
@@ -1496,8 +1497,8 @@ lemma comp_d4 (x u tc r t2o : Fin 5) (hr : r ≠ 2 * u + 1)
           exact entry_pivot_d0b x u)
         (fun bp h0 h1 hbp => by
           rcases supp_pivot_d4 x u tc bp hbp with rfl | ⟨rfl, -⟩
-          · exact absurd rfl h1
-          · exact absurd rfl h0), hcomp, add_zero]
+          · exact absurd rfl h0
+          · exact absurd rfl h1), hcomp, add_zero]
     rw [hsum1, hsum2, hsum3] at h
     have : lam (2 * u + 1, x) (r, t2o) (x, x + u, x + u + 4) -
         lam (2 * u + 1, tc) (r, t2o) (x, x + u, x + u + 4) = 0 := by
@@ -1543,7 +1544,7 @@ lemma comp_d1 (x u t1 t2 : Fin 5) :
     rw [hsum1, hsum2, hsum3] at h
     have : lam (2 * u, t1) (2 * u + 1, t2) (x, x + u, x + u + 1) -
         lam (2 * u, t1) (2 * u + 1, x) (x, x + u, x + u + 1) = 0 := by
-      simpa using h
+      linear_combination h
     exact sub_eq_zero.mp this
   have hstep1 : lam (2 * u, t1) (2 * u + 1, x)
         (x, x + u, x + u + 1) =
@@ -1593,13 +1594,13 @@ lemma comp_d1 (x u t1 t2 : Fin 5) :
                 rw [fin5_two_add_one]
                 exact (by decide : ∀ u : Fin 5,
                   2 * u + 1 ≠ 2 * u + 2 + 1) u⟩)
-          rwa [fin5_add_add_one_add1, fin5_add_add_one] at hkill
+          rwa [fin5_add1_add1, fin5_add_add_one] at hkill
     rw [hsum1, hsum2, hsum3] at h
     have : lam (2 * u, x) (2 * u + 1, x) (x, x + u, x + u + 1) -
         lam (2 * u, t1) (2 * u + 1, x) (x, x + u, x + u + 1) = 0 := by
       simpa using h
     exact (sub_eq_zero.mp this).symm
-  rw [hstep2, hstep1]
+  exact hstep2.trans hstep1
 
 include heq halt
 lemma comp_E (x u t1 : Fin 5) :
@@ -1728,7 +1729,7 @@ lemma diag_d3 (x u tc t2o : Fin 5) (htc : tc ≠ x + 1)
         (by
           rw [fin5_two_add_one]
           exact (by decide : ∀ u : Fin 5, 2 * u ≠ 2 * u + 2) u)
-      rwa [fin5_add_add_one_add2, fin5_add_add_one] at hkill
+      rwa [fin5_add1_add2, fin5_add_add_one] at hkill
     rw [hcomp, add_zero]
   have hsum2 : (∑ bp, lam (2 * u, x + 1) (2 * u, t2o) bp *
         Tval F bp (2 * u, tc) (d12Of x (2 * u) false true)) =
