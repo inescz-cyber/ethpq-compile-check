@@ -3461,6 +3461,7 @@ set_option maxHeartbeats 0 in
 lemma tripleIdxAvoid_card : ∀ a0 : Fin 5 × Fin 5,
     Fintype.card (TripleIdxAvoid a0) = 2024 := by decide
 
+set_option maxHeartbeats 0 in
 lemma lower133_field {F : Type*} [Field F] {r : ℕ}
     (f g : Fin r → (Fin 5 × Fin 5 × Fin 5) → F)
     (h : Fin r → (Fin 64 × Fin 64 × Fin 64) → F)
@@ -3585,12 +3586,14 @@ lemma lower133_field {F : Type*} [Field F] {r : ℕ}
     have hWswap : ∀ a b d : Fin 5 × Fin 5,
         W t lam b a d = -W t lam a b d := by
       intro a b d
-      simp only [hW, hManti, hMswap23]
+      simp only [hW]
+      rw [hManti a b d, hManti a b (a0 t)]
       ring
     have hWcyc : ∀ a b d : Fin 5 × Fin 5,
         W t lam b d a = W t lam a b d := by
       intro a b d
-      simp only [hW, hMcyc, hManti, hMswap23]
+      simp only [hW]
+      rw [hMcyc a b d, hManti a b (a0 t), hManti a d (a0 t)]
       ring
     have hWswap23 : ∀ a b d : Fin 5 × Fin 5,
         W t lam a d b = -W t lam a b d := by
