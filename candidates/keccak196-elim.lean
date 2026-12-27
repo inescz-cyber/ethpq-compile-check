@@ -13,6 +13,7 @@ set_option linter.unusedTactic false
 set_option linter.unreachableTactic false
 set_option linter.unusedVariables false
 set_option linter.unusedSectionVars false
+set_option linter.style.haveILetI false
 namespace Contribution
 
 open EthLib.Cryptography.Models.KeccakBits (xy zcoord column theta rho pi chi
@@ -189,10 +190,6 @@ lemma ofLanes_eq_bit (A : State) (x y : Fin 5) (z : Fin 64) :
 lemma lambda_bit_ofLanes (A : State) (x y : Fin 5) (z : Fin 64) :
     (lambda A).bit (bitIndex x y z) = pi (rho (theta (ofLanes A))) x y z := by
   rw [← ofLanes_eq_bit, lambda, pi_ofLanes, rho_ofLanes, theta_ofLanes]
-
-lemma cond_and_mul {R : Type*} [CommRing R] (a b : Bool) :
-    cond (a && b) (1 : R) 0 = cond a 1 0 * cond b 1 0 := by
-  cases a <;> cases b <;> simp
 
 lemma sum_cond_beq_fin {R : Type*} [CommRing R] {n : ℕ}
     (c : Fin n) (f : Fin n → R) :
@@ -3506,10 +3503,6 @@ private lemma sandwich {R : Type*} [CommRing R] [Nontrivial R] :
     · intro hPr
       exact Nat.find_min' hex hPr
     · exact hpad
-
-/-- The paired chi-lambda wiring tensor of a full Keccak round,
-grouped as `X = (x, ax, bx)`, `Y = (y, ay, by)`, `Z = (z, az, bz)`:
-the product of the lambda singleton bits at output lanes `x + 1`
 
 /-- The paired chi-lambda wiring tensor of a full Keccak round,
 grouped as `X = (x, ax, bx)`, `Y = (y, ay, by)`, `Z = (z, az, bz)`:
