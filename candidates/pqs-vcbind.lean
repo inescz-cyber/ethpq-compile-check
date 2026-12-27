@@ -126,7 +126,7 @@ theorem result :
           true ∈ support (simulateQ (VectorCommitment.fixedOracleImpl H)
             (vc.positionBindingExperiment adversary)) := by
       rw [ProbCompRuntime.rom_evalDist, ← prEvent_eq_evalDist_singleton,
-        prEvent_pos_iff]
+        gt_iff_lt, prEvent_pos_iff]
       constructor
       · rintro ⟨b, hb, rfl⟩
         rw [StateT.run'_eq, support_map] at hb
@@ -152,10 +152,10 @@ theorem result :
       constructor
       · intro h H hext
         have hH := h (QueryImpl.ofFn H) ((hagree H).mp hext)
-        rwa [← himpl H, ← hset] at hH
+        rwa [← himpl H] at hH
       · intro h f hf
         have hH := h (fun x => f x) (fun x y hxy => hf hxy)
-        rwa [himpl, hofFn, hset] at hH
+        rwa [himpl, hofFn] at hH
     have hzero : (ProbCompRuntime.rom (X →ₒ Y) cache).evalDist
           (vc.positionBindingExperiment adversary) {true} = 0 ↔
         ∀ H : X → Y, (∀ x y, cache x = some y → H x = y) →
@@ -178,8 +178,30 @@ theorem result :
   · refine ⟨toyVc, toyAdv, ?_, ?_, ?_⟩ <;>
       rw [toy_exp_eq, ProbCompRuntime.rom_evalDist] <;>
       simp [simulateQ_bind, simulateQ_spec_query, OracleSpec.romImpl_apply_inr,
-        randomOracle.run_eq, StateT.run'_eq, StateT.run_bind]
+        randomOracle.run_eq, StateT.run'_eq, StateT.run_bind,
+        SampleableType.evalDist_uniformSample_singleton]
 
 #print axioms result
 
 end Contribution
+
+partial def canonSize : Lean.Expr → Nat
+  | .app f a => 7 + canonSize f + canonSize a
+  | .lam _ t b _ => 10 + canonSize t + canonSize b
+  | .forallE _ t b _ => 10 + canonSize t + canonSize b
+  | .letE _ t v b _ => 8 + canonSize t + canonSize v + canonSize b
+  | .const n lv => n.toString.length + (if lv.isEmpty then 0 else 3 + lv.length * 4)
+  | .bvar i => 1 + (toString i).length
+  | .sort _ => 8
+  | .lit (.natVal n) => (toString n).length
+  | .lit (.strVal s) => s.length + 2
+  | .proj n i e => 8 + n.toString.length + (toString i).length + canonSize e
+  | .mdata _ e => canonSize e
+  | _ => 4
+open Lean Elab Command in
+elab "#canon_size" n:ident : command => do
+  let env ← getEnv
+  match env.find? n.getId with
+  | some info => logInfo m!"CANON_BYTES_APPROX {10 + canonSize info.type}"
+  | none => logError m!"not found {n.getId}"
+#canon_size Contribution.result
