@@ -85,7 +85,7 @@ if [ "$CANDIDATE" = "pqtheory-tensorfold-sharp" ]; then
   fi
 elif [ "$CANDIDATE" = "pqs-vcbind" ]; then
   echo "=== build VCVio.CryptoFoundations.VectorCommitment.PositionBinding" | tee -a "$LOG"
-  timeout 3600 lake build VCVio.CryptoFoundations.VectorCommitment.PositionBinding >>"$LOG" 2>&1
+  timeout 3600 lake build VCVio.CryptoFoundations.VectorCommitment.PositionBinding VCVio.OracleComp.ProbComp.SamplingLaws >>"$LOG" 2>&1
   CODE=$?
   echo "--- vcbind-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
