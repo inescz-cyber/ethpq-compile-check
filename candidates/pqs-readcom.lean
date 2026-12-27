@@ -358,16 +358,21 @@ theorem jPort_some_mulVec_single (i : Fin k) (x₀ : X) (y : Y) (tic : TpIC k Cm
             · simp [hcond.2 x hx, Database.empty]
           · exact hcond.1 j hj
         subst hSeq
-        simp only [hcell, Database.empty, Function.update_self]
-        rw [hsum, ite_eq_right (by simp)]
-        simp
+        rw [hsum]
+        simp only [Database.empty, ne_eq, not_true_eq_false, and_false, ite_false,
+          cellCompress_none_some, cellCompress_some_none, true_and, ite_true, mul_one,
+          add_zero]
+        ring
       · have hSne : S ≠ fun _ ↦ Database.empty := by
           intro h
           apply hcell
           rw [h]
           rfl
-        rw [hsum, ite_eq_left ⟨hcond.1, hcond.2, hcell⟩]
-        simp [hSne, mul_comm]
+        rw [hsum, ite_eq_left (show (∀ j, j ≠ i → S j = Database.empty) ∧
+            (∀ x, x ≠ x₀ → S i x = none) ∧ S i x₀ ≠ none from
+          ⟨hcond.1, hcond.2, hcell⟩)]
+        simp only [hSne, ite_false, mul_zero, zero_add, cellCompress_some_none]
+        exact mul_comm _ _
     · have hSne : S ≠ fun _ ↦ Database.empty := by
         intro h
         apply hcond
@@ -381,14 +386,10 @@ theorem jPort_some_mulVec_single (i : Fin k) (x₀ : X) (y : Y) (tic : TpIC k Cm
   · simp only [hout, ite_false]
     simp only [Pi.smul_apply, Pi.add_apply, Finset.sum_apply, smul_eq_mul, Pi.single_apply,
       basR, Prod.mk.injEq]
-    have h1 : ¬ (tic' = tic ∧ z' = z ∧ e' = e ∧ S = fun _ ↦ Database.empty) := by
-      rintro ⟨h1, h2, h3, -⟩
-      exact hout (Prod.ext h1 (Prod.ext h2 h3))
-    have h2 : ∀ y' : Y, ¬ (tic' = tic ∧ z' = z ∧ e' = e ∧
-        S = fill (fun _ ↦ Database.empty) i x₀ y') := by
-      rintro y' ⟨h1, h2, h3, -⟩
-      exact hout (Prod.ext h1 (Prod.ext h2 h3))
-    simp only [h1, h2, ite_false, mul_zero, Finset.sum_const_zero, add_zero, mul_zero]
+    have hout' : ¬ ((tic' = tic ∧ z' = z) ∧ e' = e) :=
+      fun ⟨⟨h1, h2⟩, h3⟩ ↦ hout (Prod.ext h1 (Prod.ext h2 h3))
+    simp only [hout', false_and, ite_false, mul_zero, Finset.sum_const_zero, add_zero,
+      mul_zero]
 
 /-- **The checked-read defect on the zero-call witness, present answer.** -/
 theorem defect_some_mulVec_single (i : Fin k) (x₀ : X) (y : Y) (tic : TpIC k Cm)
@@ -478,7 +479,13 @@ theorem sum_norm_defect_some (i : Fin k) (x₀ : X) (y : Y) (tic : TpIC k Cm) (e
           ((if y' = y then (1 : ℝ) else 0) - (Fintype.card Y : ℝ)⁻¹) ^ 2 := by
       rw [mul_one, norm_mul, mul_pow, norm_cellAmp_sq]
       congr 1
-      by_cases hy : y' = y <;> simp [hy, Complex.normSq]
+      by_cases hy : (↑y' : Y) = y
+      · simp only [hy, ite_true]
+        rw [show (1 - (Fintype.card Y : ℂ)⁻¹) =
+            ((1 - (Fintype.card Y : ℝ)⁻¹ : ℝ) : ℂ) by push_cast; ring,
+          Complex.norm_real, Real.norm_eq_abs, sq_abs]
+      · simp only [hy, ite_false, zero_sub, norm_neg, norm_inv, Complex.norm_natCast,
+          inv_pow]
     have hcoeff' : ‖cellAmp Y * (((if y' = y then (1 : ℂ) else 0) -
         (Fintype.card Y : ℂ)⁻¹) * -1)‖ ^ 2 =
         (Fintype.card Y : ℝ)⁻¹ *
@@ -609,24 +616,32 @@ theorem readError_witness_eq (i : Fin k) (x₀ : X) (tic : TpIC k Cm)
   unfold readComError
   rw [tsum_fintype, Fintype.sum_unique]
   simp only [hjoint]
-  rw [← ENNReal.ofReal_sum_of_nonneg (fun a' _ ↦
-    ((posSemidef_vecMulVec_self_star _).mul_mul_conjTranspose_same _).trace_re_nonneg)]
-  congr 1
-  calc (∑ a' : Option Y, (readComDefect (compressedVCOracle k X Y) ME code
-          (QReg.of Unit) (i, x₀) a' *
-          vecMulVec (Pi.single (basR tic 0 () fun _ ↦ Database.empty) 1)
-            (star (Pi.single (basR tic 0 () fun _ ↦ Database.empty) 1)) *
-          (readComDefect (compressedVCOracle k X Y) ME code (QReg.of Unit)
-            (i, x₀) a')ᴴ).trace.re)
-      = ∑ a' : Option Y, ∑ b,
+  calc (∑ a' : Option Y, ENNReal.ofReal
+          (readComDefect (compressedVCOracle k X Y) ME code (QReg.of Unit) (i, x₀) a' *
+            vecMulVec (Pi.single (basR tic 0 () fun _ ↦ Database.empty) 1)
+              (star (Pi.single (basR tic 0 () fun _ ↦ Database.empty) 1)) *
+            (readComDefect (compressedVCOracle k X Y) ME code (QReg.of Unit)
+              (i, x₀) a')ᴴ).trace.re)
+      = ENNReal.ofReal (∑ a' : Option Y,
+          (readComDefect (compressedVCOracle k X Y) ME code (QReg.of Unit) (i, x₀) a' *
+            vecMulVec (Pi.single (basR tic 0 () fun _ ↦ Database.empty) 1)
+              (star (Pi.single (basR tic 0 () fun _ ↦ Database.empty) 1)) *
+            (readComDefect (compressedVCOracle k X Y) ME code (QReg.of Unit)
+              (i, x₀) a')ᴴ).trace.re) :=
+        (ENNReal.ofReal_sum_of_nonneg (fun a' _ ↦
+          ((posSemidef_vecMulVec_self_star _).mul_mul_conjTranspose_same
+            _).trace_re_nonneg)).symm
+    _ = ENNReal.ofReal (∑ a' : Option Y, ∑ b,
           ‖(readComDefect (compressedVCOracle k X Y) ME code (QReg.of Unit)
               (i, x₀) a' *ᵥ
             (Pi.single (basR tic 0 () fun _ ↦ Database.empty) 1 :
-              RegR X Y Cm Z Unit k → ℂ)) b‖ ^ 2 :=
-        Finset.sum_congr rfl fun a' _ ↦ by
+              RegR X Y Cm Z Unit k → ℂ)) b‖ ^ 2) := by
+          congr 1
+          refine Finset.sum_congr rfl fun a' _ ↦ ?_
           rw [← Matrix.trace_mul_vecMulVec_mul_conjTranspose_re, conjTranspose_mul]
           simp only [Matrix.mul_assoc]
     _ = _ := by
+          congr 1
           simp_rw [readComDefect_eq]
           exact sum_norm_readDefect ME code i x₀ tic () hY
 
@@ -904,8 +919,6 @@ theorem result :
     refine ⟨ρ, hρ.trans (congrArg ENNReal.ofReal ?_)⟩
     congr 2
     congr 1
-    refine Finset.filter_congr fun a _ ↦ ?_
-    exact Iff.rfl
   · exact readBound_instability_le.{v, w} ME code hY hκ i tic t
 
 end Contribution
