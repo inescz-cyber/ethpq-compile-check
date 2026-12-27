@@ -2162,8 +2162,28 @@ lemma tCore_diff_slice (D : C × Bool) (x : X125) (phi : YIdx) :
           a + 1 + 3 * b + 2 ≠ a + 1 + 3 * b + 1 := by
         intro a b; revert a b; decide
       have hne3 : ∀ a : Fin 5, a + 1 ≠ a + 2 := by decide
-      simp [hs, hay, h0, hax, hbx, hne, hne2, hne3] <;>
-        first | ring | exact (hrow _).mpr ⟨rfl, rfl, rfl⟩
+      have hne' : ∀ a : Fin 5, (a = a - 1) = False :=
+        fun a => eq_false (hne a)
+      have hne2' : ∀ a b : Fin 5,
+          (a + 1 + 3 * b + 2 = a + 1 + 3 * b) = False ∧
+          (a + 1 + 3 * b + 2 = a + 1 + 3 * b + 1) = False :=
+        fun a b => ⟨eq_false (hne2 a b).1, eq_false (hne2 a b).2⟩
+      have hne3' : ∀ a : Fin 5, (a + 1 = a + 2) = False :=
+        fun a => eq_false (hne3 a)
+      first
+        | (rw [hs, hay, hax, hbx,
+             show (x, x + 1 + 3 * y0, x + 1 + 3 * y0 + 2) =
+               sliceRow ((x, y0), false) from (hrow _).mpr ⟨rfl, rfl, rfl⟩]
+           simp only [h0, hne', hne2', hne3', Bool.not_false,
+             Bool.false_eq_true, eq_self_iff_true, ite_true, ite_false,
+             and_true, true_and, false_and, and_false, mul_one, one_mul,
+             mul_zero, zero_mul, add_zero, zero_add, sub_self, sub_zero,
+             zero_sub] <;> ring)
+        | (simp only [hs, hay, h0, hax, hbx, hne', hne2', hne3',
+             Bool.not_false, Bool.false_eq_true, eq_self_iff_true,
+             ite_true, ite_false, and_true, true_and, false_and, and_false,
+             mul_one, one_mul, mul_zero, zero_mul, add_zero, zero_add,
+             sub_self, sub_zero, zero_sub] <;> ring)
     · have hne : ¬(x = x0 ∧ ax = x0 + 1 + 3 * y0 ∧
           bx = x0 + 1 + 3 * y0 + 2) :=
         fun hh => hx ((hrow (x, ax, bx)).mpr hh)
@@ -2213,8 +2233,25 @@ lemma tCore_diff_slice (D : C × Bool) (x : X125) (phi : YIdx) :
       by_cases h0 : (0 : Fin 5) = x + 2 <;>
         have hne2 : ∀ a b : Fin 5, a + 1 + 3 * b + 1 ≠ a + 1 + 3 * b := by
         intro a b; revert a b; decide
-      simp [hs, hby, h0, hax, hbx, hne, hne2] <;>
-        first | ring | exact (hrow _).mpr ⟨rfl, rfl, rfl⟩
+      have hne' : ∀ a : Fin 5, (a = a + 1) = False :=
+        fun a => eq_false (hne a)
+      have hne2' : ∀ a b : Fin 5,
+          (a + 1 + 3 * b + 1 = a + 1 + 3 * b) = False :=
+        fun a b => eq_false (hne2 a b)
+      first
+        | (rw [hs, hby, hax, hbx,
+             show (x, x + 1 + 3 * y0 + 1, x + 1 + 3 * y0 + 1) =
+               sliceRow ((x, y0), true) from (hrow _).mpr ⟨rfl, rfl, rfl⟩]
+           simp only [h0, hne', hne2', Bool.not_true,
+             Bool.false_eq_true, eq_self_iff_true, ite_true, ite_false,
+             and_true, true_and, false_and, and_false, mul_one, one_mul,
+             mul_zero, zero_mul, add_zero, zero_add, sub_self, sub_zero,
+             zero_sub] <;> ring)
+        | (simp only [hs, hby, h0, hax, hbx, hne', hne2',
+             Bool.not_true, Bool.false_eq_true, eq_self_iff_true,
+             ite_true, ite_false, and_true, true_and, false_and, and_false,
+             mul_one, one_mul, mul_zero, zero_mul, add_zero, zero_add,
+             sub_self, sub_zero, zero_sub] <;> ring)
     · have hne : ¬(x = x0 ∧ ax = x0 + 1 + 3 * y0 + 1 ∧
           bx = x0 + 1 + 3 * y0 + 1) :=
         fun hh => hx ((hrow (x, ax, bx)).mpr hh)
@@ -2731,9 +2768,20 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
       by_cases h0 : (0 : Fin 5) = Q.1 + 1 <;>
         have hne : ∀ a : Fin 5, a ≠ a - 1 ∧ a ≠ a + 1 ∧ a + 1 ≠ a + 2 := by
           intro a; revert a; decide
+        have hne' : ∀ a : Fin 5, (a = a - 1) = False ∧
+            (a = a + 1) = False ∧ (a + 1 = a + 2) = False ∧
+            (a = a + 2) = False := by
+          intro a; revert a; decide
         first
-          | (rw [hs, hay]; simp [h0, hne])
-          | simp [hs, hay, h0, hne]
+          | (rw [hs, hay]
+             simp only [h0, hne', Pi.zero_apply, Prod.ext_iff,
+               eq_self_iff_true, ite_true, ite_false, and_true, true_and,
+               false_and, and_false, mul_one, one_mul, mul_zero, zero_mul,
+               add_zero, zero_add, sub_self, sub_zero, zero_sub] <;> ring)
+          | (simp only [hs, hay, h0, hne', Pi.zero_apply, Prod.ext_iff,
+               eq_self_iff_true, ite_true, ite_false, and_true, true_and,
+               false_and, and_false, mul_one, one_mul, mul_zero, zero_mul,
+               add_zero, zero_add, sub_self, sub_zero, zero_sub] <;> ring)
     · have hcell : cell (0 : C → C → F) 0 0 Cq s ay byv Q -
           cell (0 : C → C → F) 0 0 Cq s 0 0 Q = 0 := by
         unfold cell
