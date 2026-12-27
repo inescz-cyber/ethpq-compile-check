@@ -8504,15 +8504,31 @@ theorem wEvalBase4Digit {m₀ : MachineData} {ds : List Nat}
     left
     simp only [wBase4, wSaved, wGotF, List.mem_cons, List.mem_append,
       List.mem_singleton, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | (hw | hw)
+    rcases hw with rfl | hw
+    · simp
+    rcases hw with rfl | hw
+    · simp
+    rcases hw with rfl | hw
+    · simp
+    rcases hw with rfl | hw
+    · simp
+    rcases hw with rfl | hw
+    · simp
+    rcases hw with rfl | hw
+    · simp
+    rcases hw with rfl | hw
+    · simp
+    rcases hw with rfl | hw
+    · simp
+    rcases hw with rfl | hw
+    · simp
+    rcases hw with rfl | hw
+    · simp
+    rcases hw with rfl | hw
+    · simp
+    rcases hw with rfl | rfl
     · simp
     · simp
-    · simp
-    · simp
-    · rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-      all_goals simp
-    · rcases hw with rfl | rfl
-      all_goals simp
   · apply wBaseEvalE2
     right
     simp only [wDigitSlots, List.mem_map, List.mem_range] at hw
@@ -8565,7 +8581,7 @@ theorem wHeadFallToStep {m₀ : MachineData} {ds : List Nat} {i : Nat}
       · exact ⟨⟨0, 784, 8, .lit i⟩, by
           show (⟨0, 784, 8, .lit i⟩ : Write) ∈ (wHeadFallE i).slots
           simp only [wHeadFallE]
-          exact List.mem_cons_of_mem _ (List.mem_cons_self _ _),
+          exact List.mem_cons_of_mem _ (Or.inl rfl),
           rfl, rfl, rfl, by
           have h15 := wEvalVar15 (m₀ := m₀) (ds := ds) (i := i)
             (x := ds.getD i 0) (t := 0) (m := m) (ret := 0)
@@ -8575,7 +8591,7 @@ theorem wHeadFallToStep {m₀ : MachineData} {ds : List Nat} {i : Nat}
           show (⟨0, 816, 8, .lit (5 * i)⟩ : Write) ∈ (wHeadFallE i).slots
           simp only [wHeadFallE]
           exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-            (List.mem_cons_self _ _)),
+            (Or.inl rfl)),
           rfl, rfl, rfl, by
           have h15 := wEvalVar15 (m₀ := m₀) (ds := ds) (i := i)
             (x := ds.getD i 0) (t := ds.getD i 0) (m := m) (ret := 0)
@@ -8608,12 +8624,12 @@ theorem wStepExitToTail {m₀ : MachineData} {ds : List Nat} {i x : Nat}
     rcases hmem with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
       exact ⟨_, rfl, rfl⟩
   · have hw0 : w ∈ (wTailEE i).slots := hw
-    simp only [wTailEE, List.mem_cons] at hw0
-    rcases hw0 with rfl | rfl | hw0
+    simp only [wTailEE, List.mem_append, List.mem_cons] at hw0
+    rcases hw0 with (rfl | rfl | hw0) | hw0
     · exact ⟨⟨0, 784, 8, .var 15⟩, by
         show (⟨0, 784, 8, .var 15⟩ : Write) ∈ wStepDE.slots
         simp only [wStepDE]
-        exact List.mem_append_left _ (List.mem_cons_self _ _),
+        exact List.mem_append_left _ (Or.inl rfl),
         rfl, rfl, rfl, by
         have h15 := wEvalVar15 (m₀ := m₀) (ds := ds) (i := i) (x := x)
           (t := 15) (m := m) (ret := 0)
@@ -8624,7 +8640,7 @@ theorem wStepExitToTail {m₀ : MachineData} {ds : List Nat} {i x : Nat}
           wStepDE.slots
         simp only [wStepDE]
         exact List.mem_append_left _ (List.mem_cons_of_mem _
-          (List.mem_cons_self _ _)),
+          (Or.inl rfl)),
         rfl, rfl, rfl, by
         have h15 := wEvalVar15 (m₀ := m₀) (ds := ds) (i := i) (x := x)
           (t := 15) (m := m) (ret := 0)
@@ -8646,6 +8662,7 @@ theorem wStepExitToTail {m₀ : MachineData} {ds : List Nat} {i x : Nat}
           rfl, rfl, rfl,
           wEvalBase4Digit (List.mem_append_right _ hw0)⟩
 
+set_option maxHeartbeats 1600000 in
 theorem wTailOutToHead {m₀ : MachineData} {ds : List Nat} {i x : Nat}
     {m : MachineData}
     (h : Sat (wGeoChainE m₀ ds i x 0) (wTailOutE i) m) :
@@ -8693,7 +8710,7 @@ theorem wStepIterE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData}
         obtain ⟨m', pc'⟩ := st
         simp only at h3
         subst h3
-        rw [← ht15] at h1
+        rw [ht15] at h1
         exact ⟨⟨h1, h2⟩, rfl⟩
       · have hr' : 0 < r := by omega
         refine Run.cast (show stepCost (lowOf m₀ 3088).toNat + 0 +
@@ -8732,18 +8749,18 @@ theorem wTailRunE {kw : Nat} {C : Int64 → Prop} {m₀ : MachineData}
   simp only [PcOk] at h3
   by_cases hi39 : i = 39
   · rw [if_pos hi39]
-    have hcond : (Sym.lit (decide (i = 39))).eval
-        ((wGeoChainE m₀ ds i x 0).env m 0) = true := by
-      simp [Sym.eval, hi39]
+    have hcond : SBool.eval ((wGeoChainE m₀ ds i x 0).env m 0)
+        (SBool.lit (decide (i = 39))) = true := by
+      simp [SBool.eval, hi39]
     rw [if_pos hcond, hw.label (j := 618) rfl] at h3
     obtain ⟨m', pc'⟩ := st
     simp only at h3
     subst h3
     exact ⟨⟨h1, h2⟩, rfl⟩
   · rw [if_neg hi39]
-    have hcond : ¬ (Sym.lit (decide (i = 39))).eval
-        ((wGeoChainE m₀ ds i x 0).env m 0) = true := by
-      simp [Sym.eval, hi39]
+    have hcond : ¬ SBool.eval ((wGeoChainE m₀ ds i x 0).env m 0)
+        (SBool.lit (decide (i = 39))) = true := by
+      simp [SBool.eval, hi39]
     rw [if_neg hcond] at h3
     obtain ⟨m', pc'⟩ := st
     simp only at h3
@@ -8783,7 +8800,7 @@ theorem wChainRunE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData}
   simp only [PcOk] at h3
   rw [wHeadCond_eval hi hx] at h3
   by_cases hx15 : ds.getD i 0 = 15
-  · have hcond : decide (ds.getD i 0 = 15) = true := by simp [hx15]
+  · have hcond : decide (ds.getD i 0 = 15) = true := by rw [hx15]
     rw [if_pos hcond, hw.label (j := 247) rfl] at h3
     obtain ⟨m', pc'⟩ := st
     simp only at h3
@@ -8793,7 +8810,7 @@ theorem wChainRunE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData}
       rw [if_pos hx15]; omega) ?_
     exact wTailRunE hw hm₀ hds hlen hCw hi (by omega) m'
       (wHeadOutToTail h1) h2
-  · have hcond : ¬ decide (ds.getD i 0 = 15) = true := by simp [hx15]
+  · have hcond : ¬ decide (ds.getD i 0 = 15) = true := by simp only [decide_eq_true_eq]; exact hx15
     rw [if_neg hcond] at h3
     obtain ⟨m', pc'⟩ := st
     simp only at h3
@@ -8837,7 +8854,7 @@ def wChainCost {m₀ : MachineData} (ds : List Nat) (i : Nat) : Nat :=
   26 + ((if ds.getD i 0 = 15 then 0 else 5) +
     (15 - ds.getD i 0) * stepCost (lowOf m₀ 3088).toNat)
 
-/-- Chain 40 from head 0 to leaf entry, then leaf to Done. -/
+set_option maxHeartbeats 1600000 in
 theorem wSomeChainE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop}
     {m₀ : MachineData} {ds : List Nat}
     (hw : Placed wCode kw) (hc : Placed Common.Memcpy.code kc)
