@@ -2864,17 +2864,21 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
           (a = a + 1) = False ∧ (a + 1 = a + 2) = False ∧
           (a = a + 2) = False := by
         intro a; revert a; decide
+      have hne2' : ∀ a b : Fin 5, (a + 3 * b = a + 1 + 3 * b) = False ∧
+          (a + 2 + 3 * b = a + 1 + 3 * b) = False ∧
+          (a + 2 = a + 1) = False := by
+        intro a b; revert a b; decide
       by_cases hs : s = Q.2 <;>
       by_cases hby : byv = Q.1 + 2 <;>
       by_cases h0 : (0 : Fin 5) = Q.1 + 2 <;>
       first
         | (rw [hs, hby]
-           simp only [h0, heq1, heq2, hne', Pi.zero_apply,
+           simp only [h0, heq1, heq2, hne', hne2', Pi.zero_apply,
              Prod.ext_iff, ite_true, ite_false, ite_self, and_true,
              true_and, false_and, and_false, sub_self, sub_zero, zero_sub,
              mul_one, mul_zero, one_mul, zero_mul, add_zero, zero_add,
              eq_self_iff_true] <;> ring)
-        | (simp only [hs, hby, h0, hne', Pi.zero_apply,
+        | (simp only [hs, hby, h0, heq1, heq2, hne', hne2', Pi.zero_apply,
              Prod.ext_iff, ite_true, ite_false, ite_self, and_true,
              true_and, false_and, and_false, sub_self, sub_zero, zero_sub,
              mul_one, mul_zero, one_mul, zero_mul, add_zero, zero_add,
@@ -2944,6 +2948,10 @@ lemma tCore_diff_row_Q (delta : Fin 3) (Cq : C) (phi : YIdx) (Q : C) :
                        and_true, true_and, false_and, and_false, mul_one,
                        one_mul, mul_zero, zero_mul, add_zero, zero_add,
                        sub_self, sub_zero, zero_sub] <;> ring)
+            all_goals
+              simp only [hne', ite_true, ite_false, and_true, true_and,
+                false_and, and_false, mul_one, one_mul, mul_zero, zero_mul,
+                add_zero, zero_add, sub_self, sub_zero, zero_sub] <;> ring
             all_goals
               first
                 | (exfalso
