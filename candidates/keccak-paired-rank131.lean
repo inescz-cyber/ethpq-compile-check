@@ -1560,7 +1560,7 @@ lemma comp_d1 (x u t1 t2 : Fin 5) :
             (d12Of x (2 * u) false false) = true) =>
           (by
             show lam (2 * u, x) (2 * u + 1, x) bp = 0
-        rcases supp_pivot_d1a x u t1 bp hbp with rfl |
+            rcases supp_pivot_d1a x u t1 bp hbp with rfl |
           ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -, -⟩
         · exact absurd rfl hne
         · have hkill := dead_d0_kill2 heq halt x (u + 1)
@@ -2085,7 +2085,7 @@ lemma kernel_det {F : Type*} [Field F]
               (x, x + uu - 2, x + uu + 1) = 0 := by
             have h := hpar' (Sum.inr (Sum.inl
               (false, x, uu - 2, ⟨4, by omega⟩)))
-            simp only [repVar, Bool.false_eq_true, if_false, if_true] at h
+            simp [repVar] at h
             have e1 : (2 : Fin 5) * (uu - 2) = 2 * uu + 1 := by
               clear * - uu; revert uu; decide
             have e2 : (2 : Fin 5) * (uu - 2) + 2 = 2 * uu + 3 := by
@@ -2120,7 +2120,7 @@ lemma kernel_det {F : Type*} [Field F]
             rw [hcomp]
             have h := hpar' (Sum.inl (false, x, uu - 2, ⟨1, by omega⟩,
               x + 1))
-            simp only [repVar, Bool.false_eq_true, if_false, if_true] at h
+            simp [repVar] at h
             have e2 : (2 : Fin 5) * (uu - 2) + off4 ⟨1, by omega⟩ =
                 2 * uu + 3 := by
               clear * - uu; revert uu; decide
@@ -2132,7 +2132,7 @@ lemma kernel_det {F : Type*} [Field F]
               (x, x + uu, x + uu + 4) = 0 := by
             have h := hpar' (Sum.inr (Sum.inl
               (true, x, uu, ⟨5, by omega⟩)))
-            simp only [repVar, Bool.false_eq_true, if_false, if_true] at h
+            simp [repVar] at h
             exact h
           have hC : lam (2 * uu + 1, t1) (2 * uu + 3, x + 2)
               (x, x + uu, x + uu + 4) = 0 :=
@@ -2212,7 +2212,7 @@ lemma kernel_det {F : Type*} [Field F]
         (x, x + u, x + u + 1)
       rw [comp_d1 heq halt x u t2 t1] at hanti
       have h := hpar' (Sum.inr (Sum.inr (Sum.inl (x, u))))
-      simp only [repVar, Bool.false_eq_true, if_false, if_true] at h
+      simp [repVar] at h
       rw [h] at hanti
       exact neg_eq_zero.mp hanti.symm
     · exact dead_d1 heq x u hrow
@@ -2305,7 +2305,7 @@ lemma altSub_finrank (F : Type*) [Field F] :
         apply Subtype.ext
         funext a b bp
         simp only [Pi.add_apply]
-        split_ifs <;> simp [neg_add]
+        split_ifs <;> simp [Pi.add_apply, neg_add, add_comm]
       map_smul' := fun c g => by
         apply Subtype.ext
         funext a b bp
@@ -2517,7 +2517,7 @@ lemma lower131_field {F : Type*} [Field F] {r : ℕ}
                 Mmap t lam a (a0 t) * G t b = 0 :=
               congrFun hlam ⟨t, ⟨(b, a), hb, ha, henc2⟩⟩
             rw [hanti a b, hanti (a0 t) a, hanti (a0 t) b] at h
-            rw [hanti a (a0 t), hanti b (a0 t)]
+            rw [← hanti (a0 t) a, ← hanti (a0 t) b]
             linear_combination -h
       -- wedge expression vanishes
       have hwedge : Mmap t lam a2 a3 * G t a1 -
@@ -2557,7 +2557,6 @@ lemma lower131_field {F : Type*} [Field F] {r : ℕ}
         · subst h2
           have h := hTheta a1 a3 h1
             (fun hcon => h23 hcon.symm)
-          rw [hanti a3 (a0 t), hanti a1 (a0 t)] at h
           linear_combination -h
         by_cases h3 : a3 = a0 t
         · subst h3
