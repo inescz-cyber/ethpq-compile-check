@@ -865,14 +865,14 @@ def altSub (F : Type*) [Field F] :
   smul_mem' := by
     rintro c lam ⟨h1, h2, h2'⟩
     exact ⟨fun a b bp => by
-        show c • lam a a b bp = 0
-        rw [h1, smul_zero],
+        show (c • lam) a a b bp = 0
+        simp only [Pi.smul_apply, h1, smul_zero],
       fun a b c bp => by
-        show c • lam b a c bp = -(c • lam a b c bp)
-        rw [h2, smul_neg],
+        show (c • lam) b a c bp = -((c • lam) a b c bp)
+        simp only [Pi.smul_apply, h2, smul_neg],
       fun a b c bp => by
-        show c • lam b c a bp = c • lam a b c bp
-        rw [h2']⟩
+        show (c • lam) b c a bp = (c • lam) a b c bp
+        simp only [Pi.smul_apply, h2']⟩
 
 /-- Degree-three Koszul map on alternating coefficients. -/
 def koszul3Map (F : Type*) [Field F] :
@@ -1196,7 +1196,7 @@ include halt hcyc
 lemma lam_diag23 (a b : Fin 5 × Fin 5) (bp : Fin 5 × Fin 5 × Fin 5)
     (halt0 : ∀ a b bp, lam a a b bp = 0) :
     lam a b b bp = 0 := by
-  rw [← hcyc b b a bp]
+  rw [← hcyc a b b bp]
   exact halt0 b a bp
 
 end AltHelpers
@@ -2037,7 +2037,7 @@ lemma det_d2 (x u t3 : Fin 5) {s1 s2 : Fin 5 × Fin 5}
         · exact absurd rfl h0
         · exact absurd rfl h1')
   rw [hsum1, hsum2, hsum3, hsum4] at h
-  linear_combination h
+  linear_combination -h
 
 include heq
 lemma det_d0_alt (x u t1 t3 : Fin 5) {s : Fin 5 × Fin 5}
@@ -2092,7 +2092,7 @@ lemma det_d0_alt (x u t1 t3 : Fin 5) {s : Fin 5 × Fin 5}
         Tval F bp s (d12Of x (2 * u + 3) false false)) = 0 :=
     sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2 hs)
   rw [hsum1, hsum2, hsum3, hsum4] at h
-  linear_combination -h
+  linear_combination h
 
 include heq
 lemma det_d2_alt (x u t0 : Fin 5) {s : Fin 5 × Fin 5}
@@ -2140,7 +2140,7 @@ lemma det_d2_alt (x u t0 : Fin 5) {s : Fin 5 × Fin 5}
     sum_Tval_zero (fun bp hbp => absurd (Tbool_row hbp).2
       (by clear * - u; decide +revert))
   rw [hsum1, hsum2, hsum3, hsum4] at h
-  linear_combination h
+  linear_combination -h
 
 end StageD
 
@@ -2151,14 +2151,14 @@ lemma repBool_swap12 : ∀ (a b c : Fin 5 × Fin 5)
     repBool b a c bp = repBool a b c bp := by
   intro a b c bp
   simp only [repBool]
-  congr 1 <;> simp [add_comm, add_left_comm, or_comm, or_left_comm]
+  ac_rfl
 
 lemma repBool_swap23 : ∀ (a b c : Fin 5 × Fin 5)
     (bp : Fin 5 × Fin 5 × Fin 5),
     repBool a c b bp = repBool a b c bp := by
   intro a b c bp
   simp only [repBool]
-  congr 1 <;> simp [add_comm, add_left_comm, or_comm, or_left_comm]
+  ac_rfl
 
 lemma repBool_cyc : ∀ (a b c : Fin 5 × Fin 5)
     (bp : Fin 5 × Fin 5 × Fin 5),
@@ -2193,7 +2193,7 @@ lemma rep_zero {a b c : Fin 5 × Fin 5} {bp : Fin 5 × Fin 5 × Fin 5}
   by_cases hac : a = c
   · subst hac
     rw [← hcyc a b a bp]
-    exact halt0 a b bp
+    exact lam_diag23 halt hcyc b a bp halt0
   have eab : encPt a ≠ encPt b := fun h => hab (encPt_inj a b h)
   have ebc : encPt b ≠ encPt c := fun h => hbc (encPt_inj b c h)
   have eac : encPt a ≠ encPt c := fun h => hac (encPt_inj a c h)
@@ -2207,7 +2207,9 @@ lemma rep_zero {a b c : Fin 5 × Fin 5} {bp : Fin 5 × Fin 5 × Fin 5}
       · -- a < c < b
         have h := hpar' ⟨⟨⟨(a, c, b), h3, h2⟩, bp⟩, by
           rw [repBool_swap23]; exact hrep⟩
-        rw [lam_swap23 halt hcyc a b c bp, h, neg_zero]
+        have hanti := lam_swap23 halt hcyc a b c bp
+        rw [h] at hanti
+        exact neg_eq_zero.mp hanti.symm
       · exact absurd h3 eac
       · -- c < a < b
         have h := hpar' ⟨⟨⟨(c, a, b), h3, h1⟩, bp⟩, by
@@ -2248,25 +2250,28 @@ abbrev RepFixed (x u : Fin 5) :=
   {q : TripleIdx × Fin 5 //
     repBool q.1.1.1 q.1.1.2.1 q.1.1.2.2 (x, x + u, x + u + q.2) = true}
 
+set_option maxRecDepth 1048576 in
 set_option maxHeartbeats 0 in
 lemma repFixed_card_zero : Fintype.card (RepFixed 0 0) = 811 := by
   decide
 
 /-- Sort three distinct points by encoding. -/
 def sortTriple (a b c : Fin 5 × Fin 5) (hab : a ≠ b) (hac : a ≠ c)
-    (hbc : b ≠ c) : TripleIdx :=
-  if h : encPt a < encPt b ∧ encPt b < encPt c then ⟨(a, b, c), h⟩
-  else if h : encPt a < encPt c ∧ encPt c < encPt b then
-    ⟨(a, c, b), h⟩
-  else if h : encPt b < encPt a ∧ encPt a < encPt c then
-    ⟨(b, a, c), h⟩
-  else if h : encPt b < encPt c ∧ encPt c < encPt a then
-    ⟨(b, c, a), h⟩
-  else if h : encPt c < encPt a ∧ encPt a < encPt b then
-    ⟨(c, a, b), h⟩
-  else if h : encPt c < encPt b ∧ encPt b < encPt a then
-    ⟨(c, b, a), h⟩
-  else absurd (encPt_inj a b (by omega)) hab
+    (hbc : b ≠ c) : TripleIdx := by
+  have eab : encPt a ≠ encPt b := fun h => hab (encPt_inj a b h)
+  have eac : encPt a ≠ encPt c := fun h => hac (encPt_inj a c h)
+  have ebc : encPt b ≠ encPt c := fun h => hbc (encPt_inj b c h)
+  exact
+    if h : encPt a < encPt b then
+      if h2 : encPt b < encPt c then ⟨(a, b, c), h, h2⟩
+      else if h3 : encPt a < encPt c then
+        ⟨(a, c, b), h3, by omega⟩
+      else ⟨(c, a, b), by omega, h⟩
+    else if h2 : encPt a < encPt c then
+      ⟨(b, a, c), by omega, h2⟩
+    else if h3 : encPt b < encPt c then
+      ⟨(b, c, a), h3, by omega⟩
+    else ⟨(c, b, a), by omega, by omega⟩
 
 lemma sortTriple_perm (a b c : Fin 5 × Fin 5) (hab : a ≠ b)
     (hac : a ≠ c) (hbc : b ≠ c) :
@@ -2293,23 +2298,29 @@ lemma sortTriple_eq (q : TripleIdx) {a b c : Fin 5 × Fin 5}
     (hperm : (a, b, c) = q.1 ∨ (a, c, b) = q.1 ∨ (b, a, c) = q.1 ∨
       (b, c, a) = q.1 ∨ (c, a, b) = q.1 ∨ (c, b, a) = q.1) :
     sortTriple a b c hab hac hbc = q := by
-  obtain ⟨⟨p1, p2, p3⟩, hp1, hp2⟩ := q
-  unfold sortTriple
-  split_ifs with h h' h'' h''' h'''' h''''' <;>
-    simp_all <;> omega
+  apply Subtype.ext
+  rcases sortTriple_perm a b c hab hac hbc with
+    h | h | h | h | h | h <;> rw [h] <;>
+    rcases hperm with hp | hp | hp | hp | hp | hp <;>
+    rw [← hp] <;> simp_all [Prod.ext_iff] <;> omega
 
 /-- Translation of slice points by row `2u` and coordinate `x`. -/
 def shiftPt (x u : Fin 5) (p : Fin 5 × Fin 5) : Fin 5 × Fin 5 :=
   (p.1 - 2 * u, p.2 - x)
 
 lemma shiftPt_inj (x u : Fin 5) : Function.Injective (shiftPt x u) := by
+  have key1 : ∀ y z u : Fin 5, y - 2 * u = z - 2 * u → y = z := by
+    decide +revert
+  have key2 : ∀ y z x : Fin 5, y - x = z - x → y = z := by
+    decide +revert
   intro p q h
   simp only [shiftPt, Prod.mk.injEq] at h
-  apply Prod.ext <;> omega
+  exact Prod.ext (key1 p.1 q.1 u h.1) (key2 p.2 q.2 x h.2)
 
 lemma shiftPt_neg_shiftPt (x u : Fin 5) (p : Fin 5 × Fin 5) :
     shiftPt (-x) (-u) (shiftPt x u p) = p := by
-  apply Prod.ext <;> simp [shiftPt] <;> decide +revert
+  apply Prod.ext <;> simp only [shiftPt] <;>
+    generalize p.1 = y <;> generalize p.2 = t <;> decide +revert
 
 lemma repBool_shift (x u δ : Fin 5) (a b c : Fin 5 × Fin 5) :
     repBool (shiftPt x u a) (shiftPt x u b) (shiftPt x u c)
@@ -2320,7 +2331,7 @@ lemma repBool_shift (x u δ : Fin 5) (a b c : Fin 5 × Fin 5) :
   have ht : ∀ t s : Fin 5, (t - x = s) ↔ t = x + s := by
     decide +revert
   simp only [repBool, shiftPt, hrow, ht]
-  congr 1 <;> simp [add_comm]
+  ac_rfl
 
 /-- Translate a sorted triple and re-sort. -/
 def shiftTriple (x u : Fin 5) (q : TripleIdx) : TripleIdx :=
@@ -2328,8 +2339,9 @@ def shiftTriple (x u : Fin 5) (q : TripleIdx) : TripleIdx :=
     (shiftPt x u q.1.2.2)
     (fun h => by
       have h1 : q.1.1 = q.1.2.1 := shiftPt_inj x u h
-      rw [h1] at q
-      exact absurd q.2.1 (by simp))
+      have hp := q.2.1
+      rw [h1] at hp
+      exact absurd hp (lt_irrefl _))
     (fun h => by
       have h1 : q.1.1 = q.1.2.2 := shiftPt_inj x u h
       have hp1 := q.2.1
@@ -2338,8 +2350,9 @@ def shiftTriple (x u : Fin 5) (q : TripleIdx) : TripleIdx :=
       omega)
     (fun h => by
       have h1 : q.1.2.1 = q.1.2.2 := shiftPt_inj x u h
-      rw [h1] at q
-      exact absurd q.2.2 (by simp))
+      have hp := q.2.2
+      rw [h1] at hp
+      exact absurd hp (lt_irrefl _))
 
 lemma shiftTriple_repBool (x u δ : Fin 5) (q : TripleIdx) :
     repBool (shiftTriple x u q).1.1 (shiftTriple x u q).1.2.1
@@ -2357,8 +2370,9 @@ lemma shiftTriple_neg_shiftTriple (x u : Fin 5) (q : TripleIdx) :
     (by
       intro h
       have h1 : q.1.1 = q.1.2.1 := shiftPt_inj x u h
-      rw [h1] at q
-      exact absurd q.2.1 (by simp))
+      have hp := q.2.1
+      rw [h1] at hp
+      exact absurd hp (lt_irrefl _))
     (by
       intro h
       have h1 : q.1.1 = q.1.2.2 := shiftPt_inj x u h
@@ -2369,8 +2383,9 @@ lemma shiftTriple_neg_shiftTriple (x u : Fin 5) (q : TripleIdx) :
     (by
       intro h
       have h1 : q.1.2.1 = q.1.2.2 := shiftPt_inj x u h
-      rw [h1] at q
-      exact absurd q.2.2 (by simp))
+      have hp := q.2.2
+      rw [h1] at hp
+      exact absurd hp (lt_irrefl _))
   rcases hperm with h | h | h | h | h | h <;>
     simp only [h, shiftPt_neg_shiftPt] <;> tauto
 
@@ -2438,14 +2453,14 @@ lemma paramIdx_card : Fintype.card ParamIdx = 20275 := by
           p.2.2.2⟩
       left_inv := fun idx => by
         apply Subtype.ext
-        apply Prod.ext rfl
+        refine Prod.ext rfl ?_
         apply Prod.ext <;> simp <;> decide +revert
       right_inv := fun p => by
         obtain ⟨x, u, q, hq⟩ := p
-        apply Sigma.ext rfl
-        apply Sigma.ext (by simp)
+        refine Sigma.ext rfl ?_
+        refine Sigma.ext (by simp) ?_
         apply Subtype.ext
-        apply Prod.ext rfl
+        refine Prod.ext rfl ?_
         simp }
   rw [Fintype.card_congr e, Fintype.card_sigma]
   simp [repFixed_card, Fintype.card_sigma, Finset.sum_const,
@@ -2526,7 +2541,7 @@ lemma companion_d3_dead (x u : Fin 5) {s1 s2 : Fin 5 × Fin 5}
       · constructor <;> intro ht
         · exact hP (Or.inr (Or.inl ⟨hrow, Or.inl ht⟩))
         · exact hP (Or.inr (Or.inl ⟨hrow, Or.inr ht⟩))
-  · push_neg at hr2
+  · push Not at hr2
     refine dead_d2_kill1 heq x (u + 1) ?_ ?_ ?_
     · have e : (2 : Fin 5) * (u + 1) = 2 * u + 2 := by
         clear * - u; decide +revert
@@ -2561,7 +2576,7 @@ lemma companion_d4_dead (x u : Fin 5) {s1 s2 : Fin 5 × Fin 5}
       · constructor <;> intro ht
         · exact hP ⟨hr3, Or.inr (Or.inl ⟨hrow, Or.inl ht⟩)⟩
         · exact hP ⟨hr3, Or.inr (Or.inl ⟨hrow, Or.inr ht⟩)⟩
-  · push_neg at hr3
+  · push Not at hr3
     refine dead_d0_kill1 heq x u ?_ hr3.1 hr3.2
     clear * - u; decide +revert
 
@@ -2576,9 +2591,13 @@ lemma det_d3_one (x u tc : Fin 5) {s1 s2 : Fin 5 × Fin 5}
       clear * - x u; decide +revert
     have hδ : (x + u + 3) - (x + u) = 3 := by
       clear * - x u; decide +revert
-    rcases hP with ⟨hr, ht⟩ | ⟨hr, ht⟩ | ⟨hr2, hr3⟩ <;>
-      simp [repBool, hu, hδ, h1, h2, hr, ht, hr2, hr3,
-        compAlive3] <;> split_ifs <;> simp_all <;> omega
+    rcases hP with ⟨hr, ht⟩ | ⟨hr, ht⟩ | ⟨hr2, hr3⟩
+    · simp [repBool, hu, hδ, h1, h2, hr, ht, compAlive3] <;>
+        split_ifs <;> simp_all <;> omega
+    · simp [repBool, hu, hδ, h1, h2, hr, ht, compAlive3] <;>
+        split_ifs <;> simp_all <;> omega
+    · simp [repBool, hu, hδ, h1, h2, hr2, hr3, compAlive3] <;>
+        split_ifs <;> simp_all <;> omega
   · rw [comp_d3 heq x u tc h1 h2 (fun htc =>
       companion_d3_dead heq x u h1 h2 (fun hP =>
         hstar ⟨htc, hP⟩))]
@@ -2603,7 +2622,7 @@ lemma det_d4_one (x u tc : Fin 5) {s1 s2 : Fin 5 × Fin 5}
     obtain ⟨hr3, hgood⟩ := hP
     rcases hr3 with hr | hr <;> rcases hgood with ⟨hr', ht⟩ |
       ⟨hr', ht⟩ | hr' | hr' <;>
-      simp [repBool, hu, hδ, h1, h2, hr, hr', ht] <;>
+      simp [repBool, hu, hδ, h1, h2, hr, hr'] <;>
       split_ifs <;> simp_all <;> omega
   · rw [comp_d4 heq x u tc h1 h2 (fun htc =>
       companion_d4_dead heq x u h1 h2 (fun hP =>
@@ -2626,7 +2645,7 @@ lemma det_d3_two (x u t1 t2 : Fin 5) {s : Fin 5 × Fin 5}
   by_cases ht : t1 = x + 1 ∨ t2 = x + 1
   · refine rep_zero' halt0 halt hcyc hpar ?_
     rcases ht with rfl | rfl <;> simp [repBool, hu, hδ, hs]
-  · push_neg at ht
+  · push Not at ht
     by_cases hunk : s.1 = 2 * u + 2 ∧ (s.2 = x + 1 ∨ s.2 = x + 2)
     · refine rep_zero' halt0 halt hcyc hpar ?_
       obtain ⟨hr, ht'⟩ := hunk
@@ -2690,7 +2709,7 @@ lemma det_d4_two (x u t1 t2 : Fin 5) {s : Fin 5 × Fin 5}
   by_cases ht : t1 = x + 2 ∨ t2 = x + 2
   · refine rep_zero' halt0 halt hcyc hpar ?_
     rcases ht with rfl | rfl <;> simp [repBool, hu, hδ, hs]
-  · push_neg at ht
+  · push Not at ht
     by_cases hunk : s.1 = 2 * u + 3 ∧ (s.2 = x + 1 ∨ s.2 = x + 2)
     · refine rep_zero' halt0 halt hcyc hpar ?_
       obtain ⟨hr, ht'⟩ := hunk
@@ -2800,7 +2819,7 @@ lemma det_d0_gen (x u p : Fin 5) {s1 s2 : Fin 5 × Fin 5}
   -- `h'` determines `lam (2u+1, p) s1 s2 bp0`, not the target;
   -- the target is obtained from `det_d0` applied at `p` instead
   have hdet := det_d0 heq x u p h1 h2 hp
-  linear_combination hdet + h'
+  linear_combination hdet - h'
 
 include heq
 lemma det_d2_gen (x u p : Fin 5) {s1 s2 : Fin 5 × Fin 5}
@@ -2842,7 +2861,7 @@ lemma det_d2_gen (x u p : Fin 5) {s1 s2 : Fin 5 × Fin 5}
         · exact absurd rfl hne
         · exact absurd ht hp)
   rw [hsum1, hsum2, hsum3, hsum4] at h
-  linear_combination hdet - h
+  linear_combination hdet + h
 
 end StageDGen
 
@@ -2953,7 +2972,7 @@ lemma det_d1_013 (x u t0 t1 t3 : Fin 5) :
   by_cases ht0 : t0 = x ∨ t0 = x + 1 ∨ t0 = x + 2
   · refine rep_zero' halt0 halt hcyc hpar ?_
     rcases ht0 with rfl | rfl | rfl <;> simp [repBool, hu, hδ]
-  · push_neg at ht0
+  · push Not at ht0
     rw [comp_d1_row0 heq x u t0 x
       (s := (2 * u + 3, t3)) (by clear * - u; decide +revert)
       (fun h => absurd h ht0.2.1) (fun h => absurd h ht0.2.2)]
@@ -2990,7 +3009,7 @@ lemma det_d2_one (x u t3 : Fin 5) {s1 s2 : Fin 5 × Fin 5}
       clear * - x u; decide +revert
     have hrow : (2 : Fin 5) * (u - 1) = 2 * u + 3 := by
       clear * - u; decide +revert
-    rw [← hbp, ← hrow, ← hcyc s1 s2 (2 * (u - 1), t)
+    rw [← hbp, ← hrow, ← hcyc s2 (2 * (u - 1), t) s1
       (x, x + (u - 1), x + (u - 1) + 3)]
     exact det_d3_one halt0 halt hcyc heq hpar x (u - 1) t
       (by rw [hrow]; exact h1) (by rw [hrow]; exact h2)
@@ -3002,6 +3021,7 @@ lemma det_d2_one (x u t3 : Fin 5) {s1 s2 : Fin 5 × Fin 5}
   · rw [det_d2 heq x u t3 h1 h2 ht3, hd3 (x + 1), hd3 t3, sub_zero]
 
 include halt0 halt hcyc heq hpar
+set_option maxRecDepth 1048576 in
 lemma det_d0_113 (x u t1a t1b t3 : Fin 5) :
     lam (2 * u + 1, t1a) (2 * u + 1, t1b) (2 * u + 3, t3)
       (x, x + u, x + u) = 0 := by
@@ -3038,6 +3058,7 @@ lemma det_d0_113 (x u t1a t1b t3 : Fin 5) :
         · exact ⟨ht3, ht3'⟩
 
 include halt0 halt hcyc hpar
+set_option maxRecDepth 1048576 in
 lemma det_d2_033 (x u t0 t3a t3b : Fin 5) :
     lam (2 * u, t0) (2 * u + 3, t3a) (2 * u + 3, t3b)
       (x, x + u, x + u + 2) = 0 := by
@@ -3110,7 +3131,7 @@ lemma kernel_det {F : Type*} [Field F]
         (y1 = 2 * u + 3 ∧ y2 = 2 * u + 4 ∧ y3 = 2 * u + 1) ∨
         (y1 = 2 * u + 4 ∧ y2 = 2 * u + 1 ∧ y3 = 2 * u + 3) ∨
         (y1 = 2 * u + 4 ∧ y2 = 2 * u + 3 ∧ y3 = 2 * u + 1) := by
-      generalize u = u'; clear * - y1 y2 y3 u'; decide +revert
+      generalize u = u'; clear * - y1 y2 y3 u'; revert y1 y2 y3 u'; decide
     rcases hpat with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact dead_d0_kill2 heq x u h1 h2 h3
     · exact dead_d0_kill1 heq x u h1 h2 h3
@@ -3228,7 +3249,7 @@ lemma kernel_det {F : Type*} [Field F]
         (y1 = 2 * u + 1 ∧ y2 = 2 * u + 4 ∧ y3 = 2 * u + 0) ∨
         (y1 = 2 * u + 4 ∧ y2 = 2 * u + 0 ∧ y3 = 2 * u + 1) ∨
         (y1 = 2 * u + 4 ∧ y2 = 2 * u + 1 ∧ y3 = 2 * u + 0) := by
-      generalize u = u'; clear * - y1 y2 y3 u'; decide +revert
+      generalize u = u'; clear * - y1 y2 y3 u'; revert y1 y2 y3 u'; decide
     rcases hpat with hrow | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact dead_d1 heq x u (by simpa using hrow)
     · -- rows [0, 0, 1]
@@ -3345,7 +3366,7 @@ lemma kernel_det {F : Type*} [Field F]
         (y1 = 2 * u + 3 ∧ y2 = 2 * u + 4 ∧ y3 = 2 * u + 0) ∨
         (y1 = 2 * u + 4 ∧ y2 = 2 * u + 0 ∧ y3 = 2 * u + 3) ∨
         (y1 = 2 * u + 4 ∧ y2 = 2 * u + 3 ∧ y3 = 2 * u + 0) := by
-      generalize u = u'; clear * - y1 y2 y3 u'; decide +revert
+      generalize u = u'; clear * - y1 y2 y3 u'; revert y1 y2 y3 u'; decide
     rcases hpat with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact dead_d2_kill1 heq x u (by simpa using h1) (by simpa using h2) (by simpa using h3)
     · exact dead_d2_kill2 heq x u h1 h2 h3
@@ -3530,21 +3551,26 @@ lemma altSub_finrank (F : Type*) [Field F] :
       else 0, by
       refine ⟨?_, ?_, ?_⟩
       · intro a b bp
+        dsimp only
         split_ifs with h h' h'' h''' h'''' h''''' <;>
           simp_all <;> omega
       · intro a b c bp
+        dsimp only
         split_ifs with h h' h'' h''' h'''' h''''' h1 h2 h3 h4 h5 h6 <;>
           simp_all <;> omega
       · intro a b c bp
+        dsimp only
         split_ifs with h h' h'' h''' h'''' h''''' h1 h2 h3 h4 h5 h6 <;>
           simp_all <;> omega⟩
       map_add' := fun g₁ g₂ => by
         apply Subtype.ext
         funext a b c bp
+        dsimp only
         split_ifs <;> simp [Pi.add_apply, neg_add]
       map_smul' := fun c g => by
         apply Subtype.ext
         funext a b c bp
+        dsimp only
         split_ifs <;> simp [Pi.smul_apply, smul_eq_mul, mul_neg] }
   have hequiv : altSub F ≃ₗ[F]
       (TripleIdx × (Fin 5 × Fin 5 × Fin 5) → F) :=
@@ -3605,7 +3631,7 @@ lemma altSub_finrank (F : Type*) [Field F] :
           by_cases hac : a = c
           · subst hac
             rw [← hcyc a b a bp]
-            exact (hdiag a b bp).symm
+            exact (lam_diag23 hanti hcyc b a bp hdiag).symm
           exfalso
           have eab : encPt a ≠ encPt b :=
             fun hh => hab (encPt_inj a b hh)
@@ -3789,7 +3815,7 @@ lemma lower133_field {F : Type*} [Field F] {r : ℕ}
       rw [← hMcyc a d b, hManti b d a, hMcyc a b d]
     have hMdiag23 : ∀ a b : Fin 5 × Fin 5, Mmap t lam a b b = 0 := by
       intro a b
-      rw [← hMcyc b b a]
+      rw [← hMcyc a b b]
       exact hMdiag b a
     have hWswap : ∀ a b d : Fin 5 × Fin 5,
         W t lam b a d = -W t lam a b d := by
@@ -3806,7 +3832,7 @@ lemma lower133_field {F : Type*} [Field F] {r : ℕ}
     have hWswap23 : ∀ a b d : Fin 5 × Fin 5,
         W t lam a d b = -W t lam a b d := by
       intro a b d
-      rw [← hWcyc a d b, hWswap d b a, hWcyc a b d]
+      rw [← hWcyc a d b, hWswap b d a, hWcyc a b d]
     rcases ha0_spec t with hG0 | hGall
     · have hTheta : ∀ a b d : Fin 5 × Fin 5, a ≠ a0 t →
           b ≠ a0 t → d ≠ a0 t → W t lam a b d = 0 := by
@@ -3822,7 +3848,7 @@ lemma lower133_field {F : Type*} [Field F] {r : ℕ}
         by_cases had : a = d
         · subst had
           have h1 : Mmap t lam a b a = 0 := by
-            rw [← hMcyc a a b]
+            rw [hMcyc a a b]
             exact hMdiag a b
           simp only [hW, h1, hMdiag, hManti]
           ring
@@ -3834,34 +3860,40 @@ lemma lower133_field {F : Type*} [Field F] {r : ℕ}
           fun hh => had (encPt_inj a d hh)
         rcases lt_trichotomy (encPt a) (encPt b) with h1 | h1 | h1
         · rcases lt_trichotomy (encPt b) (encPt d) with h2 | h2 | h2
-          · exact congrFun hlam ⟨t, ⟨⟨(a, b, d), h1, h2⟩, ha, hb, hd⟩⟩
+          · have h := congrFun hlam ⟨t, ⟨⟨(a, b, d), h1, h2⟩, ha, hb, hd⟩⟩
+            simpa only [Theta] using h
           · exact absurd h2 ebd
           · rcases lt_trichotomy (encPt a) (encPt d) with h3 | h3 | h3
             · have h := congrFun hlam
                 ⟨t, ⟨⟨(a, d, b), h3, h2⟩, ha, hd, hb⟩⟩
+              simp only [Theta] at h
               rw [hWswap23 a b d] at h
               exact neg_eq_zero.mp h
             · exact absurd h3 ead
             · have h := congrFun hlam
                 ⟨t, ⟨⟨(d, a, b), h3, h1⟩, hd, ha, hb⟩⟩
+              simp only [Theta] at h
               rw [← hWcyc a b d] at h
               exact h
         · exact absurd h1 eab
         · rcases lt_trichotomy (encPt a) (encPt d) with h2 | h2 | h2
           · have h := congrFun hlam
               ⟨t, ⟨⟨(b, a, d), h1, h2⟩, hb, ha, hd⟩⟩
+            simp only [Theta] at h
             rw [hWswap a b d] at h
             exact neg_eq_zero.mp h
           · exact absurd h2 ead
           · rcases lt_trichotomy (encPt b) (encPt d) with h3 | h3 | h3
             · have h := congrFun hlam
                 ⟨t, ⟨⟨(b, d, a), h3, h2⟩, hb, hd, ha⟩⟩
-              rw [hWcyc a b d] at h
+              simp only [Theta] at h
+            rw [hWcyc a b d] at h
               exact h
             · exact absurd h3 ebd
             · have h := congrFun hlam
                 ⟨t, ⟨⟨(d, b, a), h3, h1⟩, hd, hb, ha⟩⟩
-              rw [hWswap b d a, hWcyc a b d] at h
+              simp only [Theta] at h
+            rw [hWswap b d a, hWcyc a b d] at h
               exact neg_eq_zero.mp h
       have hwedge : Mmap t lam a2 a3 a4 * G t a1 -
           Mmap t lam a1 a3 a4 * G t a2 +
@@ -3869,23 +3901,26 @@ lemma lower133_field {F : Type*} [Field F] {r : ℕ}
           Mmap t lam a1 a2 a3 * G t a4 = 0 := by
         by_cases h12 : a1 = a2
         · subst h12
-          rw [hMdiag a1 a3, hManti a1 a3 a4]
+          rw [hMdiag a1 a4]
           ring
         by_cases h13 : a1 = a3
         · subst h13
           have h1 : Mmap t lam a1 a2 a1 = 0 := by
-            rw [← hMcyc a1 a1 a2]
+            rw [hMcyc a1 a1 a2]
             exact hMdiag a1 a2
-          rw [h1, hMswap23 a1 a2 a4, hManti a1 a2 a4]
+          rw [h1, hMdiag a1 a4, hManti a2 a1 a4]
           ring
         by_cases h14 : a1 = a4
         · subst h14
           have h1 : Mmap t lam a2 a3 a1 = Mmap t lam a1 a2 a3 :=
             hMcyc a1 a2 a3
           have h2 : Mmap t lam a1 a3 a1 = 0 := by
-            rw [← hMcyc a1 a1 a3]
+            rw [hMcyc a1 a1 a3]
             exact hMdiag a1 a3
-          rw [h1, h2, hMswap23 a1 a2 a3]
+          have h3 : Mmap t lam a1 a2 a1 = 0 := by
+            rw [hMcyc a1 a1 a2]
+            exact hMdiag a1 a2
+          rw [h1, h2, h3]
           ring
         by_cases h23 : a2 = a3
         · subst h23
@@ -3896,14 +3931,13 @@ lemma lower133_field {F : Type*} [Field F] {r : ℕ}
           have h1 : Mmap t lam a1 a3 a2 = -Mmap t lam a1 a2 a3 :=
             hMswap23 a1 a2 a3
           have h2 : Mmap t lam a2 a3 a2 = 0 := by
-            rw [← hMcyc a2 a2 a3]
+            rw [hMcyc a2 a2 a3]
             exact hMdiag a2 a3
           rw [h1, h2, hMdiag23 a1 a2]
           ring
         by_cases h34 : a3 = a4
         · subst h34
-          rw [hMdiag23 a2 a3, hMdiag23 a1 a3, hManti a1 a3 a2,
-            hMswap23 a1 a2 a3]
+          rw [hMdiag23 a2 a3, hMdiag23 a1 a3]
           ring
         by_cases h1 : a1 = a0 t
         · subst h1
@@ -3985,7 +4019,6 @@ lemma lower133 {R : Type*} [CommRing R] [Nontrivial R] {r : ℕ}
   rw [hW, hcp X Y Z, map_sum]
   refine Finset.sum_congr rfl fun t _ => by
     simp [map_mul]
-
 private lemma sum_fin_pad {R : Type*} [AddCommMonoid R] {k r : ℕ}
     (hkr : k ≤ r) (f : Fin k → R) :
     (∑ t : Fin r, if h : t.val < k then f ⟨t.val, h⟩ else 0) =
