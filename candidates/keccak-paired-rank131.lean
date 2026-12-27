@@ -1588,7 +1588,9 @@ lemma comp_d1 (x u t1 t2 : Fin 5) :
               simpa [(by clear * - x u; revert x u; decide :
                 ∀ x u : Fin 5, x + (u + 1) = x + u + 1) x u,
               (by clear * - x u; revert x u; decide :
-                ∀ x u : Fin 5, x + (u + 1) + 1 = x + u + 2) x u]
+                ∀ x u : Fin 5, x + (u + 1) + 1 = x + u + 2) x u,
+              (by clear * - x u; revert x u; decide :
+                ∀ x u : Fin 5, x + u + 1 + 1 = x + u + 2) x u]
               using hkill))
     rw [hsum1, hsum2, hsum3] at h
     have : lam (2 * u, x) (2 * u + 1, x) (x, x + u, x + u + 1) -
@@ -2126,7 +2128,10 @@ lemma kernel_det {F : Type*} [Field F]
             simp [repVar] at h
             have e2 : (2 : Fin 5) * (uu - 2) + 2 = 2 * uu + 3 := by
               clear * - uu; revert uu; decide
-            simpa [e1, e2, off4] using h
+            simpa [e1, e3, off4, fin5_two_add_one_add2,
+              (by clear * - x uu; revert x uu; decide :
+                ∀ x uu : Fin 5, x + (uu - 2) + 3 = x + uu + 1) x uu]
+              using h
           rw [hA, hC, sub_zero]
         · rw [E_det4 heq halt x uu t1 ht1]
           have hA : lam (2 * uu + 1, x + 2) (2 * uu + 3, x + 2)
@@ -2347,11 +2352,12 @@ lemma altSub_finrank (F : Type*) [Field F] :
       (by
         apply LinearMap.ext fun g => ?_
         funext p
-        obtain ⟨⟨a, b⟩, hab⟩ := p.1
+        obtain ⟨⟨⟨a, b⟩, hab⟩, bp⟩ := p
         simp only [LinearMap.comp_apply, LinearMap.id_apply]
-        show (if h : encPt a < encPt b then g (⟨(a, b), h⟩, p.2)
+        show (if h : encPt a < encPt b then g (⟨(a, b), h⟩, bp)
             else if h2 : encPt b < encPt a then
-              -g (⟨(b, a), h2⟩, p.2) else 0) = g p
+              -g (⟨(b, a), h2⟩, bp) else 0) =
+          g (⟨(a, b), hab⟩, bp)
         rw [dif_pos hab])
       (by
         apply LinearMap.ext fun lam => ?_
