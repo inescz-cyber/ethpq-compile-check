@@ -1,14 +1,12 @@
 import Mathlib.Tactic
-#check @Fin.sum_univ_succAbove
-#check @Fin.succAbove
-#check @Fintype.card_subtype_compl
-#check @Fintype.equivFinOfCardEq
-#check @Finset.card_erase_of_mem
-#check @Finset.add_sum_erase
-#check @Finset.sum_attach
-#check @Fintype.card_coe
-#check @Equiv.sum_comp
-#check @Finset.sum_coe_sort
-#check @Finset.equivFin
-example (n : ℕ) (f : Fin (n+1) → ℕ) (i : Fin (n+1)) :
-    ∑ j, f j = f i + ∑ j : Fin n, f (Fin.succAbove i j) := Fin.sum_univ_succAbove f i
+abbrev X125 : Type := Fin 5 × Fin 5 × Fin 5
+example : (Finset.univ.filter (fun X : X125 => X.2.2 - X.2.1 = 3 ∨ X.2.2 - X.2.1 = 4)).card = 50 := by decide
+example : ∀ i j : X125, (i.2.2 - i.2.1 = 3 ∨ i.2.2 - i.2.1 = 4) →
+    (j.2.2 - j.2.1 = 3 ∨ j.2.2 - j.2.1 = 4) → i.1 = j.1 →
+    (if j.2.2 - j.2.1 = 4 then i.2.1 = (j.1 + 1 + 3 * (2 * (j.2.1 - j.1) + (if j.2.2 - j.2.1 = 4 then 1 else 0))) + 1
+     else (i.2.1 = (j.1 + 1 + 3 * (2 * (j.2.1 - j.1) + (if j.2.2 - j.2.1 = 4 then 1 else 0))) - 1 ∨
+           i.2.1 = (j.1 + 1 + 3 * (2 * (j.2.1 - j.1) + (if j.2.2 - j.2.1 = 4 then 1 else 0))))) →
+    (if j.2.2 - j.2.1 = 3 then i.2.2 = (j.1 + 1 + 3 * (2 * (j.2.1 - j.1) + (if j.2.2 - j.2.1 = 4 then 1 else 0))) + 2
+     else (i.2.2 = (j.1 + 1 + 3 * (2 * (j.2.1 - j.1) + (if j.2.2 - j.2.1 = 4 then 1 else 0))) ∨
+           i.2.2 = (j.1 + 1 + 3 * (2 * (j.2.1 - j.1) + (if j.2.2 - j.2.1 = 4 then 1 else 0))) + 1)) →
+    i = j := by decide
