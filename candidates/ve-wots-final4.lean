@@ -8681,7 +8681,11 @@ theorem wTailOutToHead {m₀ : MachineData} {ds : List Nat} {i x : Nat}
     simp only [wHeadEE, wStepRegs, List.mem_append, List.mem_cons,
       List.mem_singleton, List.not_mem_nil, or_false] at hmem
     rcases hmem with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-      ⟨rfl, rfl⟩ <;> exact ⟨_, rfl, rfl⟩
+      ⟨rfl, rfl⟩ <;> exact ⟨_, rfl, by
+        simp only [Sym.eval]
+        congr 1
+        unfold Geo.base
+        rw [wGeoChainE_regions, wGeoChainE_regions]⟩
   · have hw0 : w ∈ (wHeadEE (i + 1)).slots := hw
     simp only [wHeadEE] at hw0
     rcases List.mem_append.mp hw0 with hw0 | hw0
@@ -8947,8 +8951,13 @@ theorem wSomeChainE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop}
       or_false] at hF ⊢
     rcases hF with rfl | rfl | rfl | rfl
     all_goals simp
-  have hrun := wChain40E hw hc hs hk hm₀ hds hlen hC4 40 0 m (by omega)
-    (by omega) hm h0
+  have hrun : Run (In C m₀ (WR m₀))
+      (fun st => (∃ x ≤ 15, Sat (wGeoChainE m₀ ds 39 x 0) wLeafDE st.data) ∧
+        Fr m₀ (WR m₀) st.data ∧ st.pc = Host.addrOf (kw + 618))
+      (wCostSum (fun j => 26 + ((if ds.getD j 0 = 15 then 0 else 5) +
+        (15 - ds.getD j 0) * stepCost (lowOf m₀ 3088).toNat)) 0 40)
+      ⟨m, Host.addrOf (kw + 261)⟩ :=
+    wChain40E hw hc hs hk hm₀ hds hlen hC4 40 0 m (by omega) (by omega) hm h0
   refine Run.cast (by
       rw [wCostSum_map 40 ds hlen]) ?_
   refine hrun.seq (leafCost (lowOf m₀ 3088).toNat) (fun st h => ?_) rfl
