@@ -12,6 +12,7 @@ set_option linter.unusedTactic false
 set_option linter.unreachableTactic false
 set_option linter.unusedVariables false
 set_option linter.unusedSectionVars false
+set_option linter.unusedSimpArgs false
 
 namespace Contribution
 
@@ -870,7 +871,8 @@ def altSub (F : Type*) [Field F] :
         simp only [Pi.smul_apply, h1, smul_zero],
       fun a b d bp => by
         show (r • lam) b a d bp = -((r • lam) a b d bp)
-        simp only [Pi.smul_apply, h2, smul_neg],
+        simp only [Pi.smul_apply]
+        rw [h2, smul_neg],
       fun a b d bp => by
         show (r • lam) b d a bp = (r • lam) a b d bp
         simp only [Pi.smul_apply, h2']⟩
@@ -2497,7 +2499,8 @@ lemma rep_zero {a b c : Fin 5 × Fin 5} {bp : Fin 5 × Fin 5 × Fin 5}
         have h := hpar' ⟨⟨⟨(c, a, b), h3, h1⟩, bp⟩, by
           show repBool c a b bp = true
           rw [← repBool_cyc c a b bp]; exact hrep⟩
-        rw [← hcyc a b c bp, h]
+        rw [hcyc a b c bp, hcyc c a b bp]
+        exact h
   · exact absurd h1 eab
   · rcases lt_trichotomy (encPt a) (encPt c) with h2 | h2 | h2
     · -- b < a < c
@@ -2583,10 +2586,13 @@ lemma sortTriple_eq (q : TripleIdx) {a b c : Fin 5 × Fin 5}
       (b, c, a) = q.1 ∨ (c, a, b) = q.1 ∨ (c, b, a) = q.1) :
     sortTriple a b c hab hac hbc = q := by
   apply Subtype.ext
+  have hsort := (sortTriple a b c hab hac hbc).2
+  have hq := q.2
   rcases sortTriple_perm a b c hab hac hbc with
-    h | h | h | h | h | h <;> rw [h] <;>
+    h | h | h | h | h | h <;> rw [h] at hsort ⊢ <;>
     rcases hperm with hp | hp | hp | hp | hp | hp <;>
-    rw [← hp] <;> simp_all [Prod.ext_iff]
+    rw [← hp] at hq ⊢ <;> dsimp only at hsort hq <;>
+    first | rfl | (exfalso; omega)
 
 /-- Translation of slice points by row `2u` and coordinate `x`. -/
 def shiftPt (x u : Fin 5) (p : Fin 5 × Fin 5) : Fin 5 × Fin 5 :=
@@ -2704,10 +2710,12 @@ lemma repFixed_card (x u : Fin 5) :
         have hbp : (0, 0 + 0, 0 + 0 + q.1.2) =
             ((0 : Fin 5), (0 : Fin 5), q.1.2) := by simp
         rw [hbp] at h
+        have e : ∀ p : Fin 5 × Fin 5,
+            shiftPt x u (shiftPt (-x) (-u) p) = p := fun p => by
+          have hh := shiftPt_neg_shiftPt (-x) (-u) p
+          simpa using hh
         unfold shiftTriple
-        rw [sortTriple_repBool, ← repBool_shift x u q.1.2,
-          shiftPt_neg_shiftPt, shiftPt_neg_shiftPt,
-          shiftPt_neg_shiftPt]
+        rw [sortTriple_repBool, ← repBool_shift x u q.1.2, e, e, e]
         exact h⟩
       left_inv := fun q => by
         apply Subtype.ext
@@ -2741,11 +2749,13 @@ lemma paramIdx_card : Fintype.card ParamIdx = 20275 := by
         apply Prod.ext <;> simp <;> decide +revert
       right_inv := fun p => by
         obtain ⟨x, u, q, hq⟩ := p
-        refine Sigma.ext rfl ?_
-        refine Sigma.ext (by clear * - x u; decide +revert) ?_
-        apply Subtype.ext
-        refine Prod.ext rfl ?_
-        simp }
+        have hu : (x + u) - x = u := by
+          clear * - x u; decide +revert
+        have hδ : (x + u + q.2) - (x + u) = q.2 := by
+          generalize q.2 = δ
+          clear * - x u δ; decide +revert
+        dsimp only
+        simp only [hu, hδ] }
   rw [Fintype.card_congr e, Fintype.card_sigma]
   simp [repFixed_card, Fintype.card_sigma, Finset.sum_const,
     Finset.card_univ]
@@ -2876,9 +2886,17 @@ lemma det_d3_one (x u tc : Fin 5) {s1 s2 : Fin 5 × Fin 5}
         simp [repCnt, repEx, fin5_add_left_ne, h1, h2, hr, ht]
     · rcases ht with ht | ht <;> rw [repBool_d3] <;>
         simp [repCnt, repEx, fin5_add_left_ne, h1, h2, hr, ht]
-    · rcases hr2 with hr2 | hr2 <;> rcases hr3 with hr3 | hr3 <;>
-        rw [repBool_d3] <;>
+    · rcases hr2 with hr2 | hr2 <;> rcases hr3 with hr3 | hr3
+      · exfalso
+        exact fin5_add_left_ne (2 * u) 2 3 (by decide)
+          (hr2.symm.trans hr3)
+      · rw [repBool_d3]
         simp [repCnt, repEx, fin5_add_left_ne, h1, h2, hr2, hr3]
+      · rw [repBool_d3]
+        simp [repCnt, repEx, fin5_add_left_ne, h1, h2, hr2, hr3]
+      · exfalso
+        exact fin5_add_left_ne (2 * u) 2 3 (by decide)
+          (hr2.symm.trans hr3)
   · rw [comp_d3 heq x u tc h1 h2 (fun htc =>
       companion_d3_dead halt0 halt hcyc heq hpar x u h1 h2 (fun hP =>
         hstar ⟨htc, hP⟩))]
@@ -2900,8 +2918,9 @@ lemma det_d4_one (x u tc : Fin 5) {s1 s2 : Fin 5 × Fin 5}
         simp [repCnt, repEx, fin5_add_left_ne, h1, h2, hr, hr', ht]
     · rcases ht with ht | ht <;> rw [repBool_d4] <;>
         simp [repCnt, repEx, fin5_add_left_ne, h1, h2, hr, hr', ht]
-    · rw [repBool_d4]
-      simp [repCnt, repEx, fin5_add_left_ne, h1, h2, hr, hr']
+    · exfalso
+      exact fin5_add_left_ne (2 * u) 3 4 (by decide)
+        (hr.symm.trans hr')
     · rw [repBool_d4]
       simp [repCnt, repEx, fin5_add_left_ne, h1, h2, hr, hr']
     · rcases ht with ht | ht <;> rw [repBool_d4] <;>
@@ -2910,8 +2929,9 @@ lemma det_d4_one (x u tc : Fin 5) {s1 s2 : Fin 5 × Fin 5}
         simp [repCnt, repEx, fin5_add_left_ne, h1, h2, hr, hr', ht]
     · rw [repBool_d4]
       simp [repCnt, repEx, fin5_add_left_ne, h1, h2, hr, hr']
-    · rw [repBool_d4]
-      simp [repCnt, repEx, fin5_add_left_ne, h1, h2, hr, hr']
+    · exfalso
+      exact fin5_add_left_ne (2 * u) 3 4 (by decide)
+        (hr.symm.trans hr')
   · rw [comp_d4 heq x u tc h1 h2 (fun htc =>
       companion_d4_dead halt0 halt hcyc heq hpar x u h1 h2 (fun hP =>
         hstar ⟨htc, hP⟩))]
@@ -3195,7 +3215,7 @@ lemma det_d2_one_ne (x u t3 : Fin 5) {s1 s2 : Fin 5 × Fin 5}
       clear * - x u; decide +revert
     have hrow : (2 : Fin 5) * (u - 1) = 2 * u + 3 := by
       clear * - u; decide +revert
-    rw [← hbp, ← hrow, ← hcyc s2 (2 * (u - 1), t) s1
+    rw [← hbp, ← hrow, hcyc (2 * (u - 1), t) s1 s2
       (x, x + (u - 1), x + (u - 1) + 3)]
     exact det_d3_one halt0 halt hcyc heq hpar x (u - 1) t
       (by rw [hrow]; exact h1) (by rw [hrow]; exact h2)
@@ -3625,6 +3645,8 @@ lemma kernel_det {F : Type*} [Field F]
         (y1 = 2 * u + 3 ∧ y2 = 2 * u + 4 ∧ y3 = 2 * u + 1) ∨
         (y1 = 2 * u + 4 ∧ y2 = 2 * u + 1 ∧ y3 = 2 * u + 3) ∨
         (y1 = 2 * u + 4 ∧ y2 = 2 * u + 3 ∧ y3 = 2 * u + 1) := by
+      clear_value u
+      clear * - y1 y2 y3 u
       have key : ∀ y u : Fin 5, y = 2 * u ∨ y = 2 * u + 1 ∨
             y = 2 * u + 2 ∨ y = 2 * u + 3 ∨ y = 2 * u + 4 := by
         decide +revert
@@ -3759,6 +3781,8 @@ lemma kernel_det {F : Type*} [Field F]
         (y1 = 2 * u + 1 ∧ y2 = 2 * u + 4 ∧ y3 = 2 * u + 0) ∨
         (y1 = 2 * u + 4 ∧ y2 = 2 * u + 0 ∧ y3 = 2 * u + 1) ∨
         (y1 = 2 * u + 4 ∧ y2 = 2 * u + 1 ∧ y3 = 2 * u + 0) := by
+      clear_value u
+      clear * - y1 y2 y3 u
       have key : ∀ y u : Fin 5, y = 2 * u ∨ y = 2 * u + 1 ∨
             y = 2 * u + 2 ∨ y = 2 * u + 3 ∨ y = 2 * u + 4 := by
         decide +revert
@@ -3882,6 +3906,8 @@ lemma kernel_det {F : Type*} [Field F]
         (y1 = 2 * u + 3 ∧ y2 = 2 * u + 4 ∧ y3 = 2 * u + 0) ∨
         (y1 = 2 * u + 4 ∧ y2 = 2 * u + 0 ∧ y3 = 2 * u + 3) ∨
         (y1 = 2 * u + 4 ∧ y2 = 2 * u + 3 ∧ y3 = 2 * u + 0) := by
+      clear_value u
+      clear * - y1 y2 y3 u
       have key : ∀ y u : Fin 5, y = 2 * u ∨ y = 2 * u + 1 ∨
             y = 2 * u + 2 ∨ y = 2 * u + 3 ∨ y = 2 * u + 4 := by
         decide +revert
