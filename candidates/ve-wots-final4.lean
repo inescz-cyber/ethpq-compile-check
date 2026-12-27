@@ -8665,12 +8665,14 @@ theorem wStepExitToTail {m₀ : MachineData} {ds : List Nat} {i x : Nat}
         rfl, rfl, rfl,
         wEvalBase4Digit (List.mem_append_right _ hw0)⟩
 
-set_option maxHeartbeats 1600000 in
+theorem wGeoChainE_regions (m₀ : MachineData) (ds : List Nat) (i x t : Nat) :
+    (wGeoChainE m₀ ds i x t).regions = (wGeoF m₀).regions := rfl
+
 theorem wTailOutToHead {m₀ : MachineData} {ds : List Nat} {i x : Nat}
     {m : MachineData}
     (h : Sat (wGeoChainE m₀ ds i x 0) (wTailOutE i) m) :
     Sat (wGeoChainE m₀ ds (i + 1) (ds.getD (i + 1) 0) 0) (wHeadEE (i + 1)) m := by
-  refine satTransfer h rfl (fun r v hv => ?_) (fun w hw => ?_)
+  refine satTransfer h (by rw [wGeoChainE_regions, wGeoChainE_regions]) (fun r v hv => ?_) (fun w hw => ?_)
   · have hmem := mem_of_lookupReg hv
     simp only [wHeadEE, wStepRegs, List.mem_append, List.mem_cons,
       List.mem_singleton, List.not_mem_nil, or_false] at hmem
@@ -8814,7 +8816,7 @@ theorem wChainRunE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData}
   simp only [PcOk] at h3
   rw [wHeadCond_eval hi hx] at h3
   by_cases hx15 : ds.getD i 0 = 15
-  · have hcond : decide (ds.getD i 0 = 15) = true := by simp [hx15]
+  · have hcond : decide (ds.getD i 0 = 15) = true := decide_eq_true hx15
     have hlab : Labels.label ".LWotsLeaf_22" = Host.addrOf (kw + 247) :=
       hw.label (j := 247) rfl
     rw [if_pos hcond, hlab] at h3
@@ -8823,7 +8825,7 @@ theorem wChainRunE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData}
     subst h3
     refine Run.cast (show 13 = 13 + ((if ds.getD i 0 = 15 then 0 else 5) +
         (15 - ds.getD i 0) * stepCost (lowOf m₀ 3088).toNat) by
-      rw [if_pos hx15]; omega) ?_
+      simp [hx15]) ?_
     exact wTailRunE hw hm₀ hds hlen hCw hi (by omega) m'
       (wHeadOutToTail h1) h2
   · have hcond : ¬ decide (ds.getD i 0 = 15) = true := by simp only [decide_eq_true_eq]; exact hx15
@@ -8832,7 +8834,7 @@ theorem wChainRunE {kw kc ks kk : Nat} {C : Int64 → Prop} {m₀ : MachineData}
     simp only at h3
     subst h3
     -- headfall 275..279
-    refine Run.cast (by rw [if_neg hx15]; omega :
+    refine Run.cast (by omega :
         4 + ((15 - ds.getD i 0) * stepCost (lowOf m₀ 3088).toNat + 1 + 13) =
         13 + (5 + (15 - ds.getD i 0) * stepCost (lowOf m₀ 3088).toNat)) ?_
     refine (segF 0 hG hw (by decide +kernel) (wCkHeadFallE i hi) h1 h2 nofun
