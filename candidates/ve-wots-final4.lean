@@ -8682,7 +8682,7 @@ theorem wTailOutToHead {m₀ : MachineData} {ds : List Nat} {i x : Nat}
       List.mem_singleton, List.not_mem_nil, or_false] at hmem
     rcases hmem with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
       ⟨rfl, rfl⟩ <;> exact ⟨_, rfl, by
-        simp only [Sym.eval, Geo.env, wGeoChainE_regions]⟩
+        simp only [Sym.eval, Geo.env, Env.base, wGeoChainE_regions]⟩
   · have hw0 : w ∈ (wHeadEE (i + 1)).slots := hw
     simp only [wHeadEE] at hw0
     rcases List.mem_append.mp hw0 with hw0 | hw0
@@ -8964,7 +8964,8 @@ theorem wSomeChainE {kw kc ks kk ku kf : Nat} {C : Int64 → Prop}
       (ds.map fun x => 26 + ((if x = 15 then 0 else 5) +
           (15 - x) * stepCost (lowOf m₀ 3088).toNat)).sum +
         leafCost (lowOf m₀ 3088).toNat by
-      rw [wCostSum_map 40 ds hlen]) ?_
+      rw [wCostSum_map (f := fun x => 26 + ((if x = 15 then 0 else 5) +
+          (15 - x) * stepCost (lowOf m₀ 3088).toNat)) 40 ds hlen]) ?_
   refine hrun.seq (leafCost (lowOf m₀ 3088).toNat) (fun st h => ?_) rfl
   obtain ⟨⟨x, hx15, hsat⟩, h2, h3⟩ := h
   obtain ⟨m', pc'⟩ := st
