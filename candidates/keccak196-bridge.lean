@@ -683,10 +683,8 @@ lemma cellSum (mu nu : C → C → F) (w : RowIdx → F) (P Q : C)
     apply Finset.sum_congr rfl
     intro Cq _
     unfold cell
-    simp only [show ¬((0 : Fin 3) = 2) by decide, show ((0 : Fin 3) = 0) from rfl,
-      show ((2 : Fin 3) = 2) from rfl, show ¬((2 : Fin 3) = 0) by decide,
-      if_true, if_false]
-    simp only [and_assoc]
+    simp only [show ¬((0 : Fin 3) = 2) by decide,
+      show ¬((2 : Fin 3) = 0) by decide, ite_true, ite_false]
     ring
   rw [hsplit, sum_spike, sum_mul_ite_eq, sum_spike, sum_mul_ite_eq]
   have hU : (Q = (ay - 1, s)) ↔ (s = Q.2 ∧ ay = Q.1 + 1) := by
@@ -696,7 +694,7 @@ lemma cellSum (mu nu : C → C → F) (w : RowIdx → F) (P Q : C)
       have h2 := congrArg Prod.snd h
       refine ⟨h2.symm, ?_⟩
       calc ay = ay - 1 + 1 := (fin5_sub_one_add_one ay).symm
-        _ = Q.1 + 1 := by rw [← h1]
+        _ = Q.1 + 1 := congrArg (· + 1) h1.symm
     · rintro ⟨h2, h1⟩
       apply Prod.ext
       · show Q.1 = ay - 1
@@ -709,7 +707,7 @@ lemma cellSum (mu nu : C → C → F) (w : RowIdx → F) (P Q : C)
       have h2 := congrArg Prod.snd h
       refine ⟨h2.symm, ?_⟩
       calc byv = byv - 2 + 2 := (fin5_sub_two_add_two byv).symm
-        _ = Q.1 + 2 := by rw [← h1]
+        _ = Q.1 + 2 := congrArg (· + 2) h1.symm
     · rintro ⟨h2, h1⟩
       apply Prod.ext
       · show Q.1 = byv - 2
@@ -743,7 +741,7 @@ lemma H_eq (mu nu : C → C → F) (lam : C → YIdx → C → F) (w : RowIdx �
     unfold T3
     dsimp only
     simp only [show ¬((0 : Fin 3) = 1) by decide, show ¬((2 : Fin 3) = 1) by decide,
-      if_false, add_zero]
+      ite_false, add_zero]
     ring
   rw [hH, cellSum, cellSum]
 
@@ -901,12 +899,12 @@ theorem cp_ge_46 (mu nu : C → C → F) (lam : C → YIdx → C → F)
     by_cases hex : ∃ p, c t p ≠ 0
     · obtain ⟨p, hp⟩ := hex
       exact ⟨p, Or.inl hp⟩
-    · push_neg at hex
+    · push Not at hex
       exact ⟨(0, 0), Or.inr hex⟩
   choose p0 hp0 using hchoice
   have hker : Module.finrank F (LinearMap.ker (theta a c p0)) ≤ 119 :=
     le_trans
-      (LinearMap.finrank_le_finrank_of_injective (kerToK hp0 hT)
+      (LinearMap.finrank_le_finrank_of_injective (f := kerToK hp0 hT)
         (kerToK_injective hp0 hT))
       (finrank_kernel_le_119 mu nu)
   have hdom : Module.finrank F (RowIdx → F) = 1200 := by
@@ -916,7 +914,7 @@ theorem cp_ge_46 (mu nu : C → C → F) (lam : C → YIdx → C → F)
       intro P
       have hall : ∀ q : C, Fintype.card {p : C // p ≠ q} = 24 := by decide
       exact hall P
-    simp [hcard, Finset.sum_const, Finset.card_univ, card_C]
+    simp [hcard, Finset.sum_const, Finset.card_univ]
   have hcod : Module.finrank F ((Σ t : Fin r, {p : C // p ≠ p0 t}) → F) =
       24 * r := by
     rw [Module.finrank_fintype_fun_eq_card, Fintype.card_sigma]
@@ -926,7 +924,7 @@ theorem cp_ge_46 (mu nu : C → C → F) (lam : C → YIdx → C → F)
       exact hall (p0 t)
     simp [hcard, Finset.sum_const, Finset.card_univ, mul_comm]
   have hrange : Module.finrank F (LinearMap.range (theta a c p0)) ≤ 24 * r :=
-    le_trans (LinearMap.finrank_range_le (theta a c p0)) (le_of_eq hcod)
+    le_trans (Submodule.finrank_le (LinearMap.range (theta a c p0))) (le_of_eq hcod)
   have hnull := LinearMap.finrank_range_add_finrank_ker (theta a c p0)
   omega
 
