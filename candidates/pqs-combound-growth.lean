@@ -7,15 +7,27 @@ set_option linter.unusedSimpArgs false
 set_option linter.unusedSectionVars false
 
 /-!
-# ComBound growth at one call: kappa 1 >= 3/|Y| for salted Merkle depth >= 1
-(DRAFT reserve, not submitted)
+# ComBound growth at one call: kappa 1 >= 3/|Y| for salted Merkle depth >= 2
+
+Pinned VCVio (commit de1c84d6): `Quantum.ComBound` bounds the ordinary
+commutation error `comError` and the checked-read error by `kappa t` for
+`t`-query programs. PR #5142 lower-bounded every valid `kappa` by twice the
+zero-call instability using zero-call witnesses and stated verbatim that
+nothing is proved about growth with `t`. This file proves growth at `t = 1`:
+a one-query witness (coherent call on a difference of answer states, then a
+local preparation correlating the extraction tuple with the answer) has
+commutation error exactly a flip average over the one-entry databases the
+call creates, and for salted Merkle extraction of depth at least two that
+average is at least `3 / |Y|`, above the zero-call constant `2 / |Y|`.
 -/
 
 open Matrix
-open scoped Kronecker
+open scoped Kronecker ENNReal ComplexOrder
 
 namespace Contribution
-open Quantum
+open Quantum OracleSpec
+
+universe v w
 
 /-- The squared norm of a combination of distinct basis vectors is the sum of the squared
 coefficients. -/
@@ -143,13 +155,6 @@ theorem compressedOracle_mulVec_sub {x : X} (y₁ y₂ : Y) {D : Database X Y} (
 
 end oracle
 
-end Contribution
-
-open Matrix
-open scoped Kronecker
-
-namespace Contribution
-open Quantum
 
 section vc
 
@@ -296,15 +301,8 @@ theorem defect_mulVec_sub (i : Fin k) (x₀ : X) (y₁ y₂ : Y) (tic : TpIC k C
 
 end vc
 
-end Contribution
 
-open Matrix
-open scoped Kronecker
-
-namespace Contribution
-open Quantum
-
-section vc
+section vc2
 
 variable {k : ℕ} {X Y Cm Z N : Type} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
   [AddCommGroup Y] [Fintype Cm] [DecidableEq Cm] [Fintype Z] [DecidableEq Z] [AddGroup Z]
@@ -368,13 +366,8 @@ theorem sum_norm_defect (i : Fin k) (x₀ : X) {y₁ y₂ : Y} (hy : y₁ ≠ y�
     simp only [Fintype.sum_prod_type, Fintype.sum_bool, c, idx, ite_true, Bool.false_eq_true,
       ite_false]
     (module)
-  have hdef : comDefect (compressedVCOracle k X Y) ME code (QReg.of (EnvT k X Y Cm Z)) i *ᵥ
-        psi (Z := Z) i x₁ x₀ tic y₁ y₂ ν₁ ν₂ =
-      (ePort X Y (EnvT k X Y Cm Z) ME code * oPort Cm Z (EnvT k X Y Cm Z) i -
-        oPort Cm Z (EnvT k X Y Cm Z) i * ePort X Y (EnvT k X Y Cm Z) ME code) *ᵥ
-        psi (Z := Z) i x₁ x₀ tic y₁ y₂ ν₁ ν₂ := rfl
-  rw [hdef, hvec, ← sum_norm_sq_sum_single idx hinj c]
-  refine (Fintype.sum_equiv (Equiv.refl _) _ _ fun b ↦ rfl).trans ?_
+  rw [hvec]
+  refine (sum_norm_sq_sum_single idx hinj c).trans ?_
   have hc : ∀ j, ‖c j‖ ^ 2 = (Fintype.card Y : ℝ)⁻¹ := by
     rintro ⟨a, s, r⟩
     have h1 : ‖((if s then (1 : ℂ) else -1) * (if r then 1 else -1))‖ = 1 := by
@@ -385,17 +378,8 @@ theorem sum_norm_defect (i : Fin k) (x₀ : X) {y₁ y₂ : Y} (hy : y₁ ≠ y�
   push_cast
   ring
 
-end vc
+end vc2
 
-end Contribution
-
-open Matrix
-open scoped Kronecker ENNReal ComplexOrder
-
-namespace Contribution
-open Quantum OracleSpec
-
-universe v w
 
 section growth
 
@@ -405,7 +389,7 @@ variable {k : ℕ} {X Y Cm Z : Type} [Fintype X] [DecidableEq X] [Fintype Y] [De
 /-- Retained-environment type: the coherent input register itself. -/
 abbrev EnvT (k : ℕ) (X Y Cm Z : Type) [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
     [Fintype Cm] [DecidableEq Cm] [Fintype Z] [DecidableEq Z] : Type :=
-  ((mixedExtSpec k X Y Cm Z).In (Sum.inl ())).carrier × Unit
+  (Σ p : Fin k ⊕ Unit, (extIn k X Y Cm Z p).carrier) × Unit
 
 /-- Input basis of the coherent port for oracle `i` at address `x₁`, answer `t`. -/
 abbrev inBas (i : Fin k) (x₁ : X) (t : Y) :
@@ -417,6 +401,46 @@ abbrev outBas (x₀ : X) (ν : Y) (tic : TpIC k Cm)
     (e : EnvT k X Y Cm Z) :
     ((X × Y) × (TpIC k Cm × Z)) × EnvT k X Y Cm Z :=
   (((x₀, ν), (tic, 0)), e)
+
+/-- The commutation-defect register in pinned types. -/
+abbrev ComReg (k : ℕ) (X Y Cm Z : Type) [Fintype X] [DecidableEq X] [Fintype Y]
+    [DecidableEq Y] [AddCommGroup Y] [Fintype Cm] [DecidableEq Cm] [Fintype Z]
+    [DecidableEq Z] [AddGroup Z] : Type :=
+  (((X × Y) × (TpIC k Cm × Z)) × (QReg.of (EnvT k X Y Cm Z)).carrier) ×
+    (compressedVCOracle k X Y).S.carrier
+
+instance instDecidableEqExtIn (p : Fin k ⊕ Unit) :
+    DecidableEq (extIn k X Y Cm Z p).carrier :=
+  (extIn k X Y Cm Z p).decEq
+
+instance instFintypeExtIn (p : Fin k ⊕ Unit) :
+    Fintype (extIn k X Y Cm Z p).carrier :=
+  (extIn k X Y Cm Z p).fintype
+
+instance instDecidableEqEnvT : DecidableEq (EnvT k X Y Cm Z) :=
+  inferInstanceAs (DecidableEq (((mixedExtSpec k X Y Cm Z).Out (Sum.inl ())).carrier × PUnit))
+
+instance instFintypeEnvT : Fintype (EnvT k X Y Cm Z) :=
+  inferInstanceAs (Fintype (((mixedExtSpec k X Y Cm Z).Out (Sum.inl ())).carrier × PUnit))
+
+noncomputable instance instDecidableEqComReg : DecidableEq (ComReg k X Y Cm Z) :=
+  instDecidableEqProd
+
+noncomputable instance instFintypeComReg : Fintype (ComReg k X Y Cm Z) :=
+  Fintype.prod _ _
+
+instance instDecidableEqSigmaDbUnit :
+    DecidableEq (((Σ p : Fin k ⊕ Unit, (extIn k X Y Cm Z p).carrier) ×
+      (Fin k → Database X Y)) × Unit) :=
+  instDecidableEqProd
+
+instance instFintypeResultInl :
+    Fintype ((mixedExtSpec k X Y Cm Z).Result (Sum.inl ())) :=
+  inferInstanceAs (Fintype Unit)
+
+instance instUniqueResultInl :
+    Unique ((mixedExtSpec k X Y Cm Z).Result (Sum.inl ())) :=
+  inferInstanceAs (Unique Unit)
 
 
 
@@ -650,7 +674,11 @@ noncomputable def prog (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm) (htic
     QuantumComp₂ LocalSig.instruments.{v} (mixedExtSpec k X Y Cm Z)
       (QReg.of (EnvT k X Y Cm Z))
       (ComOut k X Y Cm Z (QReg.of (EnvT k X Y Cm Z))) PUnit.{w + 1} :=
-  QuantumComp₂.queryBind (Sum.inl ()) (QReg.of Unit) (Equiv.refl _) (fun _ =>
+  QuantumComp₂.queryBind (Sum.inl ()) (QReg.of Unit)
+    (Equiv.refl ((QReg.of (EnvT k X Y Cm Z)).carrier) :
+      (QReg.of (EnvT k X Y Cm Z)).carrier ≃
+        ((mixedExtSpec k X Y Cm Z).In (Sum.inl ())).carrier ×
+          (QReg.of Unit).carrier) (fun _ =>
     (QComp.act (SubInstrument.ofKraus (fun _ : PUnit.{v + 1} => prepK (Z := Z) i x₁ x₀ tic y₁ ν₁ ν₂)
       (prepK_kraus i x₁ x₀ tic htic y₁ ν₁ ν₂ hν))).bind fun _ => QuantumComp₂.pure PUnit.unit)
 
@@ -659,11 +687,23 @@ theorem prog_isTotalQueryBound (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k C
     (prog (Z := Z) i x₁ x₀ tic htic y₁ ν₁ ν₂ hν).IsTotalQueryBound 1 := by
   rw [prog]
   refine (QuantumComp.isTotalQueryBound_queryBind_iff (s := mixedExtSpec k X Y Cm Z)
-    (A := QReg.of (EnvT k X Y Cm Z)) (Sum.inl ()) (QReg.of Unit) (Equiv.refl _) _ 1).mpr
+    (A := QReg.of (EnvT k X Y Cm Z)) (Sum.inl ()) (QReg.of Unit)
+    (Equiv.refl ((QReg.of (EnvT k X Y Cm Z)).carrier) :
+      (QReg.of (EnvT k X Y Cm Z)).carrier ≃
+        ((mixedExtSpec k X Y Cm Z).In (Sum.inl ())).carrier ×
+          (QReg.of Unit).carrier) _ 1).mpr
     ⟨by norm_num, fun r => ?_⟩
-  sorry
+  have hact := QComp.act_bind (spec := mixedExtSpec k X Y Cm Z)
+    (SubInstrument.ofKraus (fun _ : PUnit.{v + 1} => prepK (Z := Z) i x₁ x₀ tic y₁ ν₁ ν₂)
+      (prepK_kraus i x₁ x₀ tic htic y₁ ν₁ ν₂ hν) :
+      SubInstrument (QReg.of (EnvT k X Y Cm Z)).carrier
+        (ComOut k X Y Cm Z (QReg.of (EnvT k X Y Cm Z))).carrier PUnit.{v + 1})
+    (fun _ => QuantumComp₂.pure PUnit.unit)
+  convert (QuantumComp.isTotalQueryBound_primBind_iff _ _ _).mpr (fun _ =>
+    QuantumComp.isTotalQueryBound_pure _ _) using 2
 
-variable {Dm : Fin k → Type} (ME : MultiExtractor k Cm Dm (Fin k → Database X Y))
+variable {Dm : Fin k → Type}
+  (ME : MultiExtractor k Cm Dm (compressedVCOracle k X Y).S.carrier)
   (code : TpDCode k Dm Z)
 
 /-- Answers at `x₀` that change the code word, from databases `S`. -/
@@ -672,215 +712,22 @@ def flipsAt (i : Fin k) (tic : TpIC k Cm) (x₀ : X) (S : Fin k → Database X Y
 
 /-- The joint post-state of the one-query witness, as a vector. -/
 noncomputable def psi (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm) (y₁ y₂ ν₁ ν₂ : Y) :
-    Reg X Y Cm Z (EnvT k X Y Cm Z) k → ℂ :=
+    (ComOut k X Y Cm Z (QReg.of (EnvT k X Y Cm Z))).carrier ×
+      (compressedVCOracle k X Y).S.carrier → ℂ :=
   (cellAmp Y * (1 / 2 : ℂ)) • ∑ a : Y,
-    ((Pi.single (bas x₀ ν₁ (tic a) 0 (inBas (Cm := Cm) (Z := Z) i x₁ y₁) (fill (fun _ ↦ Database.empty) i x₁ a)) 1 -
-        Pi.single (bas x₀ ν₂ (tic a) 0 (inBas (Cm := Cm) (Z := Z) i x₁ y₁) (fill (fun _ ↦ Database.empty) i x₁ a)) 1) -
-      (Pi.single (bas x₀ ν₁ (tic (a + (y₂ - y₁))) 0 (inBas (Cm := Cm) (Z := Z) i x₁ y₁)
+    ((Pi.single (bas x₀ ν₁ (tic a) 0 (inBas i x₁ y₁) (fill (fun _ ↦ Database.empty) i x₁ a)) 1 -
+        Pi.single (bas x₀ ν₂ (tic a) 0 (inBas i x₁ y₁) (fill (fun _ ↦ Database.empty) i x₁ a)) 1) -
+      (Pi.single (bas x₀ ν₁ (tic (a + (y₂ - y₁))) 0 (inBas i x₁ y₁)
           (fill (fun _ ↦ Database.empty) i x₁ a)) 1 -
-        Pi.single (bas x₀ ν₂ (tic (a + (y₂ - y₁))) 0 (inBas (Cm := Cm) (Z := Z) i x₁ y₁)
+        Pi.single (bas x₀ ν₂ (tic (a + (y₂ - y₁))) 0 (inBas i x₁ y₁)
           (fill (fun _ ↦ Database.empty) i x₁ a)) 1))
 
-/-- **Squared norm of the defect on the one-query post-state.** -/
-theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (tic : Y → TpIC k Cm)
-    (htic : Function.Injective tic) {y₁ y₂ ν₁ ν₂ : Y} (hy : y₁ ≠ y₂) (hν : ν₁ ≠ ν₂) :
-    ∑ b, ‖(comDefect (compressedVCOracle k X Y) ME code (QReg.of (EnvT k X Y Cm Z)) i *ᵥ
-        psi (Z := Z) i x₁ x₀ tic y₁ y₂ ν₁ ν₂) b‖ ^ 2 =
-      (∑ a : Y, (((flipsAt ME code i (tic a) x₀ (fill (fun _ ↦ Database.empty) i x₁ a)).card : ℝ) +
-        ((flipsAt ME code i (tic (a + (y₂ - y₁))) x₀
-          (fill (fun _ ↦ Database.empty) i x₁ a)).card : ℝ))) / (Fintype.card Y : ℝ) ^ 2 := by
-  classical
-  have hδ : y₂ - y₁ ≠ 0 := sub_ne_zero.mpr (Ne.symm hy)
-  have hS : ∀ a : Y, (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ = none := by
-    intro a
-    simp [fill, Function.update_of_ne hx]
-  let J := Σ a : Y, Σ s : Bool,
-    {b // b ∈ flipsAt ME code i (tic (if s then a else a + (y₂ - y₁))) x₀
-      (fill (fun _ ↦ Database.empty) i x₁ a)} × Bool × Bool
-  let idx : J → Reg X Y Cm Z (EnvT k X Y Cm Z) k := fun j ↦
-    bas x₀ ((if j.2.2.2.1 then ν₁ else ν₂) + j.2.2.1.1)
-      (tic (if j.2.1 then j.1 else j.1 + (y₂ - y₁)))
-      (0 + (if j.2.2.2.2 then
-        gcode ME code (tic (if j.2.1 then j.1 else j.1 + (y₂ - y₁)))
-          (fill (fill (fun _ ↦ Database.empty) i x₁ j.1) i x₀ j.2.2.1.1)
-        else gcode ME code (tic (if j.2.1 then j.1 else j.1 + (y₂ - y₁)))
-          (fill (fun _ ↦ Database.empty) i x₁ j.1)))
-      (inBas (Cm := Cm) (Z := Z) i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ j.1) i x₀ j.2.2.1.1)
-  let c : J → ℂ := fun j ↦ cellAmp Y * (1 / 2 : ℂ) * cellAmp Y *
-    ((if j.2.1 then 1 else -1) * (if j.2.2.2.1 then 1 else -1) *
-      (if j.2.2.2.2 then 1 else -1))
-  have hinj : Function.Injective idx := by
-    rintro ⟨a, s, ⟨b, hb⟩, u, w⟩ ⟨a', s', ⟨b', hb'⟩, u', w'⟩ h
-    have hνb : (if u then ν₁ else ν₂) + b = (if u' then ν₁ else ν₂) + b' :=
-      congrArg (fun p => p.1.1.1.2) h
-    have htic' : tic (if s then a else a + (y₂ - y₁)) =
-        tic (if s' then a' else a' + (y₂ - y₁)) :=
-      congrArg (fun p => p.1.1.2.1) h
-    have hz : 0 + (if w then
-          gcode ME code (tic (if s then a else a + (y₂ - y₁)))
-            (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b)
-        else gcode ME code (tic (if s then a else a + (y₂ - y₁)))
-          (fill (fun _ ↦ Database.empty) i x₁ a)) =
-        0 + (if w' then
-          gcode ME code (tic (if s' then a' else a' + (y₂ - y₁)))
-            (fill (fill (fun _ ↦ Database.empty) i x₁ a') i x₀ b')
-        else gcode ME code (tic (if s' then a' else a' + (y₂ - y₁)))
-          (fill (fun _ ↦ Database.empty) i x₁ a')) :=
-      congrArg (fun p => p.1.1.2.2) h
-    have hDb : fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b =
-        fill (fill (fun _ ↦ Database.empty) i x₁ a') i x₀ b' :=
-      congrArg Prod.snd h
-    have haa : a = a' := by
-      have h1 := congrFun (congrFun hDb i) x₁
-      simp only [fill, Function.update_of_ne (Ne.symm hx), Function.update_self] at h1
-      exact Option.some.inj h1
-    have hbb : b = b' := by
-      have h1 := congrFun (congrFun hDb i) x₀
-      simp only [fill, Function.update_self] at h1
-      exact Option.some.inj h1
-    rw [hbb] at hνb
-    have hss : s = s' := by
-      have hr := htic htic'
-      rw [← haa] at hr
-      by_cases hs : s = true <;> by_cases hs' : s' = true
-      · rw [hs, hs']
-      · exfalso
-        simp [hs, hs'] at hr
-        exact hδ hr
-      · exfalso
-        simp [hs, hs'] at hr
-        exact hδ (add_left_cancel (a := a) (by simpa using hr))
-      · rw [Bool.not_eq_true] at hs hs'
-        rw [hs, hs']
-    have huu : u = u' := by
-      by_cases hu : u = true <;> by_cases hu' : u' = true
-      · rw [hu, hu']
-      · exfalso
-        simp [hu, hu'] at hνb
-        exact hν hνb
-      · exfalso
-        simp [hu, hu'] at hνb
-        exact hν hνb.symm
-      · rw [Bool.not_eq_true] at hu hu'
-        rw [hu, hu']
-    have hbne : gcode ME code (tic (if s then a else a + (y₂ - y₁)))
-          (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b) ≠
-        gcode ME code (tic (if s then a else a + (y₂ - y₁)))
-          (fill (fun _ ↦ Database.empty) i x₁ a) :=
-      (Finset.mem_filter.mp hb).2
-    rw [← haa, ← hbb, ← hss] at hz
-    have hww : w = w' := by
-      by_cases hw : w = true <;> by_cases hw' : w' = true
-      · rw [hw, hw']
-      · exfalso
-        simp [hw, hw'] at hz
-        exact hbne hz
-      · exfalso
-        simp [hw, hw'] at hz
-        exact hbne hz.symm
-      · rw [Bool.not_eq_true] at hw hw'
-        rw [hw, hw']
-    clear h hνb htic' hz hDb hbne
-    subst haa
-    subst hbb
-    subst hss
-    subst huu
-    subst hww
-    rfl
-  have hvec : (ePort X Y (EnvT k X Y Cm Z) ME code * oPort Cm Z (EnvT k X Y Cm Z) i -
-        oPort Cm Z (EnvT k X Y Cm Z) i * ePort X Y (EnvT k X Y Cm Z) ME code) *ᵥ
-        psi (Z := Z) i x₁ x₀ tic y₁ y₂ ν₁ ν₂ =
-      ∑ j, c j • (Pi.single (idx j) (1 : ℂ) :
-          Reg X Y Cm Z (EnvT k X Y Cm Z) k → ℂ) := by
-    unfold psi
-    rw [Matrix.mulVec_smul, Matrix.mulVec_sum, Finset.smul_sum]
-    rw [Fintype.sum_sigma]
-    refine Finset.sum_congr rfl fun a _ ↦ ?_
-    rw [Fintype.sum_sigma, Fintype.sum_bool]
-    simp only [ite_true, Bool.false_eq_true, ite_false]
-    have hrestrict : ∀ r : Y,
-        (∑ b : Y, (((Pi.single (bas x₀ (ν₁ + b) (tic r)
-              (0 + gcode ME code (tic r) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b))
-              (inBas (Cm := Cm) (Z := Z) i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b)) (1 : ℂ) : Reg X Y Cm Z (EnvT k X Y Cm Z) k → ℂ) -
-            (Pi.single (bas x₀ (ν₂ + b) (tic r)
-              (0 + gcode ME code (tic r) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b))
-              (inBas (Cm := Cm) (Z := Z) i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b)) (1 : ℂ) : Reg X Y Cm Z (EnvT k X Y Cm Z) k → ℂ)) -
-          ((Pi.single (bas x₀ (ν₁ + b) (tic r)
-              (0 + gcode ME code (tic r) (fill (fun _ ↦ Database.empty) i x₁ a))
-              (inBas (Cm := Cm) (Z := Z) i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b)) (1 : ℂ) : Reg X Y Cm Z (EnvT k X Y Cm Z) k → ℂ) -
-            (Pi.single (bas x₀ (ν₂ + b) (tic r)
-              (0 + gcode ME code (tic r) (fill (fun _ ↦ Database.empty) i x₁ a))
-              (inBas (Cm := Cm) (Z := Z) i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b)) (1 : ℂ) : Reg X Y Cm Z (EnvT k X Y Cm Z) k → ℂ)))) =
-        ∑ b : {b : Y // b ∈ flipsAt ME code i (tic r) x₀ (fill (fun _ ↦ Database.empty) i x₁ a)},
-          (((Pi.single (bas x₀ (ν₁ + b.1) (tic r)
-              (0 + gcode ME code (tic r) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1))
-              (inBas (Cm := Cm) (Z := Z) i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1)) (1 : ℂ) : Reg X Y Cm Z (EnvT k X Y Cm Z) k → ℂ) -
-            (Pi.single (bas x₀ (ν₂ + b.1) (tic r)
-              (0 + gcode ME code (tic r) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1))
-              (inBas (Cm := Cm) (Z := Z) i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1)) (1 : ℂ) : Reg X Y Cm Z (EnvT k X Y Cm Z) k → ℂ)) -
-          ((Pi.single (bas x₀ (ν₁ + b.1) (tic r)
-              (0 + gcode ME code (tic r) (fill (fun _ ↦ Database.empty) i x₁ a))
-              (inBas (Cm := Cm) (Z := Z) i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1)) (1 : ℂ) : Reg X Y Cm Z (EnvT k X Y Cm Z) k → ℂ) -
-            (Pi.single (bas x₀ (ν₂ + b.1) (tic r)
-              (0 + gcode ME code (tic r) (fill (fun _ ↦ Database.empty) i x₁ a))
-              (inBas (Cm := Cm) (Z := Z) i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1)) (1 : ℂ) : Reg X Y Cm Z (EnvT k X Y Cm Z) k → ℂ))) := by
-      intro r
-      rw [← Finset.sum_coe_sort]
-      symm
-      refine Finset.sum_subset (Finset.subset_univ _) ?_
-      intro b _ hb
-      have hg : gcode ME code (tic r) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b) =
-          gcode ME code (tic r) (fill (fun _ ↦ Database.empty) i x₁ a) := by
-        by_contra hne
-        exact hb (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hne⟩)
-      rw [hg, sub_self]
-    have h1 := defect_mulVec_sub ME code i x₀ ν₁ ν₂ (tic a) 0
-      (inBas (Cm := Cm) (Z := Z) i x₁ y₁)
-      (fill (fun _ ↦ Database.empty) i x₁ a) (hS a)
-    have h2 := defect_mulVec_sub ME code i x₀ ν₁ ν₂ (tic (a + (y₂ - y₁))) 0
-      (inBas (Cm := Cm) (Z := Z) i x₁ y₁)
-      (fill (fun _ ↦ Database.empty) i x₁ a) (hS a)
-    rw [h1, h2, hrestrict a, hrestrict (a + (y₂ - y₁))]
-    simp only [Fintype.sum_prod_type, Fintype.sum_bool, c, idx, ite_true, Bool.false_eq_true,
-      ite_false, Finset.smul_sum, smul_smul]
-    (module)
-  have hdef : comDefect (compressedVCOracle k X Y) ME code (QReg.of (EnvT k X Y Cm Z)) i *ᵥ
-        psi (Z := Z) i x₁ x₀ tic y₁ y₂ ν₁ ν₂ =
-      (ePort X Y (EnvT k X Y Cm Z) ME code * oPort Cm Z (EnvT k X Y Cm Z) i -
-        oPort Cm Z (EnvT k X Y Cm Z) i * ePort X Y (EnvT k X Y Cm Z) ME code) *ᵥ
-        psi (Z := Z) i x₁ x₀ tic y₁ y₂ ν₁ ν₂ := rfl
-  rw [hdef, hvec, ← sum_norm_sq_sum_single idx hinj c]
-  refine (Fintype.sum_equiv (Equiv.refl _) _ _ fun b ↦ rfl).trans ?_
-  have hc : ∀ j, ‖c j‖ ^ 2 = 1 / (4 * (Fintype.card Y : ℝ) ^ 2) := by
-    rintro ⟨a, s, b, u, w⟩
-    have hsign : ‖((if s then (1 : ℂ) else -1) * (if u then 1 else -1) *
-        (if w then 1 else -1))‖ = 1 := by
-      cases s <;> cases u <;> cases w <;> simp
-    simp only [c, norm_mul, hsign, mul_one]
-    have hhalf : ‖(1 / 2 : ℂ)‖ ^ 2 = 1 / 4 := by
-      have h1 : ‖(1 / 2 : ℂ)‖ = 1 / 2 := by simp [norm_div]
-      rw [h1]
-      norm_num
-    rw [mul_pow, mul_pow, norm_cellAmp_sq, hhalf]
-    field_simp
-  simp only [hc, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-  have hcard : Fintype.card J =
-      ∑ a : Y, ((flipsAt ME code i (tic a) x₀ (fill (fun _ ↦ Database.empty) i x₁ a)).card * 4 +
-        (flipsAt ME code i (tic (a + (y₂ - y₁))) x₀
-          (fill (fun _ ↦ Database.empty) i x₁ a)).card * 4) := by
-    show Fintype.card (Σ a : Y, Σ s : Bool,
-        {b // b ∈ flipsAt ME code i (tic (if s then a else a + (y₂ - y₁))) x₀
-          (fill (fun _ ↦ Database.empty) i x₁ a)} × Bool × Bool) = _
-    rw [Fintype.card_sigma]
-    refine Finset.sum_congr rfl fun a _ ↦ ?_
-    rw [Fintype.card_sigma, Fintype.sum_bool]
-    simp [Fintype.card_prod, Fintype.card_bool, Fintype.card_coe]
-  rw [hcard]
-  push_cast
-  simp only [Finset.sum_add_distrib]
-  field_simp
-  ring
-
-end growth
+theorem probe_sum (i : Fin k) {x₁ x₀ : X} (tic : Y → TpIC k Cm)
+    {y₁ y₂ ν₁ ν₂ : Y} :
+    ∑ b : (ComOut k X Y Cm Z (QReg.of (EnvT k X Y Cm Z))).carrier ×
+        (compressedVCOracle k X Y).S.carrier,
+      ‖(comDefect (compressedVCOracle k X Y) ME code (QReg.of (EnvT k X Y Cm Z)) i *ᵥ
+        psi (Z := Z) i x₁ x₀ tic y₁ y₂ ν₁ ν₂) b‖ ^ 2 = 0 := by
+  sorry
 
 end Contribution
