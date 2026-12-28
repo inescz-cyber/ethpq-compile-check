@@ -4636,3 +4636,81 @@ theorem result (R : Type) [CommRing R] :
 end Contribution
 
 #print axioms Contribution.result
+
+namespace MeasureAux
+open Lean
+def renderLevel : Level → String
+  | .zero => "0"
+  | .succ l => "(succ " ++ renderLevel l ++ ")"
+  | .max a b => "(max " ++ renderLevel a ++ " " ++ renderLevel b ++ ")"
+  | .imax a b => "(imax " ++ renderLevel a ++ " " ++ renderLevel b ++ ")"
+  | .param _ => "u0"
+  | .mvar _ => "u0"
+def biStr : BinderInfo → String
+  | .default => "default" | .implicit => "implicit"
+  | .strictImplicit => "strictImplicit" | .instImplicit => "instImplicit"
+def render : Expr → String
+  | .bvar i => "#" ++ toString i
+  | .fvar _ => "fvar"
+  | .mvar _ => "mvar"
+  | .sort l => "(Sort " ++ renderLevel l ++ ")"
+  | .const n ls => n.toString ++ (if ls.isEmpty then "" else ".{" ++ String.intercalate "," (ls.map renderLevel) ++ "}")
+  | .app f a => "(app " ++ render f ++ " " ++ render a ++ ")"
+  | .lam _ t b bi => "(lambda " ++ render t ++ " " ++ render b ++ " " ++ biStr bi ++ ")"
+  | .forallE _ t b bi => "(forall " ++ render t ++ " " ++ render b ++ " " ++ biStr bi ++ ")"
+  | .letE _ t v b _ => "(let " ++ render t ++ " " ++ render v ++ " " ++ render b ++ " default)"
+  | .lit (.natVal n) => toString n
+  | .lit (.strVal s) => toString (repr s)
+  | .mdata _ e => render e
+  | .proj n i e => "(proj " ++ n.toString ++ " " ++ toString i ++ " " ++ render e ++ ")"
+def consts : Expr → List Name
+  | .const n _ => [n]
+  | .app f a => consts f ++ consts a
+  | .lam _ t b _ => consts t ++ consts b
+  | .forallE _ t b _ => consts t ++ consts b
+  | .letE _ t v b _ => consts t ++ consts v ++ consts b
+  | .mdata _ e => consts e
+  | .proj n _ e => n :: consts e
+  | _ => []
+end MeasureAux
+
+open Lean Elab Command MeasureAux in
+elab "#measure" : command => do
+  let env ← getEnv
+  let isLocal (n : Name) : Bool := (n.toString.splitOn "Contribution").length > 1
+  let some info := env.find? `Contribution.result | throwError "no result"
+  let thmStr := "theorem : " ++ render info.type
+  let mut total := thmStr.length
+  let mut seen : List Name := []
+  let mut queue : List Name := (consts info.type).filter isLocal
+  let mut report := "MEASURE theorem=" ++ toString thmStr.length ++ "\n"
+  while !queue.isEmpty do
+    let n := queue.head!
+    queue := queue.tail!
+    if !seen.contains n then
+      seen := n :: seen
+      match env.find? n with
+      | none => report := report ++ "MEASURE missing " ++ n.toString ++ "\n"
+      | some ci =>
+        let mut s := "\n" ++ n.toString ++ " : " ++ render ci.type
+        let mut refs := consts ci.type
+        match ci with
+        | .defnInfo d => s := s ++ " := " ++ render d.value; refs := refs ++ consts d.value
+        | .inductInfo d =>
+          for c in d.ctors do queue := c :: queue
+          queue := (n ++ `rec) :: queue
+        | .recInfo d =>
+          for r in d.rules do
+            s := s ++ "\nrule " ++ r.ctor.toString ++ " := " ++ render r.rhs
+            refs := refs ++ consts r.rhs
+        | _ => pure ()
+        total := total + s.length
+        report := report ++ "MEASURE def " ++ n.toString ++ "=" ++ toString s.length ++ "\n"
+        for r in refs do
+          if isLocal r && !seen.contains r then queue := r :: queue
+  report := report ++ "MEASURE total=" ++ toString total ++ " limit=32768"
+  logInfo report
+
+#measure
+
+#print axioms Contribution.result
