@@ -684,7 +684,7 @@ theorem result {F : Type} [Field F] {n s : ℕ}
             · rw [hk0]; simp
             · by_cases hk1 : k = i1
               · rw [hk1]; simp
-              · exact absurd ⟨hk0, hk1⟩ (hcase c hc k hk_mem)
+              · exact (hcase c hc k hk_mem ⟨hk0, hk1⟩).elim
         refine hcard_le.trans ?_
         have h3 : ({∅, {i0}, {i1}} : Finset (Finset (Fin n))).card ≤ 3 :=
           Finset.card_le_three
