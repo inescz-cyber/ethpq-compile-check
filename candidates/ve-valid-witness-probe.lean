@@ -739,10 +739,13 @@ theorem result : ∀ c : LeanVM.CompletenessChoice, c.Valid →
               8 * t.opcodeCount .jump + 8 * t.opcodeCount .keccak := by ring
         _ ≤ 8 * a + 8 * b + 8 * cc + 8 * d + 8 * e + 8 * f :=
             add_le_add (add_le_add (add_le_add (add_le_add (add_le_add m1 m2) m3) m4) m5) m6
-        _ ≤ 15 * a + 15 * b + 8 * cc + 15 * d + 14 * e + 99 * f := by omega
+        _ ≤ 15 * a + 15 * b + 8 * cc + 15 * d + 14 * e + 99 * f := by
+            clear * - a b cc d e f
+            omega
         _ ≤ 4 * gg + 2 ^ prog.logSize + 15 * a + 15 * b + 8 * cc + 15 * d +
               14 * e + 35 * f + 2 ^ 6 * f := by
             rw [show (2 : Nat) ^ 6 = 64 from rfl]
+            clear * - a b cc d e f gg prog
             omega
         _ ≤ 2 ^ 30 := hcap
     omega
