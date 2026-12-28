@@ -731,7 +731,20 @@ theorem result : ∀ c : LeanVM.CompletenessChoice, c.Valid →
     have m6 := Nat.mul_le_mul_left 8 hkeccakHeight
     have key : 8 * t.stepCount ≤ 2 ^ 30 := by
       rw [← hsum]
-      omega
+      calc 8 * (t.opcodeCount .xor + t.opcodeCount .mulNative +
+              t.opcodeCount .setConstant + t.opcodeCount .deref +
+              t.opcodeCount .jump + t.opcodeCount .keccak)
+          = 8 * t.opcodeCount .xor + 8 * t.opcodeCount .mulNative +
+              8 * t.opcodeCount .setConstant + 8 * t.opcodeCount .deref +
+              8 * t.opcodeCount .jump + 8 * t.opcodeCount .keccak := by ring
+        _ ≤ 8 * a + 8 * b + 8 * cc + 8 * d + 8 * e + 8 * f :=
+            add_le_add (add_le_add (add_le_add (add_le_add (add_le_add m1 m2) m3) m4) m5) m6
+        _ ≤ 15 * a + 15 * b + 8 * cc + 15 * d + 14 * e + 99 * f := by omega
+        _ ≤ 4 * gg + 2 ^ prog.logSize + 15 * a + 15 * b + 8 * cc + 15 * d +
+              14 * e + 35 * f + 2 ^ 6 * f := by
+            rw [show (2 : Nat) ^ 6 = 64 from rfl]
+            omega
+        _ ≤ 2 ^ 30 := hcap
     omega
   -- the rows: six tables, each at most one row per step
   set acc := Prover.rowsOf (powIndex t.logMemorySize) t.memory prog.logSize steps with hacc
