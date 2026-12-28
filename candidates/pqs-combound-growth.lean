@@ -2,14 +2,7 @@ import VCVio.Quantum.VC.Proof.Commutativity
 import VCVio.Quantum.Oracle.Compressed.Action
 import VCVio.CryptoFoundations.MerkleTree.Salted.Commutativity
 open Quantum
-#check @IPFunctor.IFreeM.isChargeBound_bind
-#check @IPFunctor.IFreeM.isChargeBound_pure
-#check @IPFunctor.IFreeM.IsChargeBound
-#check @IPFunctor.IFreeM.IsRollBound
-#check @QuantumComp.IsTotalQueryBound
-#check @QuantumComp.isTotalQueryBound_queryBind_iff
-#check @QComp.act
-#check @QuantumComp₂.primBind
-#check @QuantumComp.primBind
-#print QuantumComp₂.bind
-#print QComp.act
+example {spec : QuantumOracleSpec} {A B : QReg} {α : Type}
+    (p : SubInstrument A.carrier B.carrier α) :
+    (QComp.act (spec := spec) p).IsTotalQueryBound 0 := by
+  exact?
