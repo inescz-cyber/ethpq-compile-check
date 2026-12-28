@@ -431,7 +431,10 @@ lemma card_pairs_avoiding_ge (A : Finset C) :
     congr 1
     ext p
     simp [and_assoc]
-  omega
+  have hfinal : 300 - 24 * A.card ≤
+      Fintype.card {p : C × C // PairLT p.1 p.2 ∧ p.1 ∉ A ∧ p.2 ∉ A} := by
+    omega
+  exact hfinal
 
 /-! ## Levels, projections, propagation -/
 
@@ -823,7 +826,7 @@ lemma finrank_le_972_of_two_dev {mu nu : C → C → F} {s x0 x1 : Fin 5}
     obtain ⟨q, _, hq⟩ := Finset.mem_image.mp hc1
     apply hx
     have e1 : c.1.2.2 = x0 := by rw [← hp]
-    have e2 : c.1.2.2 = x1 := by rw [← hq]; rfl
+    have e2 : c.1.2.2 = x1 := by rw [← hq]
     rw [← e1, e2]
   have hcardP : 408 ≤ Pset.card := by
     rw [hPset, Finset.card_union_of_disjoint hdisj]
@@ -962,7 +965,7 @@ def Bext {x l : Fin 5} (v : BlockCoord x l → F) (M N : C) : F :=
 lemma Bext_add {x l : Fin 5} (v v' : BlockCoord x l → F) (M N : C) :
     Bext (v + v') M N = Bext v M N + Bext v' M N := by
   unfold Bext
-  split_ifs <;> simp [Pi.add_apply]; ring
+  split_ifs <;> simp [Pi.add_apply]
 
 lemma Bext_smul {x l : Fin 5} (r : F) (v : BlockCoord x l → F) (M N : C) :
     Bext (r • v) M N = r * Bext v M N := by
@@ -1075,9 +1078,9 @@ lemma finrank_Lker_le_48 {mu : C → C → F} {s x0 : Fin 5} {R0 : C}
           intro hmem
           obtain ⟨q, _, hq⟩ := Finset.mem_image.mp hmem
           have h1 : (⟨(N, M), hgt, huN, huM⟩ : BlockCoord x0 (s + 2)).1.1 = q.1.1 := by
-            rw [← hq]; rfl
+            rw [← hq]
           have h2 : (⟨(N, M), hgt, huN, huM⟩ : BlockCoord x0 (s + 2)).1.2 = q.1.2 := by
-            rw [← hq]; rfl
+            rw [← hq]
           rcases hMN with rfl | rfl
           · exact q.2.2.2 (by simp only [hA0, Finset.mem_insert, Finset.mem_singleton]; exact Or.inl h2.symm)
           · exact q.2.2.1 (by simp only [hA0, Finset.mem_insert, Finset.mem_singleton]; exact Or.inl h1.symm)
@@ -1458,7 +1461,7 @@ def Bof (w : Row2Idx → F) (M N T : C) : F := PairExt w true M N T
 lemma PairExt_add (w w' : Row2Idx → F) (delta : Bool) (M N T : C) :
     PairExt (w + w') delta M N T = PairExt w delta M N T + PairExt w' delta M N T := by
   unfold PairExt
-  split_ifs <;> simp [Pi.add_apply]; ring
+  split_ifs <;> simp [Pi.add_apply]
 
 lemma PairExt_smul (r : F) (w : Row2Idx → F) (delta : Bool) (M N T : C) :
     PairExt (r • w) delta M N T = r * PairExt w delta M N T := by
@@ -1744,7 +1747,7 @@ lemma cellSum2 (mu nu : C → C → F) (w : Row2Idx → F) (M N R : C)
   unfold U2 V2
   by_cases h1 : s = R.2 ∧ ay = R.1 + 1 <;>
     by_cases h2 : s = R.2 ∧ byv = R.1 + 2 <;>
-    simp only [h1, h2, ← hU, ← hV, ↓reduceIte] <;> ring
+    simp only [hU, hV, h1, h2, ↓reduceIte, ite_true, ite_false] <;> ring
 
 /-- `H2` in closed form: the `phi` contraction is the difference of the
 cell values at `(ay,by)` and at the base cell `(0,0)`. -/
@@ -1804,7 +1807,7 @@ lemma Ft_eq_U2_alt (mu : C → C → F) (w : Row2Idx → F) (s : Fin 5)
   by_cases hP : (x, s) = P <;> by_cases hQ : (x, s) = Q <;>
     by_cases hR : (x, s) = R <;>
     simp only [hP, hQ, hR, ↓reduceIte] <;>
-    split_ifs <;> subst_vars <;> ring
+    split_ifs <;> subst_vars <;> simp [PairExt_diag] <;> ring
 
 /-- The spike function `Gt` as the alternating sum of `V2`. -/
 lemma Gt_eq_V2_alt (nu : C → C → F) (w : Row2Idx → F) (s : Fin 5)
@@ -1815,7 +1818,7 @@ lemma Gt_eq_V2_alt (nu : C → C → F) (w : Row2Idx → F) (s : Fin 5)
   by_cases hP : (x, s) = P <;> by_cases hQ : (x, s) = Q <;>
     by_cases hR : (x, s) = R <;>
     simp only [hP, hQ, hR, ↓reduceIte] <;>
-    split_ifs <;> subst_vars <;> ring
+    split_ifs <;> subst_vars <;> simp [PairExt_diag] <;> ring
 
 /-- `ker Theta ⊆ K2 mu nu`: the Koszul equations plus the `H2` closed
 form give constancy of the spike functions. -/
