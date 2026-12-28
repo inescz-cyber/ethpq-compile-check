@@ -1261,8 +1261,8 @@ theorem choose_le_affineMcaError [Fintype F] (domain : ι ↪ F) {d A : ℕ}
         · exact (Finset.mem_sdiff.mp hk).2 hiS
         · exact (Finset.mem_sdiff.mp hk).2 hjS
       have hcard : #((univ \ S) ∪ {iOf U, jOf U}) = n - e := by
-        rw [Finset.card_union_of_disjoint hdisj, Finset.card_sdiff hSuniv,
-          card_univ, Finset.card_pair hij, hScard]
+        rw [Finset.card_union_of_disjoint hdisj, Finset.card_sdiff,
+          Finset.inter_univ, card_univ, Finset.card_pair hij, hScard]
         omega
       calc A = n - e := by omega
         _ = #((univ \ S) ∪ {iOf U, jOf U}) := hcard.symm
@@ -1298,7 +1298,7 @@ theorem choose_le_affineMcaError [Fintype F] (domain : ι ↪ F) {d A : ℕ}
           · exact Finset.mem_union_right _ hkL
           · exact Finset.mem_union_left _ (Finset.mem_sdiff.mpr ⟨hk, hkL⟩)
         have hScard' : #(univ \ S) = n - (e + 2) := by
-          rw [Finset.card_sdiff hSuniv, card_univ, hScard]
+          rw [Finset.card_sdiff, Finset.inter_univ, card_univ, hScard]
         have hRcard := Finset.card_le_card hsubR
         omega
       have hmemL : ∀ k, k = iOf U ∨ k = jOf U →
@@ -1358,7 +1358,6 @@ theorem choose_le_affineMcaError [Fintype F] (domain : ι ↪ F) {d A : ℕ}
   refine le_trans ?_ (le_affineMcaError domain d A 1 f g)
   apply ENNReal.ofReal_le_ofReal
   gcongr
-  exact_mod_cast hcount
 
 /-- Exact affine combiner error at loss one below the line condition:
 interleaved upper bound for every `t`, and the single-row exact value
@@ -1403,8 +1402,6 @@ theorem result {ι F : Type*} [Fintype ι] [Field F] [Fintype F] [DecidableEq F]
         have he00 : Fintype.card ι - A = 0 := by omega
         rw [he00] at hcase
         norm_num at hcase
-        have hpos := Fintype.card_pos (α := F)
-        omega
 
 end Contribution
 
