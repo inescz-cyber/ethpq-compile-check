@@ -452,7 +452,7 @@ theorem result {code : ByteArray} {system revert size m : Nat}
     (hc : FeePathCode code system 17 revert size)
     {bound : Nat} {runChild : MessageRunner fork Nat bound}
     {evm stopped : Evm fork Nat}
-    (hfork : .shapella ≤ fork) (hglam : fork < .glamsterdam)
+    (hfork : .shapella ≤ fork) (_hglam : fork < .glamsterdam)
     (hcaller : message.caller ≠ SYSTEM_ADDRESS)
     (hsize : message.calldata.size ≠ size)
     (hpure : message.txEnv.pure = false)
