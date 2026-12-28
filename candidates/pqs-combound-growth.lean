@@ -2,55 +2,37 @@ import VCVio.Quantum.VC.Proof.Commutativity
 import VCVio.Quantum.Oracle.Compressed.Action
 import VCVio.CryptoFoundations.MerkleTree.Salted.Commutativity
 
-open Quantum OracleSpec
-#print QuantumComp.IsTotalQueryBound
-#check @QuantumComp.isQueryBound_bind_iff
-#check @QuantumComp.isQueryBound_bind
-#check @QComp.isQueryBound_bind_iff
-#check @QuantumComp.IsQueryBound.bind
-#check @QuantumComp.isTotalQueryBound_bind
-#check @QuantumComp.isTotalQueryBound_act
-#check @QComp.isTotalQueryBound_act
-#print SubInstrument.bind
-#check @SubInstrument.branch_bind
-#check @SubInstrument.bind_branch
-#print SubInstrument.frame
-#check @SubInstrument.branch_frame
-#check @SubInstrument.frame_branch
-#print SubInstrument.ofKraus
-#check @SubInstrument.ofKraus_branch
-#check @SubInstrument.branch_ofKraus_apply
-#check @SubInstrument.pure
-#print SubInstrument.pure
-#check @SubInstrument.branch_pure
-#check @SubInstrument.branch_pure_self
-#print Quantum.VCOracle.withExtract
-#print Quantum.VCOracle.coherent
-#check @Quantum.VCOracle.toRuntime
-#print QuantumRuntime.extend
-#check @QuantumRuntime.step_extend_inl
-#check @QuantumRuntime.extend_step_inl
-#print Quantum.EmulatedOracle.cohSpec
-#print Quantum.extIn
-#check @Quantum.compressedVCOracle
-#print Quantum.compressedVCOracle
-#check @Matrix.single_mul_single
-#check @Matrix.single_mul_single_same
-#check @Matrix.single_mul_single_of_ne
-#check @Matrix.conjTranspose_single
-#check @Matrix.single_apply
-#check @Matrix.mulVec_single
-#check @Matrix.mulVec_single_one
-#check @Matrix.sum_single_eq_one
-#check @Matrix.single_one
-#check @SubInstrument.branch_apply
-#print SubInstrument
-#check @QuantumRuntime.queryStep
-#print QuantumRuntime.queryStep
-#check @QuantumRuntime.queryEquivIn_apply
-#check @QuantumRuntime.queryEquivOut_apply
-#check @Matrix.basisMatrix_mulVec_single
-#check @Matrix.kroneckerMap_mulVec
-#check @MatrixMap.conj_mul
-#check @MatrixMap.comp_conj
-#check @SubInstrument.bind_apply
+open Quantum OracleSpec Matrix
+#print DSubInstrument.bind
+#print DSubInstrument.frame
+#print DSubInstrument.ofKraus
+#print DSubInstrument.ret
+#print DSubInstrument.relabel
+#check @DSubInstrument.branch_bind
+#check @DSubInstrument.bind_branch
+#check @DSubInstrument.branch_frame
+#check @DSubInstrument.frame_branch
+#check @DSubInstrument.branch_ofKraus
+#check @DSubInstrument.ofKraus_branch
+#check @DSubInstrument.branch_ret
+#check @DSubInstrument.branch_relabel
+#check @DSubInstrument.relabel_branch
+#print Quantum.EmulatedOracle
+#check @Quantum.EmulatedOracle.coherent
+#check @Quantum.EmulatedOracle.toRuntime
+#print Quantum.VCOracle.extend
+#print Quantum.oIn
+#print Quantum.EmulatedOracle.cohIn
+#check @resolvePair_update
+#check @Quantum.SaltedMerkle.multiExtract
+#print Quantum.TpIC
+#check @basisMatrix_mulVec_single
+#check @Matrix.kroneckerMap_apply
+#check @QuantumComp.Cmd.queryCharge
+#check @IPFunctor.IFreeM.IsChargeBound
+example {spec : QuantumOracleSpec} {A B : QReg} {α : Type} (p : SubInstrument A.carrier B.carrier α)
+    (a : α) : ((QComp.act p).bind fun _ => QuantumComp₂.pure a).IsTotalQueryBound 0 := by
+  simp [QuantumComp.IsTotalQueryBound]
+example {spec : QuantumOracleSpec} {A B : QReg} {α : Type} (p : SubInstrument A.carrier B.carrier α)
+    (a : α) : ((QComp.act p).bind fun _ => QuantumComp₂.pure a).IsTotalQueryBound 0 := by
+  exact?
