@@ -428,6 +428,7 @@ lemma card_pairs_avoiding_ge (A : Finset C) :
       = ((Finset.univ.filter (fun p : C × C => PairLT p.1 p.2)).filter
           (fun p : C × C => p.1 ∉ A ∧ p.2 ∉ A)).card := by
     rw [Fintype.card_subtype]
+    congr 1
   omega
 
 /-! ## Levels, projections, propagation -/
