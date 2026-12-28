@@ -567,7 +567,7 @@ theorem result {code : ByteArray} {system revert size m : Nat}
       · intro hlt hok
         have hspec := specExact (gas := gas + (180 + p + 87 * n)) hc hfork hcaller hsize
           hpure hbound hp hfits hn (fun h => absurd h hinh)
-          (fun _ hne => absurd hs0 hne) (fun _ _ hve => absurd hve hv)
+          (fun _ hne => absurd hs0 hne) (fun _ _ hve => absurd hv hve)
           (fun _ _ _ => by omega)
         have hQ := SpecG.low hspec (start.addGas (180 + p + 87 * n)) within hrun hok
         obtain ⟨st, ss, hh⟩ := hQ.2.2.2 hinh hs0 hv
