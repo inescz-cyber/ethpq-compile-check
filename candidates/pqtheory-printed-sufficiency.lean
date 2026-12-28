@@ -63,12 +63,12 @@ theorem result {F : Type} [Field F] {n s : ℕ}
         intro x y
         funext k
         fin_cases k <;> funext j <;>
-          simp [Pi.add_apply, Finset.sum_add_distrib]
+          simp [Pi.add_apply, Finset.sum_add_distrib] <;> ring
       map_smul' := by
         intro c x
         funext k
         fin_cases k <;> funext j <;>
-          simp [Pi.smul_apply, Finset.mul_sum] } with hφdef
+          simp [Pi.smul_apply, Finset.mul_sum] <;> ring } with hφdef
   have hφ_apply : ∀ (x : Fin n → Fin s → F) (k : Fin 2),
       φ x k = ![fun j => ∑ i, x i j, fun j => x i0 j + x i1 j] k :=
     fun x k => rfl
@@ -97,7 +97,8 @@ theorem result {F : Type} [Field F] {n s : ℕ}
       else if i = i0 then z 1 else 0, ?_⟩
     funext k
     fin_cases k
-    · funext j
+    · change φ _ 0 = z 0
+      funext j
       simp only [hφ_apply, Matrix.cons_val_zero]
       have hterm : ∀ i : Fin n,
           (if i = i2 then z 0 - z 1 else if i = i0 then z 1 else 0) j
@@ -123,7 +124,8 @@ theorem result {F : Type} [Field F] {n s : ℕ}
       rw [hdiff]
       simp only [eq_self_iff_true, if_true]
       abel
-    · funext j
+    · change φ _ 1 = z 1
+      funext j
       simp only [hφ_apply, Matrix.cons_val_one, Matrix.head_cons]
       simp [h02, h12, h01.symm]
   have hfinrank_real : (Module.finrank F C : ℝ) = s * ((n : ℝ) - 2) := by
@@ -148,7 +150,6 @@ theorem result {F : Type} [Field F] {n s : ℕ}
       simp [Fintype.card_fin]
     rw [h1, hfinrank_real]
     field_simp
-    ring
   refine ⟨C, hrate, ?_, ?_⟩
   · -- Subspace design for the printed profile.
     intro r A hAC hAr
@@ -184,8 +185,9 @@ theorem result {F : Type} [Field F] {n s : ℕ}
         Module.finrank F ↥(LinearMap.ker (ψ i))
           + Module.finrank F ↥(LinearMap.range (ψ i)) = σ := by
       intro i
-      exact LinearMap.finrank_range_add_finrank_ker (ψ i) |>.symm.trans
-        (by rw [add_comm])
+      have h := LinearMap.finrank_range_add_finrank_ker (ψ i)
+      rw [hσ]
+      omega
     have hκ_le : ∀ i : Fin n,
         Module.finrank F ↥(A ⊓ LinearMap.ker
           (LinearMap.proj (R := F) (φ := fun _ : Fin n ↦ Fin s → F) i)) ≤ σ := by
@@ -224,7 +226,7 @@ theorem result {F : Type} [Field F] {n s : ℕ}
           · rw [hψ_apply]
             exact histar
         -- Forgetting `istar` is injective on `A`.
-        set Ψ : A →ₗ[F] (Π i : {i : Fin n // i ≠ istar},
+        set Ψ : A →ₗ[F] (Π i : ↥(Finset.univ.erase istar),
             ↥(LinearMap.range (ψ i.1))) :=
           LinearMap.pi (fun i =>
             (ψ i.1).codRestrict (LinearMap.range (ψ i.1))
@@ -238,15 +240,16 @@ theorem result {F : Type} [Field F] {n s : ℕ}
           have hzero_ne : ∀ i : Fin n, i ≠ istar →
               (x : Fin n → Fin s → F) i = 0 := by
             intro i hi
-            have hcomp := congrFun hx ⟨i, hi⟩
+            have hcomp := congrFun hx ⟨i, Finset.mem_erase.mpr
+              ⟨hi, Finset.mem_univ i⟩⟩
             simp only [hΨ, LinearMap.pi_apply, Pi.zero_apply] at hcomp
             have hcoe : ((ψ i).codRestrict (LinearMap.range (ψ i))
                 (fun x => LinearMap.mem_range_self _ x) x
                 : Fin s → F) = ψ i x := rfl
-            rw [← hcoe] at hcomp
             have := congrArg (fun v : ↥(LinearMap.range (ψ i)) =>
               (v : Fin s → F)) hcomp
-            simp only [hcoe, ZeroMemClass.coe_zero] at this
+            simp only [ZeroMemClass.coe_zero] at this
+            rw [hcoe] at this
             rw [hψ_apply] at this
             exact this
           have hzero_star : (x : Fin n → Fin s → F) istar = 0 := by
@@ -268,16 +271,13 @@ theorem result {F : Type} [Field F] {n s : ℕ}
         have hσ_le : σ ≤ ∑ i ∈ Finset.univ.erase istar,
             Module.finrank F ↥(LinearMap.range (ψ i)) := by
           have h1 : Module.finrank F A ≤
-              Module.finrank F (Π i : {i : Fin n // i ≠ istar},
+              Module.finrank F (Π i : ↥(Finset.univ.erase istar),
                 ↥(LinearMap.range (ψ i.1))) :=
             LinearMap.finrank_le_finrank_of_injective hΨ_inj
           rw [Module.finrank_pi_fintype] at h1
           rw [hσ]
           refine h1.trans_eq ?_
-          rw [Fintype.sum_subtype_eq_sum_filter]
-          congr 1
-          ext i
-          simp [Finset.mem_erase, eq_comm]
+          rw [Finset.sum_attach]
         -- Assemble the counting bound.
         have hsumκrank : (∑ i : Fin n, Module.finrank F ↥(A ⊓ LinearMap.ker
               (LinearMap.proj (R := F) (φ := fun _ : Fin n ↦ Fin s → F) i)))
@@ -315,18 +315,14 @@ theorem result {F : Type} [Field F] {n s : ℕ}
             (LinearMap.proj (R := F) (φ := fun _ : Fin n ↦ Fin s → F) i)) : ℕ) : ℝ)
           ≤ ((n * σ : ℕ) : ℝ) := by exact_mod_cast hnat
       push_cast at hcast
-      rw [Nat.cast_sum] at hcast
       exact hcast
     by_cases hr : r ∈ Finset.Icc 1 s
     · rw [Finset.mem_Icc] at hr
       have hτ : (if r ∈ Finset.Icc 1 s then
             s * (LinearCode.alphabetRate C : ℝ) / (s - r + 1) else 1)
           = s * (((n : ℝ) - 2) / n) / ((s : ℝ) - r + 1) := by
-        rw [if_pos (Finset.mem_Icc.mpr hr), hrate]
-        congr 2
-        rw [Nat.cast_add, Nat.cast_sub hr.2]
-        push_cast
-        ring
+        simp only [ite_eq_left (Finset.mem_Icc.mpr hr), hrate,
+          Nat.cast_add, Nat.cast_sub hr.2, Nat.cast_one]
       dsimp only
       rw [hτ, Fintype.card_fin]
       rcases hkey_nat with hσ0 | hkey
@@ -357,8 +353,7 @@ theorem result {F : Type} [Field F] {n s : ℕ}
                   (φ := fun _ : Fin n ↦ Fin s → F) i))) + σ + 1 : ℕ) : ℝ)
               ≤ ((n * σ : ℕ) : ℝ) := by exact_mod_cast hkey
           push_cast at hcast
-          rw [Nat.cast_sum] at hcast
-          linarith [hcast]
+              linarith [hcast]
         have hσR : (1 : ℝ) ≤ σ := by exact_mod_cast hσ1
         have hrσ : (σ : ℝ) ≤ r := by exact_mod_cast hAr
         have hsσ : (σ : ℝ) ≤ s := by
@@ -397,7 +392,6 @@ theorem result {F : Type} [Field F] {n s : ℕ}
           have hrhs : σ * (s * (((n : ℝ) - 2) / n) / ((s : ℝ) - r + 1)) * n
               = σ * s * ((n : ℝ) - 2) / ((s : ℝ) - r + 1) := by
             field_simp
-            ring
           rw [hrhs, le_div_iff₀ hden]
           have hSnn : (0 : ℝ) ≤ ∑ i : Fin n,
               (Module.finrank F ↥(A ⊓ LinearMap.ker
@@ -410,10 +404,10 @@ theorem result {F : Type} [Field F] {n s : ℕ}
         exact hgoal
     · have hτ : (if r ∈ Finset.Icc 1 s then
             s * (LinearCode.alphabetRate C : ℝ) / (s - r + 1) else 1) = 1 :=
-        if_neg hr
+        ite_eq_right hr
       dsimp only
       rw [hτ, mul_one, Fintype.card_fin, div_le_iff₀ hnR]
-      exact hsum_le_nσ
+      exact hsum_le_nσ.trans_eq (mul_comm _ _)
   · -- `Lambda = n - 2`: lower bound from the centre `y`, upper bound
     -- from the support argument.
     have hradius : 1 / 2 * (1 - (LinearCode.alphabetRate C : ℝ))
@@ -537,6 +531,10 @@ theorem result {F : Type} [Field F] {n s : ℕ}
           intro c hc k hk
           by_contra hcon
           push Not at hcon
+          have hk01 : k = i0 ∨ k = i1 := by
+            by_cases h : k = i0
+            · exact Or.inl h
+            · exact Or.inr (hcon h)
           -- `supp c = {k}` with `k ∈ {i0, i1}`.
           have hc_single : supp c = {k} := by
             have hcard := hsupp_card c hc
@@ -560,7 +558,7 @@ theorem result {F : Type} [Field F] {n s : ℕ}
               have := congrArg (fun t : Finset (Fin n) => k ∈ t) hc_single
               simp at this
               exact this
-            rcases hcon with rfl | rfl
+            rcases hk01 with rfl | rfl
             · exact hi0 this.symm
             · exact hi1 this.symm
           have hvC : c0 - c ∈ C :=
@@ -584,16 +582,16 @@ theorem result {F : Type} [Field F] {n s : ℕ}
             have : k ∈ supp c0 := (hsupp_mem c0 k).mpr hne
             rw [hc0_single] at this
             simp at this
-            rcases hcon with rfl | rfl
+            rcases hk01 with rfl | rfl
             · exact hi0 this.symm
             · exact hi1 this.symm
           have hvk_ne : (c0 - c) k ≠ 0 := by
             simp only [Pi.sub_apply, ne_eq, sub_eq_zero]
             rw [← hk0]
-            exact Ne.symm hk_ne
+            exact hk_ne
           -- The `x i0 + x i1 = 0` condition kills `(c0 - c) k`.
           have hpair := ((hmem _).mp hvC).2
-          rcases hcon with rfl | rfl
+          rcases hk01 with rfl | rfl
           · have hvi1 : (c0 - c) i1 = 0 :=
               hv_eq i1 (Ne.symm hi1) (by
                 intro h; exact h01 h.symm)
@@ -615,7 +613,7 @@ theorem result {F : Type} [Field F] {n s : ℕ}
           apply Finset.card_le_card_of_injOn supp _ hinj
           intro c hc
           have hcard := hsupp_card c hc
-          rcases Finset.card_le_one_iff.mp hcard with hempty | ⟨k, hk⟩
+          rcases Finset.eq_empty_or_nonempty (supp c) with hempty | ⟨k, hk⟩
           · -- Empty support: `c = y`, but then `c0` cannot coexist.
             exfalso
             have hcy : c = y := by
@@ -643,10 +641,17 @@ theorem result {F : Type} [Field F] {n s : ℕ}
                 simp [hti] at this
               simp [Pi.sub_apply, hcy, ← ht0]
             · simp
-          · rw [hk]
+          · have hk_eq : supp c = {k} := by
+              have hcard1 : (supp c).card = 1 :=
+                le_antisymm hcard (Finset.card_pos.mpr ⟨k, hk⟩)
+              obtain ⟨k', hk'⟩ := Finset.card_eq_one.mp hcard1
+              rw [hk'] at hk
+              simp at hk
+              rw [hk', hk]
+            rw [hk_eq]
             apply Finset.mem_image.mpr
             refine ⟨k, ?_, rfl⟩
-            have hk_mem : k ∈ supp c := by rw [hk]; exact Finset.mem_singleton_self k
+            have hk_mem : k ∈ supp c := hk
             have hkk := havoid c hc k hk_mem
             simp [hkk.1, hkk.2]
         refine hcard_le.trans ?_
@@ -654,21 +659,26 @@ theorem result {F : Type} [Field F] {n s : ℕ}
               (fun i => ({i} : Finset (Fin n)))).card
             ≤ (Finset.univ \ {i0, i1}).card := Finset.card_image_le
           _ = n - 2 := by
-              rw [Finset.card_sdiff]
-              · simp [Finset.card_pair h01]
-              · intro t _
-                exact Finset.mem_univ t
+              rw [Finset.card_sdiff (Finset.subset_univ _)]
+              simp [Finset.card_pair h01]
       · push Not at hcase
         have hcard_le : T.card ≤
             ({∅, {i0}, {i1}} : Finset (Finset (Fin n))).card := by
           apply Finset.card_le_card_of_injOn supp _ hinj
           intro c hc
           have hcard := hsupp_card c hc
-          rcases Finset.card_le_one_iff.mp hcard with hempty | ⟨k, hk⟩
+          rcases Finset.eq_empty_or_nonempty (supp c) with hempty | ⟨k, hk⟩
           · rw [hempty]
             simp
-          · rw [hk]
-            have hk_mem : k ∈ supp c := by rw [hk]; exact Finset.mem_singleton_self k
+          · have hk_eq : supp c = {k} := by
+              have hcard1 : (supp c).card = 1 :=
+                le_antisymm hcard (Finset.card_pos.mpr ⟨k, hk⟩)
+              obtain ⟨k', hk'⟩ := Finset.card_eq_one.mp hcard1
+              rw [hk'] at hk
+              simp at hk
+              rw [hk', hk]
+            rw [hk_eq]
+            have hk_mem : k ∈ supp c := hk
             by_cases hk0 : k = i0
             · rw [hk0]; simp
             · by_cases hk1 : k = i1
@@ -731,15 +741,14 @@ theorem result {F : Type} [Field F] {n s : ℕ}
       have hTfin_card : Tfin.card = n - 2 := by
         rw [hTfin, Finset.card_image_of_injOn]
         · rw [Finset.card_erase_of_mem, Finset.card_erase_of_mem]
-          · simp
+          · simp only [Finset.card_univ, Fintype.card_fin]
+            omega
           · exact Finset.mem_univ i0
           · simp [h01.symm]
         · intro a ha b hb hab
-          simp only [Finset.coe_erase, Finset.coe_univ, Set.mem_diff,
-            Set.mem_singleton_iff, Set.mem_univ, true_and] at ha hb
           by_contra hne
           have hda : d a a = y a - (fun _ => 1) := by simp [hd]
-          have hdb : d b a = y a := by simp [hd, hne.symm]
+          have hdb : d b a = y a := by simp [hd, hne]
           have hcon := congrFun hab a
           rw [hda, hdb] at hcon
           have hj : (y a - (fun _ : Fin s => (1 : F))) ⟨0, hs⟩
@@ -749,11 +758,11 @@ theorem result {F : Type} [Field F] {n s : ℕ}
           Code.closeCodewordsRel (C : Set (Fin n → Fin s → F)) y
             (1 / 2 * (1 - (LinearCode.alphabetRate C : ℝ))) := by
         intro c hc
-        rw [hTfin] at hc
-        simp only [Finset.coe_image, Finset.coe_erase, Finset.coe_univ,
-          Set.image_diff_singleton, Set.mem_diff, Set.mem_singleton_iff,
-          Set.mem_univ, true_and, Set.mem_image] at hc
-        obtain ⟨k, ⟨hk1, hk0⟩, rfl⟩ := hc
+        rw [hTfin, Finset.coe_image] at hc
+        obtain ⟨k, hk, rfl⟩ := hc
+        simp only [Finset.coe_erase, Finset.coe_univ, Set.mem_sdiff,
+          Set.mem_singleton_iff, Set.mem_univ, true_and] at hk
+        obtain ⟨⟨hk0⟩, hk1⟩ := hk
         exact (hclose_iff y (d k)).mpr
           ⟨hd_mem k hk0 hk1, hd_dist k⟩
       calc ((n - 2 : ℕ) : ℕ∞) = (Tfin : Set (Fin n → Fin s → F)).encard := by
