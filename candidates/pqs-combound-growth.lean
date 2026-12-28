@@ -5,9 +5,6 @@ import VCVio.CryptoFoundations.MerkleTree.Salted.Commutativity
 set_option linter.unusedVariables false
 set_option linter.unusedSimpArgs false
 set_option linter.unusedSectionVars false
-#check @Fintype.sum_sigma
-#check @Finset.sum_sigma'
-#check @Finset.sum_sigma_type
 
 /-!
 # ComBound growth at one call: kappa 1 >= 3/|Y| for salted Merkle depth >= 1
@@ -460,7 +457,10 @@ theorem prepK_apply_inBas (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm) (y
       fun h => hs.2 (Finset.mem_image.mpr ⟨t, Finset.mem_univ _, h.symm⟩)
     simp [hne]
   rw [h2, add_zero, Finset.sum_eq_single t]
-  · split_ifs <;> simp only [mul_one, mul_zero, sub_zero, zero_sub, sub_self] <;> ring
+  · simp only [eq_self_iff_true, and_true,
+      show ∀ a b : ((X × Y) × (TpIC k Cm × Z)) × EnvT k X Y Cm Z, (a = b) ↔ (b = a) from
+        fun a b => eq_comm]
+    split_ifs <;> simp only [mul_one, mul_zero, sub_zero, zero_sub, sub_self] <;> ring
   · intro t' _ ht'
     have hne : inBas i x₁ t' ≠ inBas i x₁ t := fun h => ht' (hinj h)
     simp [hne]
@@ -652,7 +652,7 @@ theorem prog_isTotalQueryBound (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k C
     (htic : Function.Injective tic) (y₁ ν₁ ν₂ : Y) (hν : ν₁ ≠ ν₂) :
     (prog (Z := Z) i x₁ x₀ tic htic y₁ ν₁ ν₂ hν).IsTotalQueryBound 1 := by
   rw [prog]
-  refine (QuantumComp.isTotalQueryBound_queryBind_iff (Sum.inl () : Fin k ⊕ Unit) (QReg.of Unit)
+  refine (QuantumComp.isTotalQueryBound_queryBind_iff (Sum.inl () : Unit ⊕ Fin k) (QReg.of Unit)
     _ _ 1).mpr ⟨by norm_num, fun r => ?_⟩
   apply?
 
@@ -749,10 +749,10 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     rw [Fintype.sum_sigma, Fintype.sum_bool]
     simp only [ite_true, Bool.false_eq_true, ite_false]
-    rw [Matrix.mulVec_sub, Matrix.mulVec_sub, Matrix.mulVec_sub,
-      defect_mulVec_sub ME code i x₀ ν₁ ν₂ (tic a) 0 ((inBas i x₁ y₁ : EnvT k X Y Cm Z) : (QReg.of (EnvT k X Y Cm Z)).carrier)
+    rw [Matrix.mulVec_sub,
+      defect_mulVec_sub ME code i x₀ ν₁ ν₂ (tic a) 0 (inBas i x₁ y₁)
         (fill (fun _ ↦ Database.empty) i x₁ a) (hS a),
-      defect_mulVec_sub ME code i x₀ ν₁ ν₂ (tic (a + (y₂ - y₁))) 0 ((inBas i x₁ y₁ : EnvT k X Y Cm Z) : (QReg.of (EnvT k X Y Cm Z)).carrier)
+      defect_mulVec_sub ME code i x₀ ν₁ ν₂ (tic (a + (y₂ - y₁))) 0 (inBas i x₁ y₁)
         (fill (fun _ ↦ Database.empty) i x₁ a) (hS a)]
     have hrestrict : ∀ r : Y,
         (∑ b : Y, ((Pi.single (bas x₀ (ν₁ + b) (tic r)
@@ -800,11 +800,11 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
       cases s <;> cases u <;> cases w <;> simp
     simp only [c, norm_mul, hsign, mul_one]
     have hhalf : ‖(1 / 2 : ℂ)‖ ^ 2 = 1 / 4 := by
-      rw [norm_div, Complex.norm_one, Complex.norm_ofNat]
+      have h1 : ‖(1 / 2 : ℂ)‖ = 1 / 2 := by simp [norm_div]
+      rw [h1]
       norm_num
     rw [mul_pow, mul_pow, norm_cellAmp_sq, hhalf]
     field_simp
-    ring
   simp only [hc, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   have hcard : Fintype.card J =
       ∑ a : Y, ((flipsAt ME code i (tic a) x₀ (fill (fun _ ↦ Database.empty) i x₁ a)).card * 4 +
@@ -817,7 +817,6 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     rw [Fintype.card_sigma, Fintype.sum_bool]
     simp [Fintype.card_prod, Fintype.card_bool, Fintype.card_coe]
-    ring
   rw [hcard]
   push_cast
   rw [Finset.sum_add_distrib]
