@@ -122,7 +122,7 @@ theorem result {F : Type} [Field F] {n s : ℕ}
         · intro hcon
           exact absurd (Finset.mem_erase.mpr ⟨h02, Finset.mem_univ i0⟩) hcon
       rw [hdiff]
-      simp only [eq_self_iff_true, if_true]
+      simp only [eq_self_iff_true, ite_true]
       abel
     · change φ _ 1 = z 1
       funext j
@@ -277,7 +277,8 @@ theorem result {F : Type} [Field F] {n s : ℕ}
           rw [Module.finrank_pi_fintype] at h1
           rw [hσ]
           refine h1.trans_eq ?_
-          exact Finset.sum_attach _ _
+          exact Finset.sum_attach (Finset.univ.erase istar)
+            (fun i => Module.finrank F ↥(LinearMap.range (ψ i)))
         -- Assemble the counting bound.
         have hsumκrank : (∑ i : Fin n, Module.finrank F ↥(A ⊓ LinearMap.ker
               (LinearMap.proj (R := F) (φ := fun _ : Fin n ↦ Fin s → F) i)))
@@ -659,7 +660,7 @@ theorem result {F : Type} [Field F] {n s : ℕ}
               (fun i => ({i} : Finset (Fin n)))).card
             ≤ (Finset.univ \ {i0, i1}).card := Finset.card_image_le
           _ = n - 2 := by
-              rw [Finset.card_sdiff (Finset.subset_univ _)]
+              rw [Finset.card_sdiff]
               simp [Finset.card_pair h01]
       · push Not at hcase
         have hcard_le : T.card ≤
@@ -683,9 +684,8 @@ theorem result {F : Type} [Field F] {n s : ℕ}
             · rw [hk0]; simp
             · by_cases hk1 : k = i1
               · rw [hk1]; simp
-              · exact absurd ⟨c, hc, k, hk_mem, hk0, hk1⟩ (by
-                  push Not
-                  exact hcase)
+              · exact (hcase c hc k hk_mem).elim
+                  (fun h => (hk0 h).elim) (fun h => (hk1 h).elim)
         refine hcard_le.trans ?_
         have h3 : ({∅, {i0}, {i1}} : Finset (Finset (Fin n))).card ≤ 3 :=
           Finset.card_le_three
@@ -762,7 +762,7 @@ theorem result {F : Type} [Field F] {n s : ℕ}
         obtain ⟨k, hk, rfl⟩ := hc
         simp only [Finset.coe_erase, Finset.coe_univ, Set.mem_sdiff,
           Set.mem_singleton_iff, Set.mem_univ, true_and] at hk
-        obtain ⟨⟨hk0⟩, hk1⟩ := hk
+        obtain ⟨hk0, hk1⟩ := hk
         exact (hclose_iff y (d k)).mpr
           ⟨hd_mem k hk0 hk1, hd_dist k⟩
       calc ((n - 2 : ℕ) : ℕ∞) = (Tfin : Set (Fin n → Fin s → F)).encard := by
