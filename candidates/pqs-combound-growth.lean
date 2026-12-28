@@ -805,7 +805,7 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
             (Pi.single (bas x₀ (ν₂ + b) (tic r)
               (0 + gcode ME code (tic r) (fill (fun _ ↦ Database.empty) i x₁ a))
               (inBas (Cm := Cm) (Z := Z) i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b)) (1 : ℂ) : Reg X Y Cm Z (EnvT k X Y Cm Z) k → ℂ)))) =
-        ∑ b : {b : Y // b ∈ flipsAt ME code i (tic r) x₀ (fill (fun _ ↦ Database.empty) i x₁ a)},
+        ∑ b ∈ (flipsAt ME code i (tic r) x₀ (fill (fun _ ↦ Database.empty) i x₁ a)).attach,
           (((Pi.single (bas x₀ (ν₁ + b.1) (tic r)
               (0 + gcode ME code (tic r) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1))
               (inBas (Cm := Cm) (Z := Z) i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1)) (1 : ℂ) : Reg X Y Cm Z (EnvT k X Y Cm Z) k → ℂ) -
@@ -819,7 +819,7 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
               (0 + gcode ME code (tic r) (fill (fun _ ↦ Database.empty) i x₁ a))
               (inBas (Cm := Cm) (Z := Z) i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1)) (1 : ℂ) : Reg X Y Cm Z (EnvT k X Y Cm Z) k → ℂ))) := by
       intro r
-      rw [← Finset.sum_coe_sort]
+      rw [Finset.sum_attach]
       symm
       refine Finset.sum_subset (Finset.subset_univ _) ?_
       intro b _ hb
@@ -836,7 +836,8 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
       (fill (fun _ ↦ Database.empty) i x₁ a) (hS a)
     rw [Matrix.mulVec_sub, h1, h2, hrestrict a, hrestrict (a + (y₂ - y₁))]
     simp only [Fintype.sum_prod_type, Fintype.sum_bool, c, idx, ite_true, Bool.false_eq_true,
-      ite_false, Finset.smul_sum, smul_smul]
+      ite_false, Finset.smul_sum, smul_smul, zero_add, Finset.sum_attach,
+      ← Fintype.sum_coe_sort]
     (module)
   refine (Fintype.sum_equiv (Equiv.refl (Reg X Y Cm Z (EnvT k X Y Cm Z) k))
     (fun b ↦ ‖(comDefect (compressedVCOracle k X Y) ME code (QReg.of (EnvT k X Y Cm Z)) i *ᵥ
@@ -845,7 +846,8 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
       oPort Cm Z (EnvT k X Y Cm Z) i * ePort X Y (EnvT k X Y Cm Z) ME code) *ᵥ
       psi (Z := Z) i x₁ x₀ tic y₁ y₂ ν₁ ν₂) b‖ ^ 2)
     fun b ↦ rfl).trans ?_
-  rw [hvec, sum_norm_sq_sum_single idx hinj c]
+  simp only [hvec]
+  rw [sum_norm_sq_sum_single idx hinj c]
   have hc : ∀ j, ‖c j‖ ^ 2 = 1 / (4 * (Fintype.card Y : ℝ) ^ 2) := by
     rintro ⟨a, s, b, u, w⟩
     have hsign : ‖((if s then (1 : ℂ) else -1) * (if u then 1 else -1) *
