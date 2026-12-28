@@ -7,7 +7,8 @@ open EthLib.Base EthLib.Execution.Evm EthLib.Execution.Evm.Logic
 open EthLib.Execution.Blocks.SystemContract
 open EthLib.Execution.Blocks.RequestQueue
 open EthLib.Execution.Fees.BlobBaseFee
-  (accum partialSum fakeExponential fakeExponential_eq_partialSum partialSum_le_of_le)
+  (accum partialSum fakeExponential fakeExponential_eq_partialSum partialSum_le_of_le
+    accum_eq_zero_of_le)
 variable {fork : Fork} {message : Message fork} {gas : Nat}
   {state : EthLib.Execution.State.TransactionState} {substate : Substate}
   {returnData : ByteArray}
@@ -32,7 +33,7 @@ private theorem revertExact {code : ByteArray} {revert : Nat} {stack : List U256
   have hlt := hc.end_lt
   refine SpecG.seq (jumpdestG (by omega) hc.byte0 (by omega)) ?_
   refine SpecG.seq (push0G hfork (by omega) hc.byte1 (by omega)
-    (by simp only [STACK_LIMIT, List.length_cons]; omega)) ?_
+    (by simp only [STACK_LIMIT]; omega)) ?_
   refine SpecG.seq (push0G hfork (by omega) hc.byte2 (by omega)
     (by simp only [STACK_LIMIT, List.length_cons]; omega)) ?_
   refine SpecG.consequence (revertG (code := code) (gas := gas - 1 - 2 - 2) (start := 0)
@@ -397,7 +398,8 @@ private theorem specExact {code : ByteArray} {system revert size m n p : Nat}
       evm_stepG [hb, hl, hc.push126, ne_eq, Nat.reduceEqDiff, not_false_eq_true,
         FEE_PATH_NUMBER]
       by_cases hv : message.value = 0
-      · evm_stepG [hb, hl, ne_eq, Nat.reduceEqDiff, not_false_eq_true, FEE_PATH_NUMBER]
+      · have hg4' := hg4 hinh hs0 hv
+        evm_stepG [hb, hl, ne_eq, Nat.reduceEqDiff, not_false_eq_true, FEE_PATH_NUMBER]
         refine SpecG.consequence (returnExact hc hfork (by
           have := hg4 hinh hs0 hv; omega)) (fun _ h => h) ?_
         intro evm hh
@@ -436,6 +438,16 @@ private theorem specExact {code : ByteArray} {system revert size m n p : Nat}
         fun _ _ => ⟨_, _, halted_gas (by
           have := hg2 hinh hs0; omega) hh⟩,
         fun _ hse => absurd hse hs0, fun _ hse => absurd hse hs0⟩
+private theorem leastIndex {x m : Nat} (h : accum 1 x 17 m = 0) :
+    ∃ n, n ≤ m ∧ accum 1 x 17 n = 0 ∧ ∀ k < n, accum 1 x 17 k ≠ 0 := by
+  induction m with
+  | zero => exact ⟨0, Nat.le_refl 0, h, fun k hk => absurd hk (Nat.not_lt_zero k)⟩
+  | succ m ih =>
+    by_cases hm : accum 1 x 17 m = 0
+    · obtain ⟨n, hnm, hn0, hleast⟩ := ih hm
+      exact ⟨n, by omega, hn0, hleast⟩
+    · refine ⟨m + 1, Nat.le_refl _, h, fun k hk hk0 => hm ?_⟩
+      exact accum_eq_zero_of_le hk0 (by omega)
 theorem result {code : ByteArray} {system revert size m : Nat}
     (hc : FeePathCode code system 17 revert size)
     {bound : Nat} {runChild : MessageRunner fork Nat bound}
@@ -494,22 +506,13 @@ theorem result {code : ByteArray} {system revert size m : Nat}
       exact hq.1 hinh
   · intro hinh
     obtain ⟨hf1, hf2, hf3, hf4⟩ := hfits hinh
-    have hex : ∃ k, accum 1 (storageOf state message.currentTarget 0).toNat 17 k = 0 :=
-      ⟨m, hf1⟩
-    obtain ⟨n, rfl⟩ : ∃ n, n = Nat.find hex := ⟨_, rfl⟩
-    have hn0 : accum 1 (storageOf state message.currentTarget 0).toNat 17 n = 0 :=
-      Nat.find_spec hex
-    have hleast : ∀ k < n,
-        accum 1 (storageOf state message.currentTarget 0).toNat 17 k ≠ 0 :=
-      fun k hk => Nat.find_min hex hk
-    have hnm : n ≤ m := by
-      by_contra h
-      exact Nat.find_min' hex hf1 (by omega)
+    obtain ⟨n, hnm, hn0, hleast⟩ := leastIndex hf1
     have hn1 : 1 ≤ n := by
-      by_contra h
-      have hn00 : n = 0 := by omega
-      rw [hn00] at hn0
-      simp [accum] at hn0
+      by_cases h1 : 1 ≤ n
+      · exact h1
+      · have hn00 : n = 0 := by omega
+        rw [hn00] at hn0
+        simp [accum] at hn0
     have hn : storageOf state message.currentTarget 0 ≠ EXCESS_INHIBITOR →
         accum 1 (storageOf state message.currentTarget 0).toNat 17 n = 0 ∧ n ≤ m ∧
           ∀ k < n, accum 1 (storageOf state message.currentTarget 0).toNat 17 k ≠ 0 :=
