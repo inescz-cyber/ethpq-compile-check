@@ -5,50 +5,36 @@ import CompPoly.Fields.Binary.BF64
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.Tactic.NormNum.Prime
-
 set_option autoImplicit false
 set_option linter.unusedVariables false
 set_option linter.unusedSimpArgs false
 set_option linter.unusedSectionVars false
-
 /-!
-Witness existence for a valid completeness choice: `c.Valid` alone makes
-`Prover.witness?` return a value, removing the explicit
-`witness?.isSome = true` conjunct PR #5958 had to assume. Consumer:
-`Prover.prove` in `completenessExperiment`, `none` whenever `witness?` is.
-
+Witness existence: `c.Valid` alone makes `Prover.witness?` return a
+value, removing the `witness?.isSome = true` conjunct PR #5958 assumed.
+Consumer: `Prover.prove`
 Attribution: adapted with rewriting from leanVM at pinned
-`ce9d18fe2679781bd3e575182234dc4372b176ea`, whose corresponding results
-live in `formal/Proofs` outside the policy-v7 libraries (not imported):
-the `K`-to-`BF64` bridge and field laws, generator order certificate,
-address-index lemmas, and the forward direction of `isSome_witness?_iff`,
-reproved against Spec/Security/CompPoly/Mathlib only. Existence only, not
-the specification-witness characterisation.
+`ce9d18fe2679781bd3e575182234dc4372b176ea` (`formal/Proofs`, outside the
+policy-v7 libraries, not imported): `K`-to-`BF64` bridge and field laws,
+generator order certificate, address-index lemmas, and the forward
+direction of `isSome_witness?_iff`, reproved on Spec/Security/CompPoly/Mathlib. Existence only
 -/
-
 namespace Contribution
-
 open LeanVM LeanVM.Parameters LeanVM.Semantics LeanVM.Extraction
 open LeanVM.Protocol.Verifier
-
 def wide (hi lo : UInt64) : BitVec 128 := hi.toBitVec ++ lo.toBitVec
-
 def clmulWide : Nat → BitVec 64 → BitVec 128 → BitVec 128 → BitVec 128
   | 0, _, _, acc => acc
   | n + 1, a, b, acc => clmulWide n (a >>> 1) (b <<< 1) (if a.getLsbD 0 then acc ^^^ b else acc)
-
 theorem getLsbD_wide (h l : UInt64) (i : Nat) :
     (wide h l).getLsbD i = if i < 64 then l.toBitVec.getLsbD i else h.toBitVec.getLsbD (i - 64) :=
   BitVec.getLsbD_append
-
 theorem wide_xor (h l h' l' : UInt64) : wide (h ^^^ h') (l ^^^ l') = wide h l ^^^ wide h' l' := by
   apply BitVec.eq_of_getLsbD_eq
   intro i _
   simp only [getLsbD_wide, BitVec.getLsbD_xor, UInt64.toBitVec_xor]
   split <;> rfl
-
 theorem wide_zero : wide 0 0 = 0 := rfl
-
 theorem wide_shiftLeft (hi lo s t : UInt64) {j : Nat} (hs : s.toNat = 64 - j) (ht : t.toNat = j)
     (h0 : 0 < j) (h : j < 64) :
     wide ((hi <<< t) ||| (lo >>> s)) (lo <<< t) = wide hi lo <<< j := by
@@ -66,11 +52,9 @@ theorem wide_shiftLeft (hi lo s t : UInt64) {j : Nat} (hs : s.toNat = 64 - j) (h
     · simp [h1, hi', h2, show i - 64 < j by omega, show ¬i < j by omega]
     · simp [h1, hi', h2, show ¬i - 64 < j by omega, show ¬i < j by omega,
         show i - 64 < 64 by omega, BitVec.getLsbD_of_ge lo.toBitVec (i - j) (by omega)]
-
 theorem wide_shiftLeft_zero (b s t : UInt64) {j : Nat} (hs : s.toNat = 64 - j)
     (ht : t.toNat = j) (h0 : 0 < j) (h : j < 64) : wide (b >>> s) (b <<< t) = wide 0 b <<< j := by
   simpa using wide_shiftLeft 0 b s t hs ht h0 h
-
 theorem and_mask (x a : UInt64) :
     x &&& (0 - (a &&& 1)) = if a.toBitVec.getLsbD 0 then x else 0 := by
   have h1 : a &&& 1 = if a.toBitVec.getLsbD 0 then 1 else 0 := by
@@ -84,7 +68,6 @@ theorem and_mask (x a : UInt64) :
     rw [UInt64.toBitVec_and, show (0 - 1 : UInt64).toBitVec = BitVec.allOnes 64 by decide,
       BitVec.and_allOnes]
   · simp
-
 theorem wide_clmul (n : Nat) (a bhi blo hi lo : UInt64) :
     wide (K.clmul n a bhi blo hi lo).1 (K.clmul n a bhi blo hi lo).2 =
       clmulWide n a.toBitVec (wide bhi blo) (wide hi lo) := by
@@ -95,11 +78,8 @@ theorem wide_clmul (n : Nat) (a bhi blo hi lo : UInt64) :
       wide_shiftLeft bhi blo 63 1 (j := 1) rfl rfl (by omega) (by omega)]
     congr 1
     by_cases hc : a.toBitVec[0] = true <;> simp [hc, wide_xor]
-
 section Bridge
-
 open BinaryField Polynomial
-
 theorem bitVec_toPoly_injective {w : Nat} : Function.Injective (toPoly (w := w)) := by
   intro x y hxy
   apply BitVec.eq_of_getLsbD_eq
@@ -110,7 +90,6 @@ theorem bitVec_toPoly_injective {w : Nat} : Function.Injective (toPoly (w := w))
   have hy : y.getLsb ⟨k, hk⟩ = y.getLsbD k := rfl
   rw [hx, hy] at this
   cases hxk : x.getLsbD k <;> cases hyk : y.getLsbD k <;> simp_all
-
 theorem wide_zero_left (b : UInt64) : wide 0 b = zeroExtendTo (w := 128) b.toBitVec := by
   apply BitVec.eq_of_getLsbD_eq
   intro k hk
@@ -118,7 +97,6 @@ theorem wide_zero_left (b : UInt64) : wide 0 b = zeroExtendTo (w := 128) b.toBit
   split_ifs with h1
   · simp [hk]
   · simp [BitVec.getLsbD_of_ge b.toBitVec k (by omega)]
-
 theorem carryLessMul_reductionConstant (h : UInt64) :
     carryLessMul (w := 128) h.toBitVec BF64.reductionConstant =
       wide (K.tailHigh h) (K.tailLow h) := by
@@ -139,7 +117,6 @@ theorem carryLessMul_reductionConstant (h : UInt64) :
     toPoly_shiftLeft_no_overflow _ hlt (show 64 + 4 ≤ 128 by omega),
     toPoly_zeroExtendTo _ (show 64 ≤ 128 by omega)]
   ring
-
 theorem reduce_wide (hi lo : UInt64) :
     (K.reduce hi lo).toBitVec = BF64.reduce (wide hi lo) := by
   have hhigh : ∀ hi lo : UInt64, BF64.highHalf (wide hi lo) = hi.toBitVec := fun hi lo ↦ by
@@ -157,20 +134,16 @@ theorem reduce_wide (hi lo : UInt64) :
   rw [BF64.reduce, hfold, hfold, hlow]
   simp only [K.reduce, UInt64.toBitVec_xor]
   ac_rfl
-
 def foldlFrom {α : Type} (n : Nat) (f : α → Fin n → α) (x : α) (i : Nat) : α :=
   if h : i < n then foldlFrom n f (f x ⟨i, h⟩) (i + 1) else x
 termination_by n - i
-
 theorem foldlFrom_lt {α : Type} {n : Nat} (f : α → Fin n → α) (x : α) {i : Nat}
     (h : i < n) :
     foldlFrom n f x i = foldlFrom n f (f x ⟨i, h⟩) (i + 1) := by
   rw [foldlFrom, dite_eq_left h]
-
 theorem foldlFrom_self {α : Type} {n : Nat} (f : α → Fin n → α) (x : α) :
     foldlFrom n f x n = x := by
   rw [foldlFrom, dite_eq_right (Nat.lt_irrefl _)]
-
 theorem foldlFrom_succ {α : Type} {n : Nat} (f : α → Fin (n + 1) → α) (x : α) {i : Nat}
     (h : i < n + 1) :
     foldlFrom (n + 1) f x i = foldlFrom n (fun x j ↦ f x j.succ) (f x ⟨i, h⟩) i := by
@@ -181,16 +154,13 @@ theorem foldlFrom_succ {α : Type} {n : Nat} (f : α → Fin (n + 1) → α) (x 
     cases Nat.le_antisymm (Nat.le_of_lt_succ h) (Nat.not_lt.1 h')
     rw [foldlFrom_lt, foldlFrom_self, foldlFrom_self]
 termination_by n - i
-
 theorem foldl_eq_foldlFrom {α : Type} (n : Nat) (f : α → Fin n → α) (x : α) :
     Fin.foldl n f x = foldlFrom n f x 0 := by
   induction n generalizing x with
   | zero => rw [Fin.foldl_zero, foldlFrom_self]
   | succ n ih => rw [Fin.foldl_succ, ih, foldlFrom_succ _ _ (Nat.zero_lt_succ n)]; rfl
-
 def clmulStep (a b : BitVec 64) (acc : BitVec 128) (j : Fin 64) : BitVec 128 :=
   if a.getLsbD j then acc ^^^ (zeroExtendTo (w := 128) b <<< (j : Nat)) else acc
-
 theorem clmulWide_eq_foldlFrom (a b : BitVec 64) (n i : Nat) (hn : i + n = 64)
     (acc : BitVec 128) :
     clmulWide n (a >>> i) (zeroExtendTo (w := 128) b <<< i) acc =
@@ -201,25 +171,18 @@ theorem clmulWide_eq_foldlFrom (a b : BitVec 64) (n i : Nat) (hn : i + n = 64)
     have hlt : i < 64 := by omega
     rw [clmulWide, ← BitVec.shiftRight_add, ← BitVec.shiftLeft_add, ih (i + 1) (by omega),
       foldlFrom_lt _ _ hlt, clmulStep, BitVec.getLsbD_ushiftRight, Nat.add_zero]
-
 end Bridge
-
 def toBF (a : K) : BF64 := BF64.ofBitVec a.lane.toBitVec
-
 def ofBF (a : BF64) : K := ⟨UInt64.ofBitVec a.toBitVec⟩
-
 @[simp] theorem ofBF_toBF (a : K) : ofBF (toBF a) = a := rfl
 @[simp] theorem toBF_ofBF (a : BF64) : toBF (ofBF a) = a := rfl
-
 theorem toBF_injective : Function.Injective toBF :=
   fun a b h ↦ by rw [← ofBF_toBF a, h, ofBF_toBF]
-
 @[simp] theorem toBF_zero : toBF 0 = 0 := rfl
 @[simp] theorem toBF_one : toBF 1 = 1 := rfl
 @[simp] theorem toBF_add (a b : K) : toBF (a + b) = toBF a + toBF b := rfl
 @[simp] theorem toBF_neg (a : K) : toBF (-a) = -toBF a := rfl
 @[simp] theorem toBF_sub (a b : K) : toBF (a - b) = toBF a - toBF b := rfl
-
 @[simp] theorem toBF_mul (a b : K) : toBF (a * b) = toBF a * toBF b := by
   have h := clmulWide_eq_foldlFrom a.lane.toBitVec b.lane.toBitVec 64 0 rfl 0
   rw [BitVec.ushiftRight_zero, BitVec.shiftLeft_zero, ← wide_zero_left, ← wide_zero,
@@ -228,7 +191,6 @@ theorem toBF_injective : Function.Injective toBF :=
     (K.clmul 64 a.lane 0 b.lane 0 0).2).toBitVec = BF64.mul (toBF a) (toBF b)
   rw [reduce_wide, h, BF64.mul, BinaryField.carryLessMul, foldl_eq_foldlFrom]
   rfl
-
 theorem powBySquaring_map {α β : Type} [Mul α] [Monoid β] (f : α → β)
     (hmul : ∀ a b, f (a * b) = f a * f b) :
     ∀ (fuel : Nat) (b : α) (n : Nat) (acc : α), n ≤ fuel →
@@ -248,17 +210,14 @@ theorem powBySquaring_map {α β : Type} [Mul α] [Monoid β] (f : α → β)
     · rw [ite_eq_right h1]
       congr 2
       omega
-
 @[simp] theorem toBF_pow (a : K) (n : Nat) : toBF (a ^ n) = toBF a ^ n := by
   rw [show a ^ n = powBySquaring n a n 1 from rfl,
     powBySquaring_map _ toBF_mul n a n 1 le_rfl, toBF_one, one_mul]
-
 theorem toBF_powTwoPow (a : K) (k : Nat) :
     toBF (K.powTwoPow a k) = BF64.powTwoPow (toBF a) k := by
   induction k generalizing a with
   | zero => rfl
   | succ k ih => rw [K.powTwoPow, ih, toBF_mul]; rfl
-
 @[simp] theorem toBF_inv (a : K) : toBF a⁻¹ = (toBF a)⁻¹ := by
   show toBF (K.inv a) = BF64.invItohTsujii (toBF a)
   unfold K.inv BF64.invItohTsujii
@@ -269,11 +228,9 @@ theorem toBF_powTwoPow (a : K) (k : Nat) :
       ite_eq_right (show ¬toBF a = 0 from
         fun h' ↦ h (toBF_injective (h'.trans toBF_zero.symm)))]
     simp only [toBF_mul, toBF_powTwoPow]
-
 instance : NatCast K := ⟨fun n ↦ if n % 2 = 0 then 0 else 1⟩
 instance : IntCast K := ⟨Int.castDef⟩
 instance : Div K := ⟨fun a b ↦ a * b⁻¹⟩
-
 instance instFieldK : Field K where
   add_assoc a b c := by apply toBF_injective; simp only [toBF_add, add_assoc]
   zero_add a := by apply toBF_injective; simp only [toBF_add, toBF_zero, zero_add]
@@ -307,40 +264,29 @@ instance instFieldK : Field K where
     exact mul_inv_cancel₀ fun h' ↦ h (toBF_injective (h'.trans toBF_zero.symm))
   qsmul := (Rat.castRec · * ·)
   nnqsmul := (NNRat.castRec · * ·)
-
 def kToBitVec (a : K) : BitVec 64 := a.lane.toBitVec
-
 def kOfBitVec (v : BitVec 64) : K := ⟨⟨v⟩⟩
-
 theorem K.lane_injective : Function.Injective K.lane := fun a b h ↦ by
   cases a
   cases b
   cases h
   rfl
-
 def kEquivFin : K ≃ Fin (2 ^ 64) where
   toFun a := (kToBitVec a).toFin
   invFun i := kOfBitVec (BitVec.ofFin i)
   left_inv _ := rfl
   right_inv _ := rfl
-
 instance : Finite K := Finite.of_equiv (Fin (2 ^ 64)) kEquivFin.symm
-
 noncomputable instance instFintypeK : Fintype K := Fintype.ofFinite K
-
 theorem K.card : Fintype.card K = 2 ^ 64 := by
   rw [Fintype.card_congr kEquivFin, Fintype.card_fin]
-
 theorem card_sub_one_factorization :
     (2 : Nat) ^ 64 - 1 = 3 * 5 * 17 * 257 * 641 * 65537 * 6700417 := by norm_num
-
 theorem g_ne_zero : g ≠ 0 := by decide
-
 theorem g_pow_card_sub_one : g ^ (2 ^ 64 - 1) = 1 := by
   have h := FiniteField.pow_card_sub_one_eq_one g g_ne_zero
   simp only [K.card] at h
   exact h
-
 theorem g_pow_div_three_ne_one : g ^ ((2 ^ 64 - 1) / 3) ≠ 1 := by decide +kernel
 theorem g_pow_div_five_ne_one : g ^ ((2 ^ 64 - 1) / 5) ≠ 1 := by decide +kernel
 theorem g_pow_div_seventeen_ne_one : g ^ ((2 ^ 64 - 1) / 17) ≠ 1 := by decide +kernel
@@ -348,7 +294,6 @@ theorem g_pow_div_257_ne_one : g ^ ((2 ^ 64 - 1) / 257) ≠ 1 := by decide +kern
 theorem g_pow_div_641_ne_one : g ^ ((2 ^ 64 - 1) / 641) ≠ 1 := by decide +kernel
 theorem g_pow_div_65537_ne_one : g ^ ((2 ^ 64 - 1) / 65537) ≠ 1 := by decide +kernel
 theorem g_pow_div_6700417_ne_one : g ^ ((2 ^ 64 - 1) / 6700417) ≠ 1 := by decide +kernel
-
 theorem orderOf_g : orderOf g = 2 ^ 64 - 1 := by
   refine orderOf_eq_of_pow_and_pow_div_prime g_pow_card_sub_one
     fun p hp hdvd ↦ ?_
@@ -359,13 +304,10 @@ theorem orderOf_g : orderOf g = 2 ^ 64 - 1 := by
   exacts [g_pow_div_three_ne_one, g_pow_div_five_ne_one, g_pow_div_seventeen_ne_one,
     g_pow_div_257_ne_one, g_pow_div_641_ne_one, g_pow_div_65537_ne_one,
     g_pow_div_6700417_ne_one]
-
 theorem gpow_injOn : Set.InjOn addressOfIndex (Set.Iio (2 ^ 64 - 1)) := by
   rw [← orderOf_g]
   exact pow_injOn_Iio_orderOf
-
 theorem gpow_ne_zero (i : Nat) : addressOfIndex i ≠ 0 := pow_ne_zero i g_ne_zero
-
 theorem gLog?_spec {κ : Nat} (hκ : κ < 64) {a : K} {i : Fin (2 ^ κ)} :
     addressIndex? κ a = some i ↔ a = addressOfIndex i := by
   unfold addressIndex?
@@ -382,22 +324,18 @@ theorem gLog?_spec {κ : Nat} (hκ : κ < 64) {a : K} {i : Fin (2 ^ κ)} :
       have hi' : (i : Nat) < 2 ^ 64 - 1 := by have := i.isLt; omega
       exact congrArg some (Fin.ext (gpow_injOn hj hi' (hc.symm.trans hi)))
   · exact ⟨fun hi ↦ (nomatch hi), fun hi ↦ absurd ⟨i, hi⟩ h⟩
-
 theorem gLog?_eq_none_iff {κ : Nat} {a : K} :
     addressIndex? κ a = none ↔ ∀ i : Fin (2 ^ κ), a ≠ addressOfIndex i := by
   unfold addressIndex?
   split_ifs with h
   · exact ⟨fun hn ↦ (nomatch hn), fun hn ↦ absurd h (not_exists.mpr hn)⟩
   · exact ⟨fun _ ↦ not_exists.mp h, fun _ ↦ rfl⟩
-
 theorem read_gpow {κ : Nat} (hκ : κ < 64) (L : MemoryImage κ) (i : Fin (2 ^ κ)) :
     L.read (addressOfIndex i) = some (L i) := by
   rw [MemoryImage.read, (gLog?_spec hκ).mpr rfl, Option.map_some]
-
 theorem lane_gpow_inj {i j : Nat} (hi : i < 2 ^ 64 - 1) (hj : j < 2 ^ 64 - 1)
     (h : (addressOfIndex i).lane = (addressOfIndex j).lane) : i = j :=
   gpow_injOn hi hj (K.lane_injective h)
-
 theorem powIndexFrom_of_not {k : UInt64} :
     ∀ (n i : Nat) (m : Std.HashMap UInt64 Nat),
       (∀ j, i ≤ j → j < i + n → (addressOfIndex j).lane ≠ k) →
@@ -411,7 +349,6 @@ theorem powIndexFrom_of_not {k : UInt64} :
     · rename_i hk
       exact absurd (beq_iff_eq.mp hk) (h i le_rfl (by omega))
     · rfl
-
 theorem powIndexFrom_of_mem :
     ∀ (n i : Nat) (m : Std.HashMap UInt64 Nat) {j : Nat},
       i + n ≤ 2 ^ 64 - 1 → i ≤ j → j < i + n →
@@ -424,7 +361,6 @@ theorem powIndexFrom_of_mem :
     · rw [powIndexFrom_of_not n (i + 1) _ fun j' hj hj' hl ↦ by
           have := lane_gpow_inj (by omega) (by omega) hl; omega,
         Std.HashMap.getElem?_insert_self]
-
 theorem gLogIn_powIndex {κ : Nat} (hκ : κ < 64) (a : K) :
     gLogIn (powIndex κ) κ a = addressIndex? κ a := by
   have hb : 2 ^ κ ≤ 2 ^ 63 := Nat.pow_le_pow_right (by norm_num) (by omega)
@@ -438,7 +374,6 @@ theorem gLogIn_powIndex {κ : Nat} (hκ : κ < 64) (a : K) :
       show (1 : K) = addressOfIndex 0 from (pow_zero g).symm,
       powIndexFrom_of_not _ 0 _ fun j _ hj hl ↦ h ⟨⟨j, by omega⟩, (K.lane_injective hl).symm⟩,
       Std.HashMap.getElem?_empty]
-
 theorem boundaryOK_iff {prog : LeanIsaProgram} (input : PublicInput) (t : Execution prog) :
     boundaryOK input t = true ↔ HoldsPublicInput input t := by
   unfold boundaryOK HoldsPublicInput
@@ -456,13 +391,11 @@ theorem boundaryOK_iff {prog : LeanIsaProgram} (input : PublicInput) (t : Execut
     exact ⟨fun h' ↦ ⟨h.1, h.2, h'⟩, fun h' ↦ h'.2.2⟩
   · simp only [false_iff]
     exact fun h' ↦ h ⟨h'.1, h'.2.1⟩
-
 theorem run_succ {prog : LeanIsaProgram} {κ : Nat} {img : MemoryImage κ}
     (n : Nat) (r : Registers K) :
     run prog img (n + 1) r =
       if r = Registers.final prog then none else step prog img r >>= run prog img n :=
   rfl
-
 theorem stepsFrom_some {prog : LeanIsaProgram} {κ : Nat} (hκ : κ < 64)
     (img : MemoryImage κ) :
     ∀ (n : Nat) (r : Registers K) (acc : Array Prover.Step) (rf : Registers K),
@@ -530,7 +463,6 @@ theorem stepsFrom_some {prog : LeanIsaProgram} {κ : Nat} (hκ : κ < 64)
         rw [hf, show step prog img r = some r' from hstep]
       rw [hcount_run]
       omega
-
 theorem sum_opcodeCountInRun {prog : LeanIsaProgram} {κ : Nat} (img : MemoryImage κ) :
     ∀ (n : Nat) (r rf : Registers K), run prog img n r = some rf →
       opcodeCountInRun prog img .xor n r + opcodeCountInRun prog img .mulNative n r +
@@ -563,7 +495,6 @@ theorem sum_opcodeCountInRun {prog : LeanIsaProgram} {κ : Nat} (img : MemoryIma
     rw [hone, hone, hone, hone, hone, hone]
     have ih := sum_opcodeCountInRun img n r' rf hrun
     cases hop : ins.opcode <;> simp [hop] <;> omega
-
 theorem tabs_stepRows {κ : Nat} (memIdx : Std.HashMap UInt64 Nat) (img : MemoryImage κ)
     (acc : Prover.Rows) (st : Prover.Step) (hsize : acc.tabs.size = 6) :
     (Prover.stepRows memIdx img acc st).tabs.size = 6 ∧
@@ -598,14 +529,12 @@ theorem tabs_foldl {κ : Nat} (memIdx : Std.HashMap UInt64 Nat) (img : MemoryIma
     have := h1.2 j hj
     simp only [List.foldl_cons, List.length_cons] at *
     omega
-
 theorem bytecodeWords_length (prog : LeanIsaProgram) :
     (bytecodeWords prog).length = 2 ^ (prog.logSize + 4) := by
   unfold bytecodeWords
   rw [List.length_flatMap]
   simp [List.length_map, List.length_finRange, pow_add]
   ring
-
 theorem log2Strict_two_pow (k : Nat) : log2Strict (2 ^ k) = some k := by
   unfold log2Strict LeanVM.bitLength
   rw [ite_eq_left]
@@ -614,7 +543,6 @@ theorem log2Strict_two_pow (k : Nat) : log2Strict (2 ^ k) = some k := by
   · refine ⟨Nat.two_pow_pos k, ?_⟩
     rw [Nat.and_two_pow_sub_one_eq_mod]
     simp
-
 theorem buildLayout_isSome {prog : LeanIsaProgram} {κ : Nat}
     (hmem : minLogMem ≤ κ ∧ κ ≤ maxLogMem)
     (rows : List Nat) (hrows_len : rows.length = 6)
@@ -633,9 +561,7 @@ theorem buildLayout_isSome {prog : LeanIsaProgram} {κ : Nat}
       omega
     · rw [hrows_len]
       rfl
-
-/-- **Witness existence from `c.Valid`**: each gate of `witness?` —
-boundary, indexed run, committed size, layout — is met. -/
+/-- Witness existence from `c.Valid` -/
 theorem result : ∀ c : LeanVM.CompletenessChoice, c.Valid →
     (LeanVM.Prover.witness? c.program c.input c.execution).isSome = true := by
   intro c hc
@@ -776,7 +702,25 @@ theorem result : ∀ c : LeanVM.CompletenessChoice, c.Valid →
       (acc.tabs.toList.map (·.size)) with
   | none => rw [hbl] at hlayout; exact nomatch hlayout
   | some layout => simp [hbl]
-
 end Contribution
-
 #print axioms Contribution.result
+partial def canonSize : Lean.Expr → Nat
+  | .app f a => 7 + canonSize f + canonSize a
+  | .lam _ t b _ => 10 + canonSize t + canonSize b
+  | .forallE _ t b _ => 10 + canonSize t + canonSize b
+  | .letE _ t v b _ => 8 + canonSize t + canonSize v + canonSize b
+  | .const n lv => n.toString.length + (if lv.isEmpty then 0 else 3 + lv.length * 4)
+  | .bvar i => 1 + (toString i).length
+  | .sort _ => 8
+  | .lit (.natVal n) => (toString n).length
+  | .lit (.strVal s) => s.length + 2
+  | .proj n i e => 8 + n.toString.length + (toString i).length + canonSize e
+  | .mdata _ e => canonSize e
+  | _ => 4
+open Lean Elab Command in
+elab "#canon_size" n:ident : command => do
+  let env ← getEnv
+  match env.find? n.getId with
+  | some info => logInfo m!"CANON_BYTES_APPROX {10 + canonSize info.type}"
+  | none => logError m!"not found {n.getId}"
+#canon_size Contribution.result
