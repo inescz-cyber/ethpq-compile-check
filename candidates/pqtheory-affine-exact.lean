@@ -1234,7 +1234,7 @@ theorem choose_le_affineMcaError [Fintype F] (domain : ι ↪ F) {d A : ℕ}
     · rw [hfS _ hiS, hgS _ hiS]; ring
     · rw [hfS _ hjS, hgS _ hjS]; ring
   have hexc : ∀ U ∈ S.powersetCard 2,
-      IsAffineExceptional domain f g d A 1 (cOf U).1 (cOf U).2 0 := by
+      IsAffineExceptional domain f g d A 1 (cOf U).1 (cOf U).2 (0 : F[X]) := by
     intro U hU
     obtain ⟨hiS, hjS, hij, -⟩ := hprop U hU
     show (0 : F[X]).degree ≤ d ∧
@@ -1269,7 +1269,7 @@ theorem choose_le_affineMcaError [Fintype F] (domain : ι ↪ F) {d A : ℕ}
         _ ≤ #(polynomialAgreementSet domain
             (combinedWord domain f g (affineMultiplier (cOf U).1 (cOf U).2)) 0) :=
           Finset.card_le_card hsub
-    · intro F0 G0 - hGdeg hw
+    · intro F0 G0 _hFdeg hGdeg hw
       obtain ⟨hPeq, hloss⟩ := hw
       have hG0 : G0 = 0 := by
         by_contra hGne
@@ -1377,7 +1377,7 @@ theorem result {ι F : Type*} [Fintype ι] [Field F] [Fintype F] [DecidableEq F]
           (((max (Fintype.card F) ((Fintype.card ι - A + 2).choose 2) : ℕ) : ℝ) /
             (Fintype.card F : ℝ) ^ 2)) := by
   constructor
-  · intro t d A - h3
+  · intro t d A _hAn h3
     exact interleaved_le_max_choose domain le_rfl h3
   · intro d A h1d hAn h3
     apply le_antisymm
