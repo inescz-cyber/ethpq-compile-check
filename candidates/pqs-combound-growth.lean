@@ -432,7 +432,7 @@ noncomputable def prepK (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm) (y�
 
 theorem prepK_kraus (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm) (htic : Function.Injective tic)
     (y₁ ν₁ ν₂ : Y) (hν : ν₁ ≠ ν₂) :
-    ∑ _ : PUnit.{v + 1}, (prepK i x₁ x₀ tic y₁ ν₁ ν₂)ᴴ * prepK i x₁ x₀ tic y₁ ν₁ ν₂ = 1 := by
+    ∑ _ : PUnit.{v + 1}, (prepK (Z := Z) i x₁ x₀ tic y₁ ν₁ ν₂)ᴴ * prepK (Z := Z) i x₁ x₀ tic y₁ ν₁ ν₂ = 1 := by
   sorry
 
 /-- The one-query witness program. -/
@@ -442,7 +442,7 @@ noncomputable def prog (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm) (htic
       (QReg.of (EnvT k X Y Cm Z))
       (ComOut k X Y Cm Z (QReg.of (EnvT k X Y Cm Z))) PUnit.{w + 1} :=
   QuantumComp₂.queryBind (Sum.inl ()) (QReg.of Unit) (Equiv.refl _) (fun _ =>
-    (QComp.act (SubInstrument.ofKraus (fun _ : PUnit.{v + 1} => prepK i x₁ x₀ tic y₁ ν₁ ν₂)
+    (QComp.act (SubInstrument.ofKraus (fun _ : PUnit.{v + 1} => prepK (Z := Z) i x₁ x₀ tic y₁ ν₁ ν₂)
       (prepK_kraus i x₁ x₀ tic htic y₁ ν₁ ν₂ hν))).bind fun _ => QuantumComp₂.pure PUnit.unit)
 
 theorem prog_isTotalQueryBound (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm)
