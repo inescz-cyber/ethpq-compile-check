@@ -880,7 +880,7 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
   push_cast
   simp only [Finset.sum_add_distrib]
   field_simp
-  rw [← Finset.sum_mul, ← Finset.sum_mul]
+  simp only [← Finset.sum_mul]
 
 end growth
 
