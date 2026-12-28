@@ -805,21 +805,20 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
             (Pi.single (bas x₀ (ν₂ + b) (tic r)
               (0 + gcode ME code (tic r) (fill (fun _ ↦ Database.empty) i x₁ a))
               (inBas (Cm := Cm) (Z := Z) i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b)) (1 : ℂ) : Reg X Y Cm Z (EnvT k X Y Cm Z) k → ℂ)))) =
-        ∑ b ∈ (flipsAt ME code i (tic r) x₀ (fill (fun _ ↦ Database.empty) i x₁ a)).attach,
-          (((Pi.single (bas x₀ (ν₁ + b.1) (tic r)
-              (0 + gcode ME code (tic r) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1))
-              (inBas (Cm := Cm) (Z := Z) i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1)) (1 : ℂ) : Reg X Y Cm Z (EnvT k X Y Cm Z) k → ℂ) -
-            (Pi.single (bas x₀ (ν₂ + b.1) (tic r)
-              (0 + gcode ME code (tic r) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1))
-              (inBas (Cm := Cm) (Z := Z) i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1)) (1 : ℂ) : Reg X Y Cm Z (EnvT k X Y Cm Z) k → ℂ)) -
-          ((Pi.single (bas x₀ (ν₁ + b.1) (tic r)
+        ∑ b ∈ flipsAt ME code i (tic r) x₀ (fill (fun _ ↦ Database.empty) i x₁ a),
+          (((Pi.single (bas x₀ (ν₁ + b) (tic r)
+              (0 + gcode ME code (tic r) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b))
+              (inBas (Cm := Cm) (Z := Z) i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b)) (1 : ℂ) : Reg X Y Cm Z (EnvT k X Y Cm Z) k → ℂ) -
+            (Pi.single (bas x₀ (ν₂ + b) (tic r)
+              (0 + gcode ME code (tic r) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b))
+              (inBas (Cm := Cm) (Z := Z) i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b)) (1 : ℂ) : Reg X Y Cm Z (EnvT k X Y Cm Z) k → ℂ)) -
+          ((Pi.single (bas x₀ (ν₁ + b) (tic r)
               (0 + gcode ME code (tic r) (fill (fun _ ↦ Database.empty) i x₁ a))
-              (inBas (Cm := Cm) (Z := Z) i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1)) (1 : ℂ) : Reg X Y Cm Z (EnvT k X Y Cm Z) k → ℂ) -
-            (Pi.single (bas x₀ (ν₂ + b.1) (tic r)
+              (inBas (Cm := Cm) (Z := Z) i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b)) (1 : ℂ) : Reg X Y Cm Z (EnvT k X Y Cm Z) k → ℂ) -
+            (Pi.single (bas x₀ (ν₂ + b) (tic r)
               (0 + gcode ME code (tic r) (fill (fun _ ↦ Database.empty) i x₁ a))
-              (inBas (Cm := Cm) (Z := Z) i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1)) (1 : ℂ) : Reg X Y Cm Z (EnvT k X Y Cm Z) k → ℂ))) := by
+              (inBas (Cm := Cm) (Z := Z) i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b)) (1 : ℂ) : Reg X Y Cm Z (EnvT k X Y Cm Z) k → ℂ))) := by
       intro r
-      simp only [Finset.sum_attach]
       symm
       refine Finset.sum_subset (Finset.subset_univ _) ?_
       intro b _ hb
@@ -835,9 +834,9 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
       (inBas (Cm := Cm) (Z := Z) i x₁ y₁)
       (fill (fun _ ↦ Database.empty) i x₁ a) (hS a)
     rw [Matrix.mulVec_sub, h1, h2, hrestrict a, hrestrict (a + (y₂ - y₁))]
-    simp only [Fintype.sum_prod_type, Fintype.sum_bool, c, idx, ite_true, Bool.false_eq_true,
-      ite_false, Finset.smul_sum, smul_smul, zero_add, Finset.sum_attach,
-      ← Finset.sum_coe_sort]
+    rw [Fintype.sum_prod_type, Fintype.sum_prod_type]
+    simp only [Fintype.sum_bool, c, idx, ite_true, Bool.false_eq_true,
+      ite_false, Finset.smul_sum, smul_smul, zero_add, Finset.sum_coe_sort]
     (module)
   refine (Fintype.sum_equiv (Equiv.refl (Reg X Y Cm Z (EnvT k X Y Cm Z) k))
     (fun b ↦ ‖(comDefect (compressedVCOracle k X Y) ME code (QReg.of (EnvT k X Y Cm Z)) i *ᵥ
