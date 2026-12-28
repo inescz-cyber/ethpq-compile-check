@@ -14,26 +14,22 @@ set_option linter.unusedSectionVars false
 /-!
 Witness existence for a valid completeness choice: `c.Valid` alone makes
 `Prover.witness?` return a value, removing the explicit
-`witness?.isSome = true` conjunct PR #5958 had to assume (its limitations
-state this verbatim). Consumer: `Prover.prove` in `completenessExperiment`,
-which returns `none` whenever `witness?` does.
+`witness?.isSome = true` conjunct PR #5958 had to assume. Consumer:
+`Prover.prove` in `completenessExperiment`, `none` whenever `witness?` is.
 
-Attribution: adapted with rewriting from leanVM's formalisation at pinned
+Attribution: adapted with rewriting from leanVM at pinned
 `ce9d18fe2679781bd3e575182234dc4372b176ea`, whose corresponding results
-live in `formal/Proofs` outside the policy-v7 libraries (not imported
-here): the `K`-to-`BF64` bridge and field laws, the generator order
-certificate, the address-index lemmas, and the forward direction of
-`isSome_witness?_iff`, reproved against Spec/Security/CompPoly/Mathlib
-only. Only existence is proved, not the specification-witness
-characterisation.
+live in `formal/Proofs` outside the policy-v7 libraries (not imported):
+the `K`-to-`BF64` bridge and field laws, generator order certificate,
+address-index lemmas, and the forward direction of `isSome_witness?_iff`,
+reproved against Spec/Security/CompPoly/Mathlib only. Existence only, not
+the specification-witness characterisation.
 -/
 
 namespace Contribution
 
 open LeanVM LeanVM.Parameters LeanVM.Semantics LeanVM.Extraction
 open LeanVM.Protocol.Verifier
-
-/-! ## 128-bit words: `K.clmul` read wide -/
 
 def wide (hi lo : UInt64) : BitVec 128 := hi.toBitVec ++ lo.toBitVec
 
@@ -99,8 +95,6 @@ theorem wide_clmul (n : Nat) (a bhi blo hi lo : UInt64) :
       wide_shiftLeft bhi blo 63 1 (j := 1) rfl rfl (by omega) (by omega)]
     congr 1
     by_cases hc : a.toBitVec[0] = true <;> simp [hc, wide_xor]
-
-/-! ## `K` is CompPoly's `BF64` -/
 
 section Bridge
 
@@ -276,8 +270,6 @@ theorem toBF_powTwoPow (a : K) (k : Nat) :
         fun h' ↦ h (toBF_injective (h'.trans toBF_zero.symm)))]
     simp only [toBF_mul, toBF_powTwoPow]
 
-/-! ## `K` is a field, and `g` generates `Kˣ` -/
-
 instance : NatCast K := ⟨fun n ↦ if n % 2 = 0 then 0 else 1⟩
 instance : IntCast K := ⟨Int.castDef⟩
 instance : Div K := ⟨fun a b ↦ a * b⁻¹⟩
@@ -374,8 +366,6 @@ theorem gpow_injOn : Set.InjOn addressOfIndex (Set.Iio (2 ^ 64 - 1)) := by
 
 theorem gpow_ne_zero (i : Nat) : addressOfIndex i ≠ 0 := pow_ne_zero i g_ne_zero
 
-/-! ## Address indices -/
-
 theorem gLog?_spec {κ : Nat} (hκ : κ < 64) {a : K} {i : Fin (2 ^ κ)} :
     addressIndex? κ a = some i ↔ a = addressOfIndex i := by
   unfold addressIndex?
@@ -467,8 +457,6 @@ theorem boundaryOK_iff {prog : LeanIsaProgram} (input : PublicInput) (t : Execut
   · simp only [false_iff]
     exact fun h' ↦ h ⟨h'.1, h'.2.1⟩
 
-/-! ## The run through the indices, and its counts -/
-
 theorem run_succ {prog : LeanIsaProgram} {κ : Nat} {img : MemoryImage κ}
     (n : Nat) (r : Registers K) :
     run prog img (n + 1) r =
@@ -493,7 +481,6 @@ theorem stepsFrom_some {prog : LeanIsaProgram} {κ : Nat} (hκ : κ < 64)
     · rw [ite_eq_left hr] at h; exact nomatch h
     rw [ite_eq_right hr] at h
     obtain ⟨r', hstep, hrun⟩ := Option.bind_eq_some_iff.mp h
-    -- the fetched instruction and its slot
     have hfetch : ∃ ins, prog.fetch r.pc = some ins ∧ execute img r ins = some r' := by
       have hne : prog.fetch r.pc ≠ none := by
         intro hf
@@ -577,8 +564,6 @@ theorem sum_opcodeCountInRun {prog : LeanIsaProgram} {κ : Nat} (img : MemoryIma
     have ih := sum_opcodeCountInRun img n r' rf hrun
     cases hop : ins.opcode <;> simp [hop] <;> omega
 
-/-! ### Rows fit the layout window -/
-
 theorem tabs_stepRows {κ : Nat} (memIdx : Std.HashMap UInt64 Nat) (img : MemoryImage κ)
     (acc : Prover.Rows) (st : Prover.Step) (hsize : acc.tabs.size = 6) :
     (Prover.stepRows memIdx img acc st).tabs.size = 6 ∧
@@ -649,11 +634,8 @@ theorem buildLayout_isSome {prog : LeanIsaProgram} {κ : Nat}
     · rw [hrows_len]
       rfl
 
-/-- **Witness existence from `c.Valid`.** A valid choice's execution holds
-the public input and runs to the final state within the committed-size
-cap; each gate of `witness?` — boundary, indexed run, committed size,
-layout — is met, so the honest prover's witness exists. This is the
-conjunct PR #5958 had to assume explicitly. -/
+/-- **Witness existence from `c.Valid`**: each gate of `witness?` —
+boundary, indexed run, committed size, layout — is met. -/
 theorem result : ∀ c : LeanVM.CompletenessChoice, c.Valid →
     (LeanVM.Prover.witness? c.program c.input c.execution).isSome = true := by
   intro c hc
@@ -662,7 +644,6 @@ theorem result : ∀ c : LeanVM.CompletenessChoice, c.Valid →
   set t := c.execution with ht
   have hκ : t.logMemorySize < 64 := by
     have := hholds.2.1; unfold maxLogMem at this; omega
-  -- the indexed run finds the steps, with the run's opcode counts
   obtain ⟨steps, hsteps, hsize, hcount⟩ :=
     stepsFrom_some hκ t.memory t.stepCount Registers.initial #[] (Registers.final prog) hrun
   have hcount' : ∀ op, Prover.opCount steps op = t.opcodeCount op := by
@@ -674,12 +655,10 @@ theorem result : ∀ c : LeanVM.CompletenessChoice, c.Valid →
     unfold Prover.runSteps
     rw [hsteps]
     simp
-  -- committed size through the counts is the execution's
   have hcommitted : Prover.committedSizeOf prog.logSize t.logMemorySize
       (Prover.opCount steps) = t.committedSize := by
     simp only [Prover.committedSizeOf, Execution.committedSize, hcount']
     rw [hprog]
-  -- step count is bounded by the committed size
   have hsum : t.opcodeCount .xor + t.opcodeCount .mulNative +
         t.opcodeCount .setConstant + t.opcodeCount .deref +
         t.opcodeCount .jump + t.opcodeCount .keccak = t.stepCount :=
@@ -750,7 +729,6 @@ theorem result : ∀ c : LeanVM.CompletenessChoice, c.Valid →
             omega
         _ ≤ 2 ^ 30 := hcap
     omega
-  -- the rows: six tables, each at most one row per step
   set acc := Prover.rowsOf (powIndex t.logMemorySize) t.memory prog.logSize steps with hacc
   have hfold : acc = steps.toList.foldl
       (Prover.stepRows (powIndex t.logMemorySize) t.memory)
@@ -784,7 +762,6 @@ theorem result : ∀ c : LeanVM.CompletenessChoice, c.Valid →
       rw [hsize]; simp
     simp [hsteps_size] at hle
     omega
-  -- assemble the gates of `witness?`
   unfold Prover.witness?
   rw [ite_eq_left ((boundaryOK_iff c.input t).mpr hholds)]
   simp only []
