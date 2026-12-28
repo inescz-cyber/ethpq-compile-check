@@ -63,12 +63,12 @@ theorem result {F : Type} [Field F] {n s : ℕ}
         intro x y
         funext k
         fin_cases k <;> funext j <;>
-          simp [Pi.add_apply, Finset.sum_add_distrib] <;> ring
+          simp [Pi.add_apply, Finset.sum_add_distrib]; ring
       map_smul' := by
         intro c x
         funext k
         fin_cases k <;> funext j <;>
-          simp [Pi.smul_apply, Finset.mul_sum] <;> ring } with hφdef
+          simp [Pi.smul_apply, Finset.mul_sum]; ring } with hφdef
   have hφ_apply : ∀ (x : Fin n → Fin s → F) (k : Fin 2),
       φ x k = ![fun j => ∑ i, x i j, fun j => x i0 j + x i1 j] k :=
     fun x k => rfl
