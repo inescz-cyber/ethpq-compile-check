@@ -652,7 +652,7 @@ theorem prog_isTotalQueryBound (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k C
     (htic : Function.Injective tic) (y₁ ν₁ ν₂ : Y) (hν : ν₁ ≠ ν₂) :
     (prog (Z := Z) i x₁ x₀ tic htic y₁ ν₁ ν₂ hν).IsTotalQueryBound 1 := by
   rw [prog]
-  show (QuantumComp.queryBind (Sum.inl ()) (QReg.of Unit) (Equiv.refl _) _).IsTotalQueryBound 1
+  show (QuantumComp.queryBind (Sum.inl () : Unit ⊕ Fin k) (QReg.of Unit) (Equiv.refl (EnvT k X Y Cm Z)) _).IsTotalQueryBound 1
   rw [QuantumComp.isTotalQueryBound_queryBind_iff]
   refine ⟨by norm_num, fun r => ?_⟩
   apply?
@@ -724,7 +724,16 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
       cases s <;> cases s' <;> simp_all [hδ]
     subst hss
     have huu : u = u' := by
-      cases u <;> cases u' <;> simp_all [hν]
+      by_cases hu : u = true <;> by_cases hu' : u' = true
+      · rw [hu, hu']
+      · exfalso
+        simp [hu, hu'] at hνb
+        exact hν (add_right_cancel hνb)
+      · exfalso
+        simp [hu, hu'] at hνb
+        exact hν (add_right_cancel hνb).symm
+      · rw [Bool.not_eq_true] at hu hu'
+        rw [hu, hu']
     subst huu
     have hbne : gcode ME code (tic (if s then a else a + (y₂ - y₁)))
           (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b) ≠
@@ -740,20 +749,17 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
       ∑ j, c j • (Pi.single (idx j) (1 : ℂ) :
           ((ComOut k X Y Cm Z (QReg.of (EnvT k X Y Cm Z))).carrier ×
             (compressedVCOracle k X Y).S.carrier) → ℂ) := by
+    rw [comDefect_eq]
     unfold psi
-    change (ePort X Y (QReg.of (EnvT k X Y Cm Z)).carrier ME code *
-        oPort Cm Z (QReg.of (EnvT k X Y Cm Z)).carrier i -
-        oPort Cm Z (QReg.of (EnvT k X Y Cm Z)).carrier i *
-          ePort X Y (QReg.of (EnvT k X Y Cm Z)).carrier ME code) *ᵥ _ = _
     rw [Matrix.mulVec_smul, Matrix.mulVec_sum, Finset.smul_sum]
     rw [Fintype.sum_sigma]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     rw [Fintype.sum_sigma, Fintype.sum_bool]
     simp only [ite_true, Bool.false_eq_true, ite_false]
     rw [Matrix.mulVec_sub,
-      defect_mulVec_sub ME code i x₀ ν₁ ν₂ (tic a) 0 (inBas (Cm := Cm) (Z := Z) i x₁ y₁)
+      defect_mulVec_sub ME code i x₀ ν₁ ν₂ (tic a) 0 ((inBas (Cm := Cm) (Z := Z) i x₁ y₁ : EnvT k X Y Cm Z) : (QReg.of (EnvT k X Y Cm Z)).carrier)
         (fill (fun _ ↦ Database.empty) i x₁ a) (hS a),
-      defect_mulVec_sub ME code i x₀ ν₁ ν₂ (tic (a + (y₂ - y₁))) 0 (inBas (Cm := Cm) (Z := Z) i x₁ y₁)
+      defect_mulVec_sub ME code i x₀ ν₁ ν₂ (tic (a + (y₂ - y₁))) 0 ((inBas (Cm := Cm) (Z := Z) i x₁ y₁ : EnvT k X Y Cm Z) : (QReg.of (EnvT k X Y Cm Z)).carrier)
         (fill (fun _ ↦ Database.empty) i x₁ a) (hS a)]
     have hrestrict : ∀ r : Y,
         (∑ b : Y, ((Pi.single (bas x₀ (ν₁ + b) (tic r)
