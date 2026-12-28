@@ -5,8 +5,6 @@ import VCVio.CryptoFoundations.MerkleTree.Salted.Commutativity
 set_option linter.unusedVariables false
 set_option linter.unusedSimpArgs false
 set_option linter.unusedSectionVars false
-#check @QuantumComp.isTotalQueryBound_queryBind_iff
-#check @QuantumComp.queryBind
 
 /-!
 # ComBound growth at one call: kappa 1 >= 3/|Y| for salted Merkle depth >= 1
@@ -650,6 +648,8 @@ noncomputable def prog (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm) (htic
     (QComp.act (SubInstrument.ofKraus (fun _ : PUnit.{v + 1} => prepK (Z := Z) i x₁ x₀ tic y₁ ν₁ ν₂)
       (prepK_kraus i x₁ x₀ tic htic y₁ ν₁ ν₂ hν))).bind fun _ => QuantumComp₂.pure PUnit.unit)
 
+#check @QuantumComp.isTotalQueryBound_queryBind_iff
+#check @QuantumComp.queryBind
 theorem prog_isTotalQueryBound (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm)
     (htic : Function.Injective tic) (y₁ ν₁ ν₂ : Y) (hν : ν₁ ≠ ν₂) :
     (prog (Z := Z) i x₁ x₀ tic htic y₁ ν₁ ν₂ hν).IsTotalQueryBound 1 := by
@@ -719,10 +719,10 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
       have h1 := congrFun (congrFun hDb i) x₀
       simp only [fill, Function.update_self] at h1
       exact Option.some.inj h1
-    subst haa
-    subst hbb
+    rw [hbb] at hνb
     have hss : s = s' := by
       have hr := htic htic'
+      rw [← haa] at hr
       by_cases hs : s = true <;> by_cases hs' : s' = true
       · rw [hs, hs']
       · exfalso
@@ -733,7 +733,6 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
         exact hδ (add_left_cancel (a := a) (by simpa using hr))
       · rw [Bool.not_eq_true] at hs hs'
         rw [hs, hs']
-    subst hss
     have huu : u = u' := by
       by_cases hu : u = true <;> by_cases hu' : u' = true
       · rw [hu, hu']
@@ -745,15 +744,29 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
         exact hν (add_right_cancel hνb).symm
       · rw [Bool.not_eq_true] at hu hu'
         rw [hu, hu']
-    subst huu
     have hbne : gcode ME code (tic (if s then a else a + (y₂ - y₁)))
           (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b) ≠
         gcode ME code (tic (if s then a else a + (y₂ - y₁)))
           (fill (fun _ ↦ Database.empty) i x₁ a) :=
       (Finset.mem_filter.mp hb).2
+    rw [← haa, ← hbb, ← hss] at hz
     have hww : w = w' := by
-      cases w <;> cases w' <;> simp_all [hbne]
-    cases hww
+      by_cases hw : w = true <;> by_cases hw' : w' = true
+      · rw [hw, hw']
+      · exfalso
+        simp [hw, hw'] at hz
+        exact hbne hz.symm
+      · exfalso
+        simp [hw, hw'] at hz
+        exact hbne hz
+      · rw [Bool.not_eq_true] at hw hw'
+        rw [hw, hw']
+    clear hνb htic' hz hDb hb hb' hbne
+    subst haa
+    subst hbb
+    subst hss
+    subst huu
+    subst hww
     rfl
   have hvec : comDefect (compressedVCOracle k X Y) ME code (QReg.of (EnvT k X Y Cm Z)) i *ᵥ
         psi (Z := Z) i x₁ x₀ tic y₁ y₂ ν₁ ν₂ =
@@ -767,11 +780,9 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     rw [Fintype.sum_sigma, Fintype.sum_bool]
     simp only [ite_true, Bool.false_eq_true, ite_false]
-    rw [Matrix.mulVec_sub,
-      defect_mulVec_sub ME code i x₀ ν₁ ν₂ (tic a) 0 ((inBas (Cm := Cm) (Z := Z) i x₁ y₁ : EnvT k X Y Cm Z) : (QReg.of (EnvT k X Y Cm Z)).carrier)
-        (fill (fun _ ↦ Database.empty) i x₁ a) (hS a),
-      defect_mulVec_sub ME code i x₀ ν₁ ν₂ (tic (a + (y₂ - y₁))) 0 ((inBas (Cm := Cm) (Z := Z) i x₁ y₁ : EnvT k X Y Cm Z) : (QReg.of (EnvT k X Y Cm Z)).carrier)
-        (fill (fun _ ↦ Database.empty) i x₁ a) (hS a)]
+    simp only [Matrix.mulVec_sub,
+      defect_mulVec_sub ME code i x₀ ν₁ ν₂ (tic a) 0 _ _ (hS a),
+      defect_mulVec_sub ME code i x₀ ν₁ ν₂ (tic (a + (y₂ - y₁))) 0 _ _ (hS a)]
     have hrestrict : ∀ r : Y,
         (∑ b : Y, ((Pi.single (bas x₀ (ν₁ + b) (tic r)
               (0 + gcode ME code (tic r) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b))
