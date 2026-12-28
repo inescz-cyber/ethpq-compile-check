@@ -46,8 +46,9 @@ private theorem rootPoly_ne_zero (S : Finset ℤ) : rootPoly S ≠ 0 :=
 
 private theorem natDegree_rootPoly (S : Finset ℤ) :
     (rootPoly S).natDegree = S.card := by
-  rw [rootPoly, natDegree_prod _ _ fun a _ => X_sub_C_ne_zero a]
-  simp [natDegree_X_sub_C]
+  rw [rootPoly, natDegree_prod _ _ fun a _ => X_sub_C_ne_zero a,
+    Finset.sum_congr rfl (fun a _ => natDegree_X_sub_C a)]
+  simp
 
 private theorem eval_rootPoly_eq_zero_of_mem {S : Finset ℤ} {z : ℤ}
     (hz : z ∈ S) : (rootPoly S).eval z = 0 := by
@@ -58,10 +59,10 @@ private theorem eval_rootPoly_ne_zero_of_not_mem {S : Finset ℤ} {z : ℤ}
     (hz : z ∉ S) : (rootPoly S).eval z ≠ 0 := by
   rw [rootPoly, eval_prod, Finset.prod_ne_zero_iff]
   intro a ha
-  simp only [eval_sub, eval_X, eval_C, sub_eq_zero]
+  simp only [eval_sub, eval_X, eval_C]
   intro h
   apply hz
-  rw [h]
+  rw [sub_eq_zero.mp h]
   exact ha
 
 /-- The `i`-th block of `d` consecutive integers, starting at `i * d`. -/
@@ -152,7 +153,7 @@ theorem result :
     classical
     set roots : Finset ℤ := (Finset.range d).image fun j : ℕ => (j : ℤ) with hroots
     set c : ℤ[X] := rootPoly roots with hc
-    set A : ℤ[X][X] := C c * X + 1 with hAdef
+    set A : ℤ[X][X] := C c * X + C 1 with hAdef
     set forbidden : Finset ℤ :=
       (Finset.range m).image fun j : ℕ => -((j : ℤ) + 1) with hforbidden
     have hroots_card : roots.card = d := by
@@ -162,11 +163,11 @@ theorem result :
     have hcdeg : c.natDegree = d := by
       rw [hc, natDegree_rootPoly, hroots_card]
     have hcoeff1 : A.coeff 1 = c := by
-      simp [hAdef, coeff_add, coeff_C_mul]
+      simp [hAdef, coeff_add, coeff_C_mul, coeff_C]
     have hcoeff_gt : ∀ n : ℕ, 1 < n → A.coeff n = 0 := by
       intro n hn
-      simp [hAdef, coeff_add, coeff_C_mul, coeff_X, coeff_one,
-        show ¬(1 = n) by omega, show ¬(0 = n) by omega]
+      simp [hAdef, coeff_add, coeff_C_mul, coeff_X, coeff_C,
+        show ¬(1 = n) by omega, show ¬(n = 0) by omega]
     have hAdeg : A.natDegree = 1 :=
       le_antisymm
         (natDegree_le_iff_coeff_eq_zero.mpr fun n hn => hcoeff_gt n hn)
