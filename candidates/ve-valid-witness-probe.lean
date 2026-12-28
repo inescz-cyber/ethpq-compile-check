@@ -580,7 +580,7 @@ theorem stepsFrom_some {prog : LeanIsaProgram} {κ : Nat} (hκ : κ < 64)
         rw [hf] at hstep
         exact nomatch hstep
       obtain ⟨ins, hf⟩ := Option.ne_none_iff_exists.mp hne
-      exact ⟨ins, hf, by unfold step at hstep; simpa [hf] using hstep⟩
+      exact ⟨ins, hf.symm, by unfold step at hstep; simpa [hf.symm] using hstep⟩
     obtain ⟨ins, hf, hexec⟩ := hfetch
     obtain ⟨i, hi, hins⟩ : ∃ i : Fin (2 ^ prog.logSize),
         r.pc = addressOfIndex i ∧ prog.instructions i = ins := by
@@ -642,7 +642,8 @@ theorem sum_opcodeCountInRun {prog : LeanIsaProgram} {κ : Nat} (img : MemoryIma
         unfold step at hstep
         rw [hf] at hstep
         exact nomatch hstep
-      exact Option.ne_none_iff_exists.mp hne
+      obtain ⟨ins, hf⟩ := Option.ne_none_iff_exists.mp hne
+      exact ⟨ins, hf.symm⟩
     obtain ⟨ins, hf⟩ := hfetch
     have hone : ∀ op, opcodeCountInRun prog img op (n + 1) r =
         (if ins.opcode = op then 1 else 0) + opcodeCountInRun prog img op n r' := by
@@ -675,10 +676,10 @@ theorem tabs_stepRows {κ : Nat} (memIdx : Std.HashMap UInt64 Nat) (img : Memory
     · subst hje
       have hlt : Prover.opTableIdx st.ins.opcode < tabs.size := by
         rw [hsize]; cases st.ins.opcode <;> decide
-      simp [Array.getD, hlt, hsize, Array.getElem_modify]
+      simp [Array.getD, hlt, hsize, Array.getElem_modify, hj]
     · have hlt : j < tabs.size := by rw [hsize]; exact hj
-      simp [Array.getD, hlt, hsize, hje, Array.getElem_modify]
-
+      have hne : ¬Prover.opTableIdx st.ins.opcode = j := fun h ↦ hje h.symm
+      simp [Array.getD, hlt, hsize, hj, hne, Array.getElem_modify]
 /-- After folding over a list of steps, every table holds at most one row
 per step. -/
 theorem tabs_foldl {κ : Nat} (memIdx : Std.HashMap UInt64 Nat) (img : MemoryImage κ) :
@@ -762,6 +763,7 @@ theorem result : ∀ c : LeanVM.CompletenessChoice, c.Valid →
   have hcommitted : Prover.committedSizeOf prog.logSize t.logMemorySize
       (Prover.opCount steps) = t.committedSize := by
     simp only [Prover.committedSizeOf, Execution.committedSize, hcount']
+    rw [hprog]
   -- step count is bounded by the committed size
   have hsum : t.opcodeCount .xor + t.opcodeCount .mulNative +
         t.opcodeCount .setConstant + t.opcodeCount .deref +
@@ -790,7 +792,15 @@ theorem result : ∀ c : LeanVM.CompletenessChoice, c.Valid →
     have h4 := hheight .deref
     have h5 := hheight .jump
     rw [hcomm] at hcap
-    linarith [h1, h2, h3, h4, h5, hkeccakHeight, hcap, hsum]
+    generalize 2 ^ log2Ceil (t.opcodeCount .xor) = a at *
+    generalize 2 ^ log2Ceil (t.opcodeCount .mulNative) = b at *
+    generalize 2 ^ log2Ceil (t.opcodeCount .setConstant) = cc at *
+    generalize 2 ^ log2Ceil (t.opcodeCount .deref) = d at *
+    generalize 2 ^ log2Ceil (t.opcodeCount .jump) = e at *
+    generalize 2 ^ max (log2Ceil (t.opcodeCount .keccak)) 9 = f at *
+    generalize 2 ^ t.logMemorySize = gg at *
+    generalize 2 ^ prog.logSize = hh at *
+    omega
   -- the rows: six tables, each at most one row per step
   set acc := Prover.rowsOf (powIndex t.logMemorySize) t.memory prog.logSize steps with hacc
   have hfold : acc = steps.toList.foldl
@@ -844,3 +854,10 @@ theorem result : ∀ c : LeanVM.CompletenessChoice, c.Valid →
 end Contribution
 
 #print axioms Contribution.result
+#print log2Ceil
+#print bitLength
+#check @Array.foldl_toList
+#check @List.foldl_toArray
+example (n : Nat) : n ≤ 2 ^ log2Ceil n := by apply?
+example (k : Nat) : bitLength (2 ^ k) = k + 1 := by apply?
+example (k : Nat) : 2 ^ k &&& (2 ^ k - 1) = 0 := by apply?
