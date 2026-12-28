@@ -16,7 +16,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "neg-2090-ssz-empty-layers" ] && CANDIDATE="pqs-drawuntil-support" # pqs drawuntil reserve alias
 [ "$CANDIDATE" = "wave3-keccak-rounditer" ] && CANDIDATE="pqs-shortwalk" # pqs shortwalk alias
 [ "$CANDIDATE" = "wave3-keccak-sponge" ] && CANDIDATE="pqtheory-cubic-centre" # pqtheory cubic centre alias
-[ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="keccak197-corebridge" # keccak196 elim alias
+[ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="keccak197-elim" # keccak196 elim alias
 [ "$CANDIDATE" = "wave3-keccak-linear" ] && CANDIDATE="pqtheory-tensorfold-sharp" # pqtheory tensorfold sharp alias
 [ "$CANDIDATE" = "neg-2058-poseidon" ] && CANDIDATE="pqs-partgap" # pqs partition gap alias
 [ "$CANDIDATE" = "wave2-ve-norm-one" ] && CANDIDATE="ve-wots-piecewise" # ve wots elaboration alias
@@ -235,7 +235,7 @@ elif [ "$CANDIDATE" = "keccak-paired-rank129" ]; then
   if [ $CODE -eq 0 ]; then
     run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
-elif [ "$CANDIDATE" = "keccak-paired-rank131" ] || [ "$CANDIDATE" = "keccak196-elim" ]; then
+elif [ "$CANDIDATE" = "keccak-paired-rank131" ] || [ "$CANDIDATE" = "keccak196-elim" ] || [ "$CANDIDATE" = "keccak197-elim" ]; then
   echo "=== build EthLib KeccakBits Rounds Linear BitsPermutation Mathlib.Tactic" | tee -a "$LOG"
   timeout 3600 lake build EthLib.Cryptography.Proofs.Models.KeccakBits EthLib.Cryptography.Hash.Keccak.Rounds EthLib.Cryptography.Proofs.Hash.Keccak.Linear EthLib.Cryptography.Proofs.Hash.Keccak.BitsPermutation Mathlib.Tactic Mathlib.LinearAlgebra.FiniteDimensional.Lemmas Mathlib.RingTheory.Ideal.Quotient.Operations >>"$LOG" 2>&1
   CODE=$?
