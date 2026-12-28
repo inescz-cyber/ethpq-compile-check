@@ -32,3 +32,11 @@ example (p0 : C) : Fintype.card {p : C × C // p.1 < p.2 ∧ p.1 ≠ p0 ∧ p.2 
 example (a b : Fin 5) : ∃ x : Fin 5, x ≠ a ∧ x ≠ b := by revert a b; decide
 example (s x0 : Fin 5) (P Q R : C) : ∃ z : Fin 5, z ≠ x0 ∧ (z, s) ≠ P ∧ (z, s) ≠ Q ∧ (z, s) ≠ R := by
   revert s x0 P Q R; decide
+example (x s : Fin 5) : Fintype.card {p : C × C // p.1 < p.2 ∧ (x, s) ≠ p.1 ∧ (x, s) ≠ p.2 ∧ (x, s + 2) ≠ p.1 ∧ (x, s + 2) ≠ p.2} = 253 := by
+  revert x s; decide
+example : Fintype.card {c : {c : C × C × Fin 5 // c.1 < c.2.1 ∧ (c.2.2, 1) ≠ c.1 ∧ (c.2.2, 1) ≠ c.2.1} // (c.1.2.2, 0) ≠ c.1.1 ∧ (c.1.2.2, 0) ≠ c.1.2.1 ∧ (c.1.2.2, 2) ≠ c.1.1 ∧ (c.1.2.2, 2) ≠ c.1.2.1 ∧ (c.1.2.2, 3) ≠ c.1.1 ∧ (c.1.2.2, 3) ≠ c.1.2.1} = 1050 := by decide
+#check @LinearMap.proj
+#check @LinearMap.range_comp_le_range
+#check @LinearMap.finrank_range_le
+example (x0 : Fin 5) : (∑ x : Fin 5, (if x = x0 then 48 else 253)) = 1060 := by
+  revert x0; decide
