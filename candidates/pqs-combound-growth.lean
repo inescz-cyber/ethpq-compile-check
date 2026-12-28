@@ -5,6 +5,9 @@ import VCVio.CryptoFoundations.MerkleTree.Salted.Commutativity
 set_option linter.unusedVariables false
 set_option linter.unusedSimpArgs false
 set_option linter.unusedSectionVars false
+#check @Fintype.sum_sigma
+#check @Finset.sum_sigma'
+#check @Finset.sum_sigma_type
 
 /-!
 # ComBound growth at one call: kappa 1 >= 3/|Y| for salted Merkle depth >= 1
@@ -457,7 +460,7 @@ theorem prepK_apply_inBas (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm) (y
       fun h => hs.2 (Finset.mem_image.mpr ⟨t, Finset.mem_univ _, h.symm⟩)
     simp [hne]
   rw [h2, add_zero, Finset.sum_eq_single t]
-  · split_ifs <;> simp_all <;> ring
+  · split_ifs <;> simp only [mul_one, mul_zero, sub_zero, zero_sub, sub_self] <;> ring
   · intro t' _ ht'
     have hne : inBas i x₁ t' ≠ inBas i x₁ t := fun h => ht' (hinj h)
     simp [hne]
@@ -553,7 +556,7 @@ theorem prepK_kraus (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm) (htic : 
             (if r = outBas x₀ ν₂ (tic (t - y₁)) (inBas i x₁ y₁) then 1 else 0) *
             (if r = outBas x₀ ν₂ (tic (t' - y₁)) (inBas i x₁ y₁) then 1 else 0))) := by
       intro r
-      split_ifs <;> simp [star_sub] <;> ring
+      split_ifs <;> simp [star_sub]
     rw [Finset.sum_congr rfl (fun r _ => hexp r), ← Finset.mul_sum,
       Finset.sum_sub_distrib, Finset.sum_sub_distrib, Finset.sum_sub_distrib,
       sum_ite_mul_ite, sum_ite_mul_ite, sum_ite_mul_ite, sum_ite_mul_ite, hc,
@@ -649,7 +652,7 @@ theorem prog_isTotalQueryBound (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k C
     (htic : Function.Injective tic) (y₁ ν₁ ν₂ : Y) (hν : ν₁ ≠ ν₂) :
     (prog (Z := Z) i x₁ x₀ tic htic y₁ ν₁ ν₂ hν).IsTotalQueryBound 1 := by
   rw [prog]
-  refine (QuantumComp.isTotalQueryBound_queryBind_iff (Sum.inl ()) (QReg.of Unit)
+  refine (QuantumComp.isTotalQueryBound_queryBind_iff (Sum.inl () : Fin k ⊕ Unit) (QReg.of Unit)
     _ _ 1).mpr ⟨by norm_num, fun r => ?_⟩
   apply?
 
@@ -685,9 +688,9 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
   have hS : ∀ a : Y, (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ = none := by
     intro a
     simp [fill, Function.update_of_ne hx]
-  set J := Σ a : Y, Σ s : Bool,
+  let J := Σ a : Y, Σ s : Bool,
     {b // b ∈ flipsAt ME code i (tic (if s then a else a + (y₂ - y₁))) x₀
-      (fill (fun _ ↦ Database.empty) i x₁ a)} × Bool × Bool with hJ
+      (fill (fun _ ↦ Database.empty) i x₁ a)} × Bool × Bool
   let idx : J → ((ComOut k X Y Cm Z (QReg.of (EnvT k X Y Cm Z))).carrier ×
       (compressedVCOracle k X Y).S.carrier) := fun j ↦
     bas x₀ ((if j.2.2.2.1 then ν₁ else ν₂) + j.2.2.1.1)
@@ -742,9 +745,9 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
         oPort Cm Z (QReg.of (EnvT k X Y Cm Z)).carrier i *
           ePort X Y (QReg.of (EnvT k X Y Cm Z)).carrier ME code) *ᵥ _ = _
     rw [Matrix.mulVec_smul, Matrix.mulVec_sum, Finset.smul_sum]
-    rw [Fintype.sum_sigma_type]
+    rw [Fintype.sum_sigma]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
-    rw [Fintype.sum_sigma_type, Fintype.sum_bool]
+    rw [Fintype.sum_sigma, Fintype.sum_bool]
     simp only [ite_true, Bool.false_eq_true, ite_false]
     rw [Matrix.mulVec_sub, Matrix.mulVec_sub, Matrix.mulVec_sub,
       defect_mulVec_sub ME code i x₀ ν₁ ν₂ (tic a) 0 ((inBas i x₁ y₁ : EnvT k X Y Cm Z) : (QReg.of (EnvT k X Y Cm Z)).carrier)
@@ -796,7 +799,6 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
         (if w then 1 else -1))‖ = 1 := by
       cases s <;> cases u <;> cases w <;> simp
     simp only [c, norm_mul, hsign, mul_one]
-    rw [norm_cellAmp_sq]
     have hhalf : ‖(1 / 2 : ℂ)‖ ^ 2 = 1 / 4 := by
       rw [norm_div, Complex.norm_one, Complex.norm_ofNat]
       norm_num
@@ -808,7 +810,10 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
       ∑ a : Y, ((flipsAt ME code i (tic a) x₀ (fill (fun _ ↦ Database.empty) i x₁ a)).card * 4 +
         (flipsAt ME code i (tic (a + (y₂ - y₁))) x₀
           (fill (fun _ ↦ Database.empty) i x₁ a)).card * 4) := by
-    rw [hJ, Fintype.card_sigma]
+    show Fintype.card (Σ a : Y, Σ s : Bool,
+        {b // b ∈ flipsAt ME code i (tic (if s then a else a + (y₂ - y₁))) x₀
+          (fill (fun _ ↦ Database.empty) i x₁ a)} × Bool × Bool) = _
+    rw [Fintype.card_sigma]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     rw [Fintype.card_sigma, Fintype.sum_bool]
     simp [Fintype.card_prod, Fintype.card_bool, Fintype.card_coe]
