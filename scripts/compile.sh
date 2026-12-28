@@ -21,7 +21,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "neg-2058-poseidon" ] && CANDIDATE="pqs-partgap" # pqs partition gap alias
 [ "$CANDIDATE" = "wave2-ve-norm-one" ] && CANDIDATE="ve-wots-piecewise" # ve wots elaboration alias
 [ "$CANDIDATE" = "go-ve-challengeof" ] && CANDIDATE="ve-wots-lanec-comp" # ve wots laneC alias
-[ "$CANDIDATE" = "wave2-ve-laneb-geo" ] && CANDIDATE="ve-wots-laneb-geo" # ve wots laneB geo alias
+[ "$CANDIDATE" = "wave2-ve-laneb-geo" ] && CANDIDATE="pqs-combound-growth" # pqs combound growth alias
 [ "$CANDIDATE" = "wave2-ve-probe-comp" ] && CANDIDATE="ve-wots-probe-comp" # ve wots laneC2 probe alias
 [ "$CANDIDATE" = "wave2-ve-wots-step" ] && CANDIDATE="ve-wots-probe-step" # ve wots laneD step alias
 [ "$CANDIDATE" = "wave2-ve-wots-idx" ] && CANDIDATE="ve-wots-probe-idx" # ve wots laneA2 idx alias
@@ -88,6 +88,14 @@ elif [ "$CANDIDATE" = "pqs-partgap" ]; then
   timeout 3600 lake build VCVio.OracleComp.QueryTracking.QueryBound.Partition >>"$LOG" 2>&1
   CODE=$?
   echo "--- partgap-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
+elif [ "$CANDIDATE" = "pqs-combound-growth" ]; then
+  echo "=== build VCVio.Quantum.VC.Proof.Commutativity VCVio.Quantum.Oracle.Compressed.Action VCVio.CryptoFoundations.MerkleTree.Salted.Commutativity" | tee -a "$LOG"
+  timeout 3600 lake build VCVio.Quantum.VC.Proof.Commutativity VCVio.Quantum.Oracle.Compressed.Action VCVio.CryptoFoundations.MerkleTree.Salted.Commutativity >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- combound-growth-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
     run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
