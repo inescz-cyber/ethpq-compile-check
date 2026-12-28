@@ -418,8 +418,12 @@ abbrev EnvT (k : ℕ) (X Y Cm Z : Type) [Fintype X] [DecidableEq X] [Fintype Y] 
 noncomputable instance instDecidableEqEnvT : DecidableEq (EnvT k X Y Cm Z) :=
   Classical.decEq _
 
+instance instFiniteEnvT : Finite (EnvT k X Y Cm Z) := by
+  unfold EnvT extIn oIn
+  infer_instance
+
 noncomputable instance instFintypeEnvT : Fintype (EnvT k X Y Cm Z) :=
-  Classical.decEq _ |>.elim (fun _ => Fintype.ofFinite _)
+  Fintype.ofFinite _
 
 /-- Preparation Kraus operator: answer basis `t` at `(i, x₁)` maps to the
 difference witness with extraction tuple `tic (t - y₁)`; every other input
