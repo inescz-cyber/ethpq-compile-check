@@ -431,7 +431,7 @@ noncomputable def prepK (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm) (y�
     Matrix.single (outBas x₀ ν₁ (tic y₁) s) s 1
 
 
-theorem inBas_injective (i : Fin k) (x₁ : X) : Function.Injective (inBas (Z := Z) i x₁) :=
+theorem inBas_injective (i : Fin k) (x₁ : X) : Function.Injective (inBas (Cm := Cm) (Z := Z) i x₁) :=
   fun t t' h => congrArg (fun e : EnvT k X Y Cm Z => (e.1.2 : X × Y).2) h
 
 theorem prepK_apply_inBas (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm) (y₁ ν₁ ν₂ : Y)
@@ -440,18 +440,19 @@ theorem prepK_apply_inBas (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm) (y
       (Real.sqrt 2 : ℂ)⁻¹ * ((if r = outBas x₀ ν₁ (tic (t - y₁)) (inBas i x₁ y₁) then 1 else 0) -
         (if r = outBas x₀ ν₂ (tic (t - y₁)) (inBas i x₁ y₁) then 1 else 0)) := by
   classical
-  have hinj := inBas_injective (Z := Z) i x₁
+  have hinj := inBas_injective (Cm := Cm) (Z := Z) i x₁
   unfold prepK
   simp only [Matrix.add_apply, Matrix.sum_apply, Matrix.sub_apply, Matrix.smul_apply,
     Matrix.single_apply, smul_eq_mul]
-  rw [Finset.sum_eq_single t]
-  · rw [Finset.sum_eq_zero]
-    · split_ifs <;> simp_all <;> ring
-    · intro s hs
-      rw [Finset.mem_sdiff] at hs
-      have hne : s ≠ inBas i x₁ t :=
-        fun h => hs.2 (Finset.mem_image.mpr ⟨t, Finset.mem_univ _, h.symm⟩)
-      simp [hne]
+  have h2 : (∑ s ∈ Finset.univ \ Finset.univ.image (inBas i x₁),
+      (if outBas x₀ ν₁ (tic y₁) s = r ∧ s = inBas i x₁ t then (1 : ℂ) else 0)) = 0 := by
+    refine Finset.sum_eq_zero fun s hs => ?_
+    rw [Finset.mem_sdiff] at hs
+    have hne : s ≠ inBas i x₁ t :=
+      fun h => hs.2 (Finset.mem_image.mpr ⟨t, Finset.mem_univ _, h.symm⟩)
+    simp [hne]
+  rw [h2, add_zero, Finset.sum_eq_single t]
+  · split_ifs <;> simp_all <;> ring
   · intro t' _ ht'
     have hne : inBas i x₁ t' ≠ inBas i x₁ t := fun h => ht' (hinj h)
     simp [hne]
@@ -466,17 +467,20 @@ theorem prepK_apply_not (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm) (y�
   unfold prepK
   simp only [Matrix.add_apply, Matrix.sum_apply, Matrix.sub_apply, Matrix.smul_apply,
     Matrix.single_apply, smul_eq_mul]
-  rw [Finset.sum_eq_zero]
-  · rw [Finset.sum_eq_single a]
-    · split_ifs <;> simp_all
-    · intro s _ hs
-      exact fun _ => hs
-    · intro h
-      exact h (Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, ha⟩)
-  · intro t _
+  have h1 : (∑ t : Y, ((Real.sqrt 2 : ℂ)⁻¹ *
+        (if outBas x₀ ν₁ (tic (t - y₁)) (inBas i x₁ y₁) = r ∧ inBas i x₁ t = a then (1 : ℂ) else 0) -
+      (Real.sqrt 2 : ℂ)⁻¹ *
+        (if outBas x₀ ν₂ (tic (t - y₁)) (inBas i x₁ y₁) = r ∧ inBas i x₁ t = a then (1 : ℂ) else 0))) = 0 := by
+    refine Finset.sum_eq_zero fun t _ => ?_
     have hne : inBas i x₁ t ≠ a :=
       fun h => ha (Finset.mem_image.mpr ⟨t, Finset.mem_univ _, h⟩)
     simp [hne]
+  rw [h1, zero_add, Finset.sum_eq_single a]
+  · split_ifs <;> simp_all
+  · intro s _ hs
+    simp [hs]
+  · intro h
+    exact absurd (Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, ha⟩) h
 
 theorem sum_ite_mul_ite {ι : Type} [Fintype ι] [DecidableEq ι] (p q : ι) :
     ∑ r, (if r = p then (1 : ℂ) else 0) * (if r = q then 1 else 0) =
@@ -552,7 +556,7 @@ theorem prepK_kraus (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm) (htic : 
       simp [hpp, hqq, hpq, hqp]
       norm_num
     · have hne : inBas i x₁ t ≠ inBas i x₁ t' :=
-        fun hh => h (inBas_injective (Z := Z) i x₁ hh)
+        fun hh => h (inBas_injective (Cm := Cm) (Z := Z) i x₁ hh)
       simp [hpp, hqq, hpq, hqp, h, hne]
   · obtain ⟨t, rfl⟩ := ha
     have hb' : b ∉ Finset.univ.image (inBas i x₁) := by
@@ -564,11 +568,11 @@ theorem prepK_kraus (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm) (htic : 
     have hp : (outBas x₀ ν₁ (tic (t - y₁)) (inBas i x₁ y₁) : ((X × Y) × (TpIC k Cm × Z)) × EnvT k X Y Cm Z) ≠
         outBas x₀ ν₁ (tic y₁) b :=
       fun h => hb' (Finset.mem_image.mpr ⟨y₁, Finset.mem_univ _,
-        (congrArg (fun e : ((X × Y) × (TpIC k Cm × Z)) × EnvT k X Y Cm Z => e.2) h).symm⟩)
+        (show inBas i x₁ y₁ = b from (congrArg Prod.snd h).symm)⟩)
     have hq : (outBas x₀ ν₂ (tic (t - y₁)) (inBas i x₁ y₁) : ((X × Y) × (TpIC k Cm × Z)) × EnvT k X Y Cm Z) ≠
         outBas x₀ ν₁ (tic y₁) b :=
       fun h => hb' (Finset.mem_image.mpr ⟨y₁, Finset.mem_univ _,
-        (congrArg (fun e : ((X × Y) × (TpIC k Cm × Z)) × EnvT k X Y Cm Z => e.2) h).symm⟩)
+        (show inBas i x₁ y₁ = b from (congrArg Prod.snd h).symm)⟩)
     simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, prepK_apply_inBas,
       prepK_apply_not _ _ _ _ _ _ _ _ hb', Matrix.one_apply_ne hne]
     refine Finset.sum_eq_zero fun r _ => ?_
@@ -585,10 +589,12 @@ theorem prepK_kraus (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm) (htic : 
       fun h => ha' (Finset.mem_image.mpr ⟨t, Finset.mem_univ _, h.symm⟩)
     have hp : (outBas x₀ ν₁ (tic y₁) a : ((X × Y) × (TpIC k Cm × Z)) × EnvT k X Y Cm Z) ≠
         outBas x₀ ν₁ (tic (t - y₁)) (inBas i x₁ y₁) :=
-      fun h => ha' (Finset.mem_image.mpr ⟨y₁, Finset.mem_univ _, congrArg (fun e : ((X × Y) × (TpIC k Cm × Z)) × EnvT k X Y Cm Z => e.2) h⟩)
+      fun h => ha' (Finset.mem_image.mpr ⟨y₁, Finset.mem_univ _,
+        (show inBas i x₁ y₁ = a from congrArg Prod.snd h)⟩)
     have hq : (outBas x₀ ν₁ (tic y₁) a : ((X × Y) × (TpIC k Cm × Z)) × EnvT k X Y Cm Z) ≠
         outBas x₀ ν₂ (tic (t - y₁)) (inBas i x₁ y₁) :=
-      fun h => ha' (Finset.mem_image.mpr ⟨y₁, Finset.mem_univ _, congrArg (fun e : ((X × Y) × (TpIC k Cm × Z)) × EnvT k X Y Cm Z => e.2) h⟩)
+      fun h => ha' (Finset.mem_image.mpr ⟨y₁, Finset.mem_univ _,
+        (show inBas i x₁ y₁ = a from congrArg Prod.snd h)⟩)
     simp only [Matrix.mul_apply, Matrix.conjTranspose_apply,
       prepK_apply_not _ _ _ _ _ _ _ _ ha', prepK_apply_inBas, Matrix.one_apply_ne hne]
     refine Finset.sum_eq_zero fun r _ => ?_
@@ -619,7 +625,7 @@ theorem prepK_kraus (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm) (htic : 
     · subst h; simp
     · have hne : (outBas x₀ ν₁ (tic y₁) a : ((X × Y) × (TpIC k Cm × Z)) × EnvT k X Y Cm Z) ≠
           outBas x₀ ν₁ (tic y₁) b :=
-        fun hh => h (congrArg (fun e : ((X × Y) × (TpIC k Cm × Z)) × EnvT k X Y Cm Z => e.2) hh)
+        fun hh => h (show a = b from congrArg Prod.snd hh)
       simp [h, hne]
 
 /-- The one-query witness program. -/
@@ -636,9 +642,8 @@ theorem prog_isTotalQueryBound (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k C
     (htic : Function.Injective tic) (y₁ ν₁ ν₂ : Y) (hν : ν₁ ≠ ν₂) :
     (prog (Z := Z) i x₁ x₀ tic htic y₁ ν₁ ν₂ hν).IsTotalQueryBound 1 := by
   rw [prog]
-  unfold QuantumComp₂.queryBind
-  rw [QuantumComp.isTotalQueryBound_queryBind_iff]
-  refine ⟨by norm_num, fun r => ?_⟩
+  refine (QuantumComp.isTotalQueryBound_queryBind_iff (Sum.inl ()) (QReg.of Unit)
+    (Equiv.refl _) _ 1).mpr ⟨by norm_num, fun r => ?_⟩
   apply?
 
 variable {Dm : Fin k → Type} (ME : MultiExtractor k Cm Dm (Fin k → Database X Y))
@@ -703,20 +708,21 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
     subst hbb
     have hss : s = s' := by
       have hr := htic htic'
-      cases s <;> cases s' <;> simp_all
-      · exact absurd (eq_add_of_sub_eq (by simpa using hr.symm)) (by simp [hδ])
-      · exact absurd (eq_add_of_sub_eq (by simpa using hr)) (by simp [hδ])
+      cases s <;> cases s' <;> simp_all [hδ]
     subst hss
     have huu : u = u' := by
-      cases u <;> cases u' <;> simp_all
-      · exact absurd (add_right_cancel hνb) hν
-      · exact absurd (add_right_cancel hνb).symm hν
+      cases u <;> cases u' <;> simp_all [hν]
     subst huu
+    have hbne : gcode ME code (tic (if s then a else a + (y₂ - y₁)))
+          (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b) ≠
+        gcode ME code (tic (if s then a else a + (y₂ - y₁)))
+          (fill (fun _ ↦ Database.empty) i x₁ a) :=
+      (Finset.mem_filter.mp hb).2
     have hww : w = w' := by
-      cases w <;> cases w' <;> simp_all [flipsAt] at hb ⊢
-      · exact absurd hz.symm hb
-      · exact absurd hz hb
-    subst hww
+      cases w <;> cases w' <;> simp_all
+      · exact absurd hz.symm hbne
+      · exact absurd hz hbne
+    cases hww
     rfl
   have hvec : comDefect (compressedVCOracle k X Y) ME code (QReg.of (EnvT k X Y Cm Z)) i *ᵥ
         psi (Z := Z) i x₁ x₀ tic y₁ y₂ ν₁ ν₂ =
