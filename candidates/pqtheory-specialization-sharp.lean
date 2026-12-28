@@ -163,11 +163,12 @@ theorem result :
     have hcdeg : c.natDegree = d := by
       rw [hc, natDegree_rootPoly, hroots_card]
     have hcoeff1 : A.coeff 1 = c := by
-      simp [hAdef, coeff_add, coeff_C_mul, coeff_C]
+      simp [hAdef, coeff_add, coeff_C_mul, coeff_C, coeff_one]
     have hcoeff_gt : ∀ n : ℕ, 1 < n → A.coeff n = 0 := by
       intro n hn
-      simp [hAdef, coeff_add, coeff_C_mul, coeff_X, coeff_C,
-        show ¬(1 = n) by omega, show ¬(n = 0) by omega]
+      simp [hAdef, coeff_add, coeff_C_mul, coeff_X, coeff_C, coeff_one,
+        show ¬(1 = n) by omega, show ¬(n = 0) by omega,
+        show ¬(0 = n) by omega]
     have hAdeg : A.natDegree = 1 :=
       le_antisymm
         (natDegree_le_iff_coeff_eq_zero.mpr fun n hn => hcoeff_gt n hn)
