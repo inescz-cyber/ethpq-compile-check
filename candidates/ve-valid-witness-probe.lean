@@ -49,10 +49,8 @@ Adapted from leanVM `Proofs/fast/Fast/Field.lean` (`wide`, `clmulWide`,
 `wide_clmul`) at the pinned revision; definitions are local to this bundle
 so no `Fast` module is imported. -/
 
-/-- The 128-bit word `hi·x^64 + lo`. -/
 def wide (hi lo : UInt64) : BitVec 128 := hi.toBitVec ++ lo.toBitVec
 
-/-- `K.clmul` on 128-bit vectors: `acc` plus `a`'s low `n` bits times `b`. -/
 def clmulWide : Nat → BitVec 64 → BitVec 128 → BitVec 128 → BitVec 128
   | 0, _, _, acc => acc
   | n + 1, a, b, acc => clmulWide n (a >>> 1) (b <<< 1) (if a.getLsbD 0 then acc ^^^ b else acc)
@@ -69,7 +67,6 @@ theorem wide_xor (h l h' l' : UInt64) : wide (h ^^^ h') (l ^^^ l') = wide h l ^^
 
 theorem wide_zero : wide 0 0 = 0 := rfl
 
-/-- The accumulator moved up `j` bits, `0 < j < 64`. -/
 theorem wide_shiftLeft (hi lo s t : UInt64) {j : Nat} (hs : s.toNat = 64 - j) (ht : t.toNat = j)
     (h0 : 0 < j) (h : j < 64) :
     wide ((hi <<< t) ||| (lo >>> s)) (lo <<< t) = wide hi lo <<< j := by
@@ -88,12 +85,10 @@ theorem wide_shiftLeft (hi lo s t : UInt64) {j : Nat} (hs : s.toNat = 64 - j) (h
     · simp [h1, hi', h2, show ¬i - 64 < j by omega, show ¬i < j by omega,
         show i - 64 < 64 by omega, BitVec.getLsbD_of_ge lo.toBitVec (i - j) (by omega)]
 
-/-- `b·x^j`, `0 < j < 64`. -/
 theorem wide_shiftLeft_zero (b s t : UInt64) {j : Nat} (hs : s.toNat = 64 - j)
     (ht : t.toNat = j) (h0 : 0 < j) (h : j < 64) : wide (b >>> s) (b <<< t) = wide 0 b <<< j := by
   simpa using wide_shiftLeft 0 b s t hs ht h0 h
 
-/-- A word masked by `0 - (a &&& 1)`: kept if `a`'s bit `0` is set, else zero. -/
 theorem and_mask (x a : UInt64) :
     x &&& (0 - (a &&& 1)) = if a.toBitVec.getLsbD 0 then x else 0 := by
   have h1 : a &&& 1 = if a.toBitVec.getLsbD 0 then 1 else 0 := by
@@ -108,7 +103,6 @@ theorem and_mask (x a : UInt64) :
       BitVec.and_allOnes]
   · simp
 
-/-- `K.clmul` is `clmulWide` on 128-bit words. -/
 theorem wide_clmul (n : Nat) (a bhi blo hi lo : UInt64) :
     wide (K.clmul n a bhi blo hi lo).1 (K.clmul n a bhi blo hi lo).2 =
       clmulWide n a.toBitVec (wide bhi blo) (wide hi lo) := by
@@ -130,7 +124,6 @@ section Bridge
 
 open BinaryField Polynomial
 
-/-- Polynomials of bit vectors determine them. -/
 theorem bitVec_toPoly_injective {w : Nat} : Function.Injective (toPoly (w := w)) := by
   intro x y hxy
   apply BitVec.eq_of_getLsbD_eq
@@ -142,7 +135,6 @@ theorem bitVec_toPoly_injective {w : Nat} : Function.Injective (toPoly (w := w))
   rw [hx, hy] at this
   cases hxk : x.getLsbD k <;> cases hyk : y.getLsbD k <;> simp_all
 
-/-- A word, widened, is the pair `(0, b)`. -/
 theorem wide_zero_left (b : UInt64) : wide 0 b = zeroExtendTo (w := 128) b.toBitVec := by
   apply BitVec.eq_of_getLsbD_eq
   intro k hk
@@ -151,7 +143,6 @@ theorem wide_zero_left (b : UInt64) : wide 0 b = zeroExtendTo (w := 128) b.toBit
   · simp [hk]
   · simp [BitVec.getLsbD_of_ge b.toBitVec k (by omega)]
 
-/-- The product by the reduction constant, as shifts. -/
 theorem carryLessMul_reductionConstant (h : UInt64) :
     carryLessMul (w := 128) h.toBitVec BF64.reductionConstant =
       wide (K.tailHigh h) (K.tailLow h) := by
@@ -173,7 +164,6 @@ theorem carryLessMul_reductionConstant (h : UInt64) :
     toPoly_zeroExtendTo _ (show 64 ≤ 128 by omega)]
   ring
 
-/-- `K.reduce` is `BF64.reduce`, on the 128-bit value of the words `(hi, lo)`. -/
 theorem reduce_wide (hi lo : UInt64) :
     (K.reduce hi lo).toBitVec = BF64.reduce (wide hi lo) := by
   have hhigh : ∀ hi lo : UInt64, BF64.highHalf (wide hi lo) = hi.toBitVec := fun hi lo ↦ by
@@ -192,7 +182,6 @@ theorem reduce_wide (hi lo : UInt64) :
   simp only [K.reduce, UInt64.toBitVec_xor]
   ac_rfl
 
-/-- `Fin.foldl n f x` from index `i` on: a loop with equations of its own. -/
 def foldlFrom {α : Type} (n : Nat) (f : α → Fin n → α) (x : α) (i : Nat) : α :=
   if h : i < n then foldlFrom n f (f x ⟨i, h⟩) (i + 1) else x
 termination_by n - i
@@ -217,7 +206,6 @@ theorem foldlFrom_succ {α : Type} {n : Nat} (f : α → Fin (n + 1) → α) (x 
     rw [foldlFrom_lt, foldlFrom_self, foldlFrom_self]
 termination_by n - i
 
-/-- `Fin.foldl` is the loop from `0`. -/
 theorem foldl_eq_foldlFrom {α : Type} (n : Nat) (f : α → Fin n → α) (x : α) :
     Fin.foldl n f x = foldlFrom n f x 0 := by
   induction n generalizing x with
@@ -244,10 +232,8 @@ theorem clmulWide_eq_foldlFrom (a b : BitVec 64) (n i : Nat) (hn : i + n = 64)
 
 end Bridge
 
-/-- A `K` word as CompPoly's `BF64`. -/
 def toBF (a : K) : BF64 := BF64.ofBitVec a.lane.toBitVec
 
-/-- A `BF64` word as a `K` word. -/
 def ofBF (a : BF64) : K := ⟨UInt64.ofBitVec a.toBitVec⟩
 
 @[simp] theorem ofBF_toBF (a : K) : ofBF (toBF a) = a := rfl
@@ -327,7 +313,6 @@ instance : NatCast K := ⟨fun n ↦ if n % 2 = 0 then 0 else 1⟩
 instance : IntCast K := ⟨Int.castDef⟩
 instance : Div K := ⟨fun a b ↦ a * b⁻¹⟩
 
-/-- `K` is a field: each law is `BF64`'s, through `toBF`. -/
 instance instFieldK : Field K where
   add_assoc a b c := by apply toBF_injective; simp only [toBF_add, add_assoc]
   zero_add a := by apply toBF_injective; simp only [toBF_add, toBF_zero, zero_add]
@@ -362,10 +347,8 @@ instance instFieldK : Field K where
   qsmul := (Rat.castRec · * ·)
   nnqsmul := (NNRat.castRec · * ·)
 
-/-- The bits of a `K` word: bit `i` is the coefficient of `x^i`. -/
 def kToBitVec (a : K) : BitVec 64 := a.lane.toBitVec
 
-/-- The `K` word of 64 bits. -/
 def kOfBitVec (v : BitVec 64) : K := ⟨⟨v⟩⟩
 
 theorem K.lane_injective : Function.Injective K.lane := fun a b h ↦ by
@@ -374,7 +357,6 @@ theorem K.lane_injective : Function.Injective K.lane := fun a b h ↦ by
   cases h
   rfl
 
-/-- `K` enumerated through its bits. -/
 def kEquivFin : K ≃ Fin (2 ^ 64) where
   toFun a := (kToBitVec a).toFin
   invFun i := kOfBitVec (BitVec.ofFin i)
@@ -383,19 +365,16 @@ def kEquivFin : K ≃ Fin (2 ^ 64) where
 
 instance : Finite K := Finite.of_equiv (Fin (2 ^ 64)) kEquivFin.symm
 
-/-- A proof-only enumeration of `K`. -/
 noncomputable instance instFintypeK : Fintype K := Fintype.ofFinite K
 
 theorem K.card : Fintype.card K = 2 ^ 64 := by
   rw [Fintype.card_congr kEquivFin, Fintype.card_fin]
 
-/-- `|Kˣ| = 2^64 - 1`, factored into its seven primes. -/
 theorem card_sub_one_factorization :
     (2 : Nat) ^ 64 - 1 = 3 * 5 * 17 * 257 * 641 * 65537 * 6700417 := by norm_num
 
 theorem g_ne_zero : g ≠ 0 := by decide
 
-/-- Lagrange: `g^(2^64-1) = 1`. -/
 theorem g_pow_card_sub_one : g ^ (2 ^ 64 - 1) = 1 := by
   have h := FiniteField.pow_card_sub_one_eq_one g g_ne_zero
   simp only [K.card] at h
@@ -409,7 +388,6 @@ theorem g_pow_div_641_ne_one : g ^ ((2 ^ 64 - 1) / 641) ≠ 1 := by decide +kern
 theorem g_pow_div_65537_ne_one : g ^ ((2 ^ 64 - 1) / 65537) ≠ 1 := by decide +kernel
 theorem g_pow_div_6700417_ne_one : g ^ ((2 ^ 64 - 1) / 6700417) ≠ 1 := by decide +kernel
 
-/-- `g` generates `Kˣ`: its order is exactly `2^64 - 1`. -/
 theorem orderOf_g : orderOf g = 2 ^ 64 - 1 := by
   refine orderOf_eq_of_pow_and_pow_div_prime g_pow_card_sub_one
     fun p hp hdvd ↦ ?_
@@ -421,12 +399,10 @@ theorem orderOf_g : orderOf g = 2 ^ 64 - 1 := by
     g_pow_div_257_ne_one, g_pow_div_641_ne_one, g_pow_div_65537_ne_one,
     g_pow_div_6700417_ne_one]
 
-/-- Distinct indices below `2^64 - 1` are distinct addresses. -/
 theorem gpow_injOn : Set.InjOn addressOfIndex (Set.Iio (2 ^ 64 - 1)) := by
   rw [← orderOf_g]
   exact pow_injOn_Iio_orderOf
 
-/-- `0` is not an address: no power of `g` vanishes. -/
 theorem gpow_ne_zero (i : Nat) : addressOfIndex i ≠ 0 := pow_ne_zero i g_ne_zero
 
 /-! ## Address indices
@@ -436,7 +412,6 @@ Adapted from leanVM `LeanVM/Semantics/Lemmas.lean` (`gLog?_spec`,
 `LeanVM/Protocol/Extraction/Run.lean` (`gLogIn_powIndex`,
 `boundaryOK_iff`) at the pinned revision. -/
 
-/-- The specification of `addressIndex?` below `2^63` cells. -/
 theorem gLog?_spec {κ : Nat} (hκ : κ < 64) {a : K} {i : Fin (2 ^ κ)} :
     addressIndex? κ a = some i ↔ a = addressOfIndex i := by
   unfold addressIndex?
@@ -454,7 +429,6 @@ theorem gLog?_spec {κ : Nat} (hκ : κ < 64) {a : K} {i : Fin (2 ^ κ)} :
       exact congrArg some (Fin.ext (gpow_injOn hj hi' (hc.symm.trans hi)))
   · exact ⟨fun hi ↦ (nomatch hi), fun hi ↦ absurd ⟨i, hi⟩ h⟩
 
-/-- `addressIndex?` fails exactly on non-addresses. -/
 theorem gLog?_eq_none_iff {κ : Nat} {a : K} :
     addressIndex? κ a = none ↔ ∀ i : Fin (2 ^ κ), a ≠ addressOfIndex i := by
   unfold addressIndex?
@@ -462,12 +436,10 @@ theorem gLog?_eq_none_iff {κ : Nat} {a : K} :
   · exact ⟨fun hn ↦ (nomatch hn), fun hn ↦ absurd h (not_exists.mpr hn)⟩
   · exact ⟨fun _ ↦ not_exists.mp h, fun _ ↦ rfl⟩
 
-/-- Reading at the address of index `i` gives word `i`. -/
 theorem read_gpow {κ : Nat} (hκ : κ < 64) (L : MemoryImage κ) (i : Fin (2 ^ κ)) :
     L.read (addressOfIndex i) = some (L i) := by
   rw [MemoryImage.read, (gLog?_spec hκ).mpr rfl, Option.map_some]
 
-/-- The lanes of the powers `g^j`, `j < 2^64 - 1`, are distinct. -/
 theorem lane_gpow_inj {i j : Nat} (hi : i < 2 ^ 64 - 1) (hj : j < 2 ^ 64 - 1)
     (h : (addressOfIndex i).lane = (addressOfIndex j).lane) : i = j :=
   gpow_injOn hi hj (K.lane_injective h)
@@ -503,7 +475,6 @@ theorem powIndexFrom_of_mem :
           have := lane_gpow_inj (by omega) (by omega) hl; omega,
         Std.HashMap.getElem?_insert_self]
 
-/-- The index lookup is `addressIndex?` on at most `2^63` words. -/
 theorem gLogIn_powIndex {κ : Nat} (hκ : κ < 64) (a : K) :
     gLogIn (powIndex κ) κ a = addressIndex? κ a := by
   have hb : 2 ^ κ ≤ 2 ^ 63 := Nat.pow_le_pow_right (by norm_num) (by omega)
@@ -518,7 +489,6 @@ theorem gLogIn_powIndex {κ : Nat} (hκ : κ < 64) (a : K) :
       powIndexFrom_of_not _ 0 _ fun j _ hj hl ↦ h ⟨⟨j, by omega⟩, (K.lane_injective hl).symm⟩,
       Std.HashMap.getElem?_empty]
 
-/-- The Boolean boundary is `HoldsPublicInput`. -/
 theorem boundaryOK_iff {prog : LeanIsaProgram} (input : PublicInput) (t : Execution prog) :
     boundaryOK input t = true ↔ HoldsPublicInput input t := by
   unfold boundaryOK HoldsPublicInput
@@ -623,7 +593,6 @@ theorem stepsFrom_some {prog : LeanIsaProgram} {κ : Nat} (hκ : κ < 64)
       rw [hcount_run]
       omega
 
-/-- The six opcode counts of a successful run sum to its length. -/
 theorem sum_opcodeCountInRun {prog : LeanIsaProgram} {κ : Nat} (img : MemoryImage κ) :
     ∀ (n : Nat) (r rf : Registers K), run prog img n r = some rf →
       opcodeCountInRun prog img .xor n r + opcodeCountInRun prog img .mulNative n r +
@@ -659,7 +628,6 @@ theorem sum_opcodeCountInRun {prog : LeanIsaProgram} {κ : Nat} (img : MemoryIma
 
 /-! ### Rows fit the layout window -/
 
-/-- One step pushes one row on one table and leaves the rest. -/
 theorem tabs_stepRows {κ : Nat} (memIdx : Std.HashMap UInt64 Nat) (img : MemoryImage κ)
     (acc : Prover.Rows) (st : Prover.Step) (hsize : acc.tabs.size = 6) :
     (Prover.stepRows memIdx img acc st).tabs.size = 6 ∧
@@ -697,7 +665,6 @@ theorem tabs_foldl {κ : Nat} (memIdx : Std.HashMap UInt64 Nat) (img : MemoryIma
     simp only [List.foldl_cons, List.length_cons] at *
     omega
 
-/-- The bytecode has `16 · 2^logSize` words. -/
 theorem bytecodeWords_length (prog : LeanIsaProgram) :
     (bytecodeWords prog).length = 2 ^ (prog.logSize + 4) := by
   unfold bytecodeWords
@@ -706,15 +673,14 @@ theorem bytecodeWords_length (prog : LeanIsaProgram) :
   ring
 
 theorem log2Strict_two_pow (k : Nat) : log2Strict (2 ^ k) = some k := by
-  unfold log2Strict
+  unfold log2Strict LeanVM.bitLength
   rw [ite_eq_left]
-  · congr 1
-    exact?
-  · constructor
-    · exact Nat.two_pow_pos k
-    · exact?
+  · rw [ite_eq_right (Nat.two_pow_pos k).ne']
+    simp
+  · refine ⟨Nat.two_pow_pos k, ?_⟩
+    rw [Nat.and_two_pow_sub_one_eq_mod]
+    simp
 
-/-- `buildLayout` accepts sizes in its window. -/
 theorem buildLayout_isSome {prog : LeanIsaProgram} {κ : Nat}
     (hmem : minLogMem ≤ κ ∧ κ ≤ maxLogMem)
     (rows : List Nat) (hrows_len : rows.length = 6)
@@ -771,7 +737,13 @@ theorem result : ∀ c : LeanVM.CompletenessChoice, c.Valid →
     sum_opcodeCountInRun t.memory t.stepCount Registers.initial (Registers.final prog) hrun
   have hheight : ∀ op, t.opcodeCount op ≤ 2 ^ log2Ceil (t.opcodeCount op) := by
     intro op
-    exact?
+    by_cases hle : t.opcodeCount op ≤ 1
+    · interval_cases h : t.opcodeCount op <;> decide
+    · have h2 : 2 ≤ t.opcodeCount op := by omega
+      unfold LeanVM.log2Ceil LeanVM.bitLength
+      rw [ite_eq_right (by omega : t.opcodeCount op - 1 ≠ 0)]
+      have hlt := Nat.lt_pow_succ_log_self (by norm_num : 1 < 2) (t.opcodeCount op - 1)
+      omega
   have hkeccakHeight : t.opcodeCount .keccak ≤
       2 ^ max (log2Ceil (t.opcodeCount .keccak)) 9 :=
     le_trans (hheight .keccak)
@@ -799,7 +771,6 @@ theorem result : ∀ c : LeanVM.CompletenessChoice, c.Valid →
     generalize 2 ^ log2Ceil (t.opcodeCount .jump) = e at *
     generalize 2 ^ max (log2Ceil (t.opcodeCount .keccak)) 9 = f at *
     generalize 2 ^ t.logMemorySize = gg at *
-    generalize 2 ^ prog.logSize = hh at *
     omega
   -- the rows: six tables, each at most one row per step
   set acc := Prover.rowsOf (powIndex t.logMemorySize) t.memory prog.logSize steps with hacc
@@ -809,7 +780,7 @@ theorem result : ∀ c : LeanVM.CompletenessChoice, c.Valid →
         Array.replicate (2 ^ prog.logSize) 1⟩ := by
     rw [hacc]
     unfold Prover.rowsOf
-    rw [Array.foldl_eq_foldl_toList]
+    rw [← Array.foldl_toList]
   have htabs := tabs_foldl (powIndex t.logMemorySize) t.memory steps.toList
     ⟨Array.replicate 6 #[], Array.replicate (2 ^ t.logMemorySize) 1,
       Array.replicate (2 ^ prog.logSize) 1⟩ (by simp)
@@ -854,10 +825,3 @@ theorem result : ∀ c : LeanVM.CompletenessChoice, c.Valid →
 end Contribution
 
 #print axioms Contribution.result
-#print log2Ceil
-#print bitLength
-#check @Array.foldl_toList
-#check @List.foldl_toArray
-example (n : Nat) : n ≤ 2 ^ log2Ceil n := by apply?
-example (k : Nat) : bitLength (2 ^ k) = k + 1 := by apply?
-example (k : Nat) : 2 ^ k &&& (2 ^ k - 1) = 0 := by apply?
