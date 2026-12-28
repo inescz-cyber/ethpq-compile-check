@@ -868,7 +868,7 @@ theorem mul_choose_two_le_of_pinned (domain : ι ↪ F) (E : Finset (F × F)) (M
   have hsigma : #(E.sigma fun c => (pr c).powersetCard 2) =
       ∑ c ∈ E, (#(pr c)).choose 2 := by
     rw [Finset.card_sigma]
-    exact Finset.sum_congr rfl fun c _ => Finset.card_powersetCard
+    exact Finset.sum_congr rfl fun c _ => by rw [Finset.card_powersetCard]
   have hinj : Set.InjOn (fun x : Sigma fun _ : F × F => Finset ι => x.2)
       (E.sigma fun c => (pr c).powersetCard 2) := by
     intro x hx y hy hxy
@@ -906,7 +906,7 @@ theorem mul_choose_two_le_of_pinned (domain : ι ↪ F) (E : Finset (F × F)) (M
   calc #E * tt.choose 2 ≤ ∑ c ∈ E, (#(pr c)).choose 2 := hsum
     _ = #(E.sigma fun c => (pr c).powersetCard 2) := hsigma.symm
     _ ≤ #(M.powersetCard 2) := Finset.card_le_card_of_injOn _ hmaps hinj
-    _ = (#M).choose 2 := Finset.card_powersetCard
+    _ = (#M).choose 2 := by rw [Finset.card_powersetCard]
 
 /-- The numerical inequality behind the sharpening, for `tt ≥ 2`:
 `C(e + tt, 2) ≤ C(e + 2, 2) * C(tt, 2)`. Induction on `e`; the step needs
@@ -919,16 +919,20 @@ theorem choose_add_le_mul_choose (e tt : ℕ) (htt : 2 ≤ tt) :
   | succ e ih =>
     have hC : u + 1 ≤ (u + 2).choose 2 := by
       have h := Nat.choose_succ_succ (u + 1) 1
-      simp only [Nat.choose_one_right, show (1 + 1 : ℕ) = 2 from rfl] at h
+      simp only [Nat.choose_one_right] at h
+      have h' : (u + 2).choose 2 = (u + 1) + (u + 1).choose 2 := h
       omega
     have h1 := Nat.choose_succ_succ (e + (u + 2)) 1
     have h2 := Nat.choose_succ_succ (e + 2) 1
-    simp only [Nat.choose_one_right, show (1 + 1 : ℕ) = 2 from rfl] at h1 h2
+    simp only [Nat.choose_one_right] at h1 h2
+    have h1' : ((e + (u + 2)) + 1).choose 2 =
+        (e + (u + 2)) + (e + (u + 2)).choose 2 := h1
+    have h2' : ((e + 2) + 1).choose 2 = (e + 2) + (e + 2).choose 2 := h2
     have hmul : (e + 2) * (u + 1) ≤ (e + 2) * (u + 2).choose 2 :=
       Nat.mul_le_mul_left _ hC
     have hexp : (e + 2) * (u + 1) = e * u + e + 2 * u + 2 := by ring
-    show ((e + (u + 2)) + 1).choose 2 ≤ ((e + 2) + 1).choose 2 * (u + 2).choose 2
-    rw [h1, h2, add_mul]
+    rw [show e + 1 + (u + 2) = (e + (u + 2)) + 1 by ring,
+      show e + 1 + 2 = (e + 2) + 1 by ring, h1', h2', add_mul]
     omega
 
 open Classical in
@@ -958,7 +962,7 @@ theorem caseI_count_choose [Fintype F] (domain : ι ↪ F) {t : ℕ} (f g : Fin 
     intro c i hi r
     exact (mem_interleavedAgreementSet domain f g c.1 c.2 (Pf c) i).mp hi r
   have hTcard : ∀ c ∈ E, A ≤ #(T c) := fun c hc => (hPf c hc).2.1
-  have hdegL : ∀ c, (L c).degree ≤ 1 := fun c => degree_affineMultiplier_le _ _
+  have hdegL : ∀ c, (L c).degree ≤ 1 := fun c => B_fc3bb44d73180ae6e7e39ab5a0bce8868fc9ef0ec37b5fd12d93d75ab45ca0a2.AffineExact.degree_affineMultiplier_le _ _
   have hdegP : ∀ c ∈ E, ∀ r, (Pf c r).degree ≤ d := fun c hc r => (hPf c hc).1 r
   have hdegPsub : ∀ c ∈ E, ∀ c' ∈ E, ∀ r, (Pf c r - Pf c' r).degree ≤ d := fun c hc c' hc' r =>
     (degree_sub_le _ _).trans (max_le (hdegP c hc r) (hdegP c' hc' r))
@@ -992,7 +996,7 @@ theorem caseI_count_choose [Fintype F] (domain : ι ↪ F) {t : ℕ} (f g : Fin 
   have hpriv : ∀ c ∈ E, s + 1 ≤ #(pr c) := by
     intro c hc
     by_contra hlt
-    push_neg at hlt
+    push Not at hlt
     apply (hPf c hc).2.2 Fr G (fun r => (hdegs r).2) (fun r => (hdegs r).1)
     refine ⟨fun r => hPc c hc r, ?_⟩
     have : interleavedAgreementLoss domain f g c.1 c.2 (Pf c) Fr G = pr c := by
@@ -1016,7 +1020,7 @@ theorem caseI_count_choose [Fintype F] (domain : ι ↪ F) {t : ℕ} (f g : Fin 
       exact this
     have hex : ∃ r, (G r).eval (domain i) ≠ g r i := by
       by_contra hno
-      push_neg at hno
+      push Not at hno
       apply hi.2
       simp only [Z, Finset.mem_filter, Finset.mem_univ, true_and]
       intro r
@@ -1024,7 +1028,7 @@ theorem caseI_count_choose [Fintype F] (domain : ι ↪ F) {t : ℕ} (f g : Fin 
       have := heq r
       rw [hno r] at this
       linear_combination this
-    simp only [v, dif_pos hex]
+    simp only [v, hex, dite_true]
     have hne : g hex.choose i - (G hex.choose).eval (domain i) ≠ 0 :=
       sub_ne_zero.mpr (Ne.symm hex.choose_spec)
     rw [eq_div_iff hne]
@@ -1092,7 +1096,7 @@ theorem card_exc_le_choose [Fintype F] (domain : ι ↪ F) {t : ℕ} (f g : Fin 
   by_cases hpair : ∃ c₁ ∈ E, ∃ c₂ ∈ E, c₁.2 ≠ c₂.2
   swap
   · left
-    push_neg at hpair
+    push Not at hpair
     rcases E.eq_empty_or_nonempty with hE0 | ⟨c₀, hc₀⟩
     · rw [hE0]; simp
     · have hsub : E ⊆ univ.image fun a : F => ((a, c₀.2) : F × F) := by
@@ -1109,7 +1113,7 @@ theorem card_exc_le_choose [Fintype F] (domain : ι ↪ F) {t : ℕ} (f g : Fin 
     calc L c₂ - L c₁ = C (c₂.1 - c₁.1) + C δβ * X := by
           simp only [L, affineMultiplier, hδβ, C_sub]; ring
       _ = C δβ * (X - C r₀) := by rw [mul_sub, ← C_mul, hmul, C_neg]; ring
-  have hdegL : ∀ c, (L c).degree ≤ 1 := fun c => degree_affineMultiplier_le _ _
+  have hdegL : ∀ c, (L c).degree ≤ 1 := fun c => B_fc3bb44d73180ae6e7e39ab5a0bce8868fc9ef0ec37b5fd12d93d75ab45ca0a2.AffineExact.degree_affineMultiplier_le _ _
   have hdegLsub : ∀ c c', (L c - L c').degree ≤ 1 := fun c c' =>
     (degree_sub_le _ _).trans (max_le (hdegL c) (hdegL c'))
   have hdegP : ∀ c ∈ E, ∀ r, (Pf c r).degree ≤ d := fun c hc r => (hPf c hc).1 r
@@ -1152,7 +1156,7 @@ theorem card_exc_le_choose [Fintype F] (domain : ι ↪ F) {t : ℕ} (f g : Fin 
       · rfl
     exact (Finset.card_le_card hsub).trans (Finset.card_image_le.trans (by simp))
   right
-  push_neg at hII
+  push Not at hII
   exact caseI_count_choose domain f g hs E Pf hPf c₁ c₂ h₁ h₂ δβ r₀ hδβ hδ hmul hL21 hid hII
 
 /-- Interleaved upper bound `max(q, C(e + 2, 2)) / q^2` at every loss `s ≥ 1`
@@ -1193,10 +1197,10 @@ theorem choose_le_affineMcaError [Fintype F] (domain : ι ↪ F) {d A : ℕ}
     (s := (univ : Finset ι)) (by rw [card_univ]; omega)
   let f : ι → F := fun i => if i ∈ S then -(domain i) ^ 2 else 0
   let g : ι → F := fun i => if i ∈ S then 1 else 0
-  have hfS : ∀ k ∈ S, f k = -(domain k) ^ 2 := fun k hk => if_pos hk
-  have hfnS : ∀ k ∉ S, f k = 0 := fun k hk => if_neg hk
-  have hgS : ∀ k ∈ S, g k = 1 := fun k hk => if_pos hk
-  have hgnS : ∀ k ∉ S, g k = 0 := fun k hk => if_neg hk
+  have hfS : ∀ k ∈ S, f k = -(domain k) ^ 2 := by intro k hk; simp [f, hk]
+  have hfnS : ∀ k ∉ S, f k = 0 := by intro k hk; simp [f, hk]
+  have hgS : ∀ k ∈ S, g k = 1 := by intro k hk; simp [g, hk]
+  have hgnS : ∀ k ∉ S, g k = 0 := by intro k hk; simp [g, hk]
   have hne : Nonempty ι := by
     rw [← Fintype.card_pos_iff]; omega
   obtain ⟨i0⟩ := hne
@@ -1209,6 +1213,7 @@ theorem choose_le_affineMcaError [Fintype F] (domain : ι ↪ F) {d A : ℕ}
       exact ⟨i, j, fun _ => ⟨hUS (by rw [hUij]; simp), hUS (by rw [hUij]; simp),
         hij, hUij⟩⟩
     · exact ⟨i0, i0, fun h => absurd h hU⟩
+  haveI : Nonempty ι := ⟨i0⟩
   choose! iOf jOf hprop using hexists
   let cOf : Finset ι → F × F := fun U =>
     (-(domain (iOf U)) * domain (jOf U), domain (iOf U) + domain (jOf U))
@@ -1380,11 +1385,11 @@ theorem result {ι F : Type*} [Fintype ι] [Field F] [Fintype F] [DecidableEq F]
         have hq0 : (Fintype.card F : ℝ) ≠ 0 :=
           by exact_mod_cast Fintype.card_ne_zero
         rw [pow_two, ← div_div, div_self hq0]
-      · push_neg at hcase
+      · push Not at hcase
         rw [max_eq_right hcase.le]
         refine choose_le_affineMcaError domain hAn h3 ?_
         by_contra he0
-        push_neg at he0
+        push Not at he0
         have he00 : Fintype.card ι - A = 0 := by omega
         rw [he00] at hcase
         norm_num at hcase
