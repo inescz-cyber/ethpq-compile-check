@@ -792,6 +792,7 @@ end B_fc3bb44d73180ae6e7e39ab5a0bce8868fc9ef0ec37b5fd12d93d75ab45ca0a2
 set_option linter.unusedVariables false
 set_option linter.unusedSimpArgs false
 set_option linter.unusedSectionVars false
+set_option linter.style.haveILetI false
 
 /-!
 # Affine MCA error exact at loss 1: `max(q, C(e + 2, 2)) / q^2`
@@ -1223,8 +1224,11 @@ theorem choose_le_affineMcaError [Fintype F] (domain : ι ↪ F) {d A : ℕ}
         (combinedWord domain f g (affineMultiplier (cOf U).1 (cOf U).2)) 0 := by
     intro U hU k hk
     obtain ⟨hiS, hjS, -, -⟩ := hprop U hU
-    rw [mem_polynomialAgreementSet, eval_affineMultiplier']
-    simp only [combinedWord, eval_zero, cOf]
+    rw [mem_polynomialAgreementSet]
+    show (0 : F[X]).eval (domain k) =
+      f k + (affineMultiplier (cOf U).1 (cOf U).2).eval (domain k) * g k
+    rw [eval_affineMultiplier']
+    simp only [eval_zero, cOf]
     rcases hk with hk | rfl | rfl
     · rw [hfnS k hk, hgnS k hk]; simp
     · rw [hfS _ hiS, hgS _ hiS]; ring
@@ -1233,7 +1237,7 @@ theorem choose_le_affineMcaError [Fintype F] (domain : ι ↪ F) {d A : ℕ}
       IsAffineExceptional domain f g d A 1 (cOf U).1 (cOf U).2 0 := by
     intro U hU
     obtain ⟨hiS, hjS, hij, -⟩ := hprop U hU
-    refine ⟨by simp, ?_, ?_⟩
+    refine And.intro (by simp) (And.intro ?_ ?_)
     · have hsub : (univ \ S) ∪ {iOf U, jOf U} ⊆ polynomialAgreementSet domain
           (combinedWord domain f g (affineMultiplier (cOf U).1 (cOf U).2)) 0 := by
         intro k hk
