@@ -1237,7 +1237,13 @@ theorem choose_le_affineMcaError [Fintype F] (domain : ι ↪ F) {d A : ℕ}
       IsAffineExceptional domain f g d A 1 (cOf U).1 (cOf U).2 0 := by
     intro U hU
     obtain ⟨hiS, hjS, hij, -⟩ := hprop U hU
-    refine And.intro (by simp) (And.intro ?_ ?_)
+    show (0 : F[X]).degree ≤ d ∧
+        A ≤ #(polynomialAgreementSet domain
+          (combinedWord domain f g (affineMultiplier (cOf U).1 (cOf U).2)) 0) ∧
+        ∀ F0 G0 : F[X], F0.degree ≤ d → G0.degree < d →
+          ¬ IsLossWitness domain f g 1
+            (affineMultiplier (cOf U).1 (cOf U).2) 0 F0 G0
+    refine ⟨by simp, ?_, ?_⟩
     · have hsub : (univ \ S) ∪ {iOf U, jOf U} ⊆ polynomialAgreementSet domain
           (combinedWord domain f g (affineMultiplier (cOf U).1 (cOf U).2)) 0 := by
         intro k hk
