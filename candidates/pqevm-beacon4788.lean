@@ -565,7 +565,7 @@ theorem result {code : ByteArray} {system revert size m : Nat}
         cases hs
         exact hq.2.2.2 hinh hs0 hv
       · intro hlt hok
-        have hspec := specExact (gas := gas + (180 + p + 87 * n)) hc hfork hcaller hsize
+        have hspec := specExact (gas := gas + (180 + p + 87 * n)) (returnData := returnData) hc hfork hcaller hsize
           hpure hbound hp hfits hn (fun h => absurd h hinh)
           (fun _ hne => absurd hs0 hne) (fun _ _ hve => absurd hv hve)
           (fun _ _ _ => by omega)
