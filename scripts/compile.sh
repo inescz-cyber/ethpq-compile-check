@@ -729,7 +729,22 @@ elif [ "$CANDIDATE" = "ve-valid-witness-probe" ]; then
     echo "--- security-build exit=$CODE $(date +%s)" | tee -a "$LOG"
   fi
   if [ $CODE -eq 0 ]; then
-    export LEAN_PATH="$PWD/$UP/Security/.lake/build/lib/lean:$PWD/$UP/Spec/.lake/build/lib/lean:$PWD/$UP:${LEAN_PATH:-}"
+    echo "--- clone CompPoly afb9b136 BF64 start $(date +%s)" | tee -a "$LOG"
+    rm -rf .compile-out/compoly
+    git clone --filter=blob:none --no-checkout https://github.com/Verified-zkEVM/CompPoly .compile-out/compoly >>"$LOG" 2>&1
+    CODE=$?
+    if [ $CODE -eq 0 ]; then
+      git -C .compile-out/compoly checkout -q afb9b1363984a70f10e24bd597f6ff40ebc8afbb >>"$LOG" 2>&1
+      CODE=$?
+    fi
+    echo "--- compoly-clone exit=$CODE $(date +%s)" | tee -a "$LOG"
+  fi
+  if [ $CODE -eq 0 ]; then
+    timeout 2400 bash -c "cd .compile-out/compoly && lake exe cache get && lake build CompPoly.Fields.Binary.BF64" >>"$LOG" 2>&1; CODE=$?
+    echo "--- compoly-bf64-build exit=$CODE $(date +%s)" | tee -a "$LOG"
+  fi
+  if [ $CODE -eq 0 ]; then
+    export LEAN_PATH="$PWD/.compile-out/compoly/.lake/build/lib/lean:$PWD/$UP/Security/.lake/build/lib/lean:$PWD/$UP/Spec/.lake/build/lib/lean:$PWD/$UP:${LEAN_PATH:-}"
     echo "--- candidate start $(date +%s)" | tee -a "$LOG"
     timeout 900 lake env lean --trust=0 "candidates/${CANDIDATE}.lean" >>"$LOG" 2>&1; CODE=$?
     echo "--- candidate exit=$CODE $(date +%s)" | tee -a "$LOG"
