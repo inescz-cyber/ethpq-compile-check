@@ -684,6 +684,7 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
         ((flipsAt ME code i (tic (a + (y₂ - y₁))) x₀
           (fill (fun _ ↦ Database.empty) i x₁ a)).card : ℝ))) / (Fintype.card Y : ℝ) ^ 2 := by
   classical
+  classical
   have hδ : y₂ - y₁ ≠ 0 := sub_ne_zero.mpr (Ne.symm hy)
   have hS : ∀ a : Y, (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ = none := by
     intro a
@@ -833,7 +834,7 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
     have h2 := defect_mulVec_sub ME code i x₀ ν₁ ν₂ (tic (a + (y₂ - y₁))) 0
       (inBas (Cm := Cm) (Z := Z) i x₁ y₁)
       (fill (fun _ ↦ Database.empty) i x₁ a) (hS a)
-    rw [h1, h2, hrestrict a, hrestrict (a + (y₂ - y₁))]
+    rw [Matrix.mulVec_sub, h1, h2, hrestrict a, hrestrict (a + (y₂ - y₁))]
     simp only [Fintype.sum_prod_type, Fintype.sum_bool, c, idx, ite_true, Bool.false_eq_true,
       ite_false, Finset.smul_sum, smul_smul]
     (module)
