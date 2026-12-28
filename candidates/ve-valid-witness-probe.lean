@@ -723,6 +723,7 @@ theorem result : ∀ c : LeanVM.CompletenessChoice, c.Valid →
     generalize 2 ^ log2Ceil (t.opcodeCount .jump) = e at *
     generalize 2 ^ max (log2Ceil (t.opcodeCount .keccak)) 9 = f at *
     generalize 2 ^ t.logMemorySize = gg at *
+    generalize 2 ^ prog.logSize = hh at hcap
     have m1 := Nat.mul_le_mul_left 8 h1
     have m2 := Nat.mul_le_mul_left 8 h2
     have m3 := Nat.mul_le_mul_left 8 h3
@@ -742,10 +743,10 @@ theorem result : ∀ c : LeanVM.CompletenessChoice, c.Valid →
         _ ≤ 15 * a + 15 * b + 8 * cc + 15 * d + 14 * e + 99 * f := by
             clear * - a b cc d e f
             omega
-        _ ≤ 4 * gg + 2 ^ prog.logSize + 15 * a + 15 * b + 8 * cc + 15 * d +
+        _ ≤ 4 * gg + hh + 15 * a + 15 * b + 8 * cc + 15 * d +
               14 * e + 35 * f + 2 ^ 6 * f := by
             rw [show (2 : Nat) ^ 6 = 64 from rfl]
-            clear * - a b cc d e f gg prog
+            clear * - a b cc d e f gg hh
             omega
         _ ≤ 2 ^ 30 := hcap
     omega
