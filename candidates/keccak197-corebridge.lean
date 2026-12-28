@@ -159,11 +159,19 @@ def K2 (mu nu : C → C → F) : Submodule F (W2 F) where
   add_mem' := by
     rintro a b ⟨ha1, ha2, ha3, ha4, ha5, ha6, ha7⟩ ⟨hb1, hb2, hb3, hb4, hb5, hb6, hb7⟩
     refine ⟨fun P Q T => ?_, fun P Q T => ?_, fun P T => ?_, fun P T => ?_,
-      fun P Q => ⟨?_, ?_⟩, fun P Q => ⟨?_, ?_⟩, fun s P Q R h1 h2 h3 => ⟨?_, ?_⟩⟩ <;>
-      simp only [Prod.fst_add, Prod.snd_add, Pi.add_apply, ha1, hb1, ha2, hb2,
-        ha3, hb3, ha4, hb4, (ha5 P Q).1, (hb5 P Q).1, (ha5 P Q).2, (hb5 P Q).2,
-        (ha6 P Q).1, (hb6 P Q).1, (ha6 P Q).2, (hb6 P Q).2, add_zero, neg_add] <;>
-      try rfl
+      fun P Q => ⟨?_, ?_⟩, fun P Q => ⟨?_, ?_⟩, fun s P Q R h1 h2 h3 => ⟨?_, ?_⟩⟩
+    · simp only [Prod.fst_add, Pi.add_apply]
+      rw [ha1 P Q T, hb1 P Q T]
+      ring
+    · simp only [Prod.snd_add, Pi.add_apply]
+      rw [ha2 P Q T, hb2 P Q T]
+      ring
+    · simp [ha3, hb3]
+    · simp [ha4, hb4]
+    · simp [(ha5 P Q).1, (hb5 P Q).1]
+    · simp [(ha5 P Q).2, (hb5 P Q).2]
+    · simp [(ha6 P Q).1, (hb6 P Q).1]
+    · simp [(ha6 P Q).2, (hb6 P Q).2]
     · intro x x'
       rw [Ft_add, Ft_add, (ha7 s P Q R h1 h2 h3).1 x x', (hb7 s P Q R h1 h2 h3).1 x x']
     · intro x x'
@@ -171,11 +179,19 @@ def K2 (mu nu : C → C → F) : Submodule F (W2 F) where
   smul_mem' := by
     rintro r a ⟨ha1, ha2, ha3, ha4, ha5, ha6, ha7⟩
     refine ⟨fun P Q T => ?_, fun P Q T => ?_, fun P T => ?_, fun P T => ?_,
-      fun P Q => ⟨?_, ?_⟩, fun P Q => ⟨?_, ?_⟩, fun s P Q R h1 h2 h3 => ⟨?_, ?_⟩⟩ <;>
-      simp only [Prod.fst_smul, Prod.smul_fst, Prod.snd_smul, Prod.smul_snd,
-        Pi.smul_apply, smul_eq_mul, ha1, ha2, ha3, ha4, (ha5 P Q).1, (ha5 P Q).2,
-        (ha6 P Q).1, (ha6 P Q).2, mul_zero, mul_neg] <;>
-      try rfl
+      fun P Q => ⟨?_, ?_⟩, fun P Q => ⟨?_, ?_⟩, fun s P Q R h1 h2 h3 => ⟨?_, ?_⟩⟩
+    · simp only [Prod.fst_smul, Prod.smul_fst, Pi.smul_apply, smul_eq_mul]
+      rw [ha1 P Q T]
+      ring
+    · simp only [Prod.snd_smul, Prod.smul_snd, Pi.smul_apply, smul_eq_mul]
+      rw [ha2 P Q T]
+      ring
+    · simp [ha3]
+    · simp [ha4]
+    · simp [(ha5 P Q).1]
+    · simp [(ha5 P Q).2]
+    · simp [(ha6 P Q).1]
+    · simp [(ha6 P Q).2]
     · intro x x'
       rw [Ft_smul, Ft_smul, (ha7 s P Q R h1 h2 h3).1 x x']
     · intro x x'
@@ -249,10 +265,11 @@ lemma exists_z_ne (s x0 : Fin 5) (P Q R : C) :
   rw [Finset.card_univ] at hcard
   simp only [Fintype.card_fin] at hcard
   have hle : ({x0, P.1, Q.1, R.1} : Finset (Fin 5)).card ≤ 4 := by
-    refine le_trans (Finset.card_insert_le x0 _) ?_
-    refine le_trans (Nat.add_le_add_left (Finset.card_insert_le P.1 _) 1) ?_
-    refine le_trans (Nat.add_le_add_left (Finset.card_insert_le Q.1 _) 2) ?_
-    simp
+    have h1 := Finset.card_insert_le x0 ({P.1, Q.1, R.1} : Finset (Fin 5))
+    have h2 := Finset.card_insert_le P.1 ({Q.1, R.1} : Finset (Fin 5))
+    have h3 := Finset.card_insert_le Q.1 ({R.1} : Finset (Fin 5))
+    simp at h3
+    omega
   omega
 
 lemma exists_ne_ne_fin5 (a b : Fin 5) : ∃ x : Fin 5, x ≠ a ∧ x ≠ b := by
@@ -260,6 +277,13 @@ lemma exists_ne_ne_fin5 (a b : Fin 5) : ∃ x : Fin 5, x ≠ a ∧ x ≠ b := by
   decide
 
 /-! ## Generic dimension lemmas -/
+
+/-- Restriction of a coordinate map to the complement of a pivot set. -/
+def restrictCompl {ι M : Type*} [AddCommGroup M] [Module F M]
+    (Ψ : M →ₗ[F] (ι → F)) (P : Finset ι) : M →ₗ[F] ({i : ι // i ∉ P} → F) where
+  toFun w i := Ψ w i.1
+  map_add' w w' := by funext i; simp
+  map_smul' r w := by funext i; simp
 
 /-- If pivot coordinates of an injective coordinate map are determined by
 the non-pivot coordinates, the domain injects into the non-pivot
@@ -269,31 +293,38 @@ lemma finrank_le_card_sub_of_determine {ι M : Type*} [Fintype ι]
     (hΨ : Function.Injective Ψ) (P : Finset ι)
     (hdet : ∀ w : M, (∀ i ∉ P, Ψ w i = 0) → ∀ i ∈ P, Ψ w i = 0) :
     Module.finrank F M ≤ Fintype.card ι - P.card := by
-  let Φ : M →ₗ[F] ({i : ι // i ∈ Pᶜ} → F) where
-    toFun w i := Ψ w i.1
-    map_add' w w' := by funext i; simp
-    map_smul' r w := by funext i; simp
-  have hΦ : Function.Injective Φ := by
+  have hΦ : Function.Injective (restrictCompl Ψ P) := by
     intro w w' h
-    have hsub : Φ (w - w') = 0 := by rw [map_sub, h, sub_self]
+    have hsub : restrictCompl Ψ P (w - w') = 0 := by rw [map_sub, h, sub_self]
     have hnon : ∀ i ∉ P, Ψ (w - w') i = 0 := by
       intro i hi
-      have := congrFun hsub ⟨i, Finset.mem_compl.mpr hi⟩
-      simpa [Φ] using this
+      have := congrFun hsub ⟨i, hi⟩
+      simpa [restrictCompl] using this
     have hall : Ψ (w - w') = 0 := by
       funext i
       by_cases hi : i ∈ P
       · exact hdet (w - w') hnon i hi
       · exact hnon i hi
-    have : w - w' = 0 := by
+    have hzero : w - w' = 0 := by
       have h0 : Ψ (w - w') = Ψ 0 := by rw [hall, map_zero]
       exact hΨ h0
-    exact sub_eq_zero.mp this
-  have hle := LinearMap.finrank_le_finrank_of_injective (f := Φ) hΦ
+    exact sub_eq_zero.mp hzero
+  have hle := LinearMap.finrank_le_finrank_of_injective
+    (f := restrictCompl Ψ P) hΦ
   rw [Module.finrank_fintype_fun_eq_card] at hle
-  have hcard : Fintype.card {i : ι // i ∈ Pᶜ} = Fintype.card ι - P.card := by
-    rw [Fintype.card_coe, Finset.card_compl, Finset.card_univ]
+  have hcard : Fintype.card {i : ι // i ∉ P} = Fintype.card ι - P.card := by
+    have h := Fintype.card_subtype_compl (fun i : ι => i ∈ P)
+    rw [Fintype.card_coe] at h
+    exact h
   rwa [hcard] at hle
+
+/-- Restriction of a range element to supporting coordinates. -/
+def restrictSupport {ι M : Type*} [AddCommGroup M] [Module F M]
+    (Ψ : M →ₗ[F] (ι → F)) (cond : ι → Prop) :
+    (LinearMap.range Ψ) →ₗ[F] ({i : ι // cond i} → F) where
+  toFun v i := v.1 i.1
+  map_add' v v' := by funext i; simp
+  map_smul' r v := by funext i; simp
 
 /-- If the range of a coordinate map is supported on a subtype of
 coordinates, its dimension is at most the number of supporting
@@ -303,11 +334,7 @@ lemma finrank_range_le_card_support {ι M : Type*} [Fintype ι]
     (cond : ι → Prop) [DecidablePred cond]
     (hsupp : ∀ w i, ¬cond i → Ψ w i = 0) :
     Module.finrank F (LinearMap.range Ψ) ≤ Fintype.card {i : ι // cond i} := by
-  let Φ : (LinearMap.range Ψ) →ₗ[F] ({i : ι // cond i} → F) where
-    toFun v i := v.1 i.1
-    map_add' v v' := by funext i; simp
-    map_smul' r v := by funext i; simp
-  have hΦ : Function.Injective Φ := by
+  have hΦ : Function.Injective (restrictSupport Ψ cond) := by
     intro v v' h
     obtain ⟨w, hw⟩ := v.2
     obtain ⟨w', hw'⟩ := v'.2
@@ -315,12 +342,27 @@ lemma finrank_range_le_card_support {ι M : Type*} [Fintype ι]
     funext i
     by_cases hi : cond i
     · have := congrFun h ⟨i, hi⟩
-      simpa [Φ] using this
+      simpa [restrictSupport] using this
     · have h1 : v.1 i = 0 := by rw [← hw]; exact hsupp w i hi
       have h2 : v'.1 i = 0 := by rw [← hw']; exact hsupp w' i hi
       rw [h1, h2]
-  have hle := LinearMap.finrank_le_finrank_of_injective (f := Φ) hΦ
+  have hle := LinearMap.finrank_le_finrank_of_injective
+    (f := restrictSupport Ψ cond) hΦ
   rwa [Module.finrank_fintype_fun_eq_card] at hle
+
+/-- The map into the product of component ranges. -/
+def rangePiMap {ι : Fin 5 → Type*} {M : Type*}
+    [AddCommGroup M] [Module F M] (Ψ : M →ₗ[F] (∀ x, ι x → F)) :
+    M →ₗ[F] (∀ x, LinearMap.range ((LinearMap.proj x).comp Ψ)) where
+  toFun w x := ⟨Ψ w x, ⟨w, rfl⟩⟩
+  map_add' w w' := by
+    funext x
+    apply Subtype.ext
+    simp
+  map_smul' r w := by
+    funext x
+    apply Subtype.ext
+    simp
 
 /-- Block decomposition bound: an injective map into a product of five
 coordinate spaces has domain dimension at most the sum of the component
@@ -330,35 +372,26 @@ lemma finrank_le_sum_range {ι : Fin 5 → Type*} [∀ x, Fintype (ι x)] {M : T
     (hΨ : Function.Injective Ψ) (b : Fin 5 → ℕ)
     (hb : ∀ x, Module.finrank F (LinearMap.range ((LinearMap.proj x).comp Ψ)) ≤ b x) :
     Module.finrank F M ≤ ∑ x, b x := by
-  let Φ : M →ₗ[F] (∀ x, LinearMap.range ((LinearMap.proj x).comp Ψ)) where
-    toFun w x := ⟨Ψ w x, ⟨w, rfl⟩⟩
-    map_add' w w' := by
-      funext x
-      apply Subtype.ext
-      simp
-    map_smul' r w := by
-      funext x
-      apply Subtype.ext
-      simp
-  have hΦ : Function.Injective Φ := by
+  have hΦ : Function.Injective (rangePiMap Ψ) := by
     intro w w' h
     apply hΨ
     funext x
     have := congrFun h x
     exact congrArg Subtype.val this
-  have hle := LinearMap.finrank_le_finrank_of_injective (f := Φ) hΦ
+  have hle := LinearMap.finrank_le_finrank_of_injective (f := rangePiMap Ψ) hΦ
   refine le_trans hle ?_
   rw [FiniteDimensional.finrank_pi]
   exact Finset.sum_le_sum fun x _ => hb x
 
 /-- Counting pairs avoiding a small set of slices, by a union bound. -/
+set_option maxRecDepth 16384 in
 lemma card_pairs_avoiding_ge (A : Finset C) :
     300 - 24 * A.card ≤
       Fintype.card {p : C × C // PairLT p.1 p.2 ∧ p.1 ∉ A ∧ p.2 ∉ A} := by
   have htotal : (Finset.univ.filter (fun p : C × C => PairLT p.1 p.2)).card = 300 := by
     have h : Fintype.card {p : C × C // PairLT p.1 p.2} = 300 := by decide
     rwa [Fintype.card_subtype] at h
-  have hsplit := Finset.filter_card_add_filter_neg_card_eq_card
+  have hsplit := Finset.card_filter_add_card_filter_not
     (s := Finset.univ.filter (fun p : C × C => PairLT p.1 p.2))
     (p := fun p : C × C => p.1 ∉ A ∧ p.2 ∉ A)
   have hbad : ((Finset.univ.filter (fun p : C × C => PairLT p.1 p.2)).filter
@@ -397,6 +430,7 @@ level slice `(x, l)` outside the pair.  There are `5 * 276 = 1380`. -/
 abbrev Coord (l : Fin 5) : Type :=
   {c : C × C × Fin 5 // PairLT c.1 c.2.1 ∧ (c.2.2, l) ≠ c.1 ∧ (c.2.2, l) ≠ c.2.1}
 
+set_option maxRecDepth 16384 in
 lemma card_coord (l : Fin 5) : Fintype.card (Coord l) = 1380 := by
   revert l
   decide
@@ -405,6 +439,7 @@ lemma card_coord (l : Fin 5) : Fintype.card (Coord l) = 1380 := by
 abbrev BlockCoord (x l : Fin 5) : Type :=
   {p : C × C // PairLT p.1 p.2 ∧ (x, l) ≠ p.1 ∧ (x, l) ≠ p.2}
 
+set_option maxRecDepth 16384 in
 lemma card_blockCoord (x l : Fin 5) : Fintype.card (BlockCoord x l) = 276 := by
   revert x l
   decide
@@ -433,9 +468,9 @@ lemma alpha_level_eq_zero {mu nu : C → C → F} {w : W2 F} (hw : IsKer2 mu nu 
   by_cases hPQ : P = Q
   · rw [hPQ]; exact h3 Q (x, s)
   by_cases hP : (x, s) = P
-  · rw [← hP]; exact (h5 P Q).1
+  · rw [← hP]; exact (h5 (x, s) Q).1
   by_cases hQ : (x, s) = Q
-  · rw [← hQ]; exact (h5 P Q).2
+  · rw [← hQ]; exact (h5 P (x, s)).2
   obtain ⟨z, hz, hzP, hzQ, hzx⟩ := exists_z_ne s x P Q (x, s)
   have hconst := (h7 s P Q (x, s) hPQ (fun h => hP h.symm)
     (fun h => hQ h.symm)).1 x z
@@ -477,9 +512,9 @@ lemma eq_zero_of_projB_eq_zero {mu nu : C → C → F} {w : K2 mu nu} (l : Fin 5
     by_cases hPQ : P = Q
     · rw [hPQ]; exact h4 Q (x, l)
     by_cases huP : (x, l) = P
-    · rw [← huP]; exact (h6 P Q).1
+    · rw [← huP]; exact (h6 (x, l) Q).1
     by_cases huQ : (x, l) = Q
-    · rw [← huQ]; exact (h6 P Q).2
+    · rw [← huQ]; exact (h6 P (x, l)).2
     rcases pairLT_trichotomy P Q with hlt | heq | hgt
     · have hc := congrFun h ⟨(P, Q, x), hlt, huP, huQ⟩
       simpa [projB] using hc
@@ -519,8 +554,7 @@ lemma eq_zero_of_projB_eq_zero {mu nu : C → C → F} {w : K2 mu nu} (l : Fin 5
       decide
     have hT : T = (T.1, T.2) := (Prod.ext rfl rfl).symm
     rcases hcases with hc | hc | hc | hc | hc <;>
-      rw [hT, hc] <;>
-      simp only [Prod.fst_zero, Pi.zero_apply]
+      rw [hT, hc]
     · exact hA2 P Q T.1
     · exact hA6 P Q T.1
     · exact hA10 P Q T.1
@@ -532,8 +566,7 @@ lemma eq_zero_of_projB_eq_zero {mu nu : C → C → F} {w : K2 mu nu} (l : Fin 5
       decide
     have hT : T = (T.1, T.2) := (Prod.ext rfl rfl).symm
     rcases hcases with hc | hc | hc | hc | hc <;>
-      rw [hT, hc] <;>
-      simp only [Prod.snd_zero, Pi.zero_apply]
+      rw [hT, hc]
     · exact hB0 P Q T.1
     · exact hB4 P Q T.1
     · exact hB8 P Q T.1
@@ -622,13 +655,14 @@ lemma alpha_eq_zero_of_support {mu nu : C → C → F} {w : W2 F}
     {P Q : C}
     (h : P = (x, s) ∨ Q = (x, s) ∨ P = (x, s + 2) ∨ Q = (x, s + 2)) :
     w.1 P Q (x, s) = 0 := by
+  have hw0 := hw
   obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := hw
   rcases h with rfl | rfl | rfl | rfl
   · exact (h5 (x, s) Q).1
   · exact (h5 P (x, s)).2
   · -- `P = (x, s+2)`: use the formula with distinguished row `x` itself;
     -- all other rows are diagonal, and row `x` is diagonal too.
-    have hform := alpha_formula hw (s := s) (x0 := x0)
+    have hform := alpha_formula hw0 (s := s) (x0 := x0)
       hdiag (x, s + 2) Q x
     have hmuQ : mu (x, s) Q = if Q = (x, s) then mu (x, s) (x, s) else 0 := by
       by_cases hQ : Q = (x, s)
@@ -682,7 +716,7 @@ lemma alpha_eq_zero_of_diagonal_block {mu nu : C → C → F} {w : W2 F}
     (h : P = (x, s) ∨ Q = (x, s) ∨ P = (x, s + 2) ∨ Q = (x, s + 2)) :
     w.1 P Q (x, s) = 0 := by
   obtain ⟨x0, hx0, -⟩ := exists_ne_ne_fin5 x x
-  exact alpha_eq_zero_of_support hw hx0.symm (fun y _ => hdiag y) h
+  exact alpha_eq_zero_of_support hw (Ne.symm hx0) (fun y _ => hdiag y) h
 
 /-- Diagonal block support, swapped (`nu` version). -/
 lemma beta_eq_zero_of_diagonal_block {mu nu : C → C → F} {w : W2 F}
@@ -704,6 +738,7 @@ lemma beta_formula {mu nu : C → C → F} {w : W2 F} (hw : IsKer2 mu nu w)
 
 /-! ## Case 1: a block with two deviating rows (report §2) -/
 
+set_option maxRecDepth 16384 in
 lemma exists_xref (s x0 x1 : Fin 5) (R : C) :
     ∃ z : Fin 5, z ≠ x0 ∧ z ≠ x1 ∧ (z, s) ≠ R := by
   revert s x0 x1 R
@@ -711,10 +746,11 @@ lemma exists_xref (s x0 x1 : Fin 5) (R : C) :
 
 lemma card_insert_four_le (a b c d : C) :
     ({a, b, c, d} : Finset C).card ≤ 4 := by
-  refine le_trans (Finset.card_insert_le a _) ?_
-  refine le_trans (Nat.add_le_add_left (Finset.card_insert_le b _) 1) ?_
-  refine le_trans (Nat.add_le_add_left (Finset.card_insert_le c _) 2) ?_
-  simp
+  have h1 := Finset.card_insert_le a ({b, c, d} : Finset C)
+  have h2 := Finset.card_insert_le b ({c, d} : Finset C)
+  have h3 := Finset.card_insert_le c ({d} : Finset C)
+  simp at h3
+  omega
 
 lemma finrank_le_972_of_two_dev {mu nu : C → C → F} {s x0 x1 : Fin 5}
     (hx : x0 ≠ x1) (h0 : Dev mu s x0) (h1 : Dev mu s x1) :
@@ -729,12 +765,12 @@ lemma finrank_le_972_of_two_dev {mu nu : C → C → F} {s x0 x1 : Fin 5}
   -- avoiding `A1`.
   let coordOf0 : {p : C × C // PairLT p.1 p.2 ∧ p.1 ∉ A0 ∧ p.2 ∉ A0} → Coord (s + 2) :=
     fun p => ⟨(p.1.1, p.1.2, x0), p.2.1,
-      fun h => p.2.2.1 (h ▸ by simp [hA0]),
-      fun h => p.2.2.2 (h ▸ by simp [hA0])⟩
+      fun h => p.2.2.1 (by rw [← h]; simp [hA0]),
+      fun h => p.2.2.2 (by rw [← h]; simp [hA0])⟩
   let coordOf1 : {p : C × C // PairLT p.1 p.2 ∧ p.1 ∉ A1 ∧ p.2 ∉ A1} → Coord (s + 2) :=
     fun p => ⟨(p.1.1, p.1.2, x1), p.2.1,
-      fun h => p.2.2.1 (h ▸ by simp [hA1]),
-      fun h => p.2.2.2 (h ▸ by simp [hA1])⟩
+      fun h => p.2.2.1 (by rw [← h]; simp [hA1]),
+      fun h => p.2.2.2 (by rw [← h]; simp [hA1])⟩
   set P0 : Finset (Coord (s + 2)) := Finset.univ.image coordOf0 with hP0
   set P1 : Finset (Coord (s + 2)) := Finset.univ.image coordOf1 with hP1
   set Pset : Finset (Coord (s + 2)) := P0 ∪ P1 with hPset
@@ -789,8 +825,8 @@ lemma finrank_le_972_of_two_dev {mu nu : C → C → F} {s x0 x1 : Fin 5}
         have hc2 : c.1.2.1 = p.1.2 := by rw [← hp]; rfl
         rcases hc with ⟨h, -⟩ | ⟨-, h | h⟩ | ⟨h, -⟩
         · exact h hcx
-        · exact p.2.2.1 (by rw [← hc1, h]; simp [hA0])
-        · exact p.2.2.2 (by rw [← hc2, h]; simp [hA0])
+        · exact p.2.2.1 (by simp [hA0, ← hc1, h])
+        · exact p.2.2.2 (by simp [hA0, ← hc2, h])
         · exact hx (hcx.symm.trans h)
       · obtain ⟨p, _, hp⟩ := Finset.mem_image.mp hm
         have hcx : c.1.2.2 = x1 := by rw [← hp]; rfl
@@ -799,17 +835,17 @@ lemma finrank_le_972_of_two_dev {mu nu : C → C → F} {s x0 x1 : Fin 5}
         rcases hc with ⟨-, h⟩ | ⟨h, -⟩ | ⟨-, h | h⟩
         · exact h hcx
         · exact hx (h.symm.trans hcx)
-        · exact p.2.2.1 (by rw [← hc1, h]; simp [hA1])
-        · exact p.2.2.2 (by rw [← hc2, h]; simp [hA1])
+        · exact p.2.2.1 (by simp [hA1, ← hc1, h])
+        · exact p.2.2.2 (by simp [hA1, ← hc2, h])
     have hBzero : ∀ (M N : C) (x : Fin 5), M ≠ N →
         (x ≠ x0 ∧ x ≠ x1) ∨ (x = x0 ∧ (M = R0 ∨ N = R0)) ∨
         (x = x1 ∧ (M = R1 ∨ N = R1)) →
         w.1.2 M N (x, s + 2) = 0 := by
       intro M N x hMN hxcase
       by_cases huM : (x, s + 2) = M
-      · rw [← huM]; exact (hdiagB M N).1
+      · rw [← huM]; exact (hdiagB (x, s + 2) N).1
       by_cases huN : (x, s + 2) = N
-      · rw [← huN]; exact (hdiagB M N).2
+      · rw [← huN]; exact (hdiagB M (x, s + 2)).2
       rcases pairLT_trichotomy M N with hlt | heq | hgt
       · have hc := hnon ⟨(M, N, x), hlt, huM, huN⟩ (hcoord_not_mem _ (by
           rcases hxcase with h | ⟨h, hM | hN⟩ | ⟨h, hM | hN⟩
@@ -905,7 +941,7 @@ def Bext {x l : Fin 5} (v : BlockCoord x l → F) (M N : C) : F :=
 lemma Bext_add {x l : Fin 5} (v v' : BlockCoord x l → F) (M N : C) :
     Bext (v + v') M N = Bext v M N + Bext v' M N := by
   unfold Bext
-  split_ifs <;> simp
+  split_ifs <;> simp [Pi.add_apply] <;> ring
 
 lemma Bext_smul {x l : Fin 5} (r : F) (v : BlockCoord x l → F) (M N : C) :
     Bext (r • v) M N = r * Bext v M N := by
@@ -930,14 +966,15 @@ lemma Bext_blockB {mu nu : C → C → F} {w : W2 F} (hw : IsKer2 mu nu w)
   · subst hMN
     rw [dif_neg (by simp [PairLT]), dif_neg (by simp [PairLT]), h4]
   by_cases huM : (x, l) = M
-  · rw [dif_neg (by simp [huM]), dif_neg (by simp [huM]), ← huM, (h6 M N).1]
+  · rw [dif_neg (by simp [huM]), dif_neg (by simp [huM]), ← huM]
+    exact ((h6 (x, l) N).1).symm
   by_cases huN : (x, l) = N
-  · rw [dif_neg (by simp [huN]), dif_neg (by simp [huN]), ← huN, (h6 M N).2]
+  · rw [dif_neg (by simp [huN]), dif_neg (by simp [huN]), ← huN]
+    exact ((h6 M (x, l)).2).symm
   rcases pairLT_trichotomy M N with hlt | heq | hgt
   · rw [dif_pos ⟨hlt, huM, huN⟩]
   · exact absurd heq hMN
   · rw [dif_neg (by simp [pairLT_asymm hgt]), dif_pos ⟨hgt, huM, huN⟩, h2 M N (x, l)]
-    simp
 
 /-- The kernel `ker L` of the selected equations `F_U(x0) = 0` for
 `U = {R0, P, Q}` with the pair `{P, Q}` avoiding `{R0, (x0,s), (x0,s+2)}`
@@ -968,8 +1005,8 @@ lemma finrank_Lker_le_48 {mu : C → C → F} {s x0 : Fin 5} {R0 : C}
   let coordOf : {p : C × C // PairLT p.1 p.2 ∧ p.1 ∉ A0 ∧ p.2 ∉ A0} →
       BlockCoord x0 (s + 2) :=
     fun p => ⟨(p.1.1, p.1.2), p.2.1,
-      fun h => p.2.2.1 (h ▸ by simp [hA0]),
-      fun h => p.2.2.2 (h ▸ by simp [hA0])⟩
+      fun h => p.2.2.1 (by rw [← h]; simp [hA0]),
+      fun h => p.2.2.2 (by rw [← h]; simp [hA0])⟩
   set Pset : Finset (BlockCoord x0 (s + 2)) := Finset.univ.image coordOf with hPset
   have hinj : Function.Injective coordOf := by
     intro p q h
@@ -981,9 +1018,10 @@ lemma finrank_Lker_le_48 {mu : C → C → F} {s x0 : Fin 5} {R0 : C}
     rw [hPset, Finset.card_image_of_injective _ hinj, Finset.card_univ]
     have h := card_pairs_avoiding_ge A0
     have hA : A0.card ≤ 3 := by
-      refine le_trans (Finset.card_insert_le R0 _) ?_
-      refine le_trans (Nat.add_le_add_left (Finset.card_insert_le (x0, s) _) 1) ?_
-      simp
+      have h1 := Finset.card_insert_le R0 ({(x0, s), (x0, s + 2)} : Finset C)
+      have h2 := Finset.card_insert_le (x0, s) ({(x0, s + 2)} : Finset C)
+      simp at h2
+      omega
     omega
   have hdet : ∀ v : Lker mu s x0 R0,
       (∀ c ∉ Pset, (Submodule.subtype (Lker mu s x0 R0)) v c = 0) →
@@ -1027,15 +1065,15 @@ lemma finrank_Lker_le_48 {mu : C → C → F} {s x0 : Fin 5} {R0 : C}
           · exact q.2.2.1 (by rw [← h1]; simp [hA0])
         rw [hcoord, neg_zero]
     have heq := v.2 p.1.1 p.1.2 p.2.1 p.2.2.1 p.2.2.2
-    rw [hBext_zero R0 p.1.2 (Or.inl rfl) (fun h => p.2.2.2 (by rw [← h]; simp [hA0])),
-      hBext_zero R0 p.1.1 (Or.inl rfl) (fun h => p.2.2.1 (by rw [← h]; simp [hA0]))]
+    rw [hBext_zero R0 p.1.2 (Or.inl rfl) (fun h => p.2.2.2 (by simp [hA0, ← h])),
+      hBext_zero R0 p.1.1 (Or.inl rfl) (fun h => p.2.2.1 (by simp [hA0, ← h]))]
       at heq
     have hBext_pivot : Bext v.1 p.1.1 p.1.2 = v.1 (coordOf p) := by
       rw [Bext_of_lt v.1 ⟨p.2.1,
-        fun h => p.2.2.1 (h ▸ by simp [hA0]),
-        fun h => p.2.2.2 (h ▸ by simp [hA0])⟩]
+        fun h => p.2.2.1 (by rw [← h]; simp [hA0]),
+        fun h => p.2.2.2 (by rw [← h]; simp [hA0])⟩]
     rw [hBext_pivot] at heq
-    simp only [Submodule.coe_subtype, LinearMap.coe_mk, AddHom.coe_mk]
+    simp only [Submodule.coe_subtype]
     rcases mul_eq_zero.mp (by linear_combination heq : v.1 (coordOf p) * mu (x0, s) R0 = 0)
       with h | h
     · exact h
@@ -1046,71 +1084,81 @@ lemma finrank_Lker_le_48 {mu : C → C → F} {s x0 : Fin 5} {R0 : C}
   rw [card_blockCoord] at hle
   omega
 
+/-- Block decomposition of the `alpha^s` level. -/
+def blockAlphaMap {mu nu : C → C → F} (s : Fin 5) :
+    K2 mu nu →ₗ[F] (∀ x, BlockCoord x s → F) where
+  toFun w x p := w.1.1 p.1.1 p.1.2 (x, s)
+  map_add' w w' := by funext x p; simp
+  map_smul' r w := by funext x p; simp
+
+/-- The `beta` block at the deviating row lands in `ker L`. -/
+def toLkerMap {mu nu : C → C → F} {s x0 : Fin 5} {R0 : C}
+    (hdiag : ∀ x, x ≠ x0 → ¬Dev mu s x) (hR0ne : R0 ≠ (x0, s)) :
+    K2 mu nu →ₗ[F] Lker mu s x0 R0 where
+  toFun w := ⟨fun p => w.1.2 p.1.1 p.1.2 (x0, s + 2), by
+    intro P Q hPQ hP hQ
+    have hPne : P ≠ R0 ∧ P ≠ (x0, s) := by
+      exact ⟨fun h => hP (by rw [h]; simp), fun h => hP (by rw [h]; simp)⟩
+    have hQne : Q ≠ R0 ∧ Q ≠ (x0, s) := by
+      exact ⟨fun h => hQ (by rw [h]; simp), fun h => hQ (by rw [h]; simp)⟩
+    obtain ⟨z, hz, hzR, hzP, hzQ⟩ := exists_z_ne s x0 R0 P Q
+    have hzdiag : ∀ T, T ≠ (z, s) → mu (z, s) T = 0 := by
+      intro T hT
+      by_contra hne
+      exact hdiag z hz ⟨T, hT, hne⟩
+    have hconst := (w.2.2.2.2.2.2.2 s R0 P Q (fun h => hPne.1 h.symm)
+      (fun h => hQne.1 h.symm) (pairLT_ne hPQ)).1 x0 z
+    rw [Ft_eq_zero_of_diagonal hzdiag hzR hzP hzQ] at hconst
+    unfold Ft at hconst
+    rw [if_neg (fun h => hR0ne h.symm), if_neg (fun h => hPne.2 h.symm),
+      if_neg (fun h => hQne.2 h.symm)] at hconst
+    rw [Bext_blockB w.2, Bext_blockB w.2, Bext_blockB w.2]
+    linear_combination hconst⟩
+  map_add' w w' := by
+    apply Subtype.ext
+    funext p
+    simp
+  map_smul' r w := by
+    apply Subtype.ext
+    funext p
+    simp
+
+/-- The `alpha` block at the deviating row as a function of `ker L`. -/
+def fromLkerMap (mu : C → C → F) (s x0 : Fin 5) (R0 : C) :
+    Lker mu s x0 R0 →ₗ[F] (BlockCoord x0 s → F) where
+  toFun v p := -(Bext v.1 p.1.2 (x0, s) * mu (x0, s) p.1.1 -
+    Bext v.1 p.1.1 (x0, s) * mu (x0, s) p.1.2 +
+    Bext v.1 p.1.1 p.1.2 * mu (x0, s) (x0, s))
+  map_add' v v' := by
+    funext p
+    simp only [Pi.add_apply, Submodule.coe_add, Bext_add]
+    ring
+  map_smul' r v := by
+    funext p
+    simp only [Pi.smul_apply, Submodule.coe_smul, smul_eq_mul, Bext_smul]
+    ring
+
+set_option maxRecDepth 16384 in
 lemma finrank_le_1060_of_one_dev {mu nu : C → C → F} {s x0 : Fin 5}
     (hdev : Dev mu s x0) (hdiag : ∀ x, x ≠ x0 → ¬Dev mu s x) :
     Module.finrank F (K2 mu nu) ≤ 1060 := by
   obtain ⟨R0, hR0ne, hR0⟩ := hdev
-  -- Block decomposition of the `alpha^s` level.
-  let Ψ : K2 mu nu →ₗ[F] (∀ x, BlockCoord x s → F) where
-    toFun w x p := w.1.1 p.1.1 p.1.2 (x, s)
-    map_add' w w' := by funext x p; simp
-    map_smul' r w := by funext x p; simp
-  have hΨ : Function.Injective Ψ := by
+  have hΨ : Function.Injective (blockAlphaMap (mu := mu) (nu := nu) s) := by
     intro w w' h
     apply projA_injective s
     funext c
     have hc := congrFun (congrFun h c.1.2.2)
       ⟨(c.1.1, c.1.2.1), c.2.1, c.2.2.1, c.2.2.2⟩
-    simpa [Ψ, projA] using hc
+    simpa [blockAlphaMap, projA] using hc
   have hbound : ∀ x, Module.finrank F
-      (LinearMap.range ((LinearMap.proj x).comp Ψ)) ≤
+      (LinearMap.range ((LinearMap.proj x).comp (blockAlphaMap s))) ≤
       (if x = x0 then 48 else 253) := by
     intro x
     by_cases hx : x = x0
     · subst hx
       rw [if_pos rfl]
-      -- Factor the `x0` block through `ker L`.
-      let Φ : K2 mu nu →ₗ[F] Lker mu s x0 R0 where
-        toFun w := ⟨fun p => w.1.2 p.1.1 p.1.2 (x0, s + 2), by
-          intro P Q hPQ hP hQ
-          have hPne : P ≠ R0 ∧ P ≠ (x0, s) := by
-            exact ⟨fun h => hP (by rw [h]; simp), fun h => hP (by rw [h]; simp)⟩
-          have hQne : Q ≠ R0 ∧ Q ≠ (x0, s) := by
-            exact ⟨fun h => hQ (by rw [h]; simp), fun h => hQ (by rw [h]; simp)⟩
-          obtain ⟨z, hz, hzR, hzP, hzQ⟩ := exists_z_ne s x0 R0 P Q
-          have hzdiag : ∀ T, T ≠ (z, s) → mu (z, s) T = 0 := by
-            intro T hT
-            by_contra hne
-            exact hdiag z hz ⟨T, hT, hne⟩
-          have hconst := (w.2.2.2.2.2.2.2 s R0 P Q (fun h => hPne.1 h.symm)
-            (fun h => hQne.1 h.symm) (pairLT_ne hPQ)).1 x0 z
-          rw [Ft_eq_zero_of_diagonal hzdiag hzR hzP hzQ] at hconst
-          unfold Ft at hconst
-          rw [if_neg (fun h => hR0ne h.symm), if_neg (fun h => hPne.2 h.symm),
-            if_neg (fun h => hQne.2 h.symm)] at hconst
-          rw [Bext_blockB w.2, Bext_blockB w.2, Bext_blockB w.2]
-          linear_combination hconst⟩
-        map_add' w w' := by
-          apply Subtype.ext
-          funext p
-          simp
-        map_smul' r w := by
-          apply Subtype.ext
-          funext p
-          simp
-      let Ψ' : Lker mu s x0 R0 →ₗ[F] (BlockCoord x0 s → F) where
-        toFun v p := -(Bext v.1 p.1.2 (x0, s) * mu (x0, s) p.1.1 -
-          Bext v.1 p.1.1 (x0, s) * mu (x0, s) p.1.2 +
-          Bext v.1 p.1.1 p.1.2 * mu (x0, s) (x0, s))
-        map_add' v v' := by
-          funext p
-          simp only [Pi.add_apply, Submodule.coe_add, Bext_add]
-          ring
-        map_smul' r v := by
-          funext p
-          simp only [Pi.smul_apply, Submodule.coe_smul, smul_eq_mul, Bext_smul]
-          ring
-      have hcomp : (LinearMap.proj x0).comp Ψ = Ψ'.comp Φ := by
+      have hcomp : (LinearMap.proj x0).comp (blockAlphaMap (mu := mu) (nu := nu) s)
+          = (fromLkerMap mu s x0 R0).comp (toLkerMap hdiag hR0ne) := by
         apply LinearMap.ext
         intro w
         funext p
@@ -1118,14 +1166,17 @@ lemma finrank_le_1060_of_one_dev {mu nu : C → C → F} {s x0 : Fin 5}
           p.1.1 p.1.2 x0
         show w.1.1 p.1.1 p.1.2 (x0, s) = _
         rw [hform]
-        simp only [LinearMap.comp_apply, Ψ', Φ, Bext_blockB w.2]
+        simp only [LinearMap.comp_apply, fromLkerMap, toLkerMap,
+          Bext_blockB w.2]
       rw [hcomp]
       refine le_trans (Submodule.finrank_mono LinearMap.range_comp_le_range) ?_
-      have hnull := LinearMap.finrank_range_add_finrank_ker Ψ'
+      have hnull := LinearMap.finrank_range_add_finrank_ker
+        (fromLkerMap mu s x0 R0)
       have hL := finrank_Lker_le_48 (mu := mu) (s := s) (x0 := x0) (R0 := R0) hR0
       omega
     · rw [if_neg hx]
-      have hle := finrank_range_le_card_support ((LinearMap.proj x).comp Ψ)
+      have hle := finrank_range_le_card_support
+        ((LinearMap.proj x).comp (blockAlphaMap (mu := mu) (nu := nu) s))
         (fun p : BlockCoord x s => (x, s) ≠ p.1.1 ∧ (x, s) ≠ p.1.2 ∧
           (x, s + 2) ≠ p.1.1 ∧ (x, s + 2) ≠ p.1.2)
         (by
@@ -1141,13 +1192,15 @@ lemma finrank_le_1060_of_one_dev {mu nu : C → C → F} {s x0 : Fin 5}
       refine le_trans hle (le_of_eq ?_)
       revert x s
       decide
-  have hle := finrank_le_sum_range Ψ hΨ (fun x => if x = x0 then 48 else 253) hbound
+  have hle := finrank_le_sum_range (blockAlphaMap (mu := mu) (nu := nu) s) hΨ
+    (fun x => if x = x0 then 48 else 253) hbound
   refine le_trans hle (le_of_eq ?_)
   revert x0
   decide
 
 /-! ## Case 3: every block diagonal (report §4) -/
 
+set_option maxRecDepth 16384 in
 lemma finrank_le_1050_of_diagonal {mu nu : C → C → F}
     (hmu0 : ∀ x, ¬Dev mu 0 x) (hmu1 : ∀ x, ¬Dev mu 1 x)
     (hnu3 : ∀ x, ¬Dev nu 3 x) :
@@ -1317,26 +1370,21 @@ def CPRankLE (mu nu : C → C → F) (lam : C → YIdx → C → F) (r : ℕ) : 
 abbrev Row2Idx : Type :=
   {r : C × C × C × Bool // PairLT r.1 r.2.1 ∧ r.2.2.1 ≠ r.1 ∧ r.2.2.1 ≠ r.2.1}
 
+set_option maxRecDepth 16384 in
 lemma card_pairLT : Fintype.card {p : C × C // PairLT p.1 p.2} = 300 := by
   decide
 
+def row2Equiv : Row2Idx ≃
+    Bool × (Σ p : {p : C × C // PairLT p.1 p.2},
+      {T : C // T ≠ p.1.1 ∧ T ≠ p.1.2}) where
+  toFun r := (r.1.2.2.2, ⟨⟨(r.1.1, r.1.2.1), r.2.1⟩, ⟨r.1.2.2.1, r.2.2⟩⟩)
+  invFun q := ⟨(q.2.1.1.1, q.2.1.1.2, q.2.2.1, q.1),
+    q.2.1.2, q.2.2.2.1, q.2.2.2.2⟩
+  left_inv r := Subtype.ext rfl
+  right_inv q := rfl
+
 lemma card_row2Idx : Fintype.card Row2Idx = 13800 := by
-  have hequiv : Row2Idx ≃
-      Bool × (Σ p : {p : C × C // PairLT p.1 p.2},
-        {T : C // T ≠ p.1.1 ∧ T ≠ p.1.2}) where
-    toFun r := (r.1.2.2.2, ⟨⟨(r.1.1, r.1.2.1), r.2.1⟩, ⟨r.1.2.2.1, r.2.2⟩⟩)
-    invFun q := ⟨(q.2.1.1.1, q.2.1.1.2, q.2.2.1, q.1),
-      q.2.1.2, q.2.2.2.1, q.2.2.2.2⟩
-    left_inv r := by
-      apply Subtype.ext
-      apply Prod.ext rfl
-      apply Prod.ext rfl
-      apply Prod.ext rfl rfl
-    right_inv q := by
-      apply Prod.ext rfl
-      apply Sigma.ext rfl
-      apply Subtype.ext rfl
-  rw [Fintype.card_congr hequiv, Fintype.card_prod, Fintype.card_bool,
+  rw [Fintype.card_congr row2Equiv, Fintype.card_prod, Fintype.card_bool,
     Fintype.card_sigma]
   have hcard : ∀ p : {p : C × C // PairLT p.1 p.2},
       Fintype.card {T : C // T ≠ p.1.1 ∧ T ≠ p.1.2} = 23 := by
@@ -1387,7 +1435,7 @@ def Bof (w : Row2Idx → F) (M N T : C) : F := PairExt w true M N T
 lemma PairExt_add (w w' : Row2Idx → F) (delta : Bool) (M N T : C) :
     PairExt (w + w') delta M N T = PairExt w delta M N T + PairExt w' delta M N T := by
   unfold PairExt
-  split_ifs <;> simp
+  split_ifs <;> simp [Pi.add_apply] <;> ring
 
 lemma PairExt_smul (r : F) (w : Row2Idx → F) (delta : Bool) (M N T : C) :
     PairExt (r • w) delta M N T = r * PairExt w delta M N T := by
@@ -1396,26 +1444,18 @@ lemma PairExt_smul (r : F) (w : Row2Idx → F) (delta : Bool) (M N T : C) :
 
 lemma PairExt_antisym (w : Row2Idx → F) (delta : Bool) (M N T : C) :
     PairExt w delta M N T = -PairExt w delta N M T := by
-  unfold PairExt
-  by_cases hMN : M = N
-  · subst hMN
-    rw [dif_neg (by simp [PairLT]), dif_neg (by simp [PairLT]),
-      dif_neg (by simp [PairLT]), dif_neg (by simp [PairLT])]
+  by_cases h1 : PairLT M N ∧ T ≠ M ∧ T ≠ N
+  · unfold PairExt
+    rw [dif_pos h1, dif_neg (fun h => pairLT_asymm h1.1 h.1),
+      dif_pos ⟨h1.1, h1.2.2, h1.2.1⟩]
     simp
-  by_cases hTM : T = M
-  · subst hTM
-    rw [dif_neg (by simp), dif_neg (by simp), dif_neg (by simp), dif_neg (by simp)]
-    simp
-  by_cases hTN : T = N
-  · subst hTN
-    rw [dif_neg (by simp), dif_neg (by simp), dif_neg (by simp), dif_neg (by simp)]
-    simp
-  rcases pairLT_trichotomy M N with hlt | heq | hgt
-  · rw [dif_pos ⟨hlt, hTM, hTN⟩, dif_neg (by simp [pairLT_asymm hlt]),
-      dif_neg (by simp [pairLT_asymm hlt]), dif_pos ⟨hlt, hTN, hTM⟩]
-  · exact absurd heq hMN
-  · rw [dif_neg (by simp [pairLT_asymm hgt]), dif_pos ⟨hgt, hTM, hTN⟩,
-      dif_pos ⟨hgt, hTN, hTM⟩]
+  by_cases h2 : PairLT N M ∧ T ≠ M ∧ T ≠ N
+  · unfold PairExt
+    rw [dif_neg h1, dif_pos h2, dif_pos ⟨h2.1, h2.2.2, h2.2.1⟩]
+  · unfold PairExt
+    rw [dif_neg h1, dif_neg h2,
+      dif_neg (fun h => h2 ⟨h.1, h.2.2, h.2.1⟩),
+      dif_neg (fun h => h1 ⟨h.1, h.2.2, h.2.1⟩)]
     simp
 
 lemma PairExt_diag (w : Row2Idx → F) (delta : Bool) (M T : C) :
@@ -1486,7 +1526,7 @@ lemma Acoef2_antisym {r : ℕ} (a : Fin r → XIdx → F) (w : Row2Idx → F)
   rw [← Finset.sum_neg_distrib]
   apply Finset.sum_congr rfl
   intro T _
-  rw [PairExt_antisym, PairExt_antisym]
+  rw [PairExt_antisym w false M N T, PairExt_antisym w true M N T]
   ring
 
 /-- The bracket `A_t(Q,R) c_t(P) - A_t(P,R) c_t(Q) + A_t(P,Q) c_t(R)`. -/
@@ -1526,6 +1566,7 @@ def theta2 {r : ℕ} (a : Fin r → XIdx → F) (c : Fin r → C → F)
         c t p.1 * Acoef2 a (w + w') t (p0 t) p.2 +
         c t p.2 * Acoef2 a (w + w') t (p0 t) p.1 = _
     rw [Acoef2_add, Acoef2_add, Acoef2_add]
+    simp only [Pi.add_apply]
     ring
   map_smul' s w := by
     funext ⟨t, ⟨p, hp⟩⟩
@@ -1533,6 +1574,7 @@ def theta2 {r : ℕ} (a : Fin r → XIdx → F) (c : Fin r → C → F)
         c t p.1 * Acoef2 a (s • w) t (p0 t) p.2 +
         c t p.2 * Acoef2 a (s • w) t (p0 t) p.1 = _
     rw [Acoef2_smul, Acoef2_smul, Acoef2_smul]
+    simp only [Pi.smul_apply, smul_eq_mul]
     ring
 
 /-- `Theta(w) = 0` forces every term's bracket to vanish on distinct
@@ -1852,6 +1894,7 @@ lemma kerToK2_injective {r : ℕ} {mu nu : C → C → F} {lam : C → YIdx → 
 /-- **Bridge theorem.** For every field `F` and all parameters
 `mu, nu, lambda`, the residual tensor `T3(mu,nu,lambda)` has CP rank
 at least 47: any decomposition with `r` terms has `47 ≤ r`. -/
+set_option maxRecDepth 16384 in
 theorem cp_ge_47 (mu nu : C → C → F) (lam : C → YIdx → C → F)
     {r : ℕ} (h : CPRankLE mu nu lam r) : 47 ≤ r := by
   obtain ⟨a, b, c, hT⟩ := h
