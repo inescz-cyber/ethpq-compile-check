@@ -16,7 +16,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "neg-2090-ssz-empty-layers" ] && CANDIDATE="pqs-drawuntil-support" # pqs drawuntil reserve alias
 [ "$CANDIDATE" = "wave3-keccak-rounditer" ] && CANDIDATE="pqs-shortwalk" # pqs shortwalk alias
 [ "$CANDIDATE" = "wave3-keccak-sponge" ] && CANDIDATE="pqtheory-cubic-centre" # pqtheory cubic centre alias
-[ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="keccak197-probe" # keccak196 elim alias
+[ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="keccak197-corebridge" # keccak196 elim alias
 [ "$CANDIDATE" = "wave3-keccak-linear" ] && CANDIDATE="pqtheory-tensorfold-sharp" # pqtheory tensorfold sharp alias
 [ "$CANDIDATE" = "neg-2058-poseidon" ] && CANDIDATE="pqs-partgap" # pqs partition gap alias
 [ "$CANDIDATE" = "wave2-ve-norm-one" ] && CANDIDATE="ve-wots-piecewise" # ve wots elaboration alias
