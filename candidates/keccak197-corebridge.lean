@@ -138,8 +138,7 @@ lemma Ft_add (mu : C → C → F) (w w' : W2 F) (s : Fin 5) (P Q R : C)
 
 lemma Ft_smul (mu : C → C → F) (r : F) (w : W2 F) (s : Fin 5) (P Q R : C)
     (x : Fin 5) : Ft mu (r • w) s P Q R x = r * Ft mu w s P Q R x := by
-  simp only [Ft, Prod.fst_smul, Prod.smul_fst, Prod.snd_smul, Prod.smul_snd,
-    Pi.smul_apply, smul_eq_mul]
+  simp only [Ft, Prod.smul_fst, Prod.smul_snd, Pi.smul_apply, smul_eq_mul]
   split_ifs <;> ring
 
 lemma Gt_add (nu : C → C → F) (w w' : W2 F) (s : Fin 5) (P Q R : C)
@@ -149,8 +148,7 @@ lemma Gt_add (nu : C → C → F) (w w' : W2 F) (s : Fin 5) (P Q R : C)
 
 lemma Gt_smul (nu : C → C → F) (r : F) (w : W2 F) (s : Fin 5) (P Q R : C)
     (x : Fin 5) : Gt nu (r • w) s P Q R x = r * Gt nu w s P Q R x := by
-  simp only [Gt, Prod.fst_smul, Prod.smul_fst, Prod.snd_smul, Prod.smul_snd,
-    Pi.smul_apply, smul_eq_mul]
+  simp only [Gt, Prod.smul_fst, Prod.smul_snd, Pi.smul_apply, smul_eq_mul]
   split_ifs <;> ring
 
 /-- The p=2 restricted kernel as a submodule of the ambient pair space. -/
@@ -279,7 +277,7 @@ lemma exists_ne_ne_fin5 (a b : Fin 5) : ∃ x : Fin 5, x ≠ a ∧ x ≠ b := by
 /-! ## Generic dimension lemmas -/
 
 /-- Restriction of a coordinate map to the complement of a pivot set. -/
-def restrictCompl {ι M : Type*} [AddCommGroup M] [Module F M]
+def restrictCompl {ι M : Type*} [DecidableEq ι] [Fintype ι] [AddCommGroup M] [Module F M]
     (Ψ : M →ₗ[F] (ι → F)) (P : Finset ι) : M →ₗ[F] ({i : ι // i ∈ Pᶜ} → F) where
   toFun w i := Ψ w i.1
   map_add' w w' := by funext i; simp
@@ -288,7 +286,7 @@ def restrictCompl {ι M : Type*} [AddCommGroup M] [Module F M]
 /-- If pivot coordinates of an injective coordinate map are determined by
 the non-pivot coordinates, the domain injects into the non-pivot
 coordinates. -/
-lemma finrank_le_card_sub_of_determine {ι M : Type*} [Fintype ι]
+lemma finrank_le_card_sub_of_determine {ι M : Type*} [Fintype ι] [DecidableEq ι]
     [AddCommGroup M] [Module F M] (Ψ : M →ₗ[F] (ι → F))
     (hΨ : Function.Injective Ψ) (P : Finset ι)
     (hdet : ∀ w : M, (∀ i ∉ P, Ψ w i = 0) → ∀ i ∈ P, Ψ w i = 0) :
@@ -400,12 +398,14 @@ lemma card_pairs_avoiding_ge (A : Finset C) :
           (fun p : C × C => PairLT p.1 p.2 ∧ (p.1 = a ∨ p.2 = a))) := by
       intro p hp
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
-      push Not at hp
       obtain ⟨hlt, hmeet⟩ := hp
-      rcases hmeet with h | h
+      by_cases h : p.1 ∈ A
       · exact Finset.mem_biUnion.mpr ⟨p.1, h, by
           simp [Finset.mem_filter, hlt]⟩
-      · exact Finset.mem_biUnion.mpr ⟨p.2, h, by
+      · have h2 : p.2 ∈ A := by
+          by_contra h2
+          exact hmeet ⟨h, h2⟩
+        exact Finset.mem_biUnion.mpr ⟨p.2, h2, by
           simp [Finset.mem_filter, hlt]⟩
     have h24 : ∀ a : C,
         (Finset.univ.filter (fun p : C × C => PairLT p.1 p.2 ∧ (p.1 = a ∨ p.2 = a))).card
@@ -699,8 +699,7 @@ lemma alpha_eq_zero_of_support {mu nu : C → C → F} {w : W2 F}
       simp
     · rw [ite_eq_right hQ]
       simp
-  · have hform := alpha_formula hw (s := s) (x0 := x)
-      (fun y _ => hdiag y) P (x, s + 2) x
+  · have hform := alpha_formula hw0 (s := s) (x0 := x0) hdiag P (x, s + 2) x
     have hmuP : mu (x, s) P = if P = (x, s) then mu (x, s) (x, s) else 0 := by
       by_cases hP : P = (x, s)
       · rw [ite_eq_left hP, hP]
@@ -846,8 +845,8 @@ lemma finrank_le_972_of_two_dev {mu nu : C → C → F} {s x0 x1 : Fin 5}
         have hc2 : c.1.2.1 = p.1.2 := by rw [← hp]; rfl
         rcases hc with ⟨h, -⟩ | ⟨-, h | h⟩ | ⟨h, -⟩
         · exact h hcx
-        · exact p.2.2.1 (by simp [hA0, ← hc1, h])
-        · exact p.2.2.2 (by simp [hA0, ← hc2, h])
+        · exact p.2.2.1 (by rw [hA0, ← hc1, h]; exact Finset.mem_insert_self _ _)
+        · exact p.2.2.2 (by rw [hA0, ← hc2, h]; exact Finset.mem_insert_self _ _)
         · exact hx (hcx.symm.trans h)
       · obtain ⟨p, _, hp⟩ := Finset.mem_image.mp hm
         have hcx : c.1.2.2 = x1 := by rw [← hp]; rfl
@@ -856,8 +855,8 @@ lemma finrank_le_972_of_two_dev {mu nu : C → C → F} {s x0 x1 : Fin 5}
         rcases hc with ⟨-, h⟩ | ⟨h, -⟩ | ⟨-, h | h⟩
         · exact h hcx
         · exact hx (h.symm.trans hcx)
-        · exact p.2.2.1 (by simp [hA1, ← hc1, h])
-        · exact p.2.2.2 (by simp [hA1, ← hc2, h])
+        · exact p.2.2.1 (by rw [hA1, ← hc1, h]; exact Finset.mem_insert_self _ _)
+        · exact p.2.2.2 (by rw [hA1, ← hc2, h]; exact Finset.mem_insert_self _ _)
     have hBzero : ∀ (M N : C) (x : Fin 5), M ≠ N →
         (x ≠ x0 ∧ x ≠ x1) ∨ (x = x0 ∧ (M = R0 ∨ N = R0)) ∨
         (x = x1 ∧ (M = R1 ∨ N = R1)) →
@@ -974,7 +973,7 @@ lemma Bext_of_lt {x l : Fin 5} (v : BlockCoord x l → F) {M N : C}
     (h : PairLT M N ∧ (x, l) ≠ M ∧ (x, l) ≠ N) :
     Bext v M N = v ⟨(M, N), h⟩ := by
   unfold Bext
-  rw [dif_pos h]
+  rw [dite_eq_left h]
 
 /-- The extension of the `beta` block of a kernel element is the `beta`
 level itself. -/
@@ -986,17 +985,17 @@ lemma Bext_blockB {mu nu : C → C → F} {w : W2 F} (hw : IsKer2 mu nu w)
   unfold Bext
   by_cases hMN : M = N
   · subst hMN
-    rw [dif_neg (by simp [PairLT]), dif_neg (by simp [PairLT]), h4]
+    rw [dite_eq_right (by simp [PairLT]), dite_eq_right (by simp [PairLT]), h4]
   by_cases huM : (x, l) = M
-  · rw [dif_neg (by simp [huM]), dif_neg (by simp [huM]), ← huM]
+  · rw [dite_eq_right (by simp [huM]), dite_eq_right (by simp [huM]), ← huM]
     exact ((h6 (x, l) N).1).symm
   by_cases huN : (x, l) = N
-  · rw [dif_neg (by simp [huN]), dif_neg (by simp [huN]), ← huN]
+  · rw [dite_eq_right (by simp [huN]), dite_eq_right (by simp [huN]), ← huN]
     exact ((h6 M (x, l)).2).symm
   rcases pairLT_trichotomy M N with hlt | heq | hgt
-  · rw [dif_pos ⟨hlt, huM, huN⟩]
+  · rw [dite_eq_left ⟨hlt, huM, huN⟩]
   · exact absurd heq hMN
-  · rw [dif_neg (by simp [pairLT_asymm hgt]), dif_pos ⟨hgt, huM, huN⟩, h2 M N (x, l)]
+  · rw [dite_eq_right (by simp [pairLT_asymm hgt]), dite_eq_left ⟨hgt, huM, huN⟩, h2 M N (x, l)]
 
 /-- The kernel `ker L` of the selected equations `F_U(x0) = 0` for
 `U = {R0, P, Q}` with the pair `{P, Q}` avoiding `{R0, (x0,s), (x0,s+2)}`
@@ -1052,10 +1051,10 @@ lemma finrank_Lker_le_48 {mu : C → C → F} {s x0 : Fin 5} {R0 : C}
       intro M N hMN hne
       by_cases huM : (x0, s + 2) = M
       · unfold Bext
-        rw [dif_neg (by simp [huM]), dif_neg (by simp [huM])]
+        rw [dite_eq_right (by simp [huM]), dite_eq_right (by simp [huM])]
       by_cases huN : (x0, s + 2) = N
       · unfold Bext
-        rw [dif_neg (by simp [huN]), dif_neg (by simp [huN])]
+        rw [dite_eq_right (by simp [huN]), dite_eq_right (by simp [huN])]
       rcases pairLT_trichotomy M N with hlt | heq | hgt
       · rw [Bext_of_lt v.1 ⟨hlt, huM, huN⟩]
         apply hnon
@@ -1066,11 +1065,11 @@ lemma finrank_Lker_le_48 {mu : C → C → F} {s x0 : Fin 5} {R0 : C}
         have h2 : (⟨(M, N), hlt, huM, huN⟩ : BlockCoord x0 (s + 2)).1.2 = q.1.2 := by
           rw [← hq]; rfl
         rcases hMN with rfl | rfl
-        · exact q.2.2.1 (by simp [hA0, ← h1])
-        · exact q.2.2.2 (by simp [hA0, ← h2])
+        · exact q.2.2.1 (by rw [hA0, ← h1]; exact Finset.mem_insert_self _ _)
+        · exact q.2.2.2 (by rw [hA0, ← h2]; exact Finset.mem_insert_self _ _)
       · exact absurd heq hne
       · unfold Bext
-        rw [dif_neg (by simp [pairLT_asymm hgt]), dif_pos ⟨hgt, huM, huN⟩]
+        rw [dite_eq_right (by simp [pairLT_asymm hgt]), dite_eq_left ⟨hgt, huM, huN⟩]
         have hcoord : v.1 ⟨(N, M), hgt, huN, huM⟩ = 0 := by
           apply hnon
           intro hmem
@@ -1080,8 +1079,8 @@ lemma finrank_Lker_le_48 {mu : C → C → F} {s x0 : Fin 5} {R0 : C}
           have h2 : (⟨(N, M), hgt, huN, huM⟩ : BlockCoord x0 (s + 2)).1.2 = q.1.2 := by
             rw [← hq]; rfl
           rcases hMN with rfl | rfl
-          · exact q.2.2.2 (by simp [hA0, ← h2])
-          · exact q.2.2.1 (by simp [hA0, ← h1])
+          · exact q.2.2.2 (by rw [hA0, ← h2]; exact Finset.mem_insert_self _ _)
+          · exact q.2.2.1 (by rw [hA0, ← h1]; exact Finset.mem_insert_self _ _)
         rw [hcoord, neg_zero]
     have heq := v.2 p.1.1 p.1.2 p.2.1 p.2.2.1 p.2.2.2
     rw [hBext_zero R0 p.1.2 (Or.inl rfl) (fun h => p.2.2.2 (by simp [hA0, ← h])),
@@ -1175,8 +1174,7 @@ lemma finrank_le_1060_of_one_dev {mu nu : C → C → F} {s x0 : Fin 5}
       (if x = x0 then 48 else 253) := by
     intro x
     by_cases hx : x = x0
-    · subst hx
-      rw [ite_eq_left rfl]
+    · rw [hx, ite_eq_left rfl]
       have hcomp : (LinearMap.proj x0).comp (blockAlphaMap (mu := mu) (nu := nu) s)
           = (fromLkerMap mu s x0 R0).comp (toLkerMap hdiag hR0ne) := by
         apply LinearMap.ext
@@ -1210,13 +1208,16 @@ lemma finrank_le_1060_of_one_dev {mu nu : C → C → F} {s x0 : Fin 5}
           · exact Or.inr (Or.inr (Or.inl h.symm))
           · exact Or.inr (Or.inr (Or.inr h.symm)))
       refine le_trans hle (le_of_eq ?_)
-      revert x s
-      decide
+      have hall : ∀ (x s : Fin 5),
+          Fintype.card {i : BlockCoord x s // (x, s) ≠ i.1.1 ∧ (x, s) ≠ i.1.2 ∧
+            (x, s + 2) ≠ i.1.1 ∧ (x, s + 2) ≠ i.1.2} = 253 := by decide
+      exact hall x s
   have hle := finrank_le_sum_range (blockAlphaMap (mu := mu) (nu := nu) s) hΨ
     (fun x => if x = x0 then 48 else 253) hbound
   refine le_trans hle (le_of_eq ?_)
-  revert x0
-  decide
+  have hall : ∀ x0 : Fin 5, (∑ x, if x = x0 then 48 else 253) = 1060 := by
+    decide
+  exact hall x0
 
 /-! ## Case 3: every block diagonal (report §4) -/
 
@@ -1429,10 +1430,10 @@ lemma card_row2Idx : Fintype.card Row2Idx = 13800 := by
             · exact h.2 heq⟩, fun T => Subtype.ext rfl,
           fun T => Subtype.ext rfl⟩
       have h := Fintype.card_subtype_compl (fun T : C => T ≠ a ∧ T ≠ b)
-      rw [hcompl] at h
       have hpair : ({a, b} : Finset C).card = 2 := Finset.card_pair hab
       have hC : Fintype.card C = 25 := by decide
       rw [Fintype.card_coe, hpair] at hcompl
+      rw [hcompl] at h
       omega
     exact hall p.1.1 p.1.2 (pairLT_ne p.2)
   rw [Finset.sum_congr rfl (fun p _ => hcard p), Finset.sum_const,
@@ -1467,27 +1468,27 @@ lemma PairExt_antisym (w : Row2Idx → F) (delta : Bool) (M N T : C) :
     PairExt w delta M N T = -PairExt w delta N M T := by
   by_cases h1 : PairLT M N ∧ T ≠ M ∧ T ≠ N
   · unfold PairExt
-    rw [dif_pos h1, dif_neg (fun h => pairLT_asymm h1.1 h.1),
-      dif_pos ⟨h1.1, h1.2.2, h1.2.1⟩]
+    rw [dite_eq_left h1, dite_eq_right (fun h => pairLT_asymm h1.1 h.1),
+      dite_eq_left ⟨h1.1, h1.2.2, h1.2.1⟩]
     simp
   by_cases h2 : PairLT N M ∧ T ≠ M ∧ T ≠ N
   · unfold PairExt
-    rw [dif_neg h1, dif_pos h2, dif_pos ⟨h2.1, h2.2.2, h2.2.1⟩]
+    rw [dite_eq_right h1, dite_eq_left h2, dite_eq_left ⟨h2.1, h2.2.2, h2.2.1⟩]
   · unfold PairExt
-    rw [dif_neg h1, dif_neg h2,
-      dif_neg (fun h => h2 ⟨h.1, h.2.2, h.2.1⟩),
-      dif_neg (fun h => h1 ⟨h.1, h.2.2, h.2.1⟩)]
+    rw [dite_eq_right h1, dite_eq_right h2,
+      dite_eq_right (fun h => h2 ⟨h.1, h.2.2, h.2.1⟩),
+      dite_eq_right (fun h => h1 ⟨h.1, h.2.2, h.2.1⟩)]
     simp
 
 lemma PairExt_diag (w : Row2Idx → F) (delta : Bool) (M T : C) :
     PairExt w delta M M T = 0 := by
   unfold PairExt
-  rw [dif_neg (by simp [PairLT]), dif_neg (by simp [PairLT])]
+  rw [dite_eq_right (by simp [PairLT]), dite_eq_right (by simp [PairLT])]
 
 lemma PairExt_diag_third (w : Row2Idx → F) (delta : Bool) (M N : C) :
     PairExt w delta M N M = 0 ∧ PairExt w delta M N N = 0 := by
   constructor <;> unfold PairExt <;>
-    rw [dif_neg (by simp), dif_neg (by simp)]
+    rw [dite_eq_right (by simp), dite_eq_right (by simp)]
 
 /-- A restricted row vector as an ambient pair `(alpha, beta)`. -/
 def toW2 (w : Row2Idx → F) : W2 F := (Aof w, Bof w)
@@ -1719,7 +1720,9 @@ lemma cellSum2 (mu nu : C → C → F) (w : Row2Idx → F) (M N R : C)
       have h1 := congrArg Prod.fst h
       have h2 := congrArg Prod.snd h
       refine ⟨h2.symm, ?_⟩
-      calc ay = ay - 1 + 1 := by have hall : ∀ ay : Fin 5, ay = ay - 1 + 1 := by decide; exact hall ay
+      calc ay = ay - 1 + 1 := by
+          have hall : ∀ ay : Fin 5, ay = ay - 1 + 1 := by decide
+          exact hall ay
         _ = R.1 + 1 := congrArg (· + 1) h1.symm
     · rintro ⟨h2, h1⟩
       apply Prod.ext
@@ -1732,7 +1735,9 @@ lemma cellSum2 (mu nu : C → C → F) (w : Row2Idx → F) (M N R : C)
       have h1 := congrArg Prod.fst h
       have h2 := congrArg Prod.snd h
       refine ⟨h2.symm, ?_⟩
-      calc byv = byv - 2 + 2 := by have hall : ∀ byv : Fin 5, byv = byv - 2 + 2 := by decide; exact hall byv
+      calc byv = byv - 2 + 2 := by
+          have hall : ∀ byv : Fin 5, byv = byv - 2 + 2 := by decide
+          exact hall byv
         _ = R.1 + 2 := congrArg (· + 2) h1.symm
     · rintro ⟨h2, h1⟩
       apply Prod.ext
@@ -1742,7 +1747,7 @@ lemma cellSum2 (mu nu : C → C → F) (w : Row2Idx → F) (M N R : C)
   unfold U2 V2
   by_cases h1 : s = R.2 ∧ ay = R.1 + 1 <;>
     by_cases h2 : s = R.2 ∧ byv = R.1 + 2 <;>
-    simp [h1, h2, hU, hV] <;> ring
+    simp only [h1, h2, ← hU, ← hV, ↓reduceIte] <;> ring
 
 /-- `H2` in closed form: the `phi` contraction is the difference of the
 cell values at `(ay,by)` and at the base cell `(0,0)`. -/
