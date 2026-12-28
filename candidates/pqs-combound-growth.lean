@@ -850,7 +850,8 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
       oPort Cm Z (EnvT k X Y Cm Z) i * ePort X Y (EnvT k X Y Cm Z) ME code) *ᵥ
       psi (Z := Z) i x₁ x₀ tic y₁ y₂ ν₁ ν₂) b‖ ^ 2)
     fun b ↦ rfl).trans ?_
-  rw [congrArg (fun v ↦ ∑ x, ‖v x‖ ^ 2) hvec, sum_norm_sq_sum_single idx hinj c]
+  refine (congrArg (fun v ↦ ∑ x, ‖v x‖ ^ 2) hvec).trans ?_
+  rw [sum_norm_sq_sum_single idx hinj c]
   have hc : ∀ j, ‖c j‖ ^ 2 = 1 / (4 * (Fintype.card Y : ℝ) ^ 2) := by
     rintro ⟨a, s, b, u, w⟩
     have hsign : ‖((if s then (1 : ℂ) else -1) * (if u then 1 else -1) *
