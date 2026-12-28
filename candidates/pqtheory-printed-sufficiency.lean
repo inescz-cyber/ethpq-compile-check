@@ -277,7 +277,7 @@ theorem result {F : Type} [Field F] {n s : ℕ}
           rw [Module.finrank_pi_fintype] at h1
           rw [hσ]
           refine h1.trans_eq ?_
-          rw [Finset.sum_attach]
+          exact Finset.sum_attach _ _
         -- Assemble the counting bound.
         have hsumκrank : (∑ i : Fin n, Module.finrank F ↥(A ⊓ LinearMap.ker
               (LinearMap.proj (R := F) (φ := fun _ : Fin n ↦ Fin s → F) i)))
@@ -353,7 +353,7 @@ theorem result {F : Type} [Field F] {n s : ℕ}
                   (φ := fun _ : Fin n ↦ Fin s → F) i))) + σ + 1 : ℕ) : ℝ)
               ≤ ((n * σ : ℕ) : ℝ) := by exact_mod_cast hkey
           push_cast at hcast
-              linarith [hcast]
+          linarith [hcast]
         have hσR : (1 : ℝ) ≤ σ := by exact_mod_cast hσ1
         have hrσ : (σ : ℝ) ≤ r := by exact_mod_cast hAr
         have hsσ : (σ : ℝ) ≤ s := by
