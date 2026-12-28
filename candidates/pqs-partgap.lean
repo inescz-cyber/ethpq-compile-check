@@ -45,9 +45,9 @@ private theorem classBound_of_total {ι α : Type} {spec : OracleSpec ι}
     rw [isQueryBoundP_query_bind_iff]
     refine ⟨Or.inr htotal.1, fun u => ?_⟩
     by_cases hp : p t
-    · rw [if_pos hp]
+    · rw [ite_eq_left hp]
       exact ih u (n - 1) (htotal.2 u)
-    · rw [if_neg hp]
+    · rw [ite_eq_right hp]
       exact (ih u (n - 1) (htotal.2 u)).mono (Nat.sub_le n 1)
 
 /-- Every program is pure or starts with a single query. -/
@@ -95,23 +95,23 @@ private theorem seq_boundP (t : Fin 3) (p : Fin 3 → Prop) [DecidablePred p] :
     intro m
     rw [seq, isQueryBoundP_query_bind_iff]
     by_cases hp : p t
-    · rw [if_pos hp, if_pos hp]
+    · rw [ite_eq_left hp, ite_eq_left hp]
       constructor
       · rintro ⟨h1, h2⟩
         have hpos : 0 < m := h1.resolve_left (not_not_intro hp)
         have := (ih (m - 1)).mp (h2 true)
-        rw [if_pos hp] at this
+        rw [ite_eq_left hp] at this
         omega
       · intro h
         refine ⟨Or.inr (by omega), fun _ => ?_⟩
-        exact (ih (m - 1)).mpr (by rw [if_pos hp]; omega)
-    · rw [if_neg hp, if_neg hp]
+        exact (ih (m - 1)).mpr (by rw [ite_eq_left hp]; omega)
+    · rw [ite_eq_right hp, ite_eq_right hp]
       constructor
       · intro _
         exact Nat.zero_le m
       · intro _
         refine ⟨Or.inl hp, fun _ => ?_⟩
-        exact (ih m).mpr (by rw [if_neg hp])
+        exact (ih m).mpr (by rw [ite_eq_right hp]; exact Nat.zero_le m)
 
 /-- The sharpness witness: one query at index `2`, then `n - 1` queries at
 index `0` or at index `1` according to the answer. -/
@@ -159,14 +159,14 @@ theorem result :
         have hbound : IsQueryBoundP (liftM (spec.query t) >>= next) q (n - 1) := by
           rw [isQueryBoundP_query_bind_iff]
           refine ⟨Or.inl hqt, fun u => ?_⟩
-          rw [if_neg hqt]
+          rw [ite_eq_right hqt]
           exact classBound_of_total (next u) q (n - 1) (htotal_n.2 u)
         have hr' : r ≤ n - 1 := (hq (n - 1)).mp hbound
         omega
       · have hbound : IsQueryBoundP (liftM (spec.query t) >>= next) p (n - 1) := by
           rw [isQueryBoundP_query_bind_iff]
           refine ⟨Or.inl hpt, fun u => ?_⟩
-          rw [if_neg hpt]
+          rw [ite_eq_right hpt]
           exact classBound_of_total (next u) p (n - 1) (htotal_n.2 u)
         have hl' : l ≤ n - 1 := (hp (n - 1)).mp hbound
         omega
@@ -187,10 +187,10 @@ theorem result :
         exact ⟨by omega, fun b => (hbranch b).mpr (by omega)⟩
     · rw [gapProg, isQueryBoundP_query_bind_iff]
       have h2 : ¬ ((2 : Fin 3) = 0) := by decide
-      rw [if_neg h2]
+      rw [ite_eq_right h2]
       have htrue : IsQueryBoundP (seq 0 (n - 1)) (fun t => t = 0) m ↔
           n - 1 ≤ m := by
-        rw [seq_boundP, if_pos rfl]
+        rw [seq_boundP, ite_eq_left rfl]
       constructor
       · rintro ⟨-, h2'⟩
         have := h2' true
@@ -202,13 +202,13 @@ theorem result :
         · simp only [Bool.false_eq_true, ↓reduceIte]
           rw [seq_boundP]
           have h1 : ¬ ((1 : Fin 3) = 0) := by decide
-          rw [if_neg h1]
+          rw [ite_eq_right h1]
           exact Nat.zero_le m
         · simp only [↓reduceIte]
           exact htrue.mpr h
     · rw [gapProg, isQueryBoundP_query_bind_iff]
       have h2 : (2 : Fin 3) ≠ 0 := by decide
-      rw [if_pos h2]
+      rw [ite_eq_left h2]
       have hbranch : ∀ b : Bool,
           IsQueryBoundP (if b then seq 0 (n - 1) else seq 1 (n - 1))
               (fun t => t ≠ 0) (m - 1) ↔ n - 1 ≤ m - 1 ∨ b = true := by
@@ -217,11 +217,11 @@ theorem result :
         · simp only [Bool.false_eq_true, ↓reduceIte, reduceCtorEq, or_false]
           rw [seq_boundP]
           have h1 : (1 : Fin 3) ≠ 0 := by decide
-          rw [if_pos h1]
+          rw [ite_eq_left h1]
         · simp only [↓reduceIte, or_true, iff_true]
           rw [seq_boundP]
           have h0 : ¬ ((0 : Fin 3) ≠ 0) := by decide
-          rw [if_neg h0]
+          rw [ite_eq_right h0]
           exact Nat.zero_le _
       constructor
       · rintro ⟨h1, h2'⟩
