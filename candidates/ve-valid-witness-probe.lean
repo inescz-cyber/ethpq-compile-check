@@ -12,30 +12,20 @@ set_option linter.unusedSimpArgs false
 set_option linter.unusedSectionVars false
 
 /-!
-Witness existence for a valid completeness choice: `c.Valid` alone makes the
-honest prover's `witness?` return a value. This removes the explicit
-`witness?.isSome = true` conjunct that the merged QROM prover-exhaustion
-result (verified-ethereum PR #5958) had to assume, which its limitations
-state verbatim: it "does not prove witness existence from c.Valid
-(Prover.witness?.isSome = true is conjoined explicitly)". The consumer is
-`LeanVM.Prover.prove` inside `LeanVM.completenessExperiment`
-(`Security.LeanVmCompleteness`): `prove` returns `none` whenever `witness?`
-does, so the conjunct weakens the bound against the configured experiment.
+Witness existence for a valid completeness choice: `c.Valid` alone makes
+`Prover.witness?` return a value, removing the explicit
+`witness?.isSome = true` conjunct PR #5958 had to assume (its limitations
+state this verbatim). Consumer: `Prover.prove` in `completenessExperiment`,
+which returns `none` whenever `witness?` does.
 
-Adaptation note (attribution): the proof is adapted, with rewriting, from
-leanVM's own formalisation at the pinned revision
+Attribution: adapted with rewriting from leanVM's formalisation at pinned
 `ce9d18fe2679781bd3e575182234dc4372b176ea`, whose corresponding results
-live outside the policy-v7 library set (in `formal/Proofs`, not imported
-here): the `K`-to-`BF64` bridge and field laws
-(`Proofs/common/Common/FieldBridgeK.lean`, `FieldLaws.lean`, and the
-128-bit word lemmas of `Proofs/fast/Fast/Field.lean`), the generator order
-certificate (`Proofs/lean_vm/LeanVM/Parameters/Generator.lean`), the
-address-index lemmas (`LeanVM/Semantics/Lemmas.lean`,
-`LeanVM/Protocol/Extraction/Run.lean`), and the forward direction of
-`isSome_witness?_iff` (`LeanVM/Prover/Witness.lean`), here reproved
-directly against `Spec`/`Security`/`CompPoly` only. Only the forward,
-existence direction is proved; the specification-witness characterisation
-is not.
+live in `formal/Proofs` outside the policy-v7 libraries (not imported
+here): the `K`-to-`BF64` bridge and field laws, the generator order
+certificate, the address-index lemmas, and the forward direction of
+`isSome_witness?_iff`, reproved against Spec/Security/CompPoly/Mathlib
+only. Only existence is proved, not the specification-witness
+characterisation.
 -/
 
 namespace Contribution
@@ -43,11 +33,7 @@ namespace Contribution
 open LeanVM LeanVM.Parameters LeanVM.Semantics LeanVM.Extraction
 open LeanVM.Protocol.Verifier
 
-/-! ## 128-bit words: `K.clmul` read wide
-
-Adapted from leanVM `Proofs/fast/Fast/Field.lean` (`wide`, `clmulWide`,
-`wide_clmul`) at the pinned revision; definitions are local to this bundle
-so no `Fast` module is imported. -/
+/-! ## 128-bit words: `K.clmul` read wide -/
 
 def wide (hi lo : UInt64) : BitVec 128 := hi.toBitVec ++ lo.toBitVec
 
@@ -114,11 +100,7 @@ theorem wide_clmul (n : Nat) (a bhi blo hi lo : UInt64) :
     congr 1
     by_cases hc : a.toBitVec[0] = true <;> simp [hc, wide_xor]
 
-/-! ## `K` is CompPoly's `BF64`
-
-Adapted from leanVM `Proofs/common/Common/FieldBridgeK.lean` at the pinned
-revision: `toBF` is a bijection carrying every operation of `K` to `BF64`'s.
-The product is the one law with content. -/
+/-! ## `K` is CompPoly's `BF64` -/
 
 section Bridge
 
@@ -212,13 +194,9 @@ theorem foldl_eq_foldlFrom {α : Type} (n : Nat) (f : α → Fin n → α) (x : 
   | zero => rw [Fin.foldl_zero, foldlFrom_self]
   | succ n ih => rw [Fin.foldl_succ, ih, foldlFrom_succ _ _ (Nat.zero_lt_succ n)]; rfl
 
-/-- Step `j` of the fold `carryLessMul (w := 128) a b`: add `b·x^j` if bit `j`
-of `a` is set. -/
 def clmulStep (a b : BitVec 64) (acc : BitVec 128) (j : Fin 64) : BitVec 128 :=
   if a.getLsbD j then acc ^^^ (zeroExtendTo (w := 128) b <<< (j : Nat)) else acc
 
-/-- The statement's loop is the fold of `carryLessMul` from bit `i`, with `n`
-steps left. -/
 theorem clmulWide_eq_foldlFrom (a b : BitVec 64) (n i : Nat) (hn : i + n = 64)
     (acc : BitVec 128) :
     clmulWide n (a >>> i) (zeroExtendTo (w := 128) b <<< i) acc =
@@ -257,8 +235,6 @@ theorem toBF_injective : Function.Injective toBF :=
   rw [reduce_wide, h, BF64.mul, BinaryField.carryLessMul, foldl_eq_foldlFrom]
   rfl
 
-/-- Powers by squaring map to powers in any monoid, by a map of products,
-with enough fuel. -/
 theorem powBySquaring_map {α β : Type} [Mul α] [Monoid β] (f : α → β)
     (hmul : ∀ a b, f (a * b) = f a * f b) :
     ∀ (fuel : Nat) (b : α) (n : Nat) (acc : α), n ≤ fuel →
@@ -289,8 +265,6 @@ theorem toBF_powTwoPow (a : K) (k : Nat) :
   | zero => rfl
   | succ k ih => rw [K.powTwoPow, ih, toBF_mul]; rfl
 
-/-- The statement's inverse is CompPoly's, Itoh and Tsujii's chain step for
-step. -/
 @[simp] theorem toBF_inv (a : K) : toBF a⁻¹ = (toBF a)⁻¹ := by
   show toBF (K.inv a) = BF64.invItohTsujii (toBF a)
   unfold K.inv BF64.invItohTsujii
@@ -302,12 +276,7 @@ step. -/
         fun h' ↦ h (toBF_injective (h'.trans toBF_zero.symm)))]
     simp only [toBF_mul, toBF_powTwoPow]
 
-/-! ## `K` is a field, and `g` generates `Kˣ`
-
-Adapted from leanVM `Proofs/common/Common/FieldLaws.lean` (the `K` field
-instance only) and `LeanVM/Parameters/Generator.lean` at the pinned
-revision. The seven order-certificate checks are kernel computations on
-`K` directly, one theorem each, instead of the upstream literal table. -/
+/-! ## `K` is a field, and `g` generates `Kˣ` -/
 
 instance : NatCast K := ⟨fun n ↦ if n % 2 = 0 then 0 else 1⟩
 instance : IntCast K := ⟨Int.castDef⟩
@@ -405,12 +374,7 @@ theorem gpow_injOn : Set.InjOn addressOfIndex (Set.Iio (2 ^ 64 - 1)) := by
 
 theorem gpow_ne_zero (i : Nat) : addressOfIndex i ≠ 0 := pow_ne_zero i g_ne_zero
 
-/-! ## Address indices
-
-Adapted from leanVM `LeanVM/Semantics/Lemmas.lean` (`gLog?_spec`,
-`gLog?_eq_none_iff`, `MemoryImage.read_gpow`) and
-`LeanVM/Protocol/Extraction/Run.lean` (`gLogIn_powIndex`,
-`boundaryOK_iff`) at the pinned revision. -/
+/-! ## Address indices -/
 
 theorem gLog?_spec {κ : Nat} (hκ : κ < 64) {a : K} {i : Fin (2 ^ κ)} :
     addressIndex? κ a = some i ↔ a = addressOfIndex i := by
@@ -444,8 +408,6 @@ theorem lane_gpow_inj {i j : Nat} (hi : i < 2 ^ 64 - 1) (hj : j < 2 ^ 64 - 1)
     (h : (addressOfIndex i).lane = (addressOfIndex j).lane) : i = j :=
   gpow_injOn hi hj (K.lane_injective h)
 
-/-- An index built from `g^i` past the indices whose lane is `k` reads `k`
-from where it started. -/
 theorem powIndexFrom_of_not {k : UInt64} :
     ∀ (n i : Nat) (m : Std.HashMap UInt64 Nat),
       (∀ j, i ≤ j → j < i + n → (addressOfIndex j).lane ≠ k) →
@@ -460,8 +422,6 @@ theorem powIndexFrom_of_not {k : UInt64} :
       exact absurd (beq_iff_eq.mp hk) (h i le_rfl (by omega))
     · rfl
 
-/-- An index built over `[i, i + n)`, below `2^64 - 1`, maps the lane of
-`g^j` to `j`. -/
 theorem powIndexFrom_of_mem :
     ∀ (n i : Nat) (m : Std.HashMap UInt64 Nat) {j : Nat},
       i + n ≤ 2 ^ 64 - 1 → i ≤ j → j < i + n →
@@ -507,14 +467,7 @@ theorem boundaryOK_iff {prog : LeanIsaProgram} (input : PublicInput) (t : Execut
   · simp only [false_iff]
     exact fun h' ↦ h ⟨h'.1, h'.2.1⟩
 
-/-! ## The run through the indices, and its counts
-
-The forward direction only: a run that reaches the final state is found by
-`stepsFrom`, with the same opcode counts as `Execution.opcodeCount`, and
-the rows built from those steps fit `buildLayout`'s window. Adapted in
-spirit from `stepsFrom_eq`/`runSteps_eq`/`opCount_traceSteps` and
-`buildLayout_trace` in leanVM `LeanVM/Prover/Witness.lean` at the pinned
-revision, reproved here in the weaker form existence needs. -/
+/-! ## The run through the indices, and its counts -/
 
 theorem run_succ {prog : LeanIsaProgram} {κ : Nat} {img : MemoryImage κ}
     (n : Nat) (r : Registers K) :
@@ -522,8 +475,6 @@ theorem run_succ {prog : LeanIsaProgram} {κ : Nat} {img : MemoryImage κ}
       if r = Registers.final prog then none else step prog img r >>= run prog img n :=
   rfl
 
-/-- A successful run is found through the address indices, recording steps
-whose opcode counts are the run's. -/
 theorem stepsFrom_some {prog : LeanIsaProgram} {κ : Nat} (hκ : κ < 64)
     (img : MemoryImage κ) :
     ∀ (n : Nat) (r : Registers K) (acc : Array Prover.Step) (rf : Registers K),
@@ -626,7 +577,7 @@ theorem sum_opcodeCountInRun {prog : LeanIsaProgram} {κ : Nat} (img : MemoryIma
     have ih := sum_opcodeCountInRun img n r' rf hrun
     cases hop : ins.opcode <;> simp [hop] <;> omega
 
-/-! ### Rows fit the layout window -/
+/-! ### Rows fit the layout window -/ -/
 
 theorem tabs_stepRows {κ : Nat} (memIdx : Std.HashMap UInt64 Nat) (img : MemoryImage κ)
     (acc : Prover.Rows) (st : Prover.Step) (hsize : acc.tabs.size = 6) :
@@ -648,8 +599,6 @@ theorem tabs_stepRows {κ : Nat} (memIdx : Std.HashMap UInt64 Nat) (img : Memory
     · have hlt : j < tabs.size := by rw [hsize]; exact hj
       have hne : ¬Prover.opTableIdx st.ins.opcode = j := fun h ↦ hje h.symm
       simp [Array.getD, hlt, hsize, hj, hne, Array.getElem_modify]
-/-- After folding over a list of steps, every table holds at most one row
-per step. -/
 theorem tabs_foldl {κ : Nat} (memIdx : Std.HashMap UInt64 Nat) (img : MemoryImage κ) :
     ∀ (L : List Prover.Step) (acc : Prover.Rows), acc.tabs.size = 6 →
       (L.foldl (Prover.stepRows memIdx img) acc).tabs.size = 6 ∧
@@ -742,7 +691,10 @@ theorem result : ∀ c : LeanVM.CompletenessChoice, c.Valid →
     · have h2 : 2 ≤ t.opcodeCount op := by omega
       unfold LeanVM.log2Ceil LeanVM.bitLength
       rw [ite_eq_right (by omega : t.opcodeCount op - 1 ≠ 0)]
-      have hlt := Nat.lt_pow_succ_log_self (by norm_num : 1 < 2) (t.opcodeCount op - 1)
+      have hlt : t.opcodeCount op - 1 <
+          2 ^ (Nat.log2 (t.opcodeCount op - 1) + 1) := by
+        rw [Nat.log2_eq_log_two]
+        exact Nat.lt_pow_succ_log_self (by norm_num : 1 < 2) _
       omega
   have hkeccakHeight : t.opcodeCount .keccak ≤
       2 ^ max (log2Ceil (t.opcodeCount .keccak)) 9 :=
@@ -771,7 +723,7 @@ theorem result : ∀ c : LeanVM.CompletenessChoice, c.Valid →
     generalize 2 ^ log2Ceil (t.opcodeCount .jump) = e at *
     generalize 2 ^ max (log2Ceil (t.opcodeCount .keccak)) 9 = f at *
     generalize 2 ^ t.logMemorySize = gg at *
-    omega
+    linarith [h1, h2, h3, h4, h5, hkeccakHeight, hcap, hsum]
   -- the rows: six tables, each at most one row per step
   set acc := Prover.rowsOf (powIndex t.logMemorySize) t.memory prog.logSize steps with hacc
   have hfold : acc = steps.toList.foldl
