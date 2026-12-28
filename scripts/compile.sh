@@ -83,6 +83,19 @@ if [ "$CANDIDATE" = "pqtheory-specialization-sharp" ]; then
     CODE=$?
     echo "--- candidate exit=$CODE" | tee -a "$LOG"
   fi
+elif [ "$CANDIDATE" = "pqtheory-printed-sufficiency" ]; then
+  echo "=== isolated ArkLib@08dd9464 build SubspaceDesign" | tee -a "$LOG"
+  rm -rf /tmp/arklib-pin
+  git clone --filter=blob:none https://github.com/Verified-zkEVM/ArkLib /tmp/arklib-pin >>"$LOG" 2>&1
+  git -C /tmp/arklib-pin checkout -q 08dd9464aa25b80202f3877103676d59f24aa013 >>"$LOG" 2>&1
+  (cd /tmp/arklib-pin && timeout 600 lake exe cache get; cd /tmp/arklib-pin && timeout 3000 lake build ArkLib.Data.CodingTheory.ListDecodability.Bounds.SubspaceDesign) >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- arklib-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    (cd /tmp/arklib-pin && timeout 900 lake env lean --trust=0 "$OLDPWD/candidates/${CANDIDATE}.lean") >>"$LOG" 2>&1
+    CODE=$?
+    echo "--- candidate exit=$CODE" | tee -a "$LOG"
+  fi
 elif [ "$CANDIDATE" = "pqtheory-tensorfold-sharp" ]; then
   echo "=== isolated ArkLib@08dd9464 build BinaryTensorFoldAgreement" | tee -a "$LOG"
   rm -rf /tmp/arklib-pin
