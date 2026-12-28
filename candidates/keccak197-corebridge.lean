@@ -178,10 +178,10 @@ def K2 (mu nu : C → C → F) : Submodule F (W2 F) where
     rintro r a ⟨ha1, ha2, ha3, ha4, ha5, ha6, ha7⟩
     refine ⟨fun P Q T => ?_, fun P Q T => ?_, fun P T => ?_, fun P T => ?_,
       fun P Q => ⟨?_, ?_⟩, fun P Q => ⟨?_, ?_⟩, fun s P Q R h1 h2 h3 => ⟨?_, ?_⟩⟩
-    · simp only [Prod.fst_smul, Prod.smul_fst, Pi.smul_apply, smul_eq_mul]
+    · simp only [Prod.smul_fst, Pi.smul_apply, smul_eq_mul]
       rw [ha1 P Q T]
       ring
-    · simp only [Prod.snd_smul, Prod.smul_snd, Pi.smul_apply, smul_eq_mul]
+    · simp only [Prod.smul_snd, Pi.smul_apply, smul_eq_mul]
       rw [ha2 P Q T]
       ring
     · simp [ha3]
@@ -822,7 +822,7 @@ lemma finrank_le_972_of_two_dev {mu nu : C → C → F} {s x0 x1 : Fin 5}
     obtain ⟨p, _, hp⟩ := Finset.mem_image.mp hc0
     obtain ⟨q, _, hq⟩ := Finset.mem_image.mp hc1
     apply hx
-    have e1 : c.1.2.2 = x0 := by rw [← hp]; rfl
+    have e1 : c.1.2.2 = x0 := by rw [← hp]
     have e2 : c.1.2.2 = x1 := by rw [← hq]; rfl
     rw [← e1, e2]
   have hcardP : 408 ≤ Pset.card := by
@@ -840,23 +840,23 @@ lemma finrank_le_972_of_two_dev {mu nu : C → C → F} {s x0 x1 : Fin 5}
       intro c hc hmem
       rcases Finset.mem_union.mp hmem with hm | hm
       · obtain ⟨p, _, hp⟩ := Finset.mem_image.mp hm
-        have hcx : c.1.2.2 = x0 := by rw [← hp]; rfl
-        have hc1 : c.1.1 = p.1.1 := by rw [← hp]; rfl
-        have hc2 : c.1.2.1 = p.1.2 := by rw [← hp]; rfl
+        have hcx : c.1.2.2 = x0 := by rw [← hp]
+        have hc1 : c.1.1 = p.1.1 := by rw [← hp]
+        have hc2 : c.1.2.1 = p.1.2 := by rw [← hp]
         rcases hc with ⟨h, -⟩ | ⟨-, h | h⟩ | ⟨h, -⟩
         · exact h hcx
-        · exact p.2.2.1 (by rw [hA0, ← hc1, h]; exact Finset.mem_insert_self _ _)
-        · exact p.2.2.2 (by rw [hA0, ← hc2, h]; exact Finset.mem_insert_self _ _)
+        · exact p.2.2.1 (by simp only [hA0, Finset.mem_insert, Finset.mem_singleton]; exact Or.inl (hc1.symm.trans h))
+        · exact p.2.2.2 (by simp only [hA0, Finset.mem_insert, Finset.mem_singleton]; exact Or.inl (hc2.symm.trans h))
         · exact hx (hcx.symm.trans h)
       · obtain ⟨p, _, hp⟩ := Finset.mem_image.mp hm
-        have hcx : c.1.2.2 = x1 := by rw [← hp]; rfl
-        have hc1 : c.1.1 = p.1.1 := by rw [← hp]; rfl
-        have hc2 : c.1.2.1 = p.1.2 := by rw [← hp]; rfl
+        have hcx : c.1.2.2 = x1 := by rw [← hp]
+        have hc1 : c.1.1 = p.1.1 := by rw [← hp]
+        have hc2 : c.1.2.1 = p.1.2 := by rw [← hp]
         rcases hc with ⟨-, h⟩ | ⟨h, -⟩ | ⟨-, h | h⟩
         · exact h hcx
         · exact hx (h.symm.trans hcx)
-        · exact p.2.2.1 (by rw [hA1, ← hc1, h]; exact Finset.mem_insert_self _ _)
-        · exact p.2.2.2 (by rw [hA1, ← hc2, h]; exact Finset.mem_insert_self _ _)
+        · exact p.2.2.1 (by simp only [hA1, Finset.mem_insert, Finset.mem_singleton]; exact Or.inl (hc1.symm.trans h))
+        · exact p.2.2.2 (by simp only [hA1, Finset.mem_insert, Finset.mem_singleton]; exact Or.inl (hc2.symm.trans h))
     have hBzero : ∀ (M N : C) (x : Fin 5), M ≠ N →
         (x ≠ x0 ∧ x ≠ x1) ∨ (x = x0 ∧ (M = R0 ∨ N = R0)) ∨
         (x = x1 ∧ (M = R1 ∨ N = R1)) →
@@ -962,12 +962,12 @@ def Bext {x l : Fin 5} (v : BlockCoord x l → F) (M N : C) : F :=
 lemma Bext_add {x l : Fin 5} (v v' : BlockCoord x l → F) (M N : C) :
     Bext (v + v') M N = Bext v M N + Bext v' M N := by
   unfold Bext
-  split_ifs <;> simp [Pi.add_apply] <;> ring
+  split_ifs <;> simp [Pi.add_apply]; ring
 
 lemma Bext_smul {x l : Fin 5} (r : F) (v : BlockCoord x l → F) (M N : C) :
     Bext (r • v) M N = r * Bext v M N := by
   unfold Bext
-  split_ifs <;> simp [smul_eq_mul] <;> ring
+  split_ifs <;> simp [smul_eq_mul]; ring
 
 lemma Bext_of_lt {x l : Fin 5} (v : BlockCoord x l → F) {M N : C}
     (h : PairLT M N ∧ (x, l) ≠ M ∧ (x, l) ≠ N) :
@@ -1061,12 +1061,12 @@ lemma finrank_Lker_le_48 {mu : C → C → F} {s x0 : Fin 5} {R0 : C}
         intro hmem
         obtain ⟨q, _, hq⟩ := Finset.mem_image.mp hmem
         have h1 : (⟨(M, N), hlt, huM, huN⟩ : BlockCoord x0 (s + 2)).1.1 = q.1.1 := by
-          rw [← hq]; rfl
+          rw [← hq]
         have h2 : (⟨(M, N), hlt, huM, huN⟩ : BlockCoord x0 (s + 2)).1.2 = q.1.2 := by
-          rw [← hq]; rfl
+          rw [← hq]
         rcases hMN with rfl | rfl
-        · exact q.2.2.1 (by rw [hA0, ← h1]; exact Finset.mem_insert_self _ _)
-        · exact q.2.2.2 (by rw [hA0, ← h2]; exact Finset.mem_insert_self _ _)
+        · exact q.2.2.1 (by simp only [hA0, Finset.mem_insert, Finset.mem_singleton]; exact Or.inl h1.symm)
+        · exact q.2.2.2 (by simp only [hA0, Finset.mem_insert, Finset.mem_singleton]; exact Or.inl h2.symm)
       · exact absurd heq hne
       · unfold Bext
         rw [dite_eq_right (by simp [pairLT_asymm hgt]), dite_eq_left ⟨hgt, huM, huN⟩]
@@ -1079,8 +1079,8 @@ lemma finrank_Lker_le_48 {mu : C → C → F} {s x0 : Fin 5} {R0 : C}
           have h2 : (⟨(N, M), hgt, huN, huM⟩ : BlockCoord x0 (s + 2)).1.2 = q.1.2 := by
             rw [← hq]; rfl
           rcases hMN with rfl | rfl
-          · exact q.2.2.2 (by rw [hA0, ← h2]; exact Finset.mem_insert_self _ _)
-          · exact q.2.2.1 (by rw [hA0, ← h1]; exact Finset.mem_insert_self _ _)
+          · exact q.2.2.2 (by simp only [hA0, Finset.mem_insert, Finset.mem_singleton]; exact Or.inl h2.symm)
+          · exact q.2.2.1 (by simp only [hA0, Finset.mem_insert, Finset.mem_singleton]; exact Or.inl h1.symm)
         rw [hcoord, neg_zero]
     have heq := v.2 p.1.1 p.1.2 p.2.1 p.2.2.1 p.2.2.2
     rw [hBext_zero R0 p.1.2 (Or.inl rfl) (fun h => p.2.2.2 (by simp [hA0, ← h])),
@@ -1184,10 +1184,11 @@ lemma finrank_le_1060_of_one_dev {mu nu : C → C → F} {s x0 : Fin 5}
           p.1.1 p.1.2 x0
         show w.1.1 p.1.1 p.1.2 (x0, s) = _
         rw [hform]
-        simp only [LinearMap.comp_apply, fromLkerMap, toLkerMap,
-          Bext_blockB w.2]
+        show _ = fromLkerMap mu s x0 R0 (toLkerMap hdiag hR0ne w) p
+        unfold fromLkerMap toLkerMap
+        simp only [LinearMap.coe_mk, AddHom.coe_mk, Bext_blockB w.2]
       rw [hcomp]
-      refine le_trans (Submodule.finrank_mono LinearMap.range_comp_le_range) ?_
+      refine le_trans (Submodule.finrank_mono (LinearMap.range_comp_le_range _ _)) ?_
       have hnull := LinearMap.finrank_range_add_finrank_ker
         (fromLkerMap mu s x0 R0)
       have hL := finrank_Lker_le_48 (mu := mu) (s := s) (x0 := x0) (R0 := R0) hR0
@@ -1457,12 +1458,12 @@ def Bof (w : Row2Idx → F) (M N T : C) : F := PairExt w true M N T
 lemma PairExt_add (w w' : Row2Idx → F) (delta : Bool) (M N T : C) :
     PairExt (w + w') delta M N T = PairExt w delta M N T + PairExt w' delta M N T := by
   unfold PairExt
-  split_ifs <;> simp [Pi.add_apply] <;> ring
+  split_ifs <;> simp [Pi.add_apply]; ring
 
 lemma PairExt_smul (r : F) (w : Row2Idx → F) (delta : Bool) (M N T : C) :
     PairExt (r • w) delta M N T = r * PairExt w delta M N T := by
   unfold PairExt
-  split_ifs <;> simp [smul_eq_mul] <;> ring
+  split_ifs <;> simp [smul_eq_mul]; ring
 
 lemma PairExt_antisym (w : Row2Idx → F) (delta : Bool) (M N T : C) :
     PairExt w delta M N T = -PairExt w delta N M T := by
@@ -1720,9 +1721,7 @@ lemma cellSum2 (mu nu : C → C → F) (w : Row2Idx → F) (M N R : C)
       have h1 := congrArg Prod.fst h
       have h2 := congrArg Prod.snd h
       refine ⟨h2.symm, ?_⟩
-      calc ay = ay - 1 + 1 := by
-          have hall : ∀ ay : Fin 5, ay = ay - 1 + 1 := by decide
-          exact hall ay
+      calc ay = ay - 1 + 1 := (by decide : ∀ ay : Fin 5, ay = ay - 1 + 1) ay
         _ = R.1 + 1 := congrArg (· + 1) h1.symm
     · rintro ⟨h2, h1⟩
       apply Prod.ext
@@ -1735,9 +1734,7 @@ lemma cellSum2 (mu nu : C → C → F) (w : Row2Idx → F) (M N R : C)
       have h1 := congrArg Prod.fst h
       have h2 := congrArg Prod.snd h
       refine ⟨h2.symm, ?_⟩
-      calc byv = byv - 2 + 2 := by
-          have hall : ∀ byv : Fin 5, byv = byv - 2 + 2 := by decide
-          exact hall byv
+      calc byv = byv - 2 + 2 := (by decide : ∀ byv : Fin 5, byv = byv - 2 + 2) byv
         _ = R.1 + 2 := congrArg (· + 2) h1.symm
     · rintro ⟨h2, h1⟩
       apply Prod.ext
