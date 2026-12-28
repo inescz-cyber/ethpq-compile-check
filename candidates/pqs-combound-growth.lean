@@ -415,15 +415,6 @@ abbrev EnvT (k : ℕ) (X Y Cm Z : Type) [Fintype X] [DecidableEq X] [Fintype Y] 
     [Fintype Cm] [DecidableEq Cm] [Fintype Z] [DecidableEq Z] : Type :=
   (Σ j : Fin k ⊕ Unit, extIn k X Y Cm Z j) × Unit
 
-noncomputable instance instDecidableEqEnvT : DecidableEq (EnvT k X Y Cm Z) :=
-  Classical.decEq _
-
-instance instFiniteEnvT : Finite (EnvT k X Y Cm Z) := by
-  unfold EnvT extIn oIn
-  infer_instance
-
-noncomputable instance instFintypeEnvT : Fintype (EnvT k X Y Cm Z) :=
-  Fintype.ofFinite _
 
 instance instFintypePUnitSucc : Fintype PUnit.{v + 1} where
   elems := {PUnit.unit}
