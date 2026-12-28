@@ -453,7 +453,7 @@ elif [ "$CANDIDATE" = "ve-jmprel" ]; then
   fi
 elif [ "$CANDIDATE" = "pqevm-history2935" ]; then
   echo "=== build EthLib HistoryStorage LessGas" | tee -a "$LOG"
-  timeout 2400 lake build EthLib.Execution.Proofs.Blocks.SystemCall.HistoryStorage EthLib.Execution.Proofs.Evm.Logic.LessGas >>"$LOG" 2>&1
+  timeout 2400 lake build EthLib.Execution.Proofs.Blocks.SystemCall.HistoryStorage EthLib.Execution.Proofs.Blocks.SystemCall.WithdrawalRequests EthLib.Execution.Proofs.Blocks.SystemCall.ConsolidationRequests EthLib.Execution.Proofs.Evm.Logic.LessGas >>"$LOG" 2>&1
   CODE=$?
   echo "--- ethlib-build exit=$CODE" | tee -a "$LOG"
   if [ $CODE -eq 0 ]; then
