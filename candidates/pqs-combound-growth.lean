@@ -409,6 +409,50 @@ abbrev outBas (x₀ : X) (ν : Y) (tic : TpIC k Cm)
     ((X × Y) × (TpIC k Cm × Z)) × ((Σ j : Fin k ⊕ Unit, extIn k X Y Cm Z j) × Unit) :=
   (((x₀, ν), (tic, 0)), e)
 
+
+/-- Retained-environment type: the coherent input register itself. -/
+abbrev EnvT (k : ℕ) (X Y Cm Z : Type) [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
+    [Fintype Cm] [DecidableEq Cm] [Fintype Z] [DecidableEq Z] : Type :=
+  (Σ j : Fin k ⊕ Unit, extIn k X Y Cm Z j) × Unit
+
+noncomputable instance instDecidableEqEnvT : DecidableEq (EnvT k X Y Cm Z) :=
+  Classical.decEq _
+
+noncomputable instance instFintypeEnvT : Fintype (EnvT k X Y Cm Z) :=
+  Classical.decEq _ |>.elim (fun _ => Fintype.ofFinite _)
+
+/-- Preparation Kraus operator: answer basis `t` at `(i, x₁)` maps to the
+difference witness with extraction tuple `tic (t - y₁)`; every other input
+basis maps to a retained-environment basis vector. Columns are orthonormal. -/
+noncomputable def prepK (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm) (y₁ ν₁ ν₂ : Y) :
+    Matrix (((X × Y) × (TpIC k Cm × Z)) × EnvT k X Y Cm Z) (EnvT k X Y Cm Z) ℂ :=
+  (∑ t : Y, ((Real.sqrt 2 : ℂ)⁻¹ • Matrix.single (outBas x₀ ν₁ (tic (t - y₁)) (inBas i x₁ y₁))
+      (inBas i x₁ t) 1 -
+    (Real.sqrt 2 : ℂ)⁻¹ • Matrix.single (outBas x₀ ν₂ (tic (t - y₁)) (inBas i x₁ y₁))
+      (inBas i x₁ t) 1)) +
+  ∑ s ∈ Finset.univ \ Finset.univ.image (inBas i x₁),
+    Matrix.single (outBas x₀ ν₁ (tic y₁) s) s 1
+
+theorem prepK_kraus (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm) (htic : Function.Injective tic)
+    (y₁ ν₁ ν₂ : Y) (hν : ν₁ ≠ ν₂) :
+    ∑ _ : PUnit.{v + 1}, (prepK i x₁ x₀ tic y₁ ν₁ ν₂)ᴴ * prepK i x₁ x₀ tic y₁ ν₁ ν₂ = 1 := by
+  sorry
+
+/-- The one-query witness program. -/
+noncomputable def prog (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm) (htic : Function.Injective tic)
+    (y₁ ν₁ ν₂ : Y) (hν : ν₁ ≠ ν₂) :
+    QuantumComp₂ LocalSig.instruments.{v} (mixedExtSpec k X Y Cm Z)
+      (QReg.of (EnvT k X Y Cm Z))
+      (ComOut k X Y Cm Z (QReg.of (EnvT k X Y Cm Z))) PUnit.{w + 1} :=
+  QuantumComp₂.queryBind (Sum.inl ()) (QReg.of Unit) (Equiv.refl _) (fun _ =>
+    (QComp.act (SubInstrument.ofKraus (fun _ : PUnit.{v + 1} => prepK i x₁ x₀ tic y₁ ν₁ ν₂)
+      (prepK_kraus i x₁ x₀ tic htic y₁ ν₁ ν₂ hν))).bind fun _ => QuantumComp₂.pure PUnit.unit)
+
+theorem prog_isTotalQueryBound (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm)
+    (htic : Function.Injective tic) (y₁ ν₁ ν₂ : Y) (hν : ν₁ ≠ ν₂) :
+    (prog i x₁ x₀ tic htic y₁ ν₁ ν₂ hν).IsTotalQueryBound 1 := by
+  sorry
+
 end growth
 
 end Contribution
