@@ -962,12 +962,12 @@ def Bext {x l : Fin 5} (v : BlockCoord x l → F) (M N : C) : F :=
 lemma Bext_add {x l : Fin 5} (v v' : BlockCoord x l → F) (M N : C) :
     Bext (v + v') M N = Bext v M N + Bext v' M N := by
   unfold Bext
-  split_ifs <;> simp only [Pi.add_apply]; ring
+  split_ifs <;> simp only [Pi.add_apply, add_zero] <;> ring
 
 lemma Bext_smul {x l : Fin 5} (r : F) (v : BlockCoord x l → F) (M N : C) :
     Bext (r • v) M N = r * Bext v M N := by
   unfold Bext
-  split_ifs <;> simp only [Pi.smul_apply, smul_eq_mul]; ring
+  split_ifs <;> simp only [Pi.smul_apply, smul_eq_mul, mul_zero] <;> ring
 
 lemma Bext_of_lt {x l : Fin 5} (v : BlockCoord x l → F) {M N : C}
     (h : PairLT M N ∧ (x, l) ≠ M ∧ (x, l) ≠ N) :
@@ -1458,12 +1458,12 @@ def Bof (w : Row2Idx → F) (M N T : C) : F := PairExt w true M N T
 lemma PairExt_add (w w' : Row2Idx → F) (delta : Bool) (M N T : C) :
     PairExt (w + w') delta M N T = PairExt w delta M N T + PairExt w' delta M N T := by
   unfold PairExt
-  split_ifs <;> simp only [Pi.add_apply]; ring
+  split_ifs <;> simp only [Pi.add_apply, add_zero] <;> ring
 
 lemma PairExt_smul (r : F) (w : Row2Idx → F) (delta : Bool) (M N T : C) :
     PairExt (r • w) delta M N T = r * PairExt w delta M N T := by
   unfold PairExt
-  split_ifs <;> simp only [Pi.smul_apply, smul_eq_mul]; ring
+  split_ifs <;> simp only [Pi.smul_apply, smul_eq_mul, mul_zero] <;> ring
 
 lemma PairExt_antisym (w : Row2Idx → F) (delta : Bool) (M N T : C) :
     PairExt w delta M N T = -PairExt w delta N M T := by
@@ -1742,7 +1742,7 @@ lemma cellSum2 (mu nu : C → C → F) (w : Row2Idx → F) (M N R : C)
         rw [h1, fin5_add_two_sub_two]
       · exact h2.symm
   unfold U2 V2
-  rw [← hU, ← hV]
+  simp only [← hU, ← hV]
   ring
 
 /-- `H2` in closed form: the `phi` contraction is the difference of the
@@ -1799,30 +1799,30 @@ lemma Ft_eq_U2_alt (mu : C → C → F) (w : Row2Idx → F) (s : Fin 5)
     (P Q R : C) (x : Fin 5) :
     Ft mu (toW2 w) s P Q R x =
       U2 mu w s Q R P x - U2 mu w s P R Q x + U2 mu w s P Q R x := by
+  have hd1 : ∀ (d : Bool) (M N : C), PairExt w d M N M = 0 :=
+    fun d M N => (PairExt_diag_third w d M N).1
+  have hd2 : ∀ (d : Bool) (M N : C), PairExt w d M N N = 0 :=
+    fun d M N => (PairExt_diag_third w d M N).2
   unfold Ft U2 toW2 Aof Bof
   by_cases hP : (x, s) = P <;> by_cases hQ : (x, s) = Q <;>
     by_cases hR : (x, s) = R <;>
     simp only [hP, hQ, hR, ↓reduceIte] <;>
-    have hd1 : ∀ (d : Bool) (M N : C), PairExt w d M N M = 0 :=
-    fun d M N => (PairExt_diag_third w d M N).1
-  have hd2 : ∀ (d : Bool) (M N : C), PairExt w d M N N = 0 :=
-    fun d M N => (PairExt_diag_third w d M N).2
-  split_ifs <;> subst_vars <;> simp [PairExt_diag, hd1, hd2] <;> ring
+    split_ifs <;> subst_vars <;> simp [PairExt_diag, hd1, hd2] <;> ring
 
 /-- The spike function `Gt` as the alternating sum of `V2`. -/
 lemma Gt_eq_V2_alt (nu : C → C → F) (w : Row2Idx → F) (s : Fin 5)
     (P Q R : C) (x : Fin 5) :
     Gt nu (toW2 w) s P Q R x =
       V2 nu w s Q R P x - V2 nu w s P R Q x + V2 nu w s P Q R x := by
+  have hd1 : ∀ (d : Bool) (M N : C), PairExt w d M N M = 0 :=
+    fun d M N => (PairExt_diag_third w d M N).1
+  have hd2 : ∀ (d : Bool) (M N : C), PairExt w d M N N = 0 :=
+    fun d M N => (PairExt_diag_third w d M N).2
   unfold Gt V2 toW2 Aof Bof
   by_cases hP : (x, s) = P <;> by_cases hQ : (x, s) = Q <;>
     by_cases hR : (x, s) = R <;>
     simp only [hP, hQ, hR, ↓reduceIte] <;>
-    have hd1 : ∀ (d : Bool) (M N : C), PairExt w d M N M = 0 :=
-    fun d M N => (PairExt_diag_third w d M N).1
-  have hd2 : ∀ (d : Bool) (M N : C), PairExt w d M N N = 0 :=
-    fun d M N => (PairExt_diag_third w d M N).2
-  split_ifs <;> subst_vars <;> simp [PairExt_diag, hd1, hd2] <;> ring
+    split_ifs <;> subst_vars <;> simp [PairExt_diag, hd1, hd2] <;> ring
 
 /-- `ker Theta ⊆ K2 mu nu`: the Koszul equations plus the `H2` closed
 form give constancy of the spike functions. -/
