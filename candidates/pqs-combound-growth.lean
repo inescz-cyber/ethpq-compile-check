@@ -648,11 +648,10 @@ noncomputable def prog (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm) (htic
     (QComp.act (SubInstrument.ofKraus (fun _ : PUnit.{v + 1} => prepK (Z := Z) i x₁ x₀ tic y₁ ν₁ ν₂)
       (prepK_kraus i x₁ x₀ tic htic y₁ ν₁ ν₂ hν))).bind fun _ => QuantumComp₂.pure PUnit.unit)
 
-#check @QComp.act
-#check @QuantumComp.Cmd.queryCharge
-#check @IPFunctor.IFreeM.isChargeBound_bind
-#check @IPFunctor.IFreeM.isChargeBound_pure
-#check @QuantumComp.IsTotalQueryBound
+#print QComp.act
+#print QuantumComp.Cmd.queryCharge
+#print QuantumComp.IsTotalQueryBound
+#print IPFunctor.IFreeM.IsChargeBound
 theorem prog_isTotalQueryBound (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm)
     (htic : Function.Injective tic) (y₁ ν₁ ν₂ : Y) (hν : ν₁ ≠ ν₂) :
     (prog (Z := Z) i x₁ x₀ tic htic y₁ ν₁ ν₂ hν).IsTotalQueryBound 1 := by
@@ -660,7 +659,7 @@ theorem prog_isTotalQueryBound (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k C
   refine (QuantumComp.isTotalQueryBound_queryBind_iff (s := mixedExtSpec k X Y Cm Z)
     (A := QReg.of (EnvT k X Y Cm Z)) (Sum.inl ()) (QReg.of Unit) (Equiv.refl _) _ 1).mpr
     ⟨by norm_num, fun r => ?_⟩
-  apply?
+  sorry
 
 variable {Dm : Fin k → Type} (ME : MultiExtractor k Cm Dm (Fin k → Database X Y))
   (code : TpDCode k Dm Z)
@@ -747,7 +746,7 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
       · rw [hs, hs']
       · exfalso
         simp [hs, hs'] at hr
-        exact hδ (add_left_cancel (a := a) (by simpa using hr.symm))
+        exact hδ hr.symm
       · exfalso
         simp [hs, hs'] at hr
         exact hδ (add_left_cancel (a := a) (by simpa using hr))
@@ -758,10 +757,10 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
       · rw [hu, hu']
       · exfalso
         simp [hu, hu'] at hνb
-        exact hν (add_right_cancel hνb)
+        exact hν hνb
       · exfalso
         simp [hu, hu'] at hνb
-        exact hν (add_right_cancel hνb).symm
+        exact hν hνb.symm
       · rw [Bool.not_eq_true] at hu hu'
         rw [hu, hu']
     have hbne : gcode ME code (tic (if s then a else a + (y₂ - y₁)))
@@ -775,13 +774,13 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
       · rw [hw, hw']
       · exfalso
         simp [hw, hw'] at hz
-        exact hbne hz.symm
+        exact hbne hz
       · exfalso
         simp [hw, hw'] at hz
-        exact hbne hz
+        exact hbne hz.symm
       · rw [Bool.not_eq_true] at hw hw'
         rw [hw, hw']
-    clear hνb htic' hz hDb hb hb' hbne
+    clear h hνb htic' hz hDb hb hb' hbne
     subst haa
     subst hbb
     subst hss
