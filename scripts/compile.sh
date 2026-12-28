@@ -18,7 +18,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "wave3-keccak-sponge" ] && CANDIDATE="pqtheory-cubic-centre" # pqtheory cubic centre alias
 [ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="keccak196-elim" # keccak196 elim alias
 [ "$CANDIDATE" = "wave3-keccak-linear" ] && CANDIDATE="pqtheory-tensorfold-sharp" # pqtheory tensorfold sharp alias
-[ "$CANDIDATE" = "neg-2058-poseidon" ] && CANDIDATE="pqs-readcom" # pqs readcom alias
+[ "$CANDIDATE" = "neg-2058-poseidon" ] && CANDIDATE="pqs-partgap" # pqs partition gap alias
 [ "$CANDIDATE" = "wave2-ve-norm-one" ] && CANDIDATE="ve-wots-piecewise" # ve wots elaboration alias
 [ "$CANDIDATE" = "go-ve-challengeof" ] && CANDIDATE="ve-wots-lanec-comp" # ve wots laneC alias
 [ "$CANDIDATE" = "wave2-ve-laneb-geo" ] && CANDIDATE="ve-wots-laneb-geo" # ve wots laneB geo alias
@@ -82,6 +82,14 @@ if [ "$CANDIDATE" = "pqtheory-tensorfold-sharp" ]; then
     (cd /tmp/arklib-pin && timeout 900 lake env lean --trust=0 "$OLDPWD/candidates/${CANDIDATE}.lean") >>"$LOG" 2>&1
     CODE=$?
     echo "--- candidate exit=$CODE" | tee -a "$LOG"
+  fi
+elif [ "$CANDIDATE" = "pqs-partgap" ]; then
+  echo "=== build VCVio.OracleComp.QueryTracking.QueryBound.Partition" | tee -a "$LOG"
+  timeout 3600 lake build VCVio.OracleComp.QueryTracking.QueryBound.Partition >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- partgap-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
 elif [ "$CANDIDATE" = "pqs-readcom" ]; then
   echo "=== build VCVio.Quantum.VC.Proof.Commutativity VCVio.Quantum.Oracle.Compressed.Action VCVio.CryptoFoundations.MerkleTree.Salted.Commutativity" | tee -a "$LOG"
