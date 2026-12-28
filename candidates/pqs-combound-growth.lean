@@ -1,0 +1,34 @@
+import VCVio.Quantum.VC.Proof.Commutativity
+import VCVio.Quantum.Oracle.Compressed.Action
+import VCVio.CryptoFoundations.MerkleTree.Salted.Commutativity
+
+open Quantum OracleSpec
+#check @Quantum.ComBound
+#check @Quantum.comError_of_pure
+#check @QuantumComp₂.queryBind
+#check @QuantumComp₂.query
+#check @QComp.act
+#check @QComp.callBasis
+#check @QuantumRuntime.run₂_query_bind
+#check @QuantumRuntime.run₂_act
+#check @QuantumRuntime.run₂_act_bind
+#check @QuantumRuntime.queryStep_branch_eq_conj
+#check @SubInstrument.ofKraus
+#check @DSubInstrument.ofKraus
+#check @SubInstrument.relabel
+#check @DSubInstrument.classical
+#check @QuantumComp.isTotalQueryBound_queryBind
+#check @QuantumComp₂.isQueryBound_query_iff
+#check @QComp.isQueryBound_act
+#check @Quantum.IsTotalQueryBound
+#print Quantum.IsTotalQueryBound
+#check @Quantum.mixedExtSpec
+#check @Quantum.extIn
+#check @Quantum.EmulatedOracle.cohSpec
+#check @Quantum.compressedVCOracle
+#check @Quantum.VCOracle.mixedExtractRuntime
+#check @QuantumRuntime.queryEquivIn
+#check @QuantumRuntime.queryEquivOut
+#check @MatrixMap.conj
+#check @SubInstrument.branch_pure_self
+#check @QuantumRuntime.matrix_jointPost₂
