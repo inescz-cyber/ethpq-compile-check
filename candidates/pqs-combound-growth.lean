@@ -460,7 +460,7 @@ theorem prepK_apply_inBas (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm) (y
   · simp only [eq_self_iff_true, and_true,
       show ∀ a b : ((X × Y) × (TpIC k Cm × Z)) × EnvT k X Y Cm Z, (a = b) ↔ (b = a) from
         fun a b => eq_comm]
-    split_ifs <;> simp only [mul_one, mul_zero, sub_zero, zero_sub, sub_self] <;> ring
+    split_ifs <;> simp only [mul_one, mul_zero, sub_zero, zero_sub, sub_self] ; ring
   · intro t' _ ht'
     have hne : inBas i x₁ t' ≠ inBas i x₁ t := fun h => ht' (hinj h)
     simp [hne]
@@ -652,8 +652,9 @@ theorem prog_isTotalQueryBound (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k C
     (htic : Function.Injective tic) (y₁ ν₁ ν₂ : Y) (hν : ν₁ ≠ ν₂) :
     (prog (Z := Z) i x₁ x₀ tic htic y₁ ν₁ ν₂ hν).IsTotalQueryBound 1 := by
   rw [prog]
-  refine (QuantumComp.isTotalQueryBound_queryBind_iff (Sum.inl () : Unit ⊕ Fin k) (QReg.of Unit)
-    _ _ 1).mpr ⟨by norm_num, fun r => ?_⟩
+  show (QuantumComp.queryBind (Sum.inl ()) (QReg.of Unit) (Equiv.refl _) _).IsTotalQueryBound 1
+  rw [QuantumComp.isTotalQueryBound_queryBind_iff]
+  refine ⟨by norm_num, fun r => ?_⟩
   apply?
 
 variable {Dm : Fin k → Type} (ME : MultiExtractor k Cm Dm (Fin k → Database X Y))
@@ -750,9 +751,9 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
     rw [Fintype.sum_sigma, Fintype.sum_bool]
     simp only [ite_true, Bool.false_eq_true, ite_false]
     rw [Matrix.mulVec_sub,
-      defect_mulVec_sub ME code i x₀ ν₁ ν₂ (tic a) 0 (inBas i x₁ y₁)
+      defect_mulVec_sub ME code i x₀ ν₁ ν₂ (tic a) 0 (inBas (Cm := Cm) (Z := Z) i x₁ y₁)
         (fill (fun _ ↦ Database.empty) i x₁ a) (hS a),
-      defect_mulVec_sub ME code i x₀ ν₁ ν₂ (tic (a + (y₂ - y₁))) 0 (inBas i x₁ y₁)
+      defect_mulVec_sub ME code i x₀ ν₁ ν₂ (tic (a + (y₂ - y₁))) 0 (inBas (Cm := Cm) (Z := Z) i x₁ y₁)
         (fill (fun _ ↦ Database.empty) i x₁ a) (hS a)]
     have hrestrict : ∀ r : Y,
         (∑ b : Y, ((Pi.single (bas x₀ (ν₁ + b) (tic r)
