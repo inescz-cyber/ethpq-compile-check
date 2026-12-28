@@ -32,9 +32,9 @@ private theorem revertExact {code : ByteArray} {revert : Nat} {stack : List U256
   have hlt := hc.end_lt
   refine SpecG.seq (jumpdestG (by omega) hc.byte0 (by omega)) ?_
   refine SpecG.seq (push0G hfork (by omega) hc.byte1 (by omega)
-    (by simp only [STACK_LIMIT]; omega)) ?_
+    (by simp only [STACK_LIMIT, List.length_cons]; omega)) ?_
   refine SpecG.seq (push0G hfork (by omega) hc.byte2 (by omega)
-    (by simp only [STACK_LIMIT]; omega)) ?_
+    (by simp only [STACK_LIMIT, List.length_cons]; omega)) ?_
   refine SpecG.consequence (revertG (code := code) (gas := gas - 1 - 2 - 2) (start := 0)
     (size := 0) (rest := stack) (memory := .empty) (message := message)
     (state := state) (substate := substate) (returnData := returnData)
@@ -339,7 +339,7 @@ private theorem specExact {code : ByteArray} {system revert size m n p : Nat}
       (fun _ h => h) ?_
     intro evm hh
     refine ⟨fun _ => ⟨_, _, halted_gas (by omega) hh⟩,
-      fun h => absurd h hinh, fun h => absurd h hinh, fun h => absurd h hinh⟩
+      fun h => absurd hinh h, fun h => absurd hinh h, fun h => absurd hinh h⟩
   · have hz : equal (BitVec.ofNat 256 (2 ^ 256 - 1)) x = 0 := by
       rw [equal, ite_eq_right_iff, hw]
       exact fun e => absurd e.symm hinh
@@ -365,7 +365,7 @@ private theorem specExact {code : ByteArray} {system revert size m n p : Nat}
     evm_stepG [hb, hl, hc.loop.push69, hc.loop.push73, ne_eq, Nat.reduceEqDiff,
       not_false_eq_true, FEE_PATH_NUMBER]
     refine SpecG.seq (headG hfork hc.loop (hfits hinh) (hn hinh).1 (hn hinh).2.1
-      (hn hinh).2.2 n 0 _ rfl (by rcases hgasn with h | h | h <;> omega)) ?_
+      (hn hinh).2.2 n 0 _ (by omega) (by rcases hgasn with h | h | h <;> omega)) ?_
     have hs : equal (BitVec.ofNat 256 size)
         (BitVec.ofNat 256 message.calldata.size) = 0 := by
       rw [equal, ite_eq_right_iff]
@@ -467,8 +467,9 @@ theorem result {code : ByteArray} {system revert size m : Nat}
             (wordBytes (BitVec.ofNat 256 (fakeExponential 1 x.toNat 17 (by decide))))
             (gas - (180 + p + 87 * n)) st ss stopped) ∧
           (gas < 180 + p + 87 * n → stopped.error ≠ none))) := by
-  set p := if decide (U256.toBeBytes 0 ∉
-    substate.accessedStorageKeys.getD message.currentTarget ∅) then 2100 else 100 with hp
+  obtain ⟨p, hp⟩ : ∃ p, p = if decide (U256.toBeBytes 0 ∉
+    substate.accessedStorageKeys.getD message.currentTarget ∅) then 2100 else 100 :=
+    ⟨_, rfl⟩
   refine ⟨storageOf state message.currentTarget 0, p, rfl, ?_, ?_, ?_⟩
   · by_cases hmem : U256.toBeBytes 0 ∈
         substate.accessedStorageKeys.getD message.currentTarget ∅ <;> simp [hp, hmem]
@@ -495,7 +496,7 @@ theorem result {code : ByteArray} {system revert size m : Nat}
     obtain ⟨hf1, hf2, hf3, hf4⟩ := hfits hinh
     have hex : ∃ k, accum 1 (storageOf state message.currentTarget 0).toNat 17 k = 0 :=
       ⟨m, hf1⟩
-    set n := Nat.find hex with hn_def
+    obtain ⟨n, rfl⟩ : ∃ n, n = Nat.find hex := ⟨_, rfl⟩
     have hn0 : accum 1 (storageOf state message.currentTarget 0).toNat 17 n = 0 :=
       Nat.find_spec hex
     have hleast : ∀ k < n,
