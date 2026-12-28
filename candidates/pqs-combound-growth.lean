@@ -398,22 +398,22 @@ variable {k : ℕ} {X Y Cm Z : Type} [Fintype X] [DecidableEq X] [Fintype Y] [De
   {Dm : Fin k → Type}
   (ME : MultiExtractor k Cm Dm (Fin k → Database X Y)) (code : TpDCode k Dm Z)
 
+/-- Retained-environment type: the coherent input register itself. -/
+abbrev EnvT (k : ℕ) (X Y Cm Z : Type) [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
+    [Fintype Cm] [DecidableEq Cm] [Fintype Z] [DecidableEq Z] : Type :=
+  ((mixedExtSpec k X Y Cm Z).In (Sum.inl ())).carrier × Unit
+
 /-- Input basis of the coherent port for oracle `i` at address `x₁`, answer `t`. -/
 abbrev inBas (i : Fin k) (x₁ : X) (t : Y) :
-    (Σ j : Fin k ⊕ Unit, extIn k X Y Cm Z j) × Unit :=
+    EnvT k X Y Cm Z :=
   (⟨Sum.inl i, (x₁, t)⟩, ())
 
 /-- Output basis of the P2 register, with the retained input as environment. -/
 abbrev outBas (x₀ : X) (ν : Y) (tic : TpIC k Cm)
-    (e : (Σ j : Fin k ⊕ Unit, extIn k X Y Cm Z j) × Unit) :
-    ((X × Y) × (TpIC k Cm × Z)) × ((Σ j : Fin k ⊕ Unit, extIn k X Y Cm Z j) × Unit) :=
+    (e : EnvT k X Y Cm Z) :
+    ((X × Y) × (TpIC k Cm × Z)) × EnvT k X Y Cm Z :=
   (((x₀, ν), (tic, 0)), e)
 
-
-/-- Retained-environment type: the coherent input register itself. -/
-abbrev EnvT (k : ℕ) (X Y Cm Z : Type) [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
-    [Fintype Cm] [DecidableEq Cm] [Fintype Z] [DecidableEq Z] : Type :=
-  (Σ j : Fin k ⊕ Unit, extIn k X Y Cm Z j) × Unit
 
 
 instance instFintypePUnitSucc : Fintype PUnit.{v + 1} where
