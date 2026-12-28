@@ -483,8 +483,7 @@ theorem result {code : ByteArray} {system revert size m : Nat}
     substate.accessedStorageKeys.getD message.currentTarget ∅) then 2100 else 100 :=
     ⟨_, rfl⟩
   refine ⟨storageOf state message.currentTarget 0, p, rfl, ?_, ?_, ?_⟩
-  · by_cases hmem : U256.toBeBytes 0 ∈
-        substate.accessedStorageKeys.getD message.currentTarget ∅ <;> simp [hp, hmem]
+  · rw [hp]; split <;> simp
   · intro hinh
     constructor
     · refine no_ok_of_specG (B := 53 + p)
@@ -561,7 +560,7 @@ theorem result {code : ByteArray} {system revert size m : Nat}
       · intro hge
         obtain ⟨s, hs, hq⟩ := SpecG.runFrame (specExact hc hfork hcaller hsize hpure
           hbound hp hfits hn (fun h => absurd h hinh) (fun _ hne => absurd hs0 hne)
-          (fun _ _ hve => absurd hve hv) (fun _ _ _ => hge)) start within
+          (fun _ _ hve => absurd hv hve) (fun _ _ _ => hge)) start within
         rw [hrun] at hs
         cases hs
         exact hq.2.2.2 hinh hs0 hv
