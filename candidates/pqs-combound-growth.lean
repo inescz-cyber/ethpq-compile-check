@@ -425,6 +425,10 @@ instance instFiniteEnvT : Finite (EnvT k X Y Cm Z) := by
 noncomputable instance instFintypeEnvT : Fintype (EnvT k X Y Cm Z) :=
   Fintype.ofFinite _
 
+instance instFintypePUnitSucc : Fintype PUnit.{v + 1} where
+  elems := {PUnit.unit}
+  complete := by intro x; cases x; simp
+
 /-- Preparation Kraus operator: answer basis `t` at `(i, x₁)` maps to the
 difference witness with extraction tuple `tic (t - y₁)`; every other input
 basis maps to a retained-environment basis vector. Columns are orthonormal. -/
