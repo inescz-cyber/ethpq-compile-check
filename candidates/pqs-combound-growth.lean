@@ -837,6 +837,7 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
     rw [Fintype.sum_prod_type, Fintype.sum_prod_type]
     simp only [Fintype.sum_bool, c, idx, ite_true, Bool.false_eq_true,
       ite_false, Finset.smul_sum, smul_smul, zero_add, Finset.sum_coe_sort]
+    trace_state
     (module)
   refine (Fintype.sum_equiv (Equiv.refl (Reg X Y Cm Z (EnvT k X Y Cm Z) k))
     (fun b ↦ ‖(comDefect (compressedVCOracle k X Y) ME code (QReg.of (EnvT k X Y Cm Z)) i *ᵥ
@@ -845,8 +846,7 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
       oPort Cm Z (EnvT k X Y Cm Z) i * ePort X Y (EnvT k X Y Cm Z) ME code) *ᵥ
       psi (Z := Z) i x₁ x₀ tic y₁ y₂ ν₁ ν₂) b‖ ^ 2)
     fun b ↦ rfl).trans ?_
-  simp only [hvec]
-  rw [sum_norm_sq_sum_single idx hinj c]
+  rw [congrArg (fun v ↦ ∑ x, ‖v x‖ ^ 2) hvec, sum_norm_sq_sum_single idx hinj c]
   have hc : ∀ j, ‖c j‖ ^ 2 = 1 / (4 * (Fintype.card Y : ℝ) ^ 2) := by
     rintro ⟨a, s, b, u, w⟩
     have hsign : ‖((if s then (1 : ℂ) else -1) * (if u then 1 else -1) *
