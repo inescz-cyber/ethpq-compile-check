@@ -431,8 +431,6 @@ lemma card_pairs_avoiding_ge (A : Finset C) :
     congr 1
     ext p
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, and_assoc]
-  rw [hcard]
-  omega
 
 /-! ## Levels, projections, propagation -/
 
@@ -1808,7 +1806,7 @@ lemma Ft_eq_U2_alt (mu : C → C → F) (w : Row2Idx → F) (s : Fin 5)
   by_cases hP : (x, s) = P <;> by_cases hQ : (x, s) = Q <;>
     by_cases hR : (x, s) = R <;>
     simp only [hP, hQ, hR, ↓reduceIte] <;>
-    split_ifs <;> subst_vars <;> simp_all [PairExt_diag, hd1, hd2] <;> ring
+    split_ifs <;> subst_vars <;> simp_all [PairExt_diag] <;> ring
 
 /-- The spike function `Gt` as the alternating sum of `V2`. -/
 lemma Gt_eq_V2_alt (nu : C → C → F) (w : Row2Idx → F) (s : Fin 5)
@@ -1823,7 +1821,7 @@ lemma Gt_eq_V2_alt (nu : C → C → F) (w : Row2Idx → F) (s : Fin 5)
   by_cases hP : (x, s) = P <;> by_cases hQ : (x, s) = Q <;>
     by_cases hR : (x, s) = R <;>
     simp only [hP, hQ, hR, ↓reduceIte] <;>
-    split_ifs <;> subst_vars <;> simp_all [PairExt_diag, hd1, hd2] <;> ring
+    split_ifs <;> subst_vars <;> simp_all [PairExt_diag] <;> ring
 
 /-- `ker Theta ⊆ K2 mu nu`: the Koszul equations plus the `H2` closed
 form give constancy of the spike functions. -/
