@@ -577,7 +577,7 @@ theorem sum_opcodeCountInRun {prog : LeanIsaProgram} {κ : Nat} (img : MemoryIma
     have ih := sum_opcodeCountInRun img n r' rf hrun
     cases hop : ins.opcode <;> simp [hop] <;> omega
 
-/-! ### Rows fit the layout window -/ -/
+/-! ### Rows fit the layout window -/
 
 theorem tabs_stepRows {κ : Nat} (memIdx : Std.HashMap UInt64 Nat) (img : MemoryImage κ)
     (acc : Prover.Rows) (st : Prover.Step) (hsize : acc.tabs.size = 6) :
@@ -723,7 +723,16 @@ theorem result : ∀ c : LeanVM.CompletenessChoice, c.Valid →
     generalize 2 ^ log2Ceil (t.opcodeCount .jump) = e at *
     generalize 2 ^ max (log2Ceil (t.opcodeCount .keccak)) 9 = f at *
     generalize 2 ^ t.logMemorySize = gg at *
-    linarith [h1, h2, h3, h4, h5, hkeccakHeight, hcap, hsum]
+    have m1 := Nat.mul_le_mul_left 8 h1
+    have m2 := Nat.mul_le_mul_left 8 h2
+    have m3 := Nat.mul_le_mul_left 8 h3
+    have m4 := Nat.mul_le_mul_left 8 h4
+    have m5 := Nat.mul_le_mul_left 8 h5
+    have m6 := Nat.mul_le_mul_left 8 hkeccakHeight
+    have key : 8 * t.stepCount ≤ 2 ^ 30 := by
+      rw [← hsum]
+      omega
+    omega
   -- the rows: six tables, each at most one row per step
   set acc := Prover.rowsOf (powIndex t.logMemorySize) t.memory prog.logSize steps with hacc
   have hfold : acc = steps.toList.foldl
