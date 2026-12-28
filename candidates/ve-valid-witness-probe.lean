@@ -4,6 +4,7 @@ import Spec.Prover.Columns
 import CompPoly.Fields.Binary.BF64
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.Tactic.NormNum.Prime
 
 set_option autoImplicit false
 set_option linter.unusedVariables false
@@ -362,10 +363,10 @@ instance instFieldK : Field K where
   nnqsmul := (NNRat.castRec · * ·)
 
 /-- The bits of a `K` word: bit `i` is the coefficient of `x^i`. -/
-def K.toBitVec (a : K) : BitVec 64 := a.lane.toBitVec
+def kToBitVec (a : K) : BitVec 64 := a.lane.toBitVec
 
 /-- The `K` word of 64 bits. -/
-def K.ofBitVec (v : BitVec 64) : K := ⟨⟨v⟩⟩
+def kOfBitVec (v : BitVec 64) : K := ⟨⟨v⟩⟩
 
 theorem K.lane_injective : Function.Injective K.lane := fun a b h ↦ by
   cases a
@@ -374,19 +375,19 @@ theorem K.lane_injective : Function.Injective K.lane := fun a b h ↦ by
   rfl
 
 /-- `K` enumerated through its bits. -/
-def K.equivFin : K ≃ Fin (2 ^ 64) where
-  toFun a := a.toBitVec.toFin
-  invFun i := K.ofBitVec (BitVec.ofFin i)
+def kEquivFin : K ≃ Fin (2 ^ 64) where
+  toFun a := (kToBitVec a).toFin
+  invFun i := kOfBitVec (BitVec.ofFin i)
   left_inv _ := rfl
   right_inv _ := rfl
 
-instance : Finite K := Finite.of_equiv (Fin (2 ^ 64)) K.equivFin.symm
+instance : Finite K := Finite.of_equiv (Fin (2 ^ 64)) kEquivFin.symm
 
 /-- A proof-only enumeration of `K`. -/
 noncomputable instance instFintypeK : Fintype K := Fintype.ofFinite K
 
 theorem K.card : Fintype.card K = 2 ^ 64 := by
-  rw [Fintype.card_congr K.equivFin, Fintype.card_fin]
+  rw [Fintype.card_congr kEquivFin, Fintype.card_fin]
 
 /-- `|Kˣ| = 2^64 - 1`, factored into its seven primes. -/
 theorem card_sub_one_factorization :
@@ -573,10 +574,13 @@ theorem stepsFrom_some {prog : LeanIsaProgram} {κ : Nat} (hκ : κ < 64)
     obtain ⟨r', hstep, hrun⟩ := Option.bind_eq_some_iff.mp h
     -- the fetched instruction and its slot
     have hfetch : ∃ ins, prog.fetch r.pc = some ins ∧ execute img r ins = some r' := by
-      unfold step at hstep
-      cases hf : prog.fetch r.pc with
-      | none => rw [hf] at hstep; exact nomatch hstep
-      | some ins => exact ⟨ins, hf, by simpa [hf] using hstep⟩
+      have hne : prog.fetch r.pc ≠ none := by
+        intro hf
+        unfold step at hstep
+        rw [hf] at hstep
+        exact nomatch hstep
+      obtain ⟨ins, hf⟩ := Option.ne_none_iff_exists.mp hne
+      exact ⟨ins, hf, by unfold step at hstep; simpa [hf] using hstep⟩
     obtain ⟨ins, hf, hexec⟩ := hfetch
     obtain ⟨i, hi, hins⟩ : ∃ i : Fin (2 ^ prog.logSize),
         r.pc = addressOfIndex i ∧ prog.instructions i = ins := by
@@ -598,7 +602,9 @@ theorem stepsFrom_some {prog : LeanIsaProgram} {κ : Nat} (hκ : κ < 64)
     obtain ⟨acc', hsteps, hsize, hcount⟩ :=
       stepsFrom_some hκ img n r' (acc.push ⟨r.pc, r.fp, i.val, ins⟩) rf hrun
     refine ⟨acc', ?_, by rw [hsize]; simp; omega, fun op ↦ ?_⟩
-    · rw [Prover.stepsFrom, ite_eq_right hr, hlog, hexec']
+    · rw [Prover.stepsFrom, ite_eq_right hr, hlog]
+      simp only []
+      rw [hexec', show (Vector.ofFn prog.instructions)[i] = ins from by simp [hins]]
       exact hsteps
     · rw [hcount op]
       have hpush : Prover.opCount (acc.push ⟨r.pc, r.fp, i.val, ins⟩) op =
@@ -609,7 +615,10 @@ theorem stepsFrom_some {prog : LeanIsaProgram} {κ : Nat} (hκ : κ < 64)
       rw [hpush]
       have hcount_run : opcodeCountInRun prog img op (n + 1) r =
           (if ins.opcode = op then 1 else 0) + opcodeCountInRun prog img op n r' := by
-        unfold opcodeCountInRun
+        show (match prog.fetch r.pc, step prog img r with
+          | some ins', some r'' =>
+            (if ins'.opcode = op then 1 else 0) + opcodeCountInRun prog img op n r''
+          | _, _ => 0) = _
         rw [hf, show step prog img r = some r' from hstep]
       rw [hcount_run]
       omega
@@ -628,15 +637,20 @@ theorem sum_opcodeCountInRun {prog : LeanIsaProgram} {κ : Nat} (img : MemoryIma
     rw [ite_eq_right hr] at h
     obtain ⟨r', hstep, hrun⟩ := Option.bind_eq_some_iff.mp h
     have hfetch : ∃ ins, prog.fetch r.pc = some ins := by
-      unfold step at hstep
-      cases hf : prog.fetch r.pc with
-      | none => rw [hf] at hstep; exact nomatch hstep
-      | some ins => exact ⟨ins, hf⟩
+      have hne : prog.fetch r.pc ≠ none := by
+        intro hf
+        unfold step at hstep
+        rw [hf] at hstep
+        exact nomatch hstep
+      exact Option.ne_none_iff_exists.mp hne
     obtain ⟨ins, hf⟩ := hfetch
     have hone : ∀ op, opcodeCountInRun prog img op (n + 1) r =
         (if ins.opcode = op then 1 else 0) + opcodeCountInRun prog img op n r' := by
       intro op
-      unfold opcodeCountInRun
+      show (match prog.fetch r.pc, step prog img r with
+        | some ins', some r'' =>
+          (if ins'.opcode = op then 1 else 0) + opcodeCountInRun prog img op n r''
+        | _, _ => 0) = _
       rw [hf, show step prog img r = some r' from hstep]
     rw [hone, hone, hone, hone, hone, hone]
     have ih := sum_opcodeCountInRun img n r' rf hrun
@@ -661,9 +675,9 @@ theorem tabs_stepRows {κ : Nat} (memIdx : Std.HashMap UInt64 Nat) (img : Memory
     · subst hje
       have hlt : Prover.opTableIdx st.ins.opcode < tabs.size := by
         rw [hsize]; cases st.ins.opcode <;> decide
-      simp [Array.getD, Array.getElem?_modify, hlt, hsize]
+      simp [Array.getD, hlt, hsize, Array.getElem_modify]
     · have hlt : j < tabs.size := by rw [hsize]; exact hj
-      simp [Array.getD, Array.getElem?_modify, hlt, hsize, hje]
+      simp [Array.getD, hlt, hsize, hje, Array.getElem_modify]
 
 /-- After folding over a list of steps, every table holds at most one row
 per step. -/
@@ -694,10 +708,10 @@ theorem log2Strict_two_pow (k : Nat) : log2Strict (2 ^ k) = some k := by
   unfold log2Strict
   rw [ite_eq_left]
   · congr 1
-    sorry
+    exact?
   · constructor
     · exact Nat.two_pow_pos k
-    · sorry
+    · exact?
 
 /-- `buildLayout` accepts sizes in its window. -/
 theorem buildLayout_isSome {prog : LeanIsaProgram} {κ : Nat}
@@ -707,12 +721,12 @@ theorem buildLayout_isSome {prog : LeanIsaProgram} {κ : Nat}
     (buildLayout (bytecodeWords prog) κ rows).isSome = true := by
   unfold buildLayout
   rw [bytecodeWords_length, log2Strict_two_pow]
+  simp only []
   rw [ite_eq_left]
   · rfl
   · refine ⟨?_, hmem.1, hmem.2, ?_, ?_, ?_⟩
     · unfold busBits; omega
-    · rw [List.all_eq_true]
-      exact fun x hx ↦ decide_eq_true (hrows_le x hx)
+    · exact List.all_eq_true.mpr fun x hx ↦ decide_eq_true (hrows_le x hx)
     · have h := prog.logSize_le
       unfold maxLogBytecode busBits at *
       omega
@@ -755,7 +769,7 @@ theorem result : ∀ c : LeanVM.CompletenessChoice, c.Valid →
     sum_opcodeCountInRun t.memory t.stepCount Registers.initial (Registers.final prog) hrun
   have hheight : ∀ op, t.opcodeCount op ≤ 2 ^ log2Ceil (t.opcodeCount op) := by
     intro op
-    sorry
+    exact?
   have hkeccakHeight : t.opcodeCount .keccak ≤
       2 ^ max (log2Ceil (t.opcodeCount .keccak)) 9 :=
     le_trans (hheight .keccak)
@@ -775,13 +789,15 @@ theorem result : ∀ c : LeanVM.CompletenessChoice, c.Valid →
     have h3 := hheight .setConstant
     have h4 := hheight .deref
     have h5 := hheight .jump
-    omega
+    rw [hcomm] at hcap
+    linarith [h1, h2, h3, h4, h5, hkeccakHeight, hcap, hsum]
   -- the rows: six tables, each at most one row per step
   set acc := Prover.rowsOf (powIndex t.logMemorySize) t.memory prog.logSize steps with hacc
   have hfold : acc = steps.toList.foldl
       (Prover.stepRows (powIndex t.logMemorySize) t.memory)
       ⟨Array.replicate 6 #[], Array.replicate (2 ^ t.logMemorySize) 1,
         Array.replicate (2 ^ prog.logSize) 1⟩ := by
+    rw [hacc]
     unfold Prover.rowsOf
     rw [Array.foldl_eq_foldl_toList]
   have htabs := tabs_foldl (powIndex t.logMemorySize) t.memory steps.toList
@@ -794,7 +810,11 @@ theorem result : ∀ c : LeanVM.CompletenessChoice, c.Valid →
     intro x hx
     obtain ⟨tab, htab, rfl⟩ := List.mem_map.mp hx
     obtain ⟨j, hj, htabj⟩ : ∃ j, j < 6 ∧ acc.tabs.getD j #[] = tab := by
-      sorry
+      obtain ⟨j, hjlen, hjtab⟩ := List.mem_iff_getElem.mp htab
+      refine ⟨j, by simpa [htabs.1] using hjlen, ?_⟩
+      have hj6 : j < acc.tabs.size := by
+        rw [htabs.1]; simpa [htabs.1] using hjlen
+      simp [Array.getD, hj6, ← hjtab]
     have hle := htabs.2 j hj
     rw [htabj] at hle
     have hinit : ((⟨Array.replicate 6 #[], Array.replicate (2 ^ t.logMemorySize) 1,
