@@ -430,7 +430,7 @@ lemma card_pairs_avoiding_ge (A : Finset C) :
     rw [Fintype.card_subtype]
     congr 1
     ext p
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, and_assoc]
+  omega
 
 /-! ## Levels, projections, propagation -/
 
