@@ -838,7 +838,7 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
     simp only [Fintype.sum_prod_type, Fintype.sum_bool, c, idx, ite_true, Bool.false_eq_true,
       ite_false, Finset.smul_sum, smul_smul, zero_add]
     conv_lhs => (enter [2]; rw [← Finset.sum_coe_sort]; arg 2; rw [← Finset.sum_coe_sort])
-    trace_state
+    simp only [smul_sub, Finset.smul_sum, smul_smul]
     (module)
   refine (Fintype.sum_equiv (Equiv.refl (Reg X Y Cm Z (EnvT k X Y Cm Z) k))
     (fun b ↦ ‖(comDefect (compressedVCOracle k X Y) ME code (QReg.of (EnvT k X Y Cm Z)) i *ᵥ
