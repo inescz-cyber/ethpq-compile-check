@@ -834,8 +834,7 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
       (inBas (Cm := Cm) (Z := Z) i x₁ y₁)
       (fill (fun _ ↦ Database.empty) i x₁ a) (hS a)
     rw [Matrix.mulVec_sub, h1, h2, hrestrict a, hrestrict (a + (y₂ - y₁))]
-    rw [Fintype.sum_prod_type, Fintype.sum_prod_type, Fintype.sum_prod_type,
-      Fintype.sum_prod_type]
+    rw [Fintype.sum_prod_type, Fintype.sum_prod_type, Fintype.sum_prod_type]
     simp only [Fintype.sum_bool, c, idx, ite_true, Bool.false_eq_true,
       ite_false, Finset.smul_sum, smul_smul, zero_add]
     conv_rhs => rw [← Finset.sum_coe_sort, ← Finset.sum_coe_sort]
