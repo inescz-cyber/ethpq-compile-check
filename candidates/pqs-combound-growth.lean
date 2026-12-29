@@ -915,6 +915,7 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
             Pi.single (bas x₀ (ν₂ + b.1) (tic r)
               (0 + gcode ME code (tic r) (fill (fun _ ↦ Database.empty) i x₁ a))
               (inBas i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1)) (1 : ℂ))) := by
+      intro r
       rw [← Finset.sum_coe_sort, ← Finset.sum_subset (Finset.subset_univ _)]
       intro b _ hb
       have hg : gcode ME code (tic r) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b) =
@@ -1111,7 +1112,8 @@ theorem prog_branch (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm)
           (QReg.of Unit).carrier)
   unfold prog
   erw [QuantumRuntime.run₂_queryBind, DSubInstrument.branch_bind_apply_univ,
-    Fintype.sum_unique, QuantumRuntime.run₂_act_bind, DSubInstrument.branch_bind_apply_univ,
+    Fintype.sum_unique]
+  erw [QuantumRuntime.run₂_act_bind, DSubInstrument.branch_bind_apply_univ,
     Fintype.sum_unique]
   erw [QuantumRuntime.run₂_pure, SubInstrument.branch_pure_self, LinearMap.id_comp,
     DSubInstrument.branch_frame_apply, DSubInstrument.branch_ofKraus_apply,
@@ -1278,6 +1280,7 @@ theorem progMat_mulVec (i : Fin k) {x₁ x₀ : X} (tic : Y → TpIC k Cm)
   rw [Finset.smul_sum, Finset.smul_sum]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   erw [smul_smul, hscalar]
+  rfl
 
 set_option maxHeartbeats 800000 in
 /-- **Exact commutation error of the one-query witness.** -/
