@@ -364,8 +364,8 @@ private theorem specExact (hfork : .shapella ≤ fork)
               (U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32)))
               (substate.accessedStorageKeys.getD message.currentTarget ∅) = .cold
               then 2100 else 100) =
-            (if decide (U256.toBeBytes
-              (timestampSlot (loadWord message.calldata 0 32)) ∉
+            (if decide (¬ U256.toBeBytes
+              (timestampSlot (loadWord message.calldata 0 32)) ∈
               substate.accessedStorageKeys.getD message.currentTarget ∅)
               then 2100 else 100) := by
           by_cases h : U256.toBeBytes
