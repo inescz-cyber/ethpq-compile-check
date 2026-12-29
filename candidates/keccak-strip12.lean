@@ -960,7 +960,7 @@ private lemma projH_residSlice {K : Type*} [Field K]
           + (if d = r1 x + 1 then w (x, 1) k else 0) := by
     intro x
     rw [Fin.sum_univ_four]
-    split_ifs <;> simp_all <;> ring
+    split_ifs <;> simp_all
   rw [Finset.sum_congr rfl (fun x _ => hcol x)]
   have hterm : ∀ x : Fin 5,
       ((if d = r1 x then Hm w x else 0) + (if d = r1 x + 1 then Im w x else 0)) k j
@@ -968,7 +968,7 @@ private lemma projH_residSlice {K : Type*} [Field K]
           + ((if d = r1 x then w (x, 0) k * (if j = x then (1 : K) else 0) else 0)
             + (if d = r1 x + 1 then w (x, 1) k else 0)) := by
     intro x
-    split_ifs <;> simp_all [Hm, Im] <;> ring
+    split_ifs <;> simp_all [Hm, Im]
   have hshared_sum : (if d = r1 k then (1 : K) else 0)
       = ∑ x : Fin 5, (if d = r1 x then (if k = x then (1 : K) else 0) else 0) := by
     by_cases hd : d = r1 k
@@ -1586,9 +1586,9 @@ private lemma lower30_field {K : Type*} [Field K] (n : ℕ)
       have h0' : α k + α j * w (j, 0) k
           = F t.1 k * g t.1 (false, j) := h0
       show F t.1 k * g t.1 (false, j) = _
-      rw [← h0', hw_eq k j]
-      field_simp
-      rw [mul_inv_cancel_right₀ (hu_ne k)]
+      rw [← h0', hw_eq k j, mul_sub, mul_div_cancel₀ _ (hu_ne k),
+        mul_div_assoc]
+      ring
     intro k j
     by_cases hγ : ∀ a b : Fin 5, α a / u a = α b / u b
     · rw [hentry k j, hγ k j, sub_self, mul_zero]
