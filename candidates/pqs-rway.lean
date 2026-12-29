@@ -98,12 +98,13 @@ private theorem prEvent_hit_query_bind (hM : 1 ≤ M) (c : Fin M → ℕ)
   refine Finset.sum_congr rfl fun u _ => ?_
   have hsing : Pr{let y ← (OracleSpec.query (spec := Fin n →ₒ Fin M) t : OracleComp (Fin n →ₒ Fin M) (Fin M))}[y = u] =
       (M : ℝ≥0∞)⁻¹ := by
-    rw [prEvent_query_eq_card_div]
+    rw [prEvent_liftM_query_eq_card_div]
     simp
   rw [hsing, prEvent_map]
   rw [div_eq_mul_inv, mul_comm]
   congr 1
-  refine prEvent_congr _ _ fun z => ?_
+  apply prEvent_congr
+  intro z
   exact hit_cons_iff c t u z.2
 
 /-- Adaptive upper bound: no program with `left` queries remaining beats
@@ -209,7 +210,6 @@ private theorem count_succ (f : Fin (k + 1) → Fin M) (v : Fin M) :
         (Finset.univ.filter (fun i : Fin k => Fin.tail f i = v)).card := by
   rw [Finset.card_filter, Finset.card_filter, Fin.sum_univ_succ]
   congr 1
-  exact Finset.sum_congr rfl fun i _ => by simp [Fin.tail]
 
 private theorem occCard_succ (k : ℕ) (c : Fin M → ℕ) :
     occCard r M (k + 1) c =
@@ -305,10 +305,10 @@ private theorem phi_eq_occCard (hM : 1 ≤ M) :
     · rw [phi_hit _ c h]
       have hcard : occCard r M (k + 1) c = M ^ (k + 1) := by
         unfold occCard
-        rw [Finset.filter_true_of_mem (fun f _ => ?_)]
-        · simp
-        · obtain ⟨v, hv⟩ := h
-          exact ⟨v, by omega⟩
+        rw [Finset.filter_true_of_mem (fun f _ => by
+          obtain ⟨v, hv⟩ := h
+          exact ⟨v, by omega⟩)]
+        simp
       rw [hcard]
       exact ENNReal.div_self (pow_ne_zero _ (Nat.cast_ne_zero.mpr (by omega))) (by simp)
     · rw [phi_succ_not_hit k c h, occCard_succ k c]
@@ -320,7 +320,9 @@ private theorem phi_eq_occCard (hM : 1 ≤ M) :
             (occCard r M k (Function.update c u (c u + 1)) : ℝ≥0∞) /
               (M : ℝ≥0∞) ^ (k + 1) := by
         intro u _
-        rw [div_div, ← pow_succ']
+        rw [div_eq_mul_inv, div_eq_mul_inv, div_eq_mul_inv, ← mul_assoc,
+          ← ENNReal.mul_inv (Or.inr (by simp)) (Or.inr (by simp)),
+          ← pow_succ']
       rw [Finset.sum_congr rfl hterm, ← ennreal_sum_div, Nat.cast_sum]
 
 private theorem two_le_choose (hr : 3 ≤ r) (hn : r + 1 ≤ n) :
@@ -546,8 +548,10 @@ private theorem card_positions_eq_filter_length
     rw [Finset.card_filter, Fin.sum_univ_succ]
     simp only [Fin.val_zero, Fin.val_succ, List.getElem_cons_zero,
       List.getElem_cons_succ, List.filter_cons, decide_eq_true_eq]
-    rw [← ih, Finset.card_filter]
-    by_cases he : e.2 = v <;> simp [he]
+    by_cases he : e.2 = v <;> simp only [he, if_true, if_false,
+      List.length_cons]
+    · rw [← ih, Finset.card_filter]; simp [he]
+    · rw [← ih, Finset.card_filter]; simp [he]
 
 
 private theorem hit_of_event {α : Type} (z : α × QueryLog (Fin n →ₒ Fin M))
@@ -593,19 +597,20 @@ private theorem event_iff_hit_of_progList (hn : 0 < n)
       simpa using this
     rw [← card_positions_eq_filter_length z.2 v] at hv
     obtain ⟨S, hSsub, hScard⟩ := Finset.exists_subset_card_eq hv
-    refine ⟨Finset.sort S (· ≤ ·), ?_, Finset.sort_nodup _ _, ?_, ?_, ⟨0, by
-      omega⟩, v, ?_⟩
-    · rw [Finset.length_sort, hScard]
+    refine ⟨Finset.sort (S.image Fin.val) (· ≤ ·), ?_,
+      Finset.sort_nodup _ _, ?_, ?_, ⟨0, by omega⟩, v, ?_⟩
+    · rw [Finset.length_sort,
+        Finset.card_image_of_injOn (fun a _ b _ hab => Fin.ext hab), hScard]
     · intro k hk
       rw [Finset.mem_sort] at hk
-      exact (hSsub hk).isLt
+      obtain ⟨j, -, rfl⟩ := Finset.mem_image.mp hk
+      exact j.isLt
     · intro k hk l hl hkl hklen hllen hinput
-      rw [Finset.mem_sort] at hk hl
       have hfst : ∀ (m : ℕ) (hm : m < z.2.length),
           (z.2[m]'hm).1 = ⟨m, by rw [← hloglen]; exact hm⟩ := by
         intro m hm
         have h := congrArg (fun L : List (Fin n) => L[m]'(by
-          rw [List.length_map]; exact hm)) hzfst
+          simp only [List.length_map]; exact hm)) hzfst
         simp only [List.getElem_map, List.getElem_finRange] at h
         exact h
       rw [hfst k hklen, hfst l hllen] at hinput
@@ -614,11 +619,11 @@ private theorem event_iff_hit_of_progList (hn : 0 < n)
         simpa using this)
     · intro k hk
       rw [Finset.mem_sort] at hk
-      have hklen : k < z.2.length := (hSsub hk).isLt
-      have hkout : (z.2[k]'hklen).2 = v :=
-        (Finset.mem_filter.mp (hSsub hk)).2
-      refine ⟨(z.2[k]'hklen).1, v, ?_, HEq.rfl⟩
-      rw [List.getElem?_eq_getElem hklen]
+      obtain ⟨j, hjS, rfl⟩ := Finset.mem_image.mp hk
+      have hkout : (z.2[j.val]'j.isLt).2 = v :=
+        (Finset.mem_filter.mp (hSsub hjS)).2
+      refine ⟨(z.2[j.val]'j.isLt).1, v, ?_, HEq.rfl⟩
+      rw [List.getElem?_eq_getElem j.isLt]
       congr 1
       exact Sigma.ext rfl (by simpa using hkout.symm)
 
