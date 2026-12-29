@@ -19,7 +19,7 @@ private theorem halted_gas {reverted : Bool} {output : ByteArray} {g g' : Nat}
 /-- From Shapella to Glamsterdam, one SSTORE price is one of six values:
 the read price, the reset price or the set price, each warm or cold. -/
 private theorem cost_mem (hfork : .shapella ≤ fork) (hglam : fork < .glamsterdam)
-    (original current new : U256) (cold : Bool) :
+    (original current new : U256) (cold : AccessKind) :
     sstoreTotalCost fork original current new cold = 100 ∨
     sstoreTotalCost fork original current new cold = 2200 ∨
     sstoreTotalCost fork original current new cold = 2900 ∨
@@ -32,9 +32,9 @@ private theorem cost_mem (hfork : .shapella ≤ fork) (hglam : fork < .glamsterd
   rw [sstoreTotalCost_of_lt hglam, sstoreCost_eq]
   simp only [hnglam, hist, ↓reduceIte]
   unfold sstoreResetCost sstoreReadCost
-  simp only [gasSchedule, hberlin, hnglam, ↓reduceIte, COLD_STORAGE_ACCESS,
+  simp only [hberlin, hnglam, ↓reduceIte, COLD_STORAGE_ACCESS,
     STORAGE_SET, COLD_STORAGE_WRITE, WARM_ACCESS]
-  cases cold <;> simp only [↓reduceIte, Bool.false_eq_true] <;>
+  cases cold <;> simp only [↓reduceIte] <;>
     split <;> (try split) <;> decide
 private theorem specExact (hfork : .shapella ≤ fork) (hglam : fork < .glamsterdam)
     (hcaller : message.caller = SYSTEM_ADDRESS) (hstatic : message.isStatic = false)
@@ -48,8 +48,8 @@ private theorem specExact (hfork : .shapella ≤ fork) (hglam : fork < .glamster
       (state.getStorage message.currentTarget
         (U256.toBeBytes (setKey message.blockEnv.number)))
       (inputWord message.calldata)
-      (decide (U256.toBeBytes (setKey message.blockEnv.number) ∉
-        substate.accessedStorageKeys.getD message.currentTarget ∅)))
+      (AccessKind.of (U256.toBeBytes (setKey message.blockEnv.number))
+        (substate.accessedStorageKeys.getD message.currentTarget ∅)))
     (hgas : max (43 + c) 2344 ≤ gas) :
     SpecG fork (At CODE message 0 [] .empty gas state substate returnData) fun evm =>
       ∃ st ss, Halted false .empty (gas - (43 + c)) st ss evm ∧
@@ -86,8 +86,8 @@ private theorem specExact (hfork : .shapella ≤ fork) (hglam : fork < .glamster
         (state.getStorage message.currentTarget
           (U256.toBeBytes (setKey message.blockEnv.number)))
         (loadWord message.calldata 0 32)
-        (decide (U256.toBeBytes (setKey message.blockEnv.number) ∉
-          substate.accessedStorageKeys.getD message.currentTarget ∅)) = c := by
+        (AccessKind.of (U256.toBeBytes (setKey message.blockEnv.number))
+        (substate.accessedStorageKeys.getD message.currentTarget ∅)) = c := by
     have hword : loadWord message.calldata 0 32 = inputWord message.calldata := rfl
     rw [hword, ← hc]
   evm_stepG [CODE, CODE_NUMBER]
@@ -117,8 +117,8 @@ private theorem stuckExact (hfork : .shapella ≤ fork) (hglam : fork < .glamste
       (state.getStorage message.currentTarget
         (U256.toBeBytes (setKey message.blockEnv.number)))
       (inputWord message.calldata)
-      (decide (U256.toBeBytes (setKey message.blockEnv.number) ∉
-        substate.accessedStorageKeys.getD message.currentTarget ∅)))
+      (AccessKind.of (U256.toBeBytes (setKey message.blockEnv.number))
+        (substate.accessedStorageKeys.getD message.currentTarget ∅)))
     (hge : 43 + c ≤ gas) (hlt : gas < 2344) :
     HoareG fork (At CODE message 0 [] .empty gas state substate returnData) Stuck := by
   have hist : Fork.istanbul ≤ fork := Nat.le_trans (by decide) hfork
@@ -159,8 +159,8 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
       (state.getStorage message.currentTarget
         (U256.toBeBytes (setKey message.blockEnv.number)))
       (inputWord message.calldata)
-      (decide (U256.toBeBytes (setKey message.blockEnv.number) ∉
-        substate.accessedStorageKeys.getD message.currentTarget ∅))
+      (AccessKind.of (U256.toBeBytes (setKey message.blockEnv.number))
+        (substate.accessedStorageKeys.getD message.currentTarget ∅))
     (c = 100 ∨ c = 2200 ∨ c = 2900 ∨ c = 5000 ∨ c = 20000 ∨ c = 22100) ∧
     (max (43 + c) 2344 ≤ gas →
       ∃ st ss, Halted false .empty (gas - (43 + c)) st ss stopped ∧
@@ -182,8 +182,8 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
           (state.getStorage message.currentTarget
             (U256.toBeBytes (setKey message.blockEnv.number)))
           (inputWord message.calldata)
-          (decide (U256.toBeBytes (setKey message.blockEnv.number) ∉
-            substate.accessedStorageKeys.getD message.currentTarget ∅))
+          (AccessKind.of (U256.toBeBytes (setKey message.blockEnv.number))
+        (substate.accessedStorageKeys.getD message.currentTarget ∅))
     · intro hok
       obtain ⟨st, ss, hh, -⟩ := SpecG.low
         (specExact (gas := gas + max (43 +
@@ -193,8 +193,8 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
               (state.getStorage message.currentTarget
                 (U256.toBeBytes (setKey message.blockEnv.number)))
               (inputWord message.calldata)
-              (decide (U256.toBeBytes (setKey message.blockEnv.number) ∉
-                substate.accessedStorageKeys.getD message.currentTarget ∅))) 2344)
+              (AccessKind.of (U256.toBeBytes (setKey message.blockEnv.number))
+        (substate.accessedStorageKeys.getD message.currentTarget ∅))) 2344)
           hfork hglam hcaller hstatic hpure hacc hbound rfl (by omega))
         (start.addGas _) within hrun hok
       have hgasEq := hh.2.2.2.1
@@ -208,24 +208,78 @@ end Contribution
 
 #print axioms Contribution.result
 
-open Lean in
-partial def canonSize : Expr -> Nat
-  | .app f a => 7 + canonSize f + canonSize a
-  | .lam _ t b _ => 10 + canonSize t + canonSize b
-  | .forallE _ t b _ => 10 + canonSize t + canonSize b
-  | .letE _ t v b _ => 8 + canonSize t + canonSize v + canonSize b
-  | .const n lv => n.toString.length + (if lv.isEmpty then 0 else 3 + lv.length * 4)
-  | .bvar i => 1 + (toString i).length
-  | .sort _ => 8
-  | .lit (.natVal n) => (toString n).length
-  | .lit (.strVal s) => s.length + 2
-  | .proj n i e => 8 + n.toString.length + (toString i).length + canonSize e
-  | .mdata _ e => canonSize e
-  | _ => 4
-open Lean Elab Command in
-elab "#canon_size" n:ident : command => do
-  let env <- getEnv
-  match env.find? n.getId with
-  | some info => logInfo m!"CANON_BYTES_APPROX {10 + canonSize info.type}"
-  | none => logError m!"not found {n.getId}"
-#canon_size Contribution.result
+namespace MeasureAux
+open Lean
+def renderLevel : Level → String
+  | .zero => "0"
+  | .succ l => "(succ " ++ renderLevel l ++ ")"
+  | .max a b => "(max " ++ renderLevel a ++ " " ++ renderLevel b ++ ")"
+  | .imax a b => "(imax " ++ renderLevel a ++ " " ++ renderLevel b ++ ")"
+  | .param _ => "u0"
+  | .mvar _ => "u0"
+def biStr : BinderInfo → String
+  | .default => "default" | .implicit => "implicit"
+  | .strictImplicit => "strictImplicit" | .instImplicit => "instImplicit"
+def render : Expr → String
+  | .bvar i => "#" ++ toString i
+  | .fvar _ => "fvar"
+  | .mvar _ => "mvar"
+  | .sort l => "(Sort " ++ renderLevel l ++ ")"
+  | .const n ls => n.toString ++ (if ls.isEmpty then "" else ".{" ++ String.intercalate "," (ls.map renderLevel) ++ "}")
+  | .app f a => "(app " ++ render f ++ " " ++ render a ++ ")"
+  | .lam _ t b bi => "(lambda " ++ render t ++ " " ++ render b ++ " " ++ biStr bi ++ ")"
+  | .forallE _ t b bi => "(forall " ++ render t ++ " " ++ render b ++ " " ++ biStr bi ++ ")"
+  | .letE _ t v b _ => "(let " ++ render t ++ " " ++ render v ++ " " ++ render b ++ " default)"
+  | .lit (.natVal n) => toString n
+  | .lit (.strVal s) => toString (repr s)
+  | .mdata _ e => render e
+  | .proj n i e => "(proj " ++ n.toString ++ " " ++ toString i ++ " " ++ render e ++ ")"
+def consts : Expr → List Name
+  | .const n _ => [n]
+  | .app f a => consts f ++ consts a
+  | .lam _ t b _ => consts t ++ consts b
+  | .forallE _ t b _ => consts t ++ consts b
+  | .letE _ t v b _ => consts t ++ consts v ++ consts b
+  | .mdata _ e => consts e
+  | .proj n _ e => n :: consts e
+  | _ => []
+end MeasureAux
+
+open Lean Elab Command MeasureAux in
+elab "#measure" : command => do
+  let env ← getEnv
+  let isLocal (n : Name) : Bool := (n.toString.splitOn "Contribution").length > 1
+  let some info := env.find? `Contribution.result | throwError "no result"
+  let thmStr := "theorem : " ++ render info.type
+  let mut total := thmStr.length
+  let mut seen : List Name := []
+  let mut queue : List Name := (consts info.type).filter isLocal
+  let mut report := "MEASURE theorem=" ++ toString thmStr.length ++ "\n"
+  while !queue.isEmpty do
+    let n := queue.head!
+    queue := queue.tail!
+    if !seen.contains n then
+      seen := n :: seen
+      match env.find? n with
+      | none => report := report ++ "MEASURE missing " ++ n.toString ++ "\n"
+      | some ci =>
+        let mut s := "\n" ++ n.toString ++ " : " ++ render ci.type
+        let mut refs := consts ci.type
+        match ci with
+        | .defnInfo d => s := s ++ " := " ++ render d.value; refs := refs ++ consts d.value
+        | .inductInfo d =>
+          for c in d.ctors do queue := c :: queue
+          queue := (n ++ `rec) :: queue
+        | .recInfo d =>
+          for r in d.rules do
+            s := s ++ "\nrule " ++ r.ctor.toString ++ " := " ++ render r.rhs
+            refs := refs ++ consts r.rhs
+        | _ => pure ()
+        total := total + s.length
+        report := report ++ "MEASURE def " ++ n.toString ++ "=" ++ toString s.length ++ "\n"
+        for r in refs do
+          if isLocal r && !seen.contains r then queue := r :: queue
+  report := report ++ "MEASURE total=" ++ toString total ++ " limit=32768"
+  logInfo report
+
+#measure
