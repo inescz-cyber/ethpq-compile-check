@@ -147,6 +147,7 @@ private theorem tree_agree_of_chain_fibre
       rw [← w.cons_head_tail]; rfl
     rw [hplist, List.map_cons]
     simp [generateProof, hsib, hpw]
+omit [DecidableEq Query] in
 private theorem not_chain_of_mem_source (hc : d ∈ Source m k l r i w) :
     ¬ChainInCache m k d l r i w := by
   obtain ⟨hf, g, hlog, hd⟩ := hc
@@ -474,13 +475,13 @@ private theorem disagrees_of_no_root_entry {sl sr : Skeleton}
     rw [hget]
     exact Option.some_ne_none _
 variable [Fintype Y] [UniformAnswerMeasure (Query →ₒ Y)]
-open Classical in
 private theorem flip_le_of_card (t n : ℕ)
     (hcard : ∀ d ∈ Source m k l r i w,
       ∀ x, d x = none →
-        (Finset.univ.filter fun u : Y =>
+        (@Finset.filter Y (fun u : Y =>
           d.cacheQuery x u ∈
-            acceptingCaches m k l r i w).card ≤ n) :
+            acceptingCaches m k l r i w)
+          (Classical.decPred _) Finset.univ).card ≤ n) :
     QueryCache.flip (Source m k l r i w)
         (acceptingCaches m k l r i w) t ≤
       (n : ℝ≥0∞) / Fintype.card Y := by
@@ -684,7 +685,7 @@ theorem result :
     · exact le_antisymm (flip_le_one hinj t)
         (one_div_le_flip hinj t h.1 h.2)
     · exact flip_eq_zero hinj t h
-  ·  refine ⟨⟨⟨fun _ => (), fun q => q.1⟩, fun _ p => (p, false),
+  · refine ⟨⟨⟨fun _ => (), fun q => q.1⟩, fun _ p => (p, false),
         fun _ _ => rfl, fun _ _ => rfl⟩,
       fun _ => (), false, true, ⟨[false], rfl⟩,
       ⟨fun q => if q = ((true, false), false) ∨ q = ((true, false), true)
