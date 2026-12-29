@@ -1,4 +1,5 @@
 import EthLib.Execution.Proofs.Transactions.Authorization
+
 namespace Contribution
 
 open EthLib.Base
@@ -92,7 +93,7 @@ private theorem account_applyAuthorization_dichotomy
     (hcode : ∃ code, done.state.getCode (done.state.getAccount authority).codeHash =
       .ok code ∧ (code.size = 0 || isValidDelegation code) = true) :
     (authorizationInScope chainId auth = true ∧ recoverAuthority auth = some authority ∧
-        (done.state.getAccount authority).nonce = auth.nonce.toNat →
+        (done.state.getAccount authority).nonce = auth.nonce →
       done'.state.getAccount authority = { done.state.getAccount authority with
         nonce := (done.state.getAccount authority).nonce + 1
         codeHash := EthLib.Cryptography.Hash.Keccak.keccak256 (delegationCode auth) } ∧
@@ -109,7 +110,7 @@ private theorem account_applyAuthorization_dichotomy
         ∀ key, done'.state.getStorage authority key =
           done.state.getStorage authority key))) ∧
     (¬(authorizationInScope chainId auth = true ∧ recoverAuthority auth = some authority ∧
-        (done.state.getAccount authority).nonce = auth.nonce.toNat) →
+        (done.state.getAccount authority).nonce = auth.nonce) →
       done'.state.getAccount authority = done.state.getAccount authority ∧
         ∀ key, done'.state.getStorage authority key =
           done.state.getStorage authority key) := by
@@ -144,7 +145,11 @@ private theorem account_applyAuthorization_dichotomy
               exact Nat.le_of_not_lt hp
             · exact .inr (.inr (.inl (by rw [hstate]; exact hb)))
           · exact .inr (.inl (by rw [hstate]; exact hn))
-      rw [getStorage_delegate hdelegate hkeep key, hstate]
+      have guard : (done.state.getAccount authority).nonce ≠
+          EthLib.Execution.State.MAX_NONCE := by
+        rw [hnonce]
+        exact UInt64.ne_of_lt (nonce_lt_of_authorizationInScope hscope)
+      rw [getStorage_delegate hdelegate (by rw [hstate]; exact guard) hkeep key, hstate]
       rfl
   · rcases applyAuthorization_cases h with rfl | ⟨other, hscope, hrecover, ⟨-, rfl⟩ |
       ⟨haccept, paid, state, refund, hpay, hdelegate, rfl⟩⟩
@@ -189,7 +194,7 @@ private theorem foldlM_storage_dichotomy :
     obtain ⟨hyes, hno⟩ := account_applyAuthorization_dichotomy hnext hcode
     by_cases hcount : authorizationInScope chainId auth = true ∧
         recoverAuthority auth = some authority ∧
-        (start.state.getAccount authority).nonce = auth.nonce.toNat
+        (start.state.getAccount authority).nonce = auth.nonce
     · obtain ⟨haccount, hreads, hwipe, hkeep⟩ := hyes hcount
       have hnextNonce : (next.state.getAccount authority).nonce =
           (start.state.getAccount authority).nonce + 1 := by rw [haccount]
@@ -199,7 +204,8 @@ private theorem foldlM_storage_dichotomy :
         apply ih.2
         rintro ⟨-, hn, -, -⟩
         rw [hnextNonce] at hn
-        omega
+        exact EthLib.Execution.State.nonce_add_one_ne_zero
+          (hcount.2.2 ▸ UInt64.ne_of_lt (nonce_lt_of_authorizationInScope hcount.1)) hn
       constructor
       · intro hw key
         rw [hrestKeep key]
@@ -244,7 +250,8 @@ theorem result {code : ByteArray} {auths : List Authorization}
     (hdelegable : (code.size = 0 || isValidDelegation code) = true) :
     done.state.getAccount authority = { start.state.getAccount authority with
       nonce := (start.state.getAccount authority).nonce +
-        (acceptedBy chainId authority (start.state.getAccount authority).nonce auths).length
+        .ofNat (acceptedBy chainId authority (start.state.getAccount authority).nonce
+          auths).length
       codeHash := delegatedCodeHash
         (acceptedBy chainId authority (start.state.getAccount authority).nonce auths)
         (start.state.getAccount authority).codeHash } ∧
@@ -281,24 +288,78 @@ end Contribution
 
 #print axioms Contribution.result
 
-open Lean in
-partial def canonSize : Expr -> Nat
-  | .app f a => 7 + canonSize f + canonSize a
-  | .lam _ t b _ => 10 + canonSize t + canonSize b
-  | .forallE _ t b _ => 10 + canonSize t + canonSize b
-  | .letE _ t v b _ => 8 + canonSize t + canonSize v + canonSize b
-  | .const n lv => n.toString.length + (if lv.isEmpty then 0 else 3 + lv.length * 4)
-  | .bvar i => 1 + (toString i).length
-  | .sort _ => 8
-  | .lit (.natVal n) => (toString n).length
-  | .lit (.strVal s) => s.length + 2
-  | .proj n i e => 8 + n.toString.length + (toString i).length + canonSize e
-  | .mdata _ e => canonSize e
-  | _ => 4
-open Lean Elab Command in
-elab "#canon_size" n:ident : command => do
-  let env <- getEnv
-  match env.find? n.getId with
-  | some info => logInfo m!"CANON_BYTES_APPROX {10 + canonSize info.type}"
-  | none => logError m!"not found {n.getId}"
-#canon_size Contribution.result
+namespace MeasureAux
+open Lean
+def renderLevel : Level → String
+  | .zero => "0"
+  | .succ l => "(succ " ++ renderLevel l ++ ")"
+  | .max a b => "(max " ++ renderLevel a ++ " " ++ renderLevel b ++ ")"
+  | .imax a b => "(imax " ++ renderLevel a ++ " " ++ renderLevel b ++ ")"
+  | .param _ => "u0"
+  | .mvar _ => "u0"
+def biStr : BinderInfo → String
+  | .default => "default" | .implicit => "implicit"
+  | .strictImplicit => "strictImplicit" | .instImplicit => "instImplicit"
+def render : Expr → String
+  | .bvar i => "#" ++ toString i
+  | .fvar _ => "fvar"
+  | .mvar _ => "mvar"
+  | .sort l => "(Sort " ++ renderLevel l ++ ")"
+  | .const n ls => n.toString ++ (if ls.isEmpty then "" else ".{" ++ String.intercalate "," (ls.map renderLevel) ++ "}")
+  | .app f a => "(app " ++ render f ++ " " ++ render a ++ ")"
+  | .lam _ t b bi => "(lambda " ++ render t ++ " " ++ render b ++ " " ++ biStr bi ++ ")"
+  | .forallE _ t b bi => "(forall " ++ render t ++ " " ++ render b ++ " " ++ biStr bi ++ ")"
+  | .letE _ t v b _ => "(let " ++ render t ++ " " ++ render v ++ " " ++ render b ++ " default)"
+  | .lit (.natVal n) => toString n
+  | .lit (.strVal s) => toString (repr s)
+  | .mdata _ e => render e
+  | .proj n i e => "(proj " ++ n.toString ++ " " ++ toString i ++ " " ++ render e ++ ")"
+def consts : Expr → List Name
+  | .const n _ => [n]
+  | .app f a => consts f ++ consts a
+  | .lam _ t b _ => consts t ++ consts b
+  | .forallE _ t b _ => consts t ++ consts b
+  | .letE _ t v b _ => consts t ++ consts v ++ consts b
+  | .mdata _ e => consts e
+  | .proj n _ e => n :: consts e
+  | _ => []
+end MeasureAux
+
+open Lean Elab Command MeasureAux in
+elab "#measure" : command => do
+  let env ← getEnv
+  let isLocal (n : Name) : Bool := (n.toString.splitOn "Contribution").length > 1
+  let some info := env.find? `Contribution.result | throwError "no result"
+  let thmStr := "theorem : " ++ render info.type
+  let mut total := thmStr.length
+  let mut seen : List Name := []
+  let mut queue : List Name := (consts info.type).filter isLocal
+  let mut report := "MEASURE theorem=" ++ toString thmStr.length ++ "\n"
+  while !queue.isEmpty do
+    let n := queue.head!
+    queue := queue.tail!
+    if !seen.contains n then
+      seen := n :: seen
+      match env.find? n with
+      | none => report := report ++ "MEASURE missing " ++ n.toString ++ "\n"
+      | some ci =>
+        let mut s := "\n" ++ n.toString ++ " : " ++ render ci.type
+        let mut refs := consts ci.type
+        match ci with
+        | .defnInfo d => s := s ++ " := " ++ render d.value; refs := refs ++ consts d.value
+        | .inductInfo d =>
+          for c in d.ctors do queue := c :: queue
+          queue := (n ++ `rec) :: queue
+        | .recInfo d =>
+          for r in d.rules do
+            s := s ++ "\nrule " ++ r.ctor.toString ++ " := " ++ render r.rhs
+            refs := refs ++ consts r.rhs
+        | _ => pure ()
+        total := total + s.length
+        report := report ++ "MEASURE def " ++ n.toString ++ "=" ++ toString s.length ++ "\n"
+        for r in refs do
+          if isLocal r && !seen.contains r then queue := r :: queue
+  report := report ++ "MEASURE total=" ++ toString total ++ " limit=32768"
+  logInfo report
+
+#measure
