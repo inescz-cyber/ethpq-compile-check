@@ -186,7 +186,12 @@ private lemma presample (ℓ : ℕ)
             cache =
           (liftM (unifSpec.query n) : ProbComp (Fin (n + 1))) >>= fun u =>
             (simulateQ (Unit →ₒ Fin (ℓ + 1)).romImpl (k u)).run' cache := by
-        simp [simulateQ_bind, StateT.run', unifFwdImpl, bind_map_left]
+        have hrun : ((Unit →ₒ Fin (ℓ + 1)).romImpl (Sum.inl n)).run cache =
+            (fun u => (u, cache)) <$>
+              (liftM (unifSpec.query n) : ProbComp (Fin (n + 1))) :=
+          roSim.run_apply_inl _ n cache
+        simp only [simulateQ_bind, simulateQ_spec_query, StateT.run', StateT.run_bind,
+          hrun, map_bind, bind_map_left]
       rw [hL, prob_true_bind]
       cases hc : cache.toFn () with
       | some r =>
@@ -194,8 +199,9 @@ private lemma presample (ℓ : ℕ)
               (liftM ((unifSpec + (Unit →ₒ Fin (ℓ + 1))).query (Sum.inl n)) >>= k) =
             (liftM (unifSpec.query n) : ProbComp (Fin (n + 1))) >>= fun u =>
               simulateQ (fixedOracleImpl (fun _ => r)) (k u) := by
-          simp [simulateQ_bind, simulateQ_spec_query, fixedOracleImpl,
-            QueryImpl.add_apply_inl, QueryImpl.add_apply_inr, QueryImpl.id']
+          have hfix : fixedOracleImpl (fun _ => r) (Sum.inl n) =
+              (liftM (unifSpec.query n) : ProbComp (Fin (n + 1))) := rfl
+          simp only [simulateQ_bind, simulateQ_spec_query, hfix]
         change _ = 𝒟[simulateQ (fixedOracleImpl (fun _ => r))
           (liftM ((unifSpec + (Unit →ₒ Fin (ℓ + 1))).query (Sum.inl n)) >>= k)] {true}
         rw [hR, prob_true_bind]
@@ -208,8 +214,9 @@ private lemma presample (ℓ : ℕ)
             (liftM (unifSpec.query n) : ProbComp (Fin (n + 1))) >>= fun u =>
               simulateQ (fixedOracleImpl (fun _ => r)) (k u) := by
           intro r
-          simp [simulateQ_bind, simulateQ_spec_query, fixedOracleImpl,
-            QueryImpl.add_apply_inl, QueryImpl.add_apply_inr, QueryImpl.id']
+          have hfix : fixedOracleImpl (fun _ => r) (Sum.inl n) =
+              (liftM (unifSpec.query n) : ProbComp (Fin (n + 1))) := rfl
+          simp only [simulateQ_bind, simulateQ_spec_query, hfix]
         change _ = ((ℓ + 1 : ℝ≥0∞))⁻¹ * ∑ r,
           𝒟[simulateQ (fixedOracleImpl (fun _ => r))
             (liftM ((unifSpec + (Unit →ₒ Fin (ℓ + 1))).query (Sum.inl n)) >>= k)] {true}
@@ -227,12 +234,17 @@ private lemma presample (ℓ : ℕ)
               (liftM ((unifSpec + (Unit →ₒ Fin (ℓ + 1))).query (Sum.inr ())) >>= k)).run'
               cache =
             (simulateQ (Unit →ₒ Fin (ℓ + 1)).romImpl (k r)).run' cache := by
-          simp [simulateQ_bind, StateT.run', hc]
+          have hrun : ((Unit →ₒ Fin (ℓ + 1)).romImpl (Sum.inr ())).run cache =
+              pure (r, cache) :=
+            QueryImpl.withCaching_run_some _ hc
+          simp only [simulateQ_bind, simulateQ_spec_query, StateT.run', StateT.run_bind,
+            hrun, pure_bind]
         have hR : simulateQ (fixedOracleImpl (fun _ => r))
               (liftM ((unifSpec + (Unit →ₒ Fin (ℓ + 1))).query (Sum.inr ())) >>= k) =
             simulateQ (fixedOracleImpl (fun _ => r)) (k r) := by
-          simp [simulateQ_bind, simulateQ_spec_query, fixedOracleImpl,
-            QueryImpl.add_apply_inl, QueryImpl.add_apply_inr, QueryImpl.id']
+          have hfix : fixedOracleImpl (fun _ => r) (Sum.inr ()) =
+              (pure r : ProbComp (Fin (ℓ + 1))) := rfl
+          simp only [simulateQ_bind, simulateQ_spec_query, hfix, pure_bind]
         change _ = 𝒟[simulateQ (fixedOracleImpl (fun _ => r))
           (liftM ((unifSpec + (Unit →ₒ Fin (ℓ + 1))).query (Sum.inr ())) >>= k)] {true}
         rw [hL, ih r cache, hc, hR]
@@ -243,13 +255,19 @@ private lemma presample (ℓ : ℕ)
             ($ᵗ Fin (ℓ + 1) : ProbComp (Fin (ℓ + 1))) >>= fun r =>
               (simulateQ (Unit →ₒ Fin (ℓ + 1)).romImpl (k r)).run'
                 (cache.cacheQuery () r) := by
-          simp [simulateQ_bind, StateT.run', hc, bind_map_left]
+          have hrun : ((Unit →ₒ Fin (ℓ + 1)).romImpl (Sum.inr ())).run cache =
+              (fun u => (u, cache.cacheQuery () u)) <$>
+                ($ᵗ Fin (ℓ + 1) : ProbComp (Fin (ℓ + 1))) :=
+            QueryImpl.withCaching_run_none _ hc
+          simp only [simulateQ_bind, simulateQ_spec_query, StateT.run', StateT.run_bind,
+            hrun, map_bind, bind_map_left]
         have hR : ∀ r : Fin (ℓ + 1), simulateQ (fixedOracleImpl (fun _ => r))
               (liftM ((unifSpec + (Unit →ₒ Fin (ℓ + 1))).query (Sum.inr ())) >>= k) =
             simulateQ (fixedOracleImpl (fun _ => r)) (k r) := by
           intro r
-          simp [simulateQ_bind, simulateQ_spec_query, fixedOracleImpl,
-            QueryImpl.add_apply_inl, QueryImpl.add_apply_inr, QueryImpl.id']
+          have hfix : fixedOracleImpl (fun _ => r) (Sum.inr ()) =
+              (pure r : ProbComp (Fin (ℓ + 1))) := rfl
+          simp only [simulateQ_bind, simulateQ_spec_query, hfix, pure_bind]
         change _ = ((ℓ + 1 : ℝ≥0∞))⁻¹ * ∑ r,
           𝒟[simulateQ (fixedOracleImpl (fun _ => r))
             (liftM ((unifSpec + (Unit →ₒ Fin (ℓ + 1))).query (Sum.inr ())) >>= k)] {true}
@@ -260,4 +278,72 @@ private lemma presample (ℓ : ℕ)
         intro r _
         rw [ih r (cache.cacheQuery () r),
           OracleSpec.QueryCache.cacheQuery_self]
+
+/-- Support of a simulation is contained in the support of the original
+computation: every query answer is possible in the original. -/
+private lemma support_simulateQ_subset {ι : Type} {spec : OracleSpec ι}
+    {α : Type} (impl : QueryImpl spec ProbComp) (oa : OracleComp spec α) :
+    support (simulateQ impl oa) ⊆ support oa := by
+  induction oa using OracleComp.inductionOn with
+  | pure x => simp [simulateQ_pure]
+  | query_bind t k ih =>
+    intro c hc
+    rw [simulateQ_bind, simulateQ_spec_query, mem_support_bind_iff] at hc
+    obtain ⟨u, -, hc⟩ := hc
+    exact mem_support_bind_iff.mpr
+      ⟨u, by rw [OracleComp.support_query]; trivial, ih u hc⟩
+
+/-- Almost every output of a probabilistic computation lies in its support. -/
+private lemma ae_mem_support {α : Type} [MeasurableSpace α]
+    [DiscreteMeasurableSpace α] (oa : ProbComp α) :
+    ∀ᵐ x ∂𝒟[oa], x ∈ support oa := by
+  rw [ae_iff]
+  have h1 : 𝒟[oa] {x | x ∈ support oa} = 1 :=
+    (OracleComp.evalDist_apply_setOf_eq_one_iff_forall_mem_support oa _).mpr
+      fun x hx => hx
+  have hcompl : {x | ¬ x ∈ support oa} = {x | x ∈ support oa}ᶜ := rfl
+  rw [hcompl, measure_compl MeasurableSet.of_discrete (by rw [h1]; exact ENNReal.one_ne_top),
+    h1]
+  exact ENNReal.sub_eq_zero_iff_le.mpr (evalDist_apply_univ_le_one oa)
+
+/-- `absDiff` of lintegrals is at most the lintegral of `absDiff`. -/
+private lemma absDiff_lintegral_le {α : Type} [MeasurableSpace α]
+    [DiscreteMeasurableSpace α] (μ : Measure α) (f g : α → ℝ≥0∞) :
+    ENNReal.absDiff (∫⁻ a, f a ∂μ) (∫⁻ a, g a ∂μ) ≤
+      ∫⁻ a, ENNReal.absDiff (f a) (g a) ∂μ := by
+  rw [ENNReal.absDiff_le_iff]
+  constructor
+  · calc ∫⁻ a, f a ∂μ ≤ ∫⁻ a, g a + ENNReal.absDiff (f a) (g a) ∂μ :=
+        lintegral_mono fun a => (ENNReal.absDiff_le_iff.mp (le_refl _)).1
+      _ = (∫⁻ a, g a ∂μ) + ∫⁻ a, ENNReal.absDiff (f a) (g a) ∂μ :=
+        MeasureTheory.lintegral_add_left Measurable.of_discrete _
+  · calc ∫⁻ a, g a ∂μ ≤ ∫⁻ a, f a + ENNReal.absDiff (f a) (g a) ∂μ :=
+        lintegral_mono fun a => (ENNReal.absDiff_le_iff.mp (le_refl _)).2
+      _ = (∫⁻ a, f a ∂μ) + ∫⁻ a, ENNReal.absDiff (f a) (g a) ∂μ :=
+        MeasureTheory.lintegral_add_left Measurable.of_discrete _
+
+/-- A value in `[0, 1]` is within `1 / 2` of its average with another value
+in `[0, 1]`. -/
+private lemma absDiff_avg_half_le {x y : ℝ≥0∞} (hx : x ≤ 1) (hy : y ≤ 1) :
+    ENNReal.absDiff x ((x + y) / 2) ≤ 1 / 2 := by
+  rw [ENNReal.absDiff_le_iff]
+  constructor
+  · rw [← ENNReal.div_add_div_same,
+      ENNReal.le_div_iff_mul_le (by norm_num) (by norm_num)]
+    calc x * 2 = x + x := by rw [mul_two]
+      _ ≤ x + 1 := by gcongr
+      _ ≤ x + y + 1 := by
+          have h : (1 : ℝ≥0∞) ≤ y + 1 := le_add_of_nonneg_left (zero_le y)
+          calc x + 1 ≤ x + (y + 1) := by gcongr
+            _ = x + y + 1 := by rw [add_assoc]
+  · rw [ENNReal.div_le_iff_le_mul (by norm_num) (by norm_num)]
+    calc x + y ≤ x + 1 := by gcongr
+      _ ≤ x + x + 1 := by
+          have h : (0 : ℝ≥0∞) ≤ x := zero_le x
+          calc x + 1 = x + (0 + 1) := by rw [zero_add]
+            _ ≤ x + (x + 1) := by gcongr
+            _ = x + x + 1 := by rw [add_assoc]
+      _ = (x + 1 / 2) * 2 := by
+          rw [add_mul, mul_two]
+          norm_num
 end Contribution
