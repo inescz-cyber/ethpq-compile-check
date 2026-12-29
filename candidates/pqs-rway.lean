@@ -623,7 +623,7 @@ private theorem event_iff_hit_of_progList (hn : 0 < n)
         have hmn : m < n := by rw [← hloglen]; exact hm
         have h : (z.2.map Sigma.fst)[m]? = some ⟨m, hmn⟩ := by
           rw [hzfst]
-          simp [List.getElem?_finRange, hmn]
+          simp [hmn]
         have h2 : (z.2.map Sigma.fst)[m]? = some (z.2[m]'hm).1 := by
           simp [List.getElem?_map, List.getElem?_eq_getElem hm]
         exact Option.some.inj (h2.symm.trans h)
