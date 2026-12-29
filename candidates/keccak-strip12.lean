@@ -988,8 +988,8 @@ private lemma projH_residSlice {K : Type*} [Field K]
       · exact absurd (h1.trans (by rw [h2])) hd
       · rfl
       · rfl
-  rw [Finset.sum_congr rfl (fun x _ => hterm x), Finset.sum_add_distrib,
-    ← hshared_sum]
+  rw [Finset.sum_congr rfl (fun x _ => hterm x)]
+  conv_rhs => rw [Finset.sum_add_distrib, ← hshared_sum]
 
 private lemma projG_residSlice {K : Type*} [Field K]
     (w : (Fin 5 × Fin 4) → Fin 5 → K) (d : Fin 64) :
@@ -1023,7 +1023,7 @@ private lemma projG_residSlice {K : Type*} [Field K]
             + w (x, 3) k else 0) := by
     intro x
     rw [Fin.sum_univ_four]
-    split_ifs <;> simp_all <;> ring
+    split_ifs <;> simp_all
   rw [Finset.sum_congr rfl (fun x _ => hcol x)]
   have hterm : ∀ x : Fin 5,
       ((if d = r2 x + 1 then Gm (K := K) x else 0) + (if d = r2 x then Jm w x else 0)) k j
@@ -1031,7 +1031,7 @@ private lemma projG_residSlice {K : Type*} [Field K]
           + (if d = r2 x then w (x, 2) k * (if j = x then (1 : K) else 0)
             + w (x, 3) k else 0) := by
     intro x
-    split_ifs <;> simp_all [Gm, Jm] <;> ring
+    split_ifs <;> simp_all [Gm, Jm]
   have hshared_sum : (if d = r2 k + 1 then (1 : K) else 0)
       = ∑ x : Fin 5,
           (if d = r2 x + 1 then (if k = x then (1 : K) else 0) else 0) := by
@@ -1267,7 +1267,7 @@ private lemma finrank_mono_sub {K V : Type*} [Field K] [AddCommGroup V]
     [Module K V] [Module.Finite K V] {p q : Submodule K V} (h : p ≤ q) :
     Module.finrank K p ≤ Module.finrank K q :=
   LinearMap.finrank_le_finrank_of_injective (f := Submodule.inclusion h)
-    (fun a b hab => Subtype.ext (congrArg (fun y : q => (y : V)) hab))
+    (fun _a _b hab => Subtype.ext (congrArg (fun y : q => (y : V)) hab))
 
 private lemma comb_Hm_apply {K : Type*} [Field K]
     (w : (Fin 5 × Fin 4) → Fin 5 → K) (α : Fin 5 → K) (k j : Fin 5) :
@@ -1342,13 +1342,11 @@ private lemma finrank_span_Hm_ge {K : Type*} [Field K]
           funext k
           have hγ0 : (β - (β 0 / α 0) • α) 0 = 0 := by
             show β 0 - (β 0 / α 0) * α 0 = 0
-            field_simp
+            rw [div_mul_cancel₀ _ hα0, sub_self]
           have := hγentry k 0
           rw [hγ0] at this
           simpa using this
-        have hβeq : β = (β 0 / α 0) • α := by
-          rw [← sub_eq_zero] at hγ
-          exact hγ
+        have hβeq : β = (β 0 / α 0) • α := sub_eq_zero.mp hγ
         rw [hβeq]
         exact Submodule.smul_mem _ _ (Submodule.subset_span rfl)
       calc Module.finrank K (LinearMap.ker (comb (K := K) (Hm w)))
@@ -1590,7 +1588,7 @@ private lemma lower30_field {K : Type*} [Field K] (n : ℕ)
       show F t.1 k * g t.1 (false, j) = _
       rw [← h0', hw_eq k j]
       field_simp
-      ring
+      rw [mul_inv_cancel_right₀ (hu_ne k)]
     intro k j
     by_cases hγ : ∀ a b : Fin 5, α a / u a = α b / u b
     · rw [hentry k j, hγ k j, sub_self, mul_zero]
