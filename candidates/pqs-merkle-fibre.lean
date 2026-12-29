@@ -94,6 +94,7 @@ private theorem children_of_fibre (hlog : LogRepresentsCache g d)
     have hinput : m.view.input e.1 = m.view.input q :=
       hf e.1 q r hecache hq (by rw [hpred.1, hqaddr])
     simp [children, hfind, hinput]
+omit [DecidableEq Query] in
 private theorem tree_agree_of_chain_fibre
     (hlog : LogRepresentsCache g d) (hf : Fibre m d)
     (hch : ChainInCache m k d l r i w) :
@@ -155,6 +156,7 @@ private theorem not_chain_of_mem_source (hc : d ∈ Source m k l r i w) :
   rcases hd with h | h
   · exact h hget.symm
   · exact h hpw.symm
+omit [DecidableEq Address] [DecidableEq Y] in
 private theorem answer_unique (hinj : Injective k) (hf : Fibre m d)
     {x : Query}
     (hnot : ¬ChainInCache m k d l r i w)
@@ -218,6 +220,7 @@ private theorem answer_unique (hinj : Injective k) (hf : Fibre m d)
         subst ha
         exact ih ((sub_inj k hinj).2)
           (fun hc => hnot ⟨a₁, he₁, hc⟩) hr₁ hr₂
+omit [DecidableEq Address] in
 private theorem card_complete_le (hf : Fibre m d) {x : Query}
     (hnot : ¬ChainInCache m k d l r i w)
     (S : Finset Y)
@@ -293,7 +296,7 @@ private theorem card_complete_le (hf : Fibre m d) {x : Query}
             exact absurd ⟨a', he⟩ hex
         rw [key v hv, key z hz]
       omega
-omit [DecidableEq Y] in
+omit [DecidableEq Address] [DecidableEq Y] in
 private theorem exists_chain_queries (hinj : Injective k)
     (h : ChainInCache m k d l r i w) :
     ∃ F : Finset Query, F.card = i.depth ∧
@@ -368,6 +371,7 @@ private theorem add_entry_fibre {q₀ : Query} {A : Set Address}
       exact Or.inr (haddr q v hv)
   · rw [QueryCache.toSet_cacheQuery _ _ _ hnone,
       Set.encard_insert_of_notMem (by simp [hnone])]
+omit [DecidableEq Address] [DecidableEq Y] in
 private theorem exists_chain_cache (hinj : Injective k)
     (h0 : i.depth = 0 → l = r) :
     ∃ d : (Query →ₒ Y).QueryCache,
@@ -470,6 +474,7 @@ private theorem disagrees_of_no_root_entry {sl sr : Skeleton}
     rw [hget]
     exact Option.some_ne_none _
 variable [Fintype Y] [UniformAnswerMeasure (Query →ₒ Y)]
+open Classical in
 private theorem flip_le_of_card (t n : ℕ)
     (hcard : ∀ d ∈ Source m k l r i w,
       ∀ x, d x = none →
@@ -682,8 +687,8 @@ theorem result :
   ·  refine ⟨⟨⟨fun _ => (), fun q => q.1⟩, fun _ p => (p, false),
         fun _ _ => rfl, fun _ _ => rfl⟩,
       fun _ => (), false, true, ⟨[false], rfl⟩,
-      fun q => if q = ((true, false), false) ∨ q = ((true, false), true)
-        then some true else none,
+      ⟨fun q => if q = ((true, false), false) ∨ q = ((true, false), true)
+        then some true else none⟩,
       [⟨((true, false), false), true⟩, ⟨((true, false), true), true⟩],
       ?_, ?_, ?_, ?_, ?_⟩
     · intro q₁ q₂ y h₁ h₂ _
