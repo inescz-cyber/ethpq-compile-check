@@ -359,7 +359,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
           fun hh3 => absurd hm hh3.2.2, fun _ => ?_⟩
         refine halted_gas ?_ hh
         rw [rootPrice_insert]
-        simp only [inputWord] at hsucc hG ⊢
+        simp only [inputWord] at hsucc ⊢
         have ets : (if AccessKind.of
               (U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32)))
               (substate.accessedStorageKeys.getD message.currentTarget ∅) = .cold
