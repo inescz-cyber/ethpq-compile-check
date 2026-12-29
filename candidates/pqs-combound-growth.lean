@@ -915,7 +915,6 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
             Pi.single (bas x₀ (ν₂ + b.1) (tic r)
               (0 + gcode ME code (tic r) (fill (fun _ ↦ Database.empty) i x₁ a))
               (inBas i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1)) (1 : ℂ))) := by
-      intro r
       rw [← Finset.sum_coe_sort, ← Finset.sum_subset (Finset.subset_univ _)]
       intro b _ hb
       have hg : gcode ME code (tic r) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b) =
@@ -1110,7 +1109,8 @@ theorem prog_branch (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm)
       (QReg.of (EnvT k X Y Cm Z)).carrier ≃
         ((mixedExtSpec k X Y Cm Z).In (Sum.inl ())).carrier ×
           (QReg.of Unit).carrier)
-  rw [prog, QuantumRuntime.run₂_queryBind, DSubInstrument.branch_bind_apply_univ,
+  unfold prog
+  erw [QuantumRuntime.run₂_queryBind, DSubInstrument.branch_bind_apply_univ,
     Fintype.sum_unique, QuantumRuntime.run₂_act_bind, DSubInstrument.branch_bind_apply_univ,
     Fintype.sum_unique]
   erw [QuantumRuntime.run₂_pure, SubInstrument.branch_pure_self, LinearMap.id_comp,
@@ -1355,6 +1355,7 @@ theorem comError_prog_eq (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁)
           Pi.single (inBas i x₁ y₂, fun _ ↦ Database.empty) 1) := by
       simp only [ha₀, map_smul, map_sub, lift_single, Equiv.refl_symm, Equiv.refl_apply]
     rw [ht]
+    rfl
   have hcom := comError_of_pure (compressedVCOracle k X Y) ME code PUnit.unit
     (progMat i x₁ x₀ tic y₁ ν₁ ν₂ ME code)
     (prog_branch ME code i x₁ x₀ tic htic y₁ ν₁ ν₂ hν)
