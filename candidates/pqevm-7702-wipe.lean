@@ -57,7 +57,6 @@ private theorem getStorage_delegate_wipe {state state' : TransactionState} {refu
   have hcodedNone : coded.getAccountOptional authority = none := by
     dsimp only [TransactionState.setCode] at hcode
     rw [hhash] at hcode
-    simp only [↓reduceIte] at hcode
     obtain ⟨account, hf, htx⟩ := modifyState_eq_ok_iff.mp hcode
     have haccount : account = EthLib.Execution.State.EMPTY_ACCOUNT := by
       cases hf
@@ -72,7 +71,6 @@ private theorem getStorage_delegate_wipe {state state' : TransactionState} {refu
   have hcodedStorage : coded.getStorage authority key = 0 := by
     dsimp only [TransactionState.setCode] at hcode
     rw [hhash] at hcode
-    simp only [↓reduceIte] at hcode
     rw [getStorage_modifyState hcode authority key]
     simp [hcodedNone]
   have hbumped : state'.getAccount authority ≠ EthLib.Execution.State.EMPTY_ACCOUNT := by
