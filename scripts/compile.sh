@@ -18,7 +18,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "wave3-keccak-sponge" ] && CANDIDATE="pqtheory-cubic-centre" # pqtheory cubic centre alias
 [ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="keccak197-elim" # keccak196 elim alias
 [ "$CANDIDATE" = "wave3-keccak-linear" ] && CANDIDATE="pqtheory-tensorfold-sharp" # pqtheory tensorfold sharp alias
-[ "$CANDIDATE" = "neg-2058-poseidon" ] && CANDIDATE="pqs-rway" # pqs rway alias
+[ "$CANDIDATE" = "neg-2058-poseidon" ] && CANDIDATE="pqs-rway" # pqs partition gap alias
 [ "$CANDIDATE" = "wave2-ve-norm-one" ] && CANDIDATE="ve-wots-piecewise" # ve wots elaboration alias
 [ "$CANDIDATE" = "go-ve-challengeof" ] && CANDIDATE="ve-wots-lanec-comp" # ve wots laneC alias
 [ "$CANDIDATE" = "wave2-ve-laneb-geo" ] && CANDIDATE="pqs-combound-growth" # pqs combound growth alias
