@@ -32,6 +32,7 @@ on:
           - pqevm-7702-wipe
           - pqevm-proposer-duty
           - pqevm-beacon4788
+          - pqevm-historyset-ffee2219
           - pqevm-proposer-ffee2219
           - pqevm-wipe7702-ffee2219
           - pqevm-getfee-ffee2219
