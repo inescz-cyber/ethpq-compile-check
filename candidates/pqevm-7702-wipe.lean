@@ -12,14 +12,14 @@ variable {fork : Fork} {chainId : Nat} {Meter : Type} [GasMeter Meter]
 
 private theorem readsDelegable_delegate {state state' : TransactionState} {refund : Nat}
     (h : delegate fork state authority auth = .ok (state', refund)) (codeHash : Hash32)
-    (hold : codeHash ≠ Cryptography.Hash.Keccak.keccak256 (delegationCode auth) →
+    (hold : codeHash ≠ EthLib.Cryptography.Hash.Keccak.keccak256 (delegationCode auth) →
       ∃ code, state.getCode codeHash = .ok code ∧
         (code.size = 0 || isValidDelegation code) = true) :
     ∃ code, state'.getCode codeHash = .ok code ∧
       (code.size = 0 || isValidDelegation code) = true := by
-  by_cases hset : codeHash = Cryptography.Hash.Keccak.keccak256 (delegationCode auth)
+  by_cases hset : codeHash = EthLib.Cryptography.Hash.Keccak.keccak256 (delegationCode auth)
   · subst hset
-    by_cases hempty : Cryptography.Hash.Keccak.keccak256 (delegationCode auth) =
+    by_cases hempty : EthLib.Cryptography.Hash.Keccak.keccak256 (delegationCode auth) =
         EMPTY_CODE_HASH
     · refine ⟨.empty, ?_, rfl⟩
       rw [hempty]
@@ -45,7 +45,7 @@ private theorem getStorage_delegate_wipe {state state' : TransactionState} {refu
     (h : delegate fork state authority auth = .ok (state', refund))
     (hfork : .paris ≤ fork) (hnonce : (state.getAccount authority).nonce = 0)
     (hbalance : (state.getAccount authority).balance = 0)
-    (hhash : Cryptography.Hash.Keccak.keccak256 (delegationCode auth) = EMPTY_CODE_HASH)
+    (hhash : EthLib.Cryptography.Hash.Keccak.keccak256 (delegationCode auth) = EMPTY_CODE_HASH)
     (key : Bytes32) : state'.getStorage authority key = 0 := by
   obtain ⟨coded, hcode, h⟩ := bind_ok_iff.mp h
   obtain ⟨bumped, hnonce', h⟩ := bind_ok_iff.mp h
@@ -92,17 +92,17 @@ private theorem account_applyAuthorization_dichotomy
         (done.state.getAccount authority).nonce = auth.nonce.toNat →
       done'.state.getAccount authority = { done.state.getAccount authority with
         nonce := (done.state.getAccount authority).nonce + 1
-        codeHash := Cryptography.Hash.Keccak.keccak256 (delegationCode auth) } ∧
+        codeHash := EthLib.Cryptography.Hash.Keccak.keccak256 (delegationCode auth) } ∧
       (∃ code, done'.state.getCode
-          (Cryptography.Hash.Keccak.keccak256 (delegationCode auth)) = .ok code ∧
+          (EthLib.Cryptography.Hash.Keccak.keccak256 (delegationCode auth)) = .ok code ∧
         (code.size = 0 || isValidDelegation code) = true) ∧
       ((.paris ≤ fork ∧ (done.state.getAccount authority).nonce = 0 ∧
           (done.state.getAccount authority).balance = 0 ∧
-          Cryptography.Hash.Keccak.keccak256 (delegationCode auth) = EMPTY_CODE_HASH →
+          EthLib.Cryptography.Hash.Keccak.keccak256 (delegationCode auth) = EMPTY_CODE_HASH →
         ∀ key, done'.state.getStorage authority key = 0) ∧
       (¬(.paris ≤ fork ∧ (done.state.getAccount authority).nonce = 0 ∧
           (done.state.getAccount authority).balance = 0 ∧
-          Cryptography.Hash.Keccak.keccak256 (delegationCode auth) = EMPTY_CODE_HASH) →
+          EthLib.Cryptography.Hash.Keccak.keccak256 (delegationCode auth) = EMPTY_CODE_HASH) →
         ∀ key, done'.state.getStorage authority key =
           done.state.getStorage authority key))) ∧
     (¬(authorizationInScope chainId auth = true ∧ recoverAuthority auth = some authority ∧
@@ -132,7 +132,7 @@ private theorem account_applyAuthorization_dichotomy
       obtain ⟨hstate, -, -⟩ := state_payAuthorization hpay
       have hkeep : fork < .paris ∨ (paid.state.getAccount authority).nonce ≠ 0 ∨
           (paid.state.getAccount authority).balance ≠ 0 ∨
-          Cryptography.Hash.Keccak.keccak256 (delegationCode auth) ≠ EMPTY_CODE_HASH := by
+          EthLib.Cryptography.Hash.Keccak.keccak256 (delegationCode auth) ≠ EMPTY_CODE_HASH := by
         by_cases hp : fork < .paris
         · exact .inl hp
         · by_cases hn : (done.state.getAccount authority).nonce = 0
@@ -168,13 +168,13 @@ private theorem foldlM_storage_dichotomy :
           (start.state.getAccount authority).balance = 0 ∧
           ∃ first ∈ (acceptedBy chainId authority
             (start.state.getAccount authority).nonce auths).head?,
-            Cryptography.Hash.Keccak.keccak256 (delegationCode first) = EMPTY_CODE_HASH) →
+            EthLib.Cryptography.Hash.Keccak.keccak256 (delegationCode first) = EMPTY_CODE_HASH) →
         ∀ key, done.state.getStorage authority key = 0) ∧
       (¬(.paris ≤ fork ∧ (start.state.getAccount authority).nonce = 0 ∧
           (start.state.getAccount authority).balance = 0 ∧
           ∃ first ∈ (acceptedBy chainId authority
             (start.state.getAccount authority).nonce auths).head?,
-            Cryptography.Hash.Keccak.keccak256 (delegationCode first) = EMPTY_CODE_HASH) →
+            EthLib.Cryptography.Hash.Keccak.keccak256 (delegationCode first) = EMPTY_CODE_HASH) →
         ∀ key, done.state.getStorage authority key = start.state.getStorage authority key)
   | [], _, _, h, _ => by
     cases h
@@ -203,7 +203,9 @@ private theorem foldlM_storage_dichotomy :
         apply hwipe
         obtain ⟨hp, hn, hb, first, hfirst, hh⟩ := hw
         have hfirstEq : first = auth := by
-          simpa [acceptedBy, hcount] using hfirst
+          have htmp := hfirst
+          simp [acceptedBy, hcount] at htmp
+          exact htmp.symm
         exact ⟨hp, hn, hb, hfirstEq ▸ hh⟩
       · intro hw key
         rw [hrestKeep key]
@@ -217,11 +219,10 @@ private theorem foldlM_storage_dichotomy :
         (by rw [haccount]; exact readsDelegable_applyAuthorization hnext hcode)
       constructor
       · intro hw key
-        rw [← hstorage key]
         apply ih.1
         obtain ⟨hp, hn, hb, first, hfirst, hh⟩ := hw
         refine ⟨hp, by rw [haccount]; exact hn, by rw [haccount]; exact hb, first, ?_, hh⟩
-        rwa [haccount]
+        rw [haccount]
         simpa only [acceptedBy, hcount, ↓reduceIte] using hfirst
       · intro hw key
         rw [← hstorage key]
@@ -230,6 +231,7 @@ private theorem foldlM_storage_dichotomy :
         apply hw
         obtain ⟨hp, hn, hb, first, hfirst, hh⟩ := hrest
         refine ⟨hp, by rw [← haccount]; exact hn, by rw [← haccount]; exact hb, first, ?_, hh⟩
+        rw [haccount] at hfirst
         simpa only [acceptedBy, hcount, ↓reduceIte] using hfirst
 
 theorem result {code : ByteArray} {auths : List Authorization}
@@ -247,13 +249,13 @@ theorem result {code : ByteArray} {auths : List Authorization}
         (start.state.getAccount authority).balance = 0 ∧
         ∃ first ∈ (acceptedBy chainId authority
           (start.state.getAccount authority).nonce auths).head?,
-          Cryptography.Hash.Keccak.keccak256 (delegationCode first) = EMPTY_CODE_HASH) →
+          EthLib.Cryptography.Hash.Keccak.keccak256 (delegationCode first) = EMPTY_CODE_HASH) →
       (∀ key, done.state.getStorage authority key = 0) ∧
       (∃ first ∈ (acceptedBy chainId authority
           (start.state.getAccount authority).nonce auths).head?,
         first.address = NULL_ADDRESS ∨
           (first.address ≠ NULL_ADDRESS ∧
-            Cryptography.Hash.Keccak.keccak256 (delegationCode first) = EMPTY_CODE_HASH)) ∧
+            EthLib.Cryptography.Hash.Keccak.keccak256 (delegationCode first) = EMPTY_CODE_HASH)) ∧
       ((∃ key, start.state.getStorage authority key ≠ 0) →
         ∃ key, done.state.getStorage authority key ≠
           start.state.getStorage authority key)) ∧
@@ -261,7 +263,7 @@ theorem result {code : ByteArray} {auths : List Authorization}
         (start.state.getAccount authority).balance = 0 ∧
         ∃ first ∈ (acceptedBy chainId authority
           (start.state.getAccount authority).nonce auths).head?,
-          Cryptography.Hash.Keccak.keccak256 (delegationCode first) = EMPTY_CODE_HASH) →
+          EthLib.Cryptography.Hash.Keccak.keccak256 (delegationCode first) = EMPTY_CODE_HASH) →
       ∀ key, done.state.getStorage authority key = start.state.getStorage authority key) := by
   obtain ⟨hzero, hkeep⟩ := foldlM_storage_dichotomy h ⟨code, hcode, hdelegable⟩
   refine ⟨foldlM_applyAuthorization_authority h hcode hdelegable, fun hw => ?_, hkeep⟩
