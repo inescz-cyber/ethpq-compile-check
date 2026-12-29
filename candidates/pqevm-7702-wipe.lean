@@ -178,7 +178,8 @@ private theorem foldlM_storage_dichotomy :
         ∀ key, done.state.getStorage authority key = start.state.getStorage authority key)
   | [], _, _, h, _ => by
     cases h
-    refine ⟨fun ⟨-, -, -, first, hfirst, -⟩ => ?_, fun _ _ => rfl⟩
+    refine ⟨fun hw => ?_, fun _ _ => rfl⟩
+    obtain ⟨-, -, -, first, hfirst, -⟩ := hw
     simp [acceptedBy] at hfirst
   | auth :: rest, start, done, h, hcode => by
     obtain ⟨next, hnext, h⟩ := bind_ok_iff.mp h
