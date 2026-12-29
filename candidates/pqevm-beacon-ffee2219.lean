@@ -8,11 +8,6 @@ open EthLib.Execution.Blocks.BeaconRoots
 variable {fork : Fork} {message : Message fork} {gas : Nat}
   {state : EthLib.Execution.State.TransactionState} {substate : Substate}
   {returnData : ByteArray}
-private theorem price_accessKind {k : ByteArray}
-    {s : Std.ExtTreeSet ByteArray} :
-    (if AccessKind.of k s = .cold then 2100 else 100) =
-      (if decide (k ∉ s) then 2100 else 100) := by
-  by_cases h : k ∈ s <;> simp [AccessKind.of, h]
 private theorem halted_gas {reverted : Bool} {output : ByteArray} {g g' : Nat}
     {st : EthLib.Execution.State.TransactionState} {ss : Substate} {evm : Evm fork Nat}
     (h : g = g') (hh : Halted reverted output g st ss evm) :
@@ -26,10 +21,10 @@ private theorem revertExact {pc : Nat} {stack : List U256} (hfork : .shapella �
   rcases hpc with rfl | rfl | rfl <;>
   · refine SpecG.seq (push0G hfork (by evm_code [CODE, CODE_NUMBER])
       (by evm_code [CODE, CODE_NUMBER]) (by omega)
-      (by simp only [STACK_LIMIT, List.length_cons]; omega)) ?_
+      (by simp only [STACK_LIMIT]; omega)) ?_
     refine SpecG.seq (push0G hfork (by evm_code [CODE, CODE_NUMBER])
       (by evm_code [CODE, CODE_NUMBER]) (by omega)
-      (by simp only [STACK_LIMIT, List.length_cons]; omega)) ?_
+      (by simp only [STACK_LIMIT]; omega)) ?_
     refine SpecG.consequence (revertG (code := CODE) (gas := gas - 4) (start := 0)
       (size := 0) (rest := stack) (memory := .empty) (message := message)
       (state := state) (substate := substate) (returnData := returnData)
@@ -98,10 +93,10 @@ private theorem loadRootExact {idx : U256} (hfork : .shapella ≤ fork)
   refine SpecG.seq (sloadG (code := CODE) (pc := 66) (gas := gas - 7)
     (key := add 8191#256 idx) (rest := [])
     (Nat.le_trans (by decide) hfork) (by evm_code [CODE, CODE_NUMBER])
-    (by evm_code [CODE, CODE_NUMBER]) rfl (by rw [price_accessKind]; omega) hpure) ?_
-  refine SpecG.consequence (returnExact hfork (by rw [price_accessKind]; omega)) (fun _ h => h) ?_
+    (by evm_code [CODE, CODE_NUMBER]) rfl (by by_cases hm : U256.toBeBytes (add 8191#256 idx) ∈ substate.accessedStorageKeys.getD message.currentTarget ∅ <;> simp [AccessKind.of, hm] at hgas ⊢ <;> omega) hpure) ?_
+  refine SpecG.consequence (returnExact hfork (by by_cases hm : U256.toBeBytes (add 8191#256 idx) ∈ substate.accessedStorageKeys.getD message.currentTarget ∅ <;> simp [AccessKind.of, hm] at hgas ⊢ <;> omega)) (fun _ h => h) ?_
   intro evm h
-  exact halted_gas (by rw [price_accessKind]; omega) h
+  exact halted_gas (by by_cases hm : U256.toBeBytes (add 8191#256 idx) ∈ substate.accessedStorageKeys.getD message.currentTarget ∅ <;> simp [AccessKind.of, hm] at hgas ⊢ <;> omega) h
 private theorem rootPrice_insert (t : U256) :
     (if decide (U256.toBeBytes (rootSlot t) ∉
         (substate.accessedStorageKeys.insert message.currentTarget
@@ -125,7 +120,7 @@ private theorem rootPrice_insert (t : U256) :
     simp only [Std.ExtTreeMap.getD_insert_self, Std.ExtTreeSet.mem_insert, hcmp, false_or]
   by_cases h : U256.toBeBytes (rootSlot t) ∈
       substate.accessedStorageKeys.getD message.currentTarget ∅
-  · simp [h, hmem.mpr h]
+  · simp [h]
   · have h2 : U256.toBeBytes (rootSlot t) ∉
         (substate.accessedStorageKeys.insert message.currentTarget
           ((substate.accessedStorageKeys.getD message.currentTarget ∅).insert
@@ -203,7 +198,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
             (timestampSlot (inputWord message.calldata)) ≠ inputWord message.calldata
         · have := hgas; simp only [h1, ↓reduceIte, h2, h3] at this
           split at this <;> omega
-        · have := hgas; simp only [h1, ↓reduceIte, h2, h3] at this
+        · have := hgas; simp only [h1, ↓reduceIte, h2] at this
           split at this <;> split at this <;> omega
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
@@ -226,7 +221,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
             (timestampSlot (inputWord message.calldata)) ≠ inputWord message.calldata
         · have := hgas; simp only [hne, ↓reduceIte, h2, h3] at this
           split at this <;> omega
-        · have := hgas; simp only [hne, ↓reduceIte, h2, h3] at this
+        · have := hgas; simp only [hne, ↓reduceIte, h2] at this
           split at this <;> split at this <;> omega
     evm_stepG [CODE, CODE_NUMBER]
     evm_stepG [CODE, CODE_NUMBER]
@@ -307,16 +302,16 @@ private theorem specExact (hfork : .shapella ≤ fork)
             then 2100 else 100) := by
         by_cases hp : U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
               substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
-          simp [hp] at h90 ⊢ <;> omega
-      obtain ⟨G, hG, hG6⟩ : ∃ G, gas - 84 - (if decide
-            (U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32)) ∉
-              substate.accessedStorageKeys.getD message.currentTarget ∅)
+          simp [AccessKind.of, hp] at h90 ⊢ <;> omega
+      obtain ⟨G, hG, hG6⟩ : ∃ G, gas - 84 - (if AccessKind.of
+            (U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32)))
+            (substate.accessedStorageKeys.getD message.currentTarget ∅) = .cold
             then 2100 else 100) = G ∧ 20 ≤ G :=
         ⟨_, rfl, by
           simp only [inputWord] at h90
           by_cases hp : U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32)) ∉
               substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
-            simp [hp] at h90 ⊢ <;> omega⟩
+            simp [AccessKind.of, hp] at h90 ⊢ <;> omega⟩
       rw [hG]
       evm_stepG [CODE, CODE_NUMBER]
       evm_stepG [CODE, CODE_NUMBER]
@@ -419,7 +414,7 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
     {state : EthLib.Execution.State.TransactionState} {substate : Substate}
     {returnData : ByteArray} {bound : Nat} {runChild : MessageRunner fork Nat bound}
     {evm stopped : Evm fork Nat}
-    (hfork : .shapella ≤ fork) (hglam : fork < .glamsterdam)
+    (hfork : .shapella ≤ fork) (_hglam : fork < .glamsterdam)
     (hcaller : message.caller ≠ SYSTEM_ADDRESS)
     (hsize : message.calldata.size < 2 ^ 256)
     (hpure : message.txEnv.pure = false)
