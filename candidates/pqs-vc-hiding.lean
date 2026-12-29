@@ -195,7 +195,8 @@ private lemma presample (ℓ : ℕ)
               (liftM ((unifSpec + (Unit →ₒ Fin (ℓ + 1))).query (Sum.inl n)) >>= k)).run
               cache) = _
         rw [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, hrun]
-        simp [map_bind, bind_map_left, StateT.run']
+        simp only [map_bind, bind_map_left, StateT.run']
+        rfl
       rw [hL, prob_true_bind]
       cases hc : cache.toFn () with
       | some r =>
@@ -246,7 +247,8 @@ private lemma presample (ℓ : ℕ)
                 (liftM ((unifSpec + (Unit →ₒ Fin (ℓ + 1))).query (Sum.inr ())) >>= k)).run
                 cache) = _
           rw [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, hrun]
-          simp [StateT.run']
+          simp only [pure_bind, StateT.run']
+          rfl
         have hR : simulateQ (fixedOracleImpl (fun _ => r))
               (liftM ((unifSpec + (Unit →ₒ Fin (ℓ + 1))).query (Sum.inr ())) >>= k) =
             simulateQ (fixedOracleImpl (fun _ => r)) (k r) := by
@@ -272,7 +274,8 @@ private lemma presample (ℓ : ℕ)
                 (liftM ((unifSpec + (Unit →ₒ Fin (ℓ + 1))).query (Sum.inr ())) >>= k)).run
                 cache) = _
           rw [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, hrun]
-          simp [map_bind, bind_map_left, StateT.run']
+          simp only [map_bind, bind_map_left, StateT.run']
+          rfl
         have hR : ∀ r : Fin (ℓ + 1), simulateQ (fixedOracleImpl (fun _ => r))
               (liftM ((unifSpec + (Unit →ₒ Fin (ℓ + 1))).query (Sum.inr ())) >>= k) =
             simulateQ (fixedOracleImpl (fun _ => r)) (k r) := by
@@ -345,16 +348,17 @@ private lemma absDiff_avg_half_le {x y : ℝ≥0∞} (hx : x ≤ 1) (hy : y ≤ 
     calc x * 2 = x + x := by rw [mul_two]
       _ ≤ x + 1 := by gcongr
       _ ≤ x + y + 1 := by
-          have h := add_le_add_left (le_add_self (a := (1 : ℝ≥0∞)) (b := y)) x
-          rwa [← add_assoc] at h
+          have h1 : (1 : ℝ≥0∞) ≤ y + 1 := le_add_self
+          calc x + 1 ≤ x + (y + 1) := by gcongr
+            _ = x + y + 1 := by rw [add_assoc]
   · rw [ENNReal.div_le_iff_le_mul (Or.inl (by norm_num)) (Or.inl (by norm_num))]
     calc x + y ≤ x + 1 := by gcongr
       _ ≤ x + x + 1 := by
-          have h := add_le_add_left (le_add_self (a := (1 : ℝ≥0∞)) (b := x)) x
-          rwa [← add_assoc] at h
+          have h1 : (1 : ℝ≥0∞) ≤ x + 1 := le_add_self
+          calc x + 1 ≤ x + (x + 1) := by gcongr
+            _ = x + x + 1 := by rw [add_assoc]
       _ = (x + 1 / 2) * 2 := by
-          rw [add_mul, mul_two]
-          simp
+          rw [add_mul, mul_two, ENNReal.inv_mul_cancel (by norm_num) (by norm_num)]
 
 /-- Fixed-answer simulation bound: with the oracle answer fixed to `r`, the
 real and ideal worlds differ by at most `1 / 2`, and only when `r` equals the
@@ -363,15 +367,15 @@ private lemma sim_fixed_bound (ℓ : ℕ) (hℓ : 1 ≤ ℓ) (q : ℕ)
     (adv : SimulationHidingAdversary Unit (Fin (ℓ + 1)) Bool Unit (Option Bool) ℓ)
     (hq : adv.OpensExactly q) (r : Fin (ℓ + 1)) :
     ENNReal.absDiff
-        𝒟[simulateQ (fixedOracleImpl (fun _ => r))
-          ((vcOf ℓ hℓ).simulationHidingRealExperiment adv)] {true}
-        𝒟[simulateQ (fixedOracleImpl (fun _ => r))
-          (simulationHidingIdealExperiment (simOf ℓ hℓ) adv)] {true} ≤
+        (𝒟[simulateQ (fixedOracleImpl (fun _ => r))
+          ((vcOf ℓ hℓ).simulationHidingRealExperiment adv)] {true})
+        (𝒟[simulateQ (fixedOracleImpl (fun _ => r))
+          (simulationHidingIdealExperiment (simOf ℓ hℓ) adv)] {true}) ≤
       if r.val = q ∧ q < ℓ then 1 / 2 else 0 := by
   classical
   letI : MeasurableSpace ((Fin ℓ → Bool) × Finset (Fin ℓ) × adv.State) := ⊤
-  haveI : DiscreteMeasurableSpace ((Fin ℓ → Bool) × Finset (Fin ℓ) × adv.State) :=
-    ⟨rfl⟩
+  letI : DiscreteMeasurableSpace ((Fin ℓ → Bool) × Finset (Fin ℓ) × adv.State) :=
+    ⟨fun s => trivial⟩
   -- Distinguisher probability given state and proof.
   set D : adv.State → Option Bool → ℝ≥0∞ := fun st pf =>
     𝒟[simulateQ (fixedOracleImpl (fun _ => r)) (adv.distinguish st () pf)] {true}
@@ -423,7 +427,6 @@ private lemma sim_fixed_bound (ℓ : ℕ) (hℓ : 1 ≤ ℓ) (q : ℕ)
         (pure r : ProbComp (Fin (ℓ + 1))) := rfl
     simp only [hcontR, vcOf, ask, simulateQ_bind, simulateQ_spec_query, hfix,
       pure_bind, liftComp_pure]
-    rfl
   have hI : ∀ (m : Fin ℓ → Bool) (Q : Finset (Fin ℓ)) (st : adv.State),
       𝒟[simulateQ (fixedOracleImpl (fun _ => r)) (contI (m, Q, st))] {true} =
         if Q.card = r.val ∧ (⟨0, hℓ⟩ : Fin ℓ) ∉ Q
@@ -432,13 +435,20 @@ private lemma sim_fixed_bound (ℓ : ℕ) (hℓ : 1 ≤ ℓ) (q : ℕ)
     intro m Q st
     have hfix : fixedOracleImpl (fun _ => r) (Sum.inr ()) =
         (pure r : ProbComp (Fin (ℓ + 1))) := rfl
+    have hcomp : simulateQ (fixedOracleImpl (fun _ => r)) (contI (m, Q, st)) =
+        if Q.card = r.val ∧ (⟨0, hℓ⟩ : Fin ℓ) ∉ Q
+          then ($ᵗ Bool : ProbComp Bool) >>= fun b =>
+            simulateQ (fixedOracleImpl (fun _ => r))
+              (adv.distinguish st () (some b))
+          else simulateQ (fixedOracleImpl (fun _ => r))
+            (adv.distinguish st () none) := by
+      by_cases hcond : Q.card = r.val ∧ (⟨0, hℓ⟩ : Fin ℓ) ∉ Q <;>
+        simp [hcontI, simOf, ask, hcond, hfix]
+    rw [hcomp]
     by_cases hcond : Q.card = r.val ∧ (⟨0, hℓ⟩ : Fin ℓ) ∉ Q
-    · simp only [hcontI, simOf, ask, simulateQ_bind, simulateQ_spec_query, hfix,
-        pure_bind, hcond, ite_true]
+    · simp only [hcond, ite_true]
       rw [prob_true_bind, lintegral_uniformBool]
-    · simp only [hcontI, simOf, ask, simulateQ_bind, simulateQ_spec_query, hfix,
-        pure_bind, hcond, ite_false]
-      rfl
+    · simp only [hcond, ite_false]
   rw [hprobR, hprobI]
   calc ENNReal.absDiff
         (∫⁻ c, 𝒟[simulateQ (fixedOracleImpl (fun _ => r)) (contR c)] {true}
@@ -491,4 +501,173 @@ private lemma sim_fixed_bound (ℓ : ℕ) (hℓ : 1 ≤ ℓ) (q : ℕ)
             ≤ (if r.val = q ∧ q < ℓ then 1 / 2 else 0) * 1 := by
               gcongr
           _ = if r.val = q ∧ q < ℓ then 1 / 2 else 0 := mul_one _
+
+/-- `absDiff` of averages is at most the average of `absDiff`. -/
+private lemma absDiff_avg_le {ι : Type} [Fintype ι] (c : ℝ≥0∞) (f g : ι → ℝ≥0∞) :
+    ENNReal.absDiff (c * ∑ i, f i) (c * ∑ i, g i) ≤
+      c * ∑ i, ENNReal.absDiff (f i) (g i) := by
+  rw [ENNReal.absDiff_le_iff]
+  constructor
+  · calc c * ∑ i, f i
+        ≤ c * (∑ i, g i + ∑ i, ENNReal.absDiff (f i) (g i)) := by
+          gcongr
+          rw [← Finset.sum_add_distrib]
+          exact Finset.sum_le_sum fun i _ =>
+            (ENNReal.absDiff_le_iff.mp (le_refl _)).1
+      _ = c * ∑ i, g i +
+            c * ∑ i, ENNReal.absDiff (f i) (g i) := by
+          rw [mul_add]
+  · calc c * ∑ i, g i
+        ≤ c * (∑ i, f i + ∑ i, ENNReal.absDiff (f i) (g i)) := by
+          gcongr
+          rw [← Finset.sum_add_distrib]
+          exact Finset.sum_le_sum fun i _ =>
+            (ENNReal.absDiff_le_iff.mp (le_refl _)).2
+      _ = c * ∑ i, f i +
+            c * ∑ i, ENNReal.absDiff (f i) (g i) := by
+          rw [mul_add]
+
+/-- Probability of `true` in the random oracle model, as an average over the
+single oracle answer. -/
+private lemma prob_rom (ℓ : ℕ)
+    (oa : OracleComp (unifSpec + (Unit →ₒ Fin (ℓ + 1))) Bool) :
+    (ProbCompRuntime.rom (Unit →ₒ Fin (ℓ + 1))).evalDist oa {true} =
+      ((ℓ + 1 : ℝ≥0∞))⁻¹ *
+        ∑ r, 𝒟[simulateQ (fixedOracleImpl (fun _ => r)) oa] {true} := by
+  rw [ProbCompRuntime.rom_evalDist]
+  exact presample ℓ oa ∅
+
+/-- Simulation hiding with the sharp error profile, for every budget and
+opening size. -/
+private lemma sim_hiding_with (ℓ : ℕ) (hℓ : 1 ≤ ℓ) (t q : ℕ) :
+    (vcOf ℓ hℓ).SimulationHidingWith (simOf ℓ hℓ) t q
+      (if q < ℓ then (1 : ℝ≥0∞) / (2 * (ℓ + 1)) else 0) := by
+  intro adv _ hq
+  rw [simulationHidingAdvantage_eq, prob_rom, prob_rom]
+  calc ENNReal.absDiff
+        (((ℓ + 1 : ℝ≥0∞))⁻¹ * ∑ r, 𝒟[simulateQ (fixedOracleImpl (fun _ => r))
+          ((vcOf ℓ hℓ).simulationHidingRealExperiment adv)] {true})
+        (((ℓ + 1 : ℝ≥0∞))⁻¹ * ∑ r, 𝒟[simulateQ (fixedOracleImpl (fun _ => r))
+          (simulationHidingIdealExperiment (simOf ℓ hℓ) adv)] {true})
+      ≤ ((ℓ + 1 : ℝ≥0∞))⁻¹ * ∑ r, ENNReal.absDiff
+          𝒟[simulateQ (fixedOracleImpl (fun _ => r))
+            ((vcOf ℓ hℓ).simulationHidingRealExperiment adv)] {true}
+          𝒟[simulateQ (fixedOracleImpl (fun _ => r))
+            (simulationHidingIdealExperiment (simOf ℓ hℓ) adv)] {true} :=
+        absDiff_avg_le _ _ _
+    _ ≤ ((ℓ + 1 : ℝ≥0∞))⁻¹ *
+          ∑ r, (if r.val = q ∧ q < ℓ then 1 / 2 else 0) := by
+        gcongr with r
+        exact sim_fixed_bound ℓ hℓ q adv hq r
+    _ = if q < ℓ then (1 : ℝ≥0∞) / (2 * (ℓ + 1)) else 0 := by
+        by_cases hqℓ : q < ℓ
+        · simp only [hqℓ, ite_true]
+          have hsum : ∑ r : Fin (ℓ + 1),
+              (if r.val = q ∧ q < ℓ then (1 : ℝ≥0∞) / 2 else 0) = 1 / 2 := by
+            rw [Finset.sum_eq_single ⟨q, by omega⟩]
+            · simp [hqℓ]
+            · intro r _ hr
+              simp only [ite_eq_right_iff]
+              intro h
+              apply hr
+              exact Fin.ext h.1
+            · simp
+          rw [hsum]
+          rw [div_eq_mul_inv, mul_inv, one_div, mul_comm]
+        · simp only [hqℓ, ite_false]
+          have hsum : ∑ r : Fin (ℓ + 1),
+              (if r.val = q ∧ q < ℓ then (1 : ℝ≥0∞) / 2 else 0) = 0 := by
+            apply Finset.sum_eq_zero
+            intro r _
+            simp [hqℓ]
+          rw [hsum, mul_zero]
+
+/-- Fixed-answer real probability for the attainment adversary. -/
+private lemma attain_real_fixed (ℓ q : ℕ) (hℓ : 1 ≤ ℓ) (hq : q < ℓ)
+    (r : Fin (ℓ + 1)) :
+    𝒟[simulateQ (fixedOracleImpl (fun _ => r))
+      ((vcOf ℓ hℓ).simulationHidingRealExperiment (attainOf ℓ q hq))] {true} =
+      if r.val = q then 1 else 0 := by
+  have hfix : fixedOracleImpl (fun _ => r) (Sum.inr ()) =
+      (pure r : ProbComp (Fin (ℓ + 1))) := rfl
+  by_cases hr : r.val = q
+  · simp [simulationHidingRealExperiment, attainOf, vcOf, ask, simulateQ_bind,
+      simulateQ_spec_query, hfix, card_QOf, zero_notMem_QOf ℓ q hq hℓ, hr]
+  · simp [simulationHidingRealExperiment, attainOf, vcOf, ask, simulateQ_bind,
+      simulateQ_spec_query, hfix, card_QOf, zero_notMem_QOf ℓ q hq hℓ, hr,
+      Ne.symm hr]
+
+/-- Fixed-answer ideal probability for the attainment adversary. -/
+private lemma attain_ideal_fixed (ℓ q : ℕ) (hℓ : 1 ≤ ℓ) (hq : q < ℓ)
+    (r : Fin (ℓ + 1)) :
+    𝒟[simulateQ (fixedOracleImpl (fun _ => r))
+      (simulationHidingIdealExperiment (simOf ℓ hℓ) (attainOf ℓ q hq))] {true} =
+      if r.val = q then 1 / 2 else 0 := by
+  have hfix : fixedOracleImpl (fun _ => r) (Sum.inr ()) =
+      (pure r : ProbComp (Fin (ℓ + 1))) := rfl
+  by_cases hr : r.val = q
+  · simp only [simulationHidingIdealExperiment, attainOf, simOf, ask, simulateQ_bind,
+      simulateQ_spec_query, hfix, pure_bind, card_QOf,
+      zero_notMem_QOf ℓ q hq hℓ, hr, ite_true]
+    rw [prob_true_bind, lintegral_uniformBool]
+    simp
+  · simp [simulationHidingIdealExperiment, attainOf, simOf, ask, simulateQ_bind,
+      simulateQ_spec_query, hfix, card_QOf, zero_notMem_QOf ℓ q hq hℓ, hr,
+      Ne.symm hr]
+
+/-- Per-size attainment: the error `1 / (2 * (ℓ + 1))` is attained at every
+opening size `q < ℓ`. -/
+private lemma attain_advantage (ℓ q : ℕ) (hℓ : 1 ≤ ℓ) (hq : q < ℓ) :
+    (vcOf ℓ hℓ).simulationHidingAdvantage (simOf ℓ hℓ) (attainOf ℓ q hq) =
+      (1 : ℝ≥0∞) / (2 * (ℓ + 1)) := by
+  rw [simulationHidingAdvantage_eq, prob_rom, prob_rom]
+  simp only [attain_real_fixed ℓ q hℓ hq, attain_ideal_fixed ℓ q hℓ hq]
+  have hsum1 : ∑ r : Fin (ℓ + 1), (if r.val = q then (1 : ℝ≥0∞) else 0) = 1 := by
+    rw [Finset.sum_eq_single ⟨q, by omega⟩]
+    · simp
+    · intro r _ hr
+      simp only [ite_eq_right_iff]
+      intro h
+      apply hr
+      exact Fin.ext h
+    · simp
+  have hsum2 : ∑ r : Fin (ℓ + 1), (if r.val = q then (1 : ℝ≥0∞) / 2 else 0) =
+      1 / 2 := by
+    rw [Finset.sum_eq_single ⟨q, by omega⟩]
+    · simp
+    · intro r _ hr
+      simp only [ite_eq_right_iff]
+      intro h
+      apply hr
+      exact Fin.ext h
+    · simp
+  rw [hsum1, hsum2]
+  -- absDiff ((ℓ+1)⁻¹ * 1) ((ℓ+1)⁻¹ * (1/2)) = 1 / (2 * (ℓ+1))
+  sorry
+
+/-- Fixed-answer world probabilities for the adaptive adversary. -/
+private lemma adv_true_fixed (ℓ : ℕ) (hℓ : 1 ≤ ℓ) (r : Fin (ℓ + 1)) :
+    𝒟[simulateQ (fixedOracleImpl (fun _ => r))
+      ((vcOf ℓ hℓ).twoMessageHidingExperiment (advOf ℓ hℓ) true)] {true} =
+      if r.val < ℓ then 1 else 0 := by
+  sorry
+
+private lemma adv_false_fixed (ℓ : ℕ) (hℓ : 1 ≤ ℓ) (r : Fin (ℓ + 1)) :
+    𝒟[simulateQ (fixedOracleImpl (fun _ => r))
+      ((vcOf ℓ hℓ).twoMessageHidingExperiment (advOf ℓ hℓ) false)] {true} =
+      0 := by
+  sorry
+
+/-- Adaptive advantage is exactly `ℓ / (ℓ + 1)`. -/
+private lemma adv_advantage (ℓ : ℕ) (hℓ : 1 ≤ ℓ) :
+    (vcOf ℓ hℓ).twoMessageHidingAdvantage (advOf ℓ hℓ) =
+      (ℓ : ℝ≥0∞) / (ℓ + 1) := by
+  rw [twoMessageHidingAdvantage_eq, prob_rom, prob_rom]
+  simp only [adv_true_fixed ℓ hℓ, adv_false_fixed ℓ hℓ]
+  have hsum : ∑ r : Fin (ℓ + 1), (if r.val < ℓ then (1 : ℝ≥0∞) else 0) = ℓ := by
+    rw [Fin.sum_univ_eq_sum_range (fun i => if i < ℓ then (1 : ℝ≥0∞) else 0) (ℓ + 1),
+      Finset.sum_range_succ]
+    simp
+  rw [hsum]
+  simp [div_eq_mul_inv, mul_comm]
 end Contribution
