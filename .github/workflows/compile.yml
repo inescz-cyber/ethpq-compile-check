@@ -32,6 +32,11 @@ on:
           - pqevm-7702-wipe
           - pqevm-proposer-duty
           - pqevm-beacon4788
+          - pqevm-proposer-ffee2219
+          - pqevm-wipe7702-ffee2219
+          - pqevm-getfee-ffee2219
+          - pqevm-history-ffee2219
+          - pqevm-beacon-ffee2219
           - pqs-collision-flipset
           - wave3-keccak-sponge
           - wave3-keccak-rounditer
