@@ -84,7 +84,7 @@ private theorem hit_cons_iff (c : Fin M → ℕ) (t : Fin n) (u : Fin M)
 uniform answer, updating the profile. -/
 private theorem prEvent_hit_query_bind (hM : 1 ≤ M) (c : Fin M → ℕ)
     (t : Fin n) {α : Type} (mx : Fin M → OracleComp (Fin n →ₒ Fin M) α) :
-    Pr{let z ← (simulateQ loggingOracle ((liftM (query t) : OracleComp (Fin n →ₒ Fin M) (Fin M)) >>= mx)).run}[Hit r c z.2] =
+    Pr{let z ← (simulateQ loggingOracle ((liftM (OracleSpec.query (spec := Fin n →ₒ Fin M) t) : OracleComp (Fin n →ₒ Fin M) (Fin M)) >>= mx)).run}[Hit r c z.2] =
       (∑ u, Pr{let z ← (simulateQ loggingOracle (mx u)).run}[
         Hit r (Function.update c u (c u + 1)) z.2]) / M := by
   rw [run_simulateQ_loggingOracle_query_bind, prEvent_bind_eq_tsum,
@@ -137,7 +137,7 @@ private theorem prEvent_hit_le_phi (hM : 1 ≤ M) {α : Type}
 /-- The nonadaptive program querying a list of inputs in order. -/
 private def progList (n M : ℕ) : List (Fin n) → OracleComp (Fin n →ₒ Fin M) Unit
   | [] => pure ()
-  | t :: ts => (liftM (query t) : OracleComp (Fin n →ₒ Fin M) (Fin M)) >>= fun _ => progList n M ts
+  | t :: ts => (liftM (OracleSpec.query (spec := Fin n →ₒ Fin M) t) : OracleComp (Fin n →ₒ Fin M) (Fin M)) >>= fun _ => progList n M ts
 
 private theorem progList_bound (ts : List (Fin n)) :
     IsTotalQueryBound (progList n M ts) ts.length := by
@@ -145,7 +145,7 @@ private theorem progList_bound (ts : List (Fin n)) :
   | nil => simp [progList]
   | cons t ts ih =>
     show IsTotalQueryBound
-      ((liftM (query t) : OracleComp (Fin n →ₒ Fin M) (Fin M)) >>=
+      ((liftM (OracleSpec.query (spec := Fin n →ₒ Fin M) t) : OracleComp (Fin n →ₒ Fin M) (Fin M)) >>=
         fun _ => progList n M ts) (t :: ts).length
     rw [isTotalQueryBound_query_bind_iff]
     exact ⟨Nat.succ_pos _, fun _ => ih⟩
@@ -186,7 +186,7 @@ private theorem prEvent_hit_progList (hM : 1 ≤ M) (ts : List (Fin n)) :
       obtain ⟨v, hv⟩ := h
       exact ⟨v, by omega⟩
     · show Pr{let z ← (simulateQ loggingOracle
-          (liftM (query t) >>= fun _ => progList n M ts)).run}[Hit r c z.2] = _
+          (liftM (OracleSpec.query (spec := Fin n →ₒ Fin M) t) >>= fun _ => progList n M ts)).run}[Hit r c z.2] = _
       rw [prEvent_hit_query_bind hM c t (fun _ => progList n M ts),
         phi_succ_not_hit ts.length c h]
       congr 1
@@ -203,9 +203,7 @@ private theorem count_succ (f : Fin (k + 1) → Fin M) (v : Fin M) :
         (Finset.univ.filter (fun i : Fin k => Fin.tail f i = v)).card := by
   rw [Finset.card_filter, Finset.card_filter, Fin.sum_univ_succ]
   congr 1
-  · by_cases h : f 0 = v <;> simp [h]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  by_cases h : Fin.tail f i = v <;> simp [h, Fin.tail]
+  by_cases h : f 0 = v <;> simp [h]
 
 private theorem occCard_succ (k : ℕ) (c : Fin M → ℕ) :
     occCard r M (k + 1) c =
@@ -240,7 +238,7 @@ private theorem occCard_succ (k : ℕ) (c : Fin M → ℕ) :
   · intro g hg
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg
     refine ⟨Fin.cons u g, ?_, ?_⟩
-    · exact Fin.tail_cons u g
+    · exact Fin.tail_cons (α := fun _ => Fin M) u g
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     obtain ⟨v, hv⟩ := hg
     constructor
@@ -256,7 +254,7 @@ private theorem occCard_succ (k : ℕ) (c : Fin M → ℕ) :
         have hne : u ≠ v := fun h => hvu h.symm
         simp only [ite_eq_right hne, zero_add]
         exact hv
-    · simp
+    · exact Fin.cons_zero u g
 
 /-- The potential at the empty profile is the occupancy ratio; more
 generally it is the completing-function count over `M^k`. -/
@@ -307,10 +305,12 @@ private theorem phi_eq_occCard (hM : 1 ≤ M) :
         · obtain ⟨v, hv⟩ := h
           exact ⟨v, by omega⟩
       rw [hcard]
-      exact ENNReal.div_self (pow_ne_zero _ (by exact_mod_cast hM.ne')) (by simp)
+      exact ENNReal.div_self (pow_ne_zero _ (Nat.cast_ne_zero.mpr (by omega))) (by simp)
     · rw [phi_succ_not_hit k c h, occCard_succ k c]
       rw [Finset.sum_congr rfl (fun u _ => ih (Function.update c u (c u + 1)))]
-      rw [← Finset.sum_div, div_div, ← pow_succ', Nat.cast_sum]
+      rw [Finset.sum_div]
+      rw [Finset.sum_congr rfl (fun u _ => div_div _ _ _), ← pow_succ',
+        ← Finset.sum_div, Nat.cast_sum]
 
 private theorem two_le_choose (hr : 3 ≤ r) (hn : r + 1 ≤ n) :
     2 ≤ n.choose r := by
@@ -318,8 +318,7 @@ private theorem two_le_choose (hr : 3 ≤ r) (hn : r + 1 ≤ n) :
   obtain ⟨d, rfl⟩ : ∃ d, n = s + 3 + 1 + d := ⟨n - (s + 4), by omega⟩
   induction d with
   | zero =>
-    simp only [Nat.add_zero]
-    rw [show s + 3 + 1 = (s + 3) + 1 by omega, Nat.choose_succ_self_right]
+    rw [show s + 3 + 1 + 0 = (s + 3) + 1 by omega, Nat.choose_succ_self_right]
     omega
   | succ d ih =>
     have hpascal := Nat.choose_succ_succ (s + 3 + d) (s + 2)
@@ -347,8 +346,7 @@ private theorem occCard_zero_lt (hM : 1 ≤ M) (hr : 3 ≤ r) (hn : r + 1 ≤ n)
     constructor
     · rintro ⟨v, hv⟩
       simp only [Pi.zero_apply, zero_add] at hv
-      obtain ⟨S, hSsub, hScard⟩ := Finset.exists_subset_card_eq
-        (Finset.univ.filter (fun i => f i = v)) r hv
+      obtain ⟨S, hSsub, hScard⟩ := Finset.exists_subset_card_eq hv
       exact ⟨S, hScard, v, fun i hi =>
         (Finset.mem_filter.mp (hSsub hi)).2⟩
     · rintro ⟨S, hScard, v, hv⟩
@@ -429,8 +427,7 @@ private theorem occCard_zero_lt (hM : 1 ≤ M) (hr : 3 ≤ r) (hn : r + 1 ≤ n)
           Finset.card_le_card_of_injOn _ (fun f _ => Finset.mem_univ _) hinj
       _ = M ^ (n - r + 1) := by
           rw [Finset.card_univ, Fintype.card_prod, Fintype.card_fun,
-            Fintype.card_fin, Fintype.card_coe, Finset.card_compl, hScard,
-            Finset.card_univ, Fintype.card_fin, ← pow_succ']
+            Fintype.card_fin, Fintype.card_coe, Finset.card_compl, hScard, Fintype.card_fin, ← pow_succ']
           congr 1
           omega
   have hsumLe : ∑ S ∈ P, (A S).card ≤ n.choose r * M ^ (n - r + 1) := by
@@ -528,7 +525,7 @@ private theorem progList_support_fst (ts : List (Fin n))
     rfl
   | cons t ts ih =>
     have hprog : progList n M (t :: ts) =
-        liftM (query t) >>= fun _ => progList n M ts := rfl
+        liftM (OracleSpec.query (spec := Fin n →ₒ Fin M) t) >>= fun _ => progList n M ts := rfl
     rw [hprog, run_simulateQ_loggingOracle_query_bind, support_bind] at hz
     simp only [Set.mem_iUnion, support_map] at hz
     obtain ⟨u, -, z', hz', rfl⟩ := hz
@@ -545,12 +542,13 @@ private theorem card_positions_eq_filter_length
     show (Finset.univ.filter (fun k : Fin (log.length + 1) =>
       ((e :: log)[k.val]'(by simp [k.isLt])).2 = v)).card = _
     rw [Finset.card_filter, Fin.sum_univ_succ]
-    simp only [List.filter_cons, decide_eq_true_eq]
+    simp only [List.getElem_cons_zero, List.getElem_cons_succ,
+      List.filter_cons, decide_eq_true_eq]
     rw [← ih, Finset.card_filter]
     by_cases he : e.2 = v <;> simp [he]
 
 
-private theorem hit_of_event (z : Unit × QueryLog (Fin n →ₒ Fin M))
+private theorem hit_of_event {α : Type} (z : α × QueryLog (Fin n →ₒ Fin M))
     (hz : ∃ ks : List ℕ, ks.length = r ∧ ks.Nodup ∧
         (∀ k ∈ ks, k < z.2.length) ∧
         (∀ k ∈ ks, ∀ l ∈ ks, k ≠ l → ∀ (hk : k < z.2.length)
@@ -591,9 +589,7 @@ private theorem event_iff_hit_of_progList (z : Unit × QueryLog (Fin n →ₒ Fi
       have := congrArg List.length hzfst
       simpa using this
     rw [← card_positions_eq_filter_length z.2 v] at hv
-    obtain ⟨S, hSsub, hScard⟩ := Finset.exists_subset_card_eq
-      (Finset.univ.filter (fun k : Fin z.2.length =>
-        (z.2[k.val]'k.isLt).2 = v)) r hv
+    obtain ⟨S, hSsub, hScard⟩ := Finset.exists_subset_card_eq hv
     refine ⟨S.sort (· ≤ ·), ?_, Finset.sort_nodup _ _, ?_, ?_, ⟨0, by
       omega⟩, v, ?_⟩
     · rw [Finset.length_sort, hScard]
@@ -699,12 +695,11 @@ theorem result (M n r : ℕ) [UniformAnswerMeasure (Fin n →ₒ Fin M)] (hM : 1
     have hMfin : (M : ℝ≥0∞) ^ n ≠ ⊤ := by simp
     have hrhs : (n.choose r : ℝ≥0∞) / (M : ℝ≥0∞) ^ (r - 1) =
         (n.choose r * M ^ (n - r + 1) : ℕ) / (M : ℝ≥0∞) ^ n := by
-      rw [Nat.cast_mul, Nat.cast_pow, eq_div_iff_mul_eq hMpos.ne' hMfin,
-        div_mul_eq_mul_div, ← pow_add]
+      rw [Nat.cast_mul, Nat.cast_pow,
+        ← ENNReal.mul_div_mul_right _ _ (pow_ne_zero _ (Nat.cast_ne_zero.mpr
+          (by omega : M ≠ 0))) (by simp), ← pow_add]
       congr 2
-      · rw [mul_comm]
-      · congr 1
-        omega
+      omega
     rw [hrhs]
     exact ENNReal.div_lt_div_right hMpos.ne' hMfin (by exact_mod_cast hlt)
 
