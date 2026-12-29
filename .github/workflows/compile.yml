@@ -30,6 +30,7 @@ on:
           - wave2-pqevm-logstep
           - pqevm-history2935
           - pqevm-7702-wipe
+          - pqevm-proposer-duty
           - pqevm-beacon4788
           - pqs-collision-flipset
           - wave3-keccak-sponge
