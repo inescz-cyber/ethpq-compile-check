@@ -65,7 +65,7 @@ private theorem hit_cons_iff (c : Fin M → ℕ) (t : Fin n) (u : Fin M)
         (if u = v then 1 else 0) +
           (log.filter (fun e => e.2 = v)).length) := by
     intro v
-    by_cases h : u = v <;> simp [h]
+    by_cases h : u = v <;> simp [h, Nat.add_comm]
   have hupdate : ∀ v : Fin M,
       Function.update c u (c u + 1) v = c v + (if u = v then 1 else 0) := by
     intro v
@@ -83,8 +83,8 @@ private theorem hit_cons_iff (c : Fin M → ℕ) (t : Fin n) (u : Fin M)
 /-- One logging-oracle query step averages the continuation event over the
 uniform answer, updating the profile. -/
 private theorem prEvent_hit_query_bind (hM : 1 ≤ M) (c : Fin M → ℕ)
-    (t : Fin n) {α : Type} (mx : (Fin n →ₒ Fin M).Range t → OracleComp (Fin n →ₒ Fin M) α) :
-    Pr{let z ← (simulateQ loggingOracle (liftM (query t) >>= mx)).run}[Hit r c z.2] =
+    (t : Fin n) {α : Type} (mx : Fin M → OracleComp (Fin n →ₒ Fin M) α) :
+    Pr{let z ← (simulateQ loggingOracle ((liftM (query t) : OracleComp (Fin n →ₒ Fin M) (Fin M)) >>= mx)).run}[Hit r c z.2] =
       (∑ u, Pr{let z ← (simulateQ loggingOracle (mx u)).run}[
         Hit r (Function.update c u (c u + 1)) z.2]) / M := by
   rw [run_simulateQ_loggingOracle_query_bind, prEvent_bind_eq_tsum,
@@ -137,14 +137,17 @@ private theorem prEvent_hit_le_phi (hM : 1 ≤ M) {α : Type}
 /-- The nonadaptive program querying a list of inputs in order. -/
 private def progList (n M : ℕ) : List (Fin n) → OracleComp (Fin n →ₒ Fin M) Unit
   | [] => pure ()
-  | t :: ts => liftM (query t) >>= fun _ => progList n M ts
+  | t :: ts => (liftM (query t) : OracleComp (Fin n →ₒ Fin M) (Fin M)) >>= fun _ => progList n M ts
 
 private theorem progList_bound (ts : List (Fin n)) :
     IsTotalQueryBound (progList n M ts) ts.length := by
   induction ts with
-  | nil => trivial
+  | nil => simp [progList]
   | cons t ts ih =>
-    rw [progList, isTotalQueryBound_query_bind_iff]
+    show IsTotalQueryBound
+      ((liftM (query t) : OracleComp (Fin n →ₒ Fin M) (Fin M)) >>=
+        fun _ => progList n M ts) (t :: ts).length
+    rw [isTotalQueryBound_query_bind_iff]
     exact ⟨Nat.succ_pos _, fun _ => ih⟩
 
 /-- Attainment step: the list program realizes the potential exactly. -/
@@ -157,6 +160,7 @@ private theorem prEvent_hit_progList (hM : 1 ≤ M) (ts : List (Fin n)) :
     intro c
     by_cases h : ∃ v, r ≤ c v
     · have hphi : Phi r M 0 c = 1 := phi_hit 0 c h
+      show _ = Phi r M 0 c
       rw [hphi]
       refine prEvent_eq_one_of_forall_mem_support _ _ fun z hz => ?_
       simp only [progList, simulateQ_pure, WriterT.run_pure', support_pure,
@@ -165,6 +169,7 @@ private theorem prEvent_hit_progList (hM : 1 ≤ M) (ts : List (Fin n)) :
       obtain ⟨v, hv⟩ := h
       exact ⟨v, by simpa using hv⟩
     · have hphi : Phi r M 0 c = 0 := by simp [Phi, h]
+      show _ = Phi r M 0 c
       rw [hphi]
       refine prEvent_eq_zero_of_forall_mem_support _ _ fun z hz hhit => ?_
       simp only [progList, simulateQ_pure, WriterT.run_pure', support_pure,
@@ -199,8 +204,8 @@ private theorem count_succ (f : Fin (k + 1) → Fin M) (v : Fin M) :
   rw [Finset.card_filter, Finset.card_filter, Fin.sum_univ_succ]
   congr 1
   · by_cases h : f 0 = v <;> simp [h]
-  · refine Finset.sum_congr rfl fun i _ => ?_
-    by_cases h : Fin.tail f i = v <;> simp [h, Fin.tail]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  by_cases h : Fin.tail f i = v <;> simp [h, Fin.tail]
 
 private theorem occCard_succ (k : ℕ) (c : Fin M → ℕ) :
     occCard r M (k + 1) c =
@@ -221,7 +226,7 @@ private theorem occCard_succ (k : ℕ) (c : Fin M → ℕ) :
     by_cases hvu : v = u
     · subst hvu
       rw [Function.update_self]
-      simp only [ite_eq_left rfl] at hv
+      simp at hv
       omega
     · rw [Function.update_of_ne hvu]
       have hne : u ≠ v := fun h => hvu h.symm
@@ -234,7 +239,8 @@ private theorem occCard_succ (k : ℕ) (c : Fin M → ℕ) :
     rw [← Fin.cons_self_tail f, ← Fin.cons_self_tail g, hf.2, hg.2, hfg]
   · intro g hg
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg
-    refine ⟨Fin.cons u g, ?_, Fin.tail_cons u g⟩
+    refine ⟨Fin.cons u g, ?_, ?_⟩
+    · exact Fin.tail_cons u g
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     obtain ⟨v, hv⟩ := hg
     constructor
@@ -244,7 +250,7 @@ private theorem occCard_succ (k : ℕ) (c : Fin M → ℕ) :
       by_cases hvu : v = u
       · subst hvu
         rw [Function.update_self] at hv
-        simp only [ite_eq_left rfl]
+        simp
         omega
       · rw [Function.update_of_ne hvu] at hv
         have hne : u ≠ v := fun h => hvu h.symm
@@ -301,29 +307,23 @@ private theorem phi_eq_occCard (hM : 1 ≤ M) :
         · obtain ⟨v, hv⟩ := h
           exact ⟨v, by omega⟩
       rw [hcard]
-      exact ENNReal.div_self (by positivity) (by simp)
+      exact ENNReal.div_self (pow_ne_zero _ (by exact_mod_cast hM.ne')) (by simp)
     · rw [phi_succ_not_hit k c h, occCard_succ k c]
       rw [Finset.sum_congr rfl (fun u _ => ih (Function.update c u (c u + 1)))]
-      rw [← Finset.sum_div, div_div, ← pow_succ']
-      congr 2
-      exact_mod_cast (Nat.cast_sum _ _).symm
+      rw [← Finset.sum_div, div_div, ← pow_succ', Nat.cast_sum]
 
 private theorem two_le_choose (hr : 3 ≤ r) (hn : r + 1 ≤ n) :
     2 ≤ n.choose r := by
-  obtain ⟨d, rfl⟩ : ∃ d, n = r + 1 + d := ⟨n - (r + 1), by omega⟩
+  obtain ⟨s, rfl⟩ : ∃ s, r = s + 3 := ⟨r - 3, by omega⟩
+  obtain ⟨d, rfl⟩ : ∃ d, n = s + 3 + 1 + d := ⟨n - (s + 4), by omega⟩
   induction d with
   | zero =>
     simp only [Nat.add_zero]
-    rw [Nat.choose_succ_self_right]
+    rw [show s + 3 + 1 = (s + 3) + 1 by omega, Nat.choose_succ_self_right]
     omega
   | succ d ih =>
-    have hpascal : (r + 1 + (d + 1)).choose r =
-        (r + d).choose (r - 1) + (r + 1 + d).choose r := by
-      have h := Nat.choose_succ_succ (r + d) (r - 1)
-      rw [show r - 1 + 1 = r by omega] at h
-      rw [show r + d + 1 = r + 1 + d by omega] at h
-      rw [show r + 1 + (d + 1) = r + d + 1 + 1 by omega]
-      omega
+    have hpascal := Nat.choose_succ_succ (s + 3 + d) (s + 2)
+    simp only [show s + 2 + 1 = s + 3 by omega] at hpascal
     omega
 
 /-- Strictness counting: the occupancy count is strictly below the union
@@ -347,7 +347,7 @@ private theorem occCard_zero_lt (hM : 1 ≤ M) (hr : 3 ≤ r) (hn : r + 1 ≤ n)
     constructor
     · rintro ⟨v, hv⟩
       simp only [Pi.zero_apply, zero_add] at hv
-      obtain ⟨S, hSsub, hScard⟩ := Finset.exists_smaller_set
+      obtain ⟨S, hSsub, hScard⟩ := Finset.exists_subset_card_eq
         (Finset.univ.filter (fun i => f i = v)) r hv
       exact ⟨S, hScard, v, fun i hi =>
         (Finset.mem_filter.mp (hSsub hi)).2⟩
@@ -363,6 +363,8 @@ private theorem occCard_zero_lt (hM : 1 ≤ M) (hr : 3 ≤ r) (hn : r + 1 ≤ n)
         = ∑ S ∈ P, ∑ f : Fin n → Fin M, (if f ∈ A S then 1 else 0) := by
           refine Finset.sum_congr rfl fun S _ => ?_
           rw [Finset.card_eq_sum_ones, Finset.sum_filter]
+          refine Finset.sum_congr rfl fun f _ => ?_
+          simp only [hA, Finset.mem_filter, Finset.mem_univ, true_and]
       _ = ∑ f : Fin n → Fin M, ∑ S ∈ P, (if f ∈ A S then 1 else 0) :=
           Finset.sum_comm
       _ = ∑ f : Fin n → Fin M, (P.filter (fun S => f ∈ A S)).card := by
@@ -371,11 +373,14 @@ private theorem occCard_zero_lt (hM : 1 ≤ M) (hr : 3 ≤ r) (hn : r + 1 ≤ n)
   have hcardOcc : occSet.card =
       ∑ f : Fin n → Fin M, (if f ∈ occSet then 1 else 0) := by
     rw [Finset.card_eq_sum_ones, Finset.sum_filter]
+    refine Finset.sum_congr rfl fun f _ => ?_
+    simp only [hocc, Finset.mem_filter, Finset.mem_univ, true_and]
   have hstrict : occSet.card < ∑ S ∈ P, (A S).card := by
     rw [hcardOcc, hsumCard]
     refine Finset.sum_lt_sum (fun f _ => ?_) ?_
     · by_cases hf : f ∈ occSet
-      · rw [ite_eq_left hf, hUnion] at hf
+      · rw [ite_eq_left hf]
+        rw [hUnion] at hf
         obtain ⟨S, hSP, hfA⟩ := Finset.mem_biUnion.mp hf
         have : S ∈ P.filter (fun S => f ∈ A S) :=
           Finset.mem_filter.mpr ⟨hSP, hfA⟩
@@ -387,11 +392,6 @@ private theorem occCard_zero_lt (hM : 1 ≤ M) (hr : 3 ≤ r) (hn : r + 1 ≤ n)
       have hconstOcc : (fun _ => (⟨0, by omega⟩ : Fin M)) ∈ occSet := by
         simp only [hocc, Finset.mem_filter, Finset.mem_univ, true_and]
         refine ⟨⟨0, by omega⟩, ?_⟩
-        simp only [Pi.zero_apply, zero_add]
-        have : (Finset.univ.filter
-            (fun i : Fin n => (⟨0, by omega⟩ : Fin M) = ⟨0, by omega⟩)) =
-            Finset.univ := Finset.filter_true_of_mem (fun i _ => rfl)
-        rw [this]
         simp
         omega
       rw [ite_eq_left hconstOcc]
@@ -415,9 +415,8 @@ private theorem occCard_zero_lt (hM : 1 ≤ M) (hr : 3 ≤ r) (hn : r + 1 ≤ n)
         (fun f : Fin n → Fin M => (f i0, fun i : ↥Sᶜ => f i))
         (A S : Set (Fin n → Fin M)) := by
       intro f hf g hg hfg
-      simp only [Finset.coe_filter, Set.mem_setOf_eq] at hf hg
-      obtain ⟨v, hv⟩ := hf.2
-      obtain ⟨w, hw⟩ := hg.2
+      obtain ⟨v, hv⟩ := (Finset.mem_filter.mp hf).2
+      obtain ⟨w, hw⟩ := (Finset.mem_filter.mp hg).2
       have h1 : f i0 = g i0 := congrArg Prod.fst hfg
       funext i
       by_cases hiS : i ∈ S
@@ -430,9 +429,8 @@ private theorem occCard_zero_lt (hM : 1 ≤ M) (hr : 3 ≤ r) (hn : r + 1 ≤ n)
           Finset.card_le_card_of_injOn _ (fun f _ => Finset.mem_univ _) hinj
       _ = M ^ (n - r + 1) := by
           rw [Finset.card_univ, Fintype.card_prod, Fintype.card_fun,
-            Fintype.card_fin, Fintype.card_fin, Fintype.card_coe,
-            Finset.card_compl, hScard, Finset.card_univ, Fintype.card_fin,
-            ← pow_succ']
+            Fintype.card_fin, Fintype.card_coe, Finset.card_compl, hScard,
+            Finset.card_univ, Fintype.card_fin, ← pow_succ']
           congr 1
           omega
   have hsumLe : ∑ S ∈ P, (A S).card ≤ n.choose r * M ^ (n - r + 1) := by
@@ -440,7 +438,7 @@ private theorem occCard_zero_lt (hM : 1 ≤ M) (hr : 3 ≤ r) (hn : r + 1 ≤ n)
         ≤ ∑ _S ∈ P, M ^ (n - r + 1) := Finset.sum_le_sum hcardA
       _ = n.choose r * M ^ (n - r + 1) := by
           rw [Finset.sum_const, hP, Finset.card_powersetCard,
-            Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+            Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_id]
   rw [hoccCard]
   exact lt_of_lt_of_le hstrict hsumLe
 
@@ -480,12 +478,12 @@ private theorem hit_of_positions (log : QueryLog (Fin n →ₒ Fin M))
           refine ⟨by simp at hklen ⊢; omega, ?_⟩
           have : (e :: log)[k']'hklen = log[k' - 1]'(by
             simp at hklen ⊢; omega) := by
-            rw [show k' = (k' - 1) + 1 by omega]
+            obtain ⟨j, rfl⟩ : ∃ j, k' = j + 1 := ⟨k' - 1, by omega⟩
             simp
           rw [this] at hkout
           exact hkout
       rw [List.length_map] at hshift
-      obtain ⟨-, h0out⟩ := hpos 0 h0
+      obtain ⟨hk0len, h0out⟩ := hpos 0 h0
       simp only [List.getElem_cons_zero] at h0out
       rw [hlen]
       simp only [List.filter_cons, decide_eq_true_eq]
@@ -507,7 +505,7 @@ private theorem hit_of_positions (log : QueryLog (Fin n →ₒ Fin M))
           refine ⟨by simp at hklen ⊢; omega, ?_⟩
           have : (e :: log)[k']'hklen = log[k' - 1]'(by
             simp at hklen ⊢; omega) := by
-            rw [show k' = (k' - 1) + 1 by omega]
+            obtain ⟨j, rfl⟩ : ∃ j, k' = j + 1 := ⟨k' - 1, by omega⟩
             simp
           rw [this] at hkout
           exact hkout
@@ -521,7 +519,7 @@ private theorem hit_of_positions (log : QueryLog (Fin n →ₒ Fin M))
 private theorem progList_support_fst (ts : List (Fin n))
     (z : Unit × QueryLog (Fin n →ₒ Fin M))
     (hz : z ∈ support ((simulateQ loggingOracle (progList n M ts)).run)) :
-    z.2.map Prod.fst = ts := by
+    z.2.map Sigma.fst = ts := by
   induction ts generalizing z with
   | nil =>
     simp only [progList, simulateQ_pure, WriterT.run_pure', support_pure,
@@ -544,8 +542,10 @@ private theorem card_positions_eq_filter_length
   induction log with
   | nil => simp
   | cons e log ih =>
+    show (Finset.univ.filter (fun k : Fin (log.length + 1) =>
+      ((e :: log)[k.val]'(by simp [k.isLt])).2 = v)).card = _
     rw [Finset.card_filter, Fin.sum_univ_succ]
-    simp only [List.length_cons, List.filter_cons, decide_eq_true_eq]
+    simp only [List.filter_cons, decide_eq_true_eq]
     rw [← ih, Finset.card_filter]
     by_cases he : e.2 = v <;> simp [he]
 
@@ -567,14 +567,14 @@ private theorem hit_of_event (z : Unit × QueryLog (Fin n →ₒ Fin M))
   obtain ⟨t, v, hlog, hheq⟩ := hmatch k hk
   refine ⟨hlt k hk, ?_⟩
   rw [List.getElem?_eq_getElem (hlt k hk)] at hlog
-  have := Option.some.inj hlog
-  rw [← this]
+  have hentry := Option.some.inj hlog
+  rw [hentry]
   exact (eq_of_heq hheq).symm
 
 /-- On the attainment program's traces, the collision event is exactly the
 profile hit. -/
 private theorem event_iff_hit_of_progList (z : Unit × QueryLog (Fin n →ₒ Fin M))
-    (hzfst : z.2.map Prod.fst = List.finRange n) :
+    (hzfst : z.2.map Sigma.fst = List.finRange n) :
     (∃ ks : List ℕ, ks.length = r ∧ ks.Nodup ∧
         (∀ k ∈ ks, k < z.2.length) ∧
         (∀ k ∈ ks, ∀ l ∈ ks, k ≠ l → ∀ (hk : k < z.2.length)
@@ -591,7 +591,7 @@ private theorem event_iff_hit_of_progList (z : Unit × QueryLog (Fin n →ₒ Fi
       have := congrArg List.length hzfst
       simpa using this
     rw [← card_positions_eq_filter_length z.2 v] at hv
-    obtain ⟨S, hSsub, hScard⟩ := Finset.exists_smaller_set
+    obtain ⟨S, hSsub, hScard⟩ := Finset.exists_subset_card_eq
       (Finset.univ.filter (fun k : Fin z.2.length =>
         (z.2[k.val]'k.isLt).2 = v)) r hv
     refine ⟨S.sort (· ≤ ·), ?_, Finset.sort_nodup _ _, ?_, ?_, ⟨0, by
