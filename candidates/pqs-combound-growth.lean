@@ -700,15 +700,12 @@ theorem prog_isTotalQueryBound (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k C
         ((mixedExtSpec k X Y Cm Z).In (Sum.inl ())).carrier ×
           (QReg.of Unit).carrier) _ 1).mpr
     ⟨by norm_num, fun r => ?_⟩
-  have hact := QComp.act_bind (spec := mixedExtSpec k X Y Cm Z)
-    (SubInstrument.ofKraus (fun _ : PUnit.{v + 1} => prepK (Z := Z) i x₁ x₀ tic y₁ ν₁ ν₂)
-      (prepK_kraus i x₁ x₀ tic htic y₁ ν₁ ν₂ hν) :
-      SubInstrument (QReg.of (EnvT k X Y Cm Z)).carrier
-        (ComOut k X Y Cm Z (QReg.of (EnvT k X Y Cm Z))).carrier PUnit.{v + 1})
-    (fun _ => QuantumComp₂.pure PUnit.unit)
-  rw [hact]
-  exact (QuantumComp.isTotalQueryBound_primBind_iff _ _ _).mpr (fun _ =>
-    QuantumComp.isTotalQueryBound_pure _ _)
+  unfold QuantumComp.IsTotalQueryBound QComp.act QuantumComp₂.primBind QuantumComp.primBind
+    IPFunctor.IFreeM.IsChargeBound
+  constructor
+  · rfl
+  · intro y
+    trivial
 
 variable {Dm : Fin k → Type}
   (ME : MultiExtractor k Cm Dm (compressedVCOracle k X Y).S.carrier)
@@ -893,7 +890,7 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
     simp only [ite_true, Bool.false_eq_true, ite_false]
     rw [Matrix.mulVec_sub, hdef a a, hdef a (a + (y₂ - y₁))]
     have hrestrict : ∀ r : Y,
-        (∑ b : Y, ((Pi.single (bas x₀ (ν₁ + b) (tic r)
+        ((∑ b : Y, ((Pi.single (bas x₀ (ν₁ + b) (tic r)
               (0 + gcode ME code (tic r) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b))
               (inBas i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b)) (1 : ℂ) -
             Pi.single (bas x₀ (ν₂ + b) (tic r)
@@ -904,7 +901,7 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
               (inBas i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b)) (1 : ℂ) -
             Pi.single (bas x₀ (ν₂ + b) (tic r)
               (0 + gcode ME code (tic r) (fill (fun _ ↦ Database.empty) i x₁ a))
-              (inBas i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b)) (1 : ℂ)))) =
+              (inBas i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b)) (1 : ℂ)))) : ComReg k X Y Cm Z → ℂ) =
         ∑ b : {b // b ∈ flipsAt ME code i (tic r) x₀ (fill (fun _ ↦ Database.empty) i x₁ a)},
           ((Pi.single (bas x₀ (ν₁ + b.1) (tic r)
               (0 + gcode ME code (tic r) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1))
@@ -1113,10 +1110,8 @@ theorem prog_branch (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm)
       (QReg.of (EnvT k X Y Cm Z)).carrier ≃
         ((mixedExtSpec k X Y Cm Z).In (Sum.inl ())).carrier ×
           (QReg.of Unit).carrier)
-  unfold prog
-  simp only [QuantumRuntime.run₂_queryBind, DSubInstrument.branch_bind_apply_univ,
-    Fintype.sum_unique]
-  erw [QuantumRuntime.run₂_act_bind, DSubInstrument.branch_bind_apply_univ,
+  rw [prog, QuantumRuntime.run₂_queryBind, DSubInstrument.branch_bind_apply_univ,
+    Fintype.sum_unique, QuantumRuntime.run₂_act_bind, DSubInstrument.branch_bind_apply_univ,
     Fintype.sum_unique]
   erw [QuantumRuntime.run₂_pure, SubInstrument.branch_pure_self, LinearMap.id_comp,
     DSubInstrument.branch_frame_apply, DSubInstrument.branch_ofKraus_apply,
@@ -1282,7 +1277,7 @@ theorem progMat_mulVec (i : Fin k) {x₁ x₀ : X} (tic : Y → TpIC k Cm)
     linear_combination (cellAmp Y) * hhalf
   rw [Finset.smul_sum, Finset.smul_sum]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
-  rw [smul_smul, hscalar]
+  erw [smul_smul, hscalar]
 
 set_option maxHeartbeats 800000 in
 /-- **Exact commutation error of the one-query witness.** -/
