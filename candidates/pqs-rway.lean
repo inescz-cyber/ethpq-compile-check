@@ -99,6 +99,10 @@ private theorem prEvent_hit_query_bind (hM : 1 ≤ M) (c : Fin M → ℕ)
   have hsing : Pr{let y ← (OracleSpec.query (spec := Fin n →ₒ Fin M) t : OracleComp (Fin n →ₒ Fin M) (Fin M))}[y = u] =
       (M : ℝ≥0∞)⁻¹ := by
     rw [prEvent_liftM_query_eq_card_div]
+    have hfilter : Finset.univ.filter (fun y : Fin M => y = u) = {u} := by
+      ext y
+      simp [eq_comm]
+    rw [hfilter]
     simp
   rw [hsing, prEvent_map]
   rw [div_eq_mul_inv, mul_comm]
@@ -307,7 +311,7 @@ private theorem phi_eq_occCard (hM : 1 ≤ M) :
         unfold occCard
         rw [Finset.filter_true_of_mem (fun f _ => by
           obtain ⟨v, hv⟩ := h
-          exact ⟨v, by omega⟩)]
+          exact ⟨v, le_trans hv (Nat.le_add_right _ _)⟩)]
         simp
       rw [hcard]
       exact ENNReal.div_self (pow_ne_zero _ (Nat.cast_ne_zero.mpr (by omega))) (by simp)
@@ -320,7 +324,7 @@ private theorem phi_eq_occCard (hM : 1 ≤ M) :
             (occCard r M k (Function.update c u (c u + 1)) : ℝ≥0∞) /
               (M : ℝ≥0∞) ^ (k + 1) := by
         intro u _
-        rw [div_eq_mul_inv, div_eq_mul_inv, div_eq_mul_inv, ← mul_assoc,
+        rw [div_eq_mul_inv, div_eq_mul_inv, div_eq_mul_inv, mul_assoc,
           ← ENNReal.mul_inv (Or.inr (by simp)) (Or.inr (by simp)),
           ← pow_succ']
       rw [Finset.sum_congr rfl hterm, ← ennreal_sum_div, Nat.cast_sum]
@@ -548,10 +552,14 @@ private theorem card_positions_eq_filter_length
     rw [Finset.card_filter, Fin.sum_univ_succ]
     simp only [Fin.val_zero, Fin.val_succ, List.getElem_cons_zero,
       List.getElem_cons_succ, List.filter_cons, decide_eq_true_eq]
-    by_cases he : e.2 = v <;> simp only [he, if_true, if_false,
+    by_cases he : e.2 = v <;> simp only [he, ite_true, ite_false,
       List.length_cons]
-    · rw [← ih, Finset.card_filter]; simp [he]
-    · rw [← ih, Finset.card_filter]; simp [he]
+    · rw [← ih, Finset.card_filter]
+      change (if e.2 = v then 1 else 0) + _ = _ + 1
+      simp [he, Nat.add_comm]
+    · rw [← ih, Finset.card_filter]
+      change (if e.2 = v then 1 else 0) + _ = _
+      simp [he]
 
 
 private theorem hit_of_event {α : Type} (z : α × QueryLog (Fin n →ₒ Fin M))
@@ -614,9 +622,7 @@ private theorem event_iff_hit_of_progList (hn : 0 < n)
         simp only [List.getElem_map, List.getElem_finRange] at h
         exact h
       rw [hfst k hklen, hfst l hllen] at hinput
-      exact hkl (by
-        have := congrArg Fin.val hinput
-        simpa using this)
+      exact hkl (congrArg Fin.val hinput)
     · intro k hk
       rw [Finset.mem_sort] at hk
       obtain ⟨j, hjS, rfl⟩ := Finset.mem_image.mp hk
@@ -625,7 +631,7 @@ private theorem event_iff_hit_of_progList (hn : 0 < n)
       refine ⟨(z.2[j.val]'j.isLt).1, v, ?_, HEq.rfl⟩
       rw [List.getElem?_eq_getElem j.isLt]
       congr 1
-      exact Sigma.ext rfl (by simpa using hkout.symm)
+      exact Sigma.ext rfl (by simpa using hkout)
 
 /-- **Exact r-way collision occupancy frontier.**  For `r ≥ 3` and
 `n ≥ r + 1`, the occupancy ratio is the exact adaptive maximum, attained
