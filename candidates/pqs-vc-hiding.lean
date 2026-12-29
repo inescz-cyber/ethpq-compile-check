@@ -1,88 +1,133 @@
 import VCVio.CryptoFoundations.VectorCommitment.Hiding
 
+-- SPDX-License-Identifier: CC0-1.0 OR MIT OR Apache-2.0
+
 namespace Contribution
 
 open OracleComp OracleSpec VectorCommitment MeasureTheory
 open scoped ENNReal
 
-variable {ℓ : ℕ}
-
-/-- Oracle query to the single input. -/
-def ask : OracleComp (unifSpec + (Unit →ₒ Fin (ℓ + 1))) (Fin (ℓ + 1)) :=
+/-- Query the single oracle input. -/
+private def ask (ℓ : ℕ) : OracleComp (unifSpec + (Unit →ₒ Fin (ℓ + 1))) (Fin (ℓ + 1)) :=
   liftM ((unifSpec + (Unit →ₒ Fin (ℓ + 1))).query (Sum.inr ()))
 
-def vcOf (ℓ : ℕ) (hℓ : 1 ≤ ℓ) :
+/-- A set of `q` positions avoiding position `0`, for `q < ℓ`. -/
+private def QOf (ℓ q : ℕ) (hq : q < ℓ) : Finset (Fin ℓ) :=
+  Finset.univ.image (fun i : Fin q => ⟨i.val + 1, by have hi := i.isLt; omega⟩)
+
+private lemma card_QOf (ℓ q : ℕ) (hq : q < ℓ) : (QOf ℓ q hq).card = q := by
+  rw [QOf, Finset.card_image_of_injective]
+  · simp
+  · intro i j hij
+    simp only [Fin.mk.injEq] at hij
+    exact Fin.ext (by omega)
+
+private lemma zero_notMem_QOf (ℓ q : ℕ) (hq : q < ℓ) (hℓ : 1 ≤ ℓ) :
+    (⟨0, hℓ⟩ : Fin ℓ) ∉ QOf ℓ q hq := by
+  simp [QOf]
+
+/-- The sharpness scheme: commit queries the oracle, obtaining `r` uniform in
+`Fin (ℓ + 1)`, and stores `r` with the first message bit; opening a set `Q`
+leaks that bit exactly when `|Q| = r` and `0 ∉ Q`. -/
+private def vcOf (ℓ : ℕ) (hℓ : 1 ≤ ℓ) :
     VectorCommitment Unit (Fin (ℓ + 1)) Bool Unit (Fin (ℓ + 1) × Bool)
       (Option Bool) ℓ where
   commit m := do
-    let r ← ask (ℓ := ℓ)
+    let r ← ask ℓ
     return ((), (r, m ⟨0, hℓ⟩))
   opening Q td := pure (if Q.card = td.1.val ∧ (⟨0, hℓ⟩ : Fin ℓ) ∉ Q
     then some td.2 else none)
   check _ _ _ := pure true
 
-def simOf (ℓ : ℕ) (hℓ : 1 ≤ ℓ) :
+/-- The simulator: query the oracle; on the leak event guess the bit uniformly,
+else return `none`, matching the real opening's shape. -/
+private def simOf (ℓ : ℕ) (hℓ : 1 ≤ ℓ) :
     HidingSimulator Unit (Fin (ℓ + 1)) Bool Unit (Option Bool) ℓ :=
   fun Q _ => do
-    let r ← ask (ℓ := ℓ)
+    let r ← ask ℓ
     if Q.card = r.val ∧ (⟨0, hℓ⟩ : Fin ℓ) ∉ Q then do
       let b ← liftM ($ᵗ Bool : ProbComp Bool)
       return ((), some b)
     else return ((), none)
 
+/-- The adaptive adversary: query `r`; if `r < ℓ` open `r` positions avoiding
+`0` with messages differing only at `0`, and output the leaked bit; else open
+everything with equal messages. -/
+private def advOf (ℓ : ℕ) (hℓ : 1 ≤ ℓ) :
+    TwoMessageHidingAdversary Unit (Fin (ℓ + 1)) Bool Unit (Option Bool) ℓ where
+  State := Unit
+  choose := do
+    let r ← ask ℓ
+    if hr : r.val < ℓ then
+      return (fun _ => false, fun i => decide (i = ⟨0, hℓ⟩), QOf ℓ r.val hr, ())
+    else
+      return (fun _ => false, fun _ => false, Finset.univ, ())
+  distinguish _ _ pf := pure (decide (pf = some true))
+
+/-- The per-size attainment adversary for `q < ℓ`: open `q` positions avoiding
+`0`, commit to the constant-`true` message, output whether the proof is
+`some true`. -/
+private def attainOf (ℓ q : ℕ) (hq : q < ℓ) :
+    SimulationHidingAdversary Unit (Fin (ℓ + 1)) Bool Unit (Option Bool) ℓ where
+  State := Unit
+  choose := pure (fun _ => true, QOf ℓ q hq, ())
+  distinguish _ _ pf := pure (decide (pf = some true))
+
 end Contribution
 
-#check @OracleComp.IsQueryBoundP
-#check @OracleComp.isQueryBoundP_query_bind_iff
-#check @OracleComp.isQueryBoundP_pure
-#check @OracleComp.isQueryBoundP_bind
-#check @evalDist_bind
-#check @evalDist_bind_of_discrete
-#check @evalDist_pure
-#check @uniformSample
-#check @OracleComp.support_simulateQ
-#check @support_simulateQ
-#check @QueryImpl.withCaching_run_none
-#check @QueryImpl.withCaching_run_some
-#check @QueryCache.cacheQuery_self
-#check @QueryCache.cacheQuery_of_ne
-#check @simulateQ_bind
-#check @simulateQ_pure
-#check @simulateQ_spec_query
-#check @ENNReal.absDiff_le_iff
-#check @evalDist_apply_univ_le_one
-#check @lintegral_finsetSum
-#check @lintegral_add_left
-#check @MeasureTheory.lintegral_mono_ae
-#check @VectorCommitment.fixedOracleImpl
-#check @OracleComp.inductionOn
-#check @StateT.run'_bind
-#check @OracleComp.EvalDistEq
-#check @MeasureTheory.lintegral_finsetSum
-#check @MeasureTheory.lintegral_finset_sum
-#check @MeasureTheory.lintegral_add_left
-#check @MeasureTheory.lintegral_const_mul
-#check @MeasureTheory.lintegral_mono
-#check @MeasureTheory.Measure.bind_apply
-#check @evalDist_uniformSample
-#check @OracleComp.evalDist_uniformSample
-#check @lintegral_uniformSample
-#check @support_query
-#check @OracleComp.support_query
-#check @mem_support_bind_iff
-#check @support_bind
-#check @support_map
-#check @support_pure
-#check @OracleSpec.QueryCache.cacheQuery_self
-#check @StateT.run_bind
-#check @roSim.run_apply_inl
-#check @uniformSampleImpl
-#check @QueryImpl.add_apply_inr
-#check @QueryImpl.add_apply_inl
-#check @ENNReal.absDiff_comm
-#check @MeasureTheory.Measure.boolDist
-#check @OracleComp.evalDist_apply_setOf_eq_one_iff_forall_mem_support
-#check @evalDist_map
-#check @MeasureTheory.lintegral_dirac
-#check @Finset.sum_const
-#check @ENNReal.inv_mul_cancel
+namespace Contribution
+open OracleComp OracleSpec VectorCommitment MeasureTheory
+open scoped ENNReal
+
+example (ℓ : ℕ) (hℓ : 1 ≤ ℓ) : (simOf ℓ hℓ).MakesAtMostQueries 1 := by
+  intro Q ans
+  show IsQueryBoundP _ (· matches .inr _) 1
+  simp only [simOf, ask]
+  refine isQueryBoundP_bind ?_ ?_
+  · rw [isQueryBoundP_query_iff]
+    intro _
+    exact Nat.one_pos
+  · intro r _
+    by_cases h : Q.card = r.val ∧ (⟨0, hℓ⟩ : Fin ℓ) ∉ Q <;> simp only [h, if_true, if_false]
+    · refine isQueryBoundP_bind ?_ ?_
+      · exact isQueryBoundP_liftM_isRight _
+      · intro b _
+        exact isQueryBoundP_pure _ _ _
+    · exact isQueryBoundP_pure _ _ _
+
+example (ℓ : ℕ) (hℓ : 1 ≤ ℓ) : (advOf ℓ hℓ).MakesAtMostQueries 1 := by
+  intro cm pf
+  show IsQueryBoundP _ (· matches .inr _) 1
+  simp only [advOf, ask]
+  refine isQueryBoundP_bind ?_ ?_
+  · rw [isQueryBoundP_query_iff]
+    intro _
+    exact Nat.one_pos
+  · intro r _
+    by_cases hr : r.val < ℓ <;> simp only [hr, dif_pos, dif_neg, pure_bind]
+    · exact isQueryBoundP_pure _ _ _
+    · exact isQueryBoundP_pure _ _ _
+
+example (ℓ q : ℕ) (hq : q < ℓ) : (attainOf ℓ q hq).MakesAtMostQueries 0 := by
+  intro cm pf
+  show IsQueryBoundP _ (· matches .inr _) 0
+  simp only [attainOf, pure_bind]
+  exact isQueryBoundP_pure _ _ _
+
+example (ℓ q : ℕ) (hq : q < ℓ) : (attainOf ℓ q hq).OpensExactly q := by
+  intro c hc
+  simp only [attainOf, support_pure, Set.mem_singleton_iff] at hc
+  obtain rfl := hc
+  exact card_QOf ℓ q hq
+
+#check @evalDist_query
+#check @OracleComp.evalDist_query
+#check @probComp_evalDist
+#check @MeasureTheory.lintegral_count
+#check @MeasureTheory.Measure.count_apply_finite
+#check @ENNReal.absDiff_mul_left
+#check @ENNReal.absDiff_of_le
+#check @MeasureTheory.lintegral_const
+#check @ae_evalDist_mem_support
+#check @MeasureTheory.ae_evalDist_mem_support
+end Contribution
