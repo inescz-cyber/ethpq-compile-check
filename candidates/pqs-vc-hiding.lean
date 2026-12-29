@@ -91,9 +91,10 @@ private lemma simOf_makesAtMostQueries (ℓ : ℕ) (hℓ : 1 ≤ ℓ) :
     intro _
     exact Nat.one_pos
   · intro r _
-    by_cases h : Q.card = r.val ∧ (⟨0, hℓ⟩ : Fin ℓ) ∉ Q <;> simp only [h, if_true, if_false]
+    by_cases h : Q.card = r.val ∧ (⟨0, hℓ⟩ : Fin ℓ) ∉ Q <;> simp only [h, ite_true, ite_false]
     · refine isQueryBoundP_bind (n := 0) (m := 0) ?_ ?_
-      · exact isQueryBoundP_liftM_isRight _
+      · exact (isQueryBoundP_congr_pred (fun t => by cases t <;> simp)).mpr
+          (isQueryBoundP_liftM_isRight _)
       · intro b _
         exact isQueryBoundP_pure _ _ _
     · exact isQueryBoundP_pure _ _ _
@@ -102,15 +103,18 @@ private lemma simOf_makesAtMostQueries (ℓ : ℕ) (hℓ : 1 ≤ ℓ) :
 private lemma advOf_makesAtMostQueries (ℓ : ℕ) (hℓ : 1 ≤ ℓ) :
     (advOf ℓ hℓ).MakesAtMostQueries 1 := by
   intro cm pf
-  simp only [advOf, ask]
   refine isQueryBoundP_bind (n := 1) (m := 0) ?_ ?_
-  · rw [isQueryBoundP_query_iff]
-    intro _
-    exact Nat.one_pos
-  · intro r _
-    by_cases hr : r.val < ℓ <;> simp only [hr, dif_pos, dif_neg, pure_bind]
-    · exact isQueryBoundP_pure _ _ _
-    · exact isQueryBoundP_pure _ _ _
+  · simp only [advOf, ask]
+    refine isQueryBoundP_bind (n := 1) (m := 0) ?_ ?_
+    · rw [isQueryBoundP_query_iff]
+      intro _
+      exact Nat.one_pos
+    · intro r _
+      by_cases hr : r.val < ℓ <;> simp only [hr, dite_eq_left, dite_eq_right]
+      · exact isQueryBoundP_pure _ _ _
+      · exact isQueryBoundP_pure _ _ _
+  · intro c _
+    exact isQueryBoundP_pure _ _ _
 
 /-- The attainment adversary makes no oracle queries. -/
 private lemma attainOf_makesAtMostQueries (ℓ q : ℕ) (hq : q < ℓ) :
@@ -123,18 +127,57 @@ private lemma attainOf_makesAtMostQueries (ℓ q : ℕ) (hq : q < ℓ) :
 private lemma attainOf_opensExactly (ℓ q : ℕ) (hq : q < ℓ) :
     (attainOf ℓ q hq).OpensExactly q := by
   intro c hc
-  simp only [attainOf, Set.mem_singleton_iff] at hc
+  rw [show (attainOf ℓ q hq).choose = pure (fun _ => true, QOf ℓ q hq, ()) from rfl,
+    support_pure, Set.mem_singleton_iff] at hc
   obtain rfl := hc
   exact card_QOf ℓ q hq
-end Contribution
 
-open OracleComp OracleSpec VectorCommitment MeasureTheory
-open scoped ENNReal
-example (ℓ : ℕ) : ($ᵗ Fin (ℓ + 1) : ProbComp (Fin (ℓ + 1))) = unifSpec.query ℓ := rfl
-example : 𝒟[($ᵗ Bool : ProbComp Bool)] {true} = 1 / 2 := by simp
-example (ℓ : ℕ) (f : Fin (ℓ + 1) → ℝ≥0∞) :
+/-- Averaging over a uniform `Fin (ℓ + 1)` sample. -/
+private lemma lintegral_uniformFin (ℓ : ℕ) (f : Fin (ℓ + 1) → ℝ≥0∞) :
     ∫⁻ r, f r ∂𝒟[($ᵗ Fin (ℓ + 1) : ProbComp (Fin (ℓ + 1)))] =
       ((ℓ + 1 : ℝ≥0∞))⁻¹ * ∑ r, f r := by
-  simp [uniformSample]
-#check @OracleSpec.AnswerMeasure.toMeasure
-#check @SampleableType.sample
+  sorry
+
+/-- Averaging over a uniform `Bool` sample. -/
+private lemma lintegral_uniformBool (f : Bool → ℝ≥0∞) :
+    ∫⁻ b, f b ∂𝒟[($ᵗ Bool : ProbComp Bool)] = (f true + f false) / 2 := by
+  sorry
+
+/-- Presampling the single oracle answer: running a computation in the random
+oracle model either uses the cached answer, or averages over the uniform
+answer with the oracle fixed to that answer. -/
+private lemma presample (ℓ : ℕ)
+    (oa : OracleComp (unifSpec + (Unit →ₒ Fin (ℓ + 1))) Bool)
+    (cache : (Unit →ₒ Fin (ℓ + 1)).QueryCache) :
+    𝒟[(simulateQ (Unit →ₒ Fin (ℓ + 1)).romImpl oa).run' cache] {true} =
+      match cache.toFn () with
+      | some r => 𝒟[simulateQ (fixedOracleImpl (fun _ => r)) oa] {true}
+      | none => ((ℓ + 1 : ℝ≥0∞))⁻¹ *
+          ∑ r, 𝒟[simulateQ (fixedOracleImpl (fun _ => r)) oa] {true} := by
+  induction oa using OracleComp.inductionOn generalizing cache with
+  | pure x =>
+    cases hc : cache.toFn () with
+    | some r =>
+      simp [simulateQ_pure, StateT.run']
+    | none =>
+      have hsum : ∑ _r : Fin (ℓ + 1), 𝒟[(pure x : ProbComp Bool)] {true} =
+          (ℓ + 1 : ℝ≥0∞) * 𝒟[(pure x : ProbComp Bool)] {true} := by
+        rw [Finset.sum_const, Finset.card_univ]
+        simp [nsmul_eq_mul]
+      simp only [hc, simulateQ_pure, StateT.run', map_pure]
+      rw [Finset.sum_congr rfl (fun r _ => rfl : ∀ r ∈ Finset.univ,
+        𝒟[simulateQ (fixedOracleImpl (fun _ => r)) (pure x : OracleComp
+          (unifSpec + (Unit →ₒ Fin (ℓ + 1))) Bool)] {true} =
+          𝒟[(pure x : ProbComp Bool)] {true})]
+      rw [hsum, ← mul_assoc,
+        ENNReal.inv_mul_cancel (by exact_mod_cast Nat.succ_ne_zero ℓ)
+          (ENNReal.natCast_ne_top _), one_mul]
+  | query_bind t k ih =>
+    sorry
+end Contribution
+
+#check @SampleableType.evalDist_uniformSample
+#check @ProbComp.lintegral_evalDist_uniformFin
+#check @OracleComp.evalDist_query_uniform
+#check @ProbabilityTheory.lintegral_uniformOn_univ
+#check @MeasureTheory.lintegral_uniformOn_univ
