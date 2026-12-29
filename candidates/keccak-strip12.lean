@@ -981,6 +981,7 @@ private lemma projH_residSlice {K : Type*} [Field K]
         · rfl
       · intro hc; exact absurd (Finset.mem_univ k) hc
     · rw [ite_eq_right hd]
+      apply Eq.symm
       apply Finset.sum_eq_zero
       intro x _
       split_ifs with h1 h2
@@ -1044,6 +1045,7 @@ private lemma projG_residSlice {K : Type*} [Field K]
         · rfl
       · intro hc; exact absurd (Finset.mem_univ k) hc
     · rw [ite_eq_right hd]
+      apply Eq.symm
       apply Finset.sum_eq_zero
       intro x _
       split_ifs with h1 h2
@@ -1233,7 +1235,7 @@ private def comb {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V]
     rw [Finset.smul_sum]
     apply Finset.sum_congr rfl
     intro i _
-    simp [Pi.smul_apply, smul_smul, mul_comm]
+    simp [Pi.smul_apply, smul_smul]
 
 private lemma range_comb {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V]
     [Fintype ι] [DecidableEq ι] (v : ι → V) :
@@ -1250,7 +1252,7 @@ private lemma range_comb {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V
     rw [Finset.sum_eq_single i]
     · simp
     · intro j _ hj
-      simp [Pi.single_apply, hj]
+      simp [hj]
     · intro hc; exact absurd (Finset.mem_univ i) hc
 
 private lemma finrank_span_le_card {K V ι : Type*} [Field K] [AddCommGroup V]
@@ -1262,18 +1264,18 @@ private lemma finrank_span_le_card {K V ι : Type*} [Field K] [AddCommGroup V]
     _ = Fintype.card ι := Module.finrank_pi K
 
 private lemma finrank_mono_sub {K V : Type*} [Field K] [AddCommGroup V]
-    [Module K V] {p q : Submodule K V} (h : p ≤ q) :
+    [Module K V] [Module.Finite K V] {p q : Submodule K V} (h : p ≤ q) :
     Module.finrank K p ≤ Module.finrank K q :=
   LinearMap.finrank_le_finrank_of_injective (f := Submodule.inclusion h)
-    (fun a b hab => Subtype.ext (congrArg Subtype.val hab))
+    (fun a b hab => Subtype.ext (congrArg (fun y : q => (y : V)) hab))
 
 private lemma comb_Hm_apply {K : Type*} [Field K]
     (w : (Fin 5 × Fin 4) → Fin 5 → K) (α : Fin 5 → K) (k j : Fin 5) :
-    comb (Hm w) α k j = α k + α j * w (j, 0) k := by
+    comb (K := K) (Hm w) α k j = α k + α j * w (j, 0) k := by
   classical
-  show (∑ x : Fin 5, (α x : K) • Hm w x) k j = _
+  show (∑ x : Fin 5, (α x : K) • Hm (K := K) w x) k j = _
   rw [Finset.sum_apply, Finset.sum_apply]
-  have hterm : ∀ x : Fin 5, ((α x : K) • Hm w x) k j
+  have hterm : ∀ x : Fin 5, ((α x : K) • Hm (K := K) w x) k j
       = (if k = x then α k else 0)
         + (if j = x then α j * w (j, 0) k else 0) := by
     intro x
@@ -1299,14 +1301,14 @@ private lemma finrank_span_Hm_ge {K : Type*} [Field K]
     (w : (Fin 5 × Fin 4) → Fin 5 → K) :
     4 ≤ Module.finrank K (Submodule.span K (Set.range (Hm w))) := by
   classical
-  have hker_le : Module.finrank K (LinearMap.ker (comb (Hm w))) ≤ 1 := by
-    by_cases hbot : LinearMap.ker (comb (Hm w)) = ⊥
+  have hker_le : Module.finrank K (LinearMap.ker (comb (K := K) (Hm w))) ≤ 1 := by
+    by_cases hbot : LinearMap.ker (comb (K := K) (Hm w)) = ⊥
     · rw [hbot]; simp
     · obtain ⟨α, hαmem, hαne⟩ :=
         Submodule.exists_mem_ne_zero_of_ne_bot hbot
       have hentry : ∀ k j : Fin 5, α k + α j * w (j, 0) k = 0 := by
         intro k j
-        have h0 : comb (Hm w) α = 0 := hαmem
+        have h0 : comb (K := K) (Hm w) α = 0 := hαmem
         have := congrFun (congrFun h0 k) j
         rw [comb_Hm_apply] at this
         simpa using this
@@ -1317,23 +1319,23 @@ private lemma finrank_span_Hm_ge {K : Type*} [Field K]
         have := hentry k 0
         rw [h0] at this
         simpa using this
-      have hle : LinearMap.ker (comb (Hm w))
+      have hle : LinearMap.ker (comb (K := K) (Hm w))
           ≤ Submodule.span K {α} := by
         intro β hβmem
         have hβentry : ∀ k j : Fin 5, β k + β j * w (j, 0) k = 0 := by
           intro k j
-          have h0 : comb (Hm w) β = 0 := hβmem
+          have h0 : comb (K := K) (Hm w) β = 0 := hβmem
           have := congrFun (congrFun h0 k) j
           rw [comb_Hm_apply] at this
           simpa using this
         have hγ : β - (β 0 / α 0) • α = 0 := by
-          have hγmem : β - (β 0 / α 0) • α ∈ LinearMap.ker (comb (Hm w)) :=
+          have hγmem : β - (β 0 / α 0) • α ∈ LinearMap.ker (comb (K := K) (Hm w)) :=
             Submodule.sub_mem _ hβmem (Submodule.smul_mem _ _ hαmem)
           have hγentry : ∀ k j : Fin 5,
               (β - (β 0 / α 0) • α) k
                 + (β - (β 0 / α 0) • α) j * w (j, 0) k = 0 := by
             intro k j
-            have h0 : comb (Hm w) (β - (β 0 / α 0) • α) = 0 := hγmem
+            have h0 : comb (K := K) (Hm w) (β - (β 0 / α 0) • α) = 0 := hγmem
             have := congrFun (congrFun h0 k) j
             rw [comb_Hm_apply] at this
             simpa using this
@@ -1349,11 +1351,11 @@ private lemma finrank_span_Hm_ge {K : Type*} [Field K]
           exact hγ
         rw [hβeq]
         exact Submodule.smul_mem _ _ (Submodule.subset_span rfl)
-      calc Module.finrank K (LinearMap.ker (comb (Hm w)))
+      calc Module.finrank K (LinearMap.ker (comb (K := K) (Hm w)))
           ≤ Module.finrank K (Submodule.span K {α}) :=
             finrank_mono_sub hle
         _ = 1 := finrank_span_singleton hαne
-  have hnull := LinearMap.finrank_range_add_finrank_ker (comb (Hm w))
+  have hnull := LinearMap.finrank_range_add_finrank_ker (comb (K := K) (Hm w))
   rw [range_comb (K := K) (v := Hm w)] at hnull
   have hdom : Module.finrank K (Fin 5 → K) = 5 := by simp
   omega
@@ -1539,15 +1541,15 @@ private lemma lower30_field {K : Type*} [Field K] (n : ℕ)
     omega
   -- A nonzero dependency `u` of the Hm family, all of whose coordinates
   -- are nonzero, with `w (j,0) k = -u k / u j`.
-  have hker_ne : LinearMap.ker (comb (Hm w)) ≠ ⊥ := by
+  have hker_ne : LinearMap.ker (comb (K := K) (Hm w)) ≠ ⊥ := by
     intro hbot
-    have hnull := LinearMap.finrank_range_add_finrank_ker (comb (Hm w))
+    have hnull := LinearMap.finrank_range_add_finrank_ker (comb (K := K) (Hm w))
     rw [range_comb (K := K) (v := Hm w), hspanH_eq, hLH4, hbot] at hnull
     simp at hnull
   obtain ⟨u, humem, hune⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker_ne
   have huentry : ∀ k j : Fin 5, u k + u j * w (j, 0) k = 0 := by
     intro k j
-    have h0 : comb (Hm w) u = 0 := humem
+    have h0 : comb (K := K) (Hm w) u = 0 := humem
     have := congrFun (congrFun h0 k) j
     rw [comb_Hm_apply] at this
     simpa using this
