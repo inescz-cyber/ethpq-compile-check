@@ -256,7 +256,7 @@ private theorem duties_eq_of_run {x y : ForkedBeaconState preset} {epoch : Epoch
         ((epoch.toNat - (getCurrentEpoch x.state).toNat) *
           preset.SLOTS_PER_EPOCH.toNat)).take preset.SLOTS_PER_EPOCH.toNat,
       ∃ validator, getValidator x.state proposer = .ok validator)
-    (within : PqUncrossed x.fork y.fork)
+    (before : y.fork < .pq)
     (reached : getCurrentEpoch y.state ≤ epoch) :
     epochProposers y.state epoch = epochProposers x.state epoch ∧
       proposerDuties y.state epoch = proposerDuties x.state epoch := by
@@ -275,7 +275,7 @@ private theorem duties_eq_of_run {x y : ForkedBeaconState preset} {epoch : Epoch
           preset.SLOTS_PER_EPOCH.toNat)).take preset.SLOTS_PER_EPOCH.toNat) := by
     rw [epochProposers_eq_segment fuluY windowY, hseg]
   refine ⟨by rw [hpropY, hpropX], ?_⟩
-  have prefixKeys := (validatorKeys_prefix_and_distinct_of_chainSteps run.chainSteps within).1
+  have prefixKeys := (validatorKeys_prefix_and_distinct_of_chainSteps run.chainSteps (.inl before)).1
   unfold proposerDuties
   rw [hpropY, hpropX]
   cases hstart : computeStartSlotAtEpoch preset epoch with
@@ -301,18 +301,21 @@ private theorem duties_eq_of_run {x y : ForkedBeaconState preset} {epoch : Epoch
                 preset.SLOTS_PER_EPOCH.toNat)[i]'(by simpa using hi), i) := by
         simp
       rw [hzip] at hget
-      exact (Prod.mk.injEq .. ▸ hget).1.symm
+      exact (Prod.mk.injEq .. ▸ hget).1
     obtain ⟨validator, hvalidator⟩ := registry proposer hmember
     obtain ⟨current, hcurrent, hpubkey⟩ :=
       validators_getElem?_of_validatorKeys_prefix prefixKeys
         (getValidator_eq_ok_iff.mp hvalidator)
     have hcurrentOk : getValidator y.state proposer = .ok current :=
       getValidator_eq_ok_iff.mpr hcurrent
+    have hnotY : ¬(.pq ≤ y.fork) :=
+      fun h => (lt_irrefl _ (lt_of_le_of_lt h before)).elim
+    have hnotX : ¬(.pq ≤ x.fork) :=
+      fun h => hnotY (Nat.le_trans h (fork_le_of_chainSteps run.chainSteps))
     cases hadd : Uint64.addChecked start offset.toUInt64 with
-    | error e => simp [Except.mapError, bind, Except.bind]
+    | error e => rfl
     | ok slot =>
-      simp only [Except.mapError, bind, Except.bind, pure, Except.pure,
-        hvalidator, hcurrentOk, hpubkey]
+      simp [dutyPubkey, hnotY, hnotX, hvalidator, hcurrentOk, hpubkey]
 
 /-- Proposer duties fetched ahead are branch-stable from Fulu. For an epoch
 in the lookahead window of a first state, whose segment proposers already
@@ -331,7 +334,7 @@ theorem result {x a b : ForkedBeaconState preset} {epoch : Epoch}
           preset.SLOTS_PER_EPOCH.toNat)).take preset.SLOTS_PER_EPOCH.toNat,
       ∃ validator, getValidator x.state proposer = .ok validator)
     (runA : Run config checks x a) (runB : Run config checks x b)
-    (withinA : PqUncrossed x.fork a.fork) (withinB : PqUncrossed x.fork b.fork) :
+    (beforeA : a.fork < .pq) (beforeB : b.fork < .pq) :
     ((getCurrentEpoch a.state ≤ epoch →
         epochProposers a.state epoch = epochProposers x.state epoch ∧
           proposerDuties a.state epoch = proposerDuties x.state epoch) ∧
@@ -352,8 +355,8 @@ theorem result {x a b : ForkedBeaconState preset} {epoch : Epoch}
         offset < preset.SLOTS_PER_EPOCH.toNat →
         y.state.slot.toNat = epoch.toNat * preset.SLOTS_PER_EPOCH.toNat + offset →
         getBeaconProposerIndex y.state = .ok proposer) := by
-  refine ⟨⟨fun reached => duties_eq_of_run runA fulu window registry withinA reached,
-    fun reached => duties_eq_of_run runB fulu window registry withinB reached⟩,
+  refine ⟨⟨fun reached => duties_eq_of_run runA fulu window registry beforeA reached,
+    fun reached => duties_eq_of_run runB fulu window registry beforeB reached⟩,
     fun state fuluState outside => outside_window fuluState outside, ?_⟩
   intro y run offset proposer hseg hoffset hslot
   have hcurx : (getCurrentEpoch x.state).toNat ≤ epoch.toNat :=
