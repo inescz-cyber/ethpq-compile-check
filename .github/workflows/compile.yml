@@ -43,6 +43,7 @@ on:
           - pqtheory-affine-exact
           - pqtheory-printed-sufficiency
           - pqtheory-specialization-sharp
+          - pqs-rway-spike
       expect:
         description: Expected result (auto = neg-* must fail)
         required: true
