@@ -21,11 +21,11 @@ private theorem revertExact {pc : Nat} {stack : List U256} (hfork : .shapella �
   rcases hpc with rfl | rfl | rfl <;>
   · refine SpecG.seq (push0G hfork (by evm_code [CODE, CODE_NUMBER])
       (by evm_code [CODE, CODE_NUMBER]) (by omega)
-      (by simp [STACK_LIMIT])) ?_
+      (by show stack.length < 1024; omega)) ?_
     refine SpecG.seq (push0G hfork (by evm_code [CODE, CODE_NUMBER])
       (by evm_code [CODE, CODE_NUMBER]) (by omega)
       (by simp only [STACK_LIMIT]; omega)) ?_
-    refine SpecG.consequence (revertG (code := CODE) (gas := gas - 4) (start := 0)
+      (by show stack.length + 1 < 1024; omega)) ?_
       (size := 0) (rest := stack) (memory := .empty) (message := message)
       (state := state) (substate := substate) (returnData := returnData)
       (Nat.le_trans (by decide) hfork) (by evm_code [CODE, CODE_NUMBER])
@@ -366,7 +366,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
           by_cases hc2 : U256.toBeBytes
               (rootSlot (loadWord message.calldata 0 32)) ∈
               substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
-            simp [AccessKind.of, hc1, hc2] at hsucc hG ⊢ <;> omega
+            simp only [AccessKind.of, hc1, hc2, ↓reduceIte, reduceCtorEq, decide_eq_true_eq] at hsucc hG ⊢ <;> omega
       · have hc : equal (state.getStorage message.currentTarget
             (U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32))))
             (loadWord message.calldata 0 32) = 0 := by
