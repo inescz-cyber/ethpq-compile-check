@@ -373,33 +373,33 @@ private theorem specExact (hfork : .shapella ≤ fork)
               substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
             simp [AccessKind.of, h]
         rw [ets] at hG
-        have hts100 : (if decide (U256.toBeBytes
-              (timestampSlot (loadWord message.calldata 0 32)) ∉
+        have hts100 : (if decide (¬ U256.toBeBytes
+              (timestampSlot (loadWord message.calldata 0 32)) ∈
               substate.accessedStorageKeys.getD message.currentTarget ∅)
-              then 2100 else 100) = 100 ∨ (if decide (U256.toBeBytes
-              (timestampSlot (loadWord message.calldata 0 32)) ∉
-              substate.accessedStorageKeys.getD message.currentTarget ∅)
-              then 2100 else 100) = 2100 := by split <;> omega
-        have hts100x : 100 ≤ (if decide (U256.toBeBytes
-              (timestampSlot (loadWord message.calldata 0 32)) ∉
-              substate.accessedStorageKeys.getD message.currentTarget ∅)
-              then 2100 else 100) := by split <;> omega
-        have hroot100 : (if decide (U256.toBeBytes
-              (rootSlot (loadWord message.calldata 0 32)) ∉
-              substate.accessedStorageKeys.getD message.currentTarget ∅)
-              then 2100 else 100) = 100 ∨ (if decide (U256.toBeBytes
-              (rootSlot (loadWord message.calldata 0 32)) ∉
+              then 2100 else 100) = 100 ∨ (if decide (¬ U256.toBeBytes
+              (timestampSlot (loadWord message.calldata 0 32)) ∈
               substate.accessedStorageKeys.getD message.currentTarget ∅)
               then 2100 else 100) = 2100 := by split <;> omega
-        have hroot100x : 100 ≤ (if decide (U256.toBeBytes
-              (rootSlot (loadWord message.calldata 0 32)) ∉
+        have hts100x : 100 ≤ (if decide (¬ U256.toBeBytes
+              (timestampSlot (loadWord message.calldata 0 32)) ∈
               substate.accessedStorageKeys.getD message.currentTarget ∅)
               then 2100 else 100) := by split <;> omega
-        have hsucc2 : 120 + (if decide (U256.toBeBytes
-              (timestampSlot (loadWord message.calldata 0 32)) ∉
+        have hroot100 : (if decide (¬ U256.toBeBytes
+              (rootSlot (loadWord message.calldata 0 32)) ∈
               substate.accessedStorageKeys.getD message.currentTarget ∅)
-              then 2100 else 100) + (if decide (U256.toBeBytes
-              (rootSlot (loadWord message.calldata 0 32)) ∉
+              then 2100 else 100) = 100 ∨ (if decide (¬ U256.toBeBytes
+              (rootSlot (loadWord message.calldata 0 32)) ∈
+              substate.accessedStorageKeys.getD message.currentTarget ∅)
+              then 2100 else 100) = 2100 := by split <;> omega
+        have hroot100x : 100 ≤ (if decide (¬ U256.toBeBytes
+              (rootSlot (loadWord message.calldata 0 32)) ∈
+              substate.accessedStorageKeys.getD message.currentTarget ∅)
+              then 2100 else 100) := by split <;> omega
+        have hsucc2 : 120 + (if decide (¬ U256.toBeBytes
+              (timestampSlot (loadWord message.calldata 0 32)) ∈
+              substate.accessedStorageKeys.getD message.currentTarget ∅)
+              then 2100 else 100) + (if decide (¬ U256.toBeBytes
+              (rootSlot (loadWord message.calldata 0 32)) ∈
               substate.accessedStorageKeys.getD message.currentTarget ∅)
               then 2100 else 100) ≤ gas := hsucc
         rw [← hG]
