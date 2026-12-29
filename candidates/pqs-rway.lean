@@ -28,7 +28,7 @@ namespace Contribution
 
 open OracleComp OracleSpec ENNReal Finset
 
-variable {n M r k : ℕ}
+variable {n M r k : ℕ} [UniformAnswerMeasure (Fin n →ₒ Fin M)]
 
 /-- Occupancy-completion potential: probability that `left` further uniform
 answers over `Fin M`, added to the count profile `c`, create a value with
@@ -59,38 +59,31 @@ private theorem hit_cons_iff (c : Fin M → ℕ) (t : Fin n) (u : Fin M)
     (log : QueryLog (Fin n →ₒ Fin M)) :
     Hit r c ((⟨t, u⟩ : (i : Fin n) × Fin M) :: log) ↔
       Hit r (Function.update c u (c u + 1)) log := by
+  have hcount : ∀ v : Fin M,
+      ((((⟨t, u⟩ : (i : Fin n) × Fin M) :: log).filter
+        (fun e => e.2 = v)).length =
+        (if u = v then 1 else 0) +
+          (log.filter (fun e => e.2 = v)).length) := by
+    intro v
+    by_cases h : u = v <;> simp [h]
+  have hupdate : ∀ v : Fin M,
+      Function.update c u (c u + 1) v = c v + (if u = v then 1 else 0) := by
+    intro v
+    by_cases h : u = v
+    · subst h
+      simp
+    · have hne : v ≠ u := fun hh => h hh.symm
+      simp [h, Function.update_of_ne hne]
   constructor
   · rintro ⟨v, hv⟩
-    refine ⟨v, ?_⟩
-    by_cases hvu : v = u
-    · subst hvu
-      simp only [List.filter_cons, decide_eq_true_eq] at hv
-      rw [if_pos rfl] at hv
-      simp only [List.length_cons] at hv
-      rw [Function.update_self]
-      omega
-    · have hne : u ≠ v := fun h => hvu h.symm
-      simp only [List.filter_cons, decide_eq_true_eq] at hv
-      rw [if_neg hne] at hv
-      rw [Function.update_noteq hvu]
-      exact hv
+    exact ⟨v, by rw [hcount v] at hv; rw [hupdate v]; omega⟩
   · rintro ⟨v, hv⟩
-    refine ⟨v, ?_⟩
-    by_cases hvu : v = u
-    · subst hvu
-      rw [Function.update_self] at hv
-      simp only [List.filter_cons, decide_eq_true_eq, if_pos rfl,
-        List.length_cons]
-      omega
-    · have hne : u ≠ v := fun h => hvu h.symm
-      rw [Function.update_noteq hvu] at hv
-      simp only [List.filter_cons, decide_eq_true_eq, if_neg hne]
-      exact hv
+    exact ⟨v, by rw [hcount v]; rw [hupdate v] at hv; omega⟩
 
 /-- One logging-oracle query step averages the continuation event over the
 uniform answer, updating the profile. -/
 private theorem prEvent_hit_query_bind (hM : 1 ≤ M) (c : Fin M → ℕ)
-    (t : Fin n) {α : Type} (mx : Fin M → OracleComp (Fin n →ₒ Fin M) α) :
+    (t : Fin n) {α : Type} (mx : (Fin n →ₒ Fin M).Range t → OracleComp (Fin n →ₒ Fin M) α) :
     Pr{let z ← (simulateQ loggingOracle (liftM (query t) >>= mx)).run}[Hit r c z.2] =
       (∑ u, Pr{let z ← (simulateQ loggingOracle (mx u)).run}[
         Hit r (Function.update c u (c u + 1)) z.2]) / M := by
@@ -142,12 +135,12 @@ private theorem prEvent_hit_le_phi (hM : 1 ≤ M) {α : Type}
       exact ih _ L _ (hrest _)
 
 /-- The nonadaptive program querying a list of inputs in order. -/
-private def progList : List (Fin n) → OracleComp (Fin n →ₒ Fin M) Unit
+private def progList (n M : ℕ) : List (Fin n) → OracleComp (Fin n →ₒ Fin M) Unit
   | [] => pure ()
-  | t :: ts => liftM (query t) >>= fun _ => progList ts
+  | t :: ts => liftM (query t) >>= fun _ => progList n M ts
 
 private theorem progList_bound (ts : List (Fin n)) :
-    IsTotalQueryBound (progList ts) ts.length := by
+    IsTotalQueryBound (progList n M ts) ts.length := by
   induction ts with
   | nil => trivial
   | cons t ts ih =>
@@ -157,7 +150,7 @@ private theorem progList_bound (ts : List (Fin n)) :
 /-- Attainment step: the list program realizes the potential exactly. -/
 private theorem prEvent_hit_progList (hM : 1 ≤ M) (ts : List (Fin n)) :
     ∀ c : Fin M → ℕ,
-      Pr{let z ← (simulateQ loggingOracle (progList ts)).run}[Hit r c z.2] =
+      Pr{let z ← (simulateQ loggingOracle (progList n M ts)).run}[Hit r c z.2] =
         Phi r M ts.length c := by
   induction ts with
   | nil =>
@@ -188,8 +181,8 @@ private theorem prEvent_hit_progList (hM : 1 ≤ M) (ts : List (Fin n)) :
       obtain ⟨v, hv⟩ := h
       exact ⟨v, by omega⟩
     · show Pr{let z ← (simulateQ loggingOracle
-          (liftM (query t) >>= fun _ => progList ts)).run}[Hit r c z.2] = _
-      rw [prEvent_hit_query_bind hM c t (fun _ => progList ts),
+          (liftM (query t) >>= fun _ => progList n M ts)).run}[Hit r c z.2] = _
+      rw [prEvent_hit_query_bind hM c t (fun _ => progList n M ts),
         phi_succ_not_hit ts.length c h]
       congr 1
       exact Finset.sum_congr rfl fun u _ => ih _
@@ -228,11 +221,11 @@ private theorem occCard_succ (k : ℕ) (c : Fin M → ℕ) :
     by_cases hvu : v = u
     · subst hvu
       rw [Function.update_self]
-      simp only [if_pos rfl] at hv
+      simp only [ite_eq_left rfl] at hv
       omega
-    · rw [Function.update_noteq hvu]
+    · rw [Function.update_of_ne hvu]
       have hne : u ≠ v := fun h => hvu h.symm
-      simp only [if_neg hne, zero_add] at hv
+      simp only [ite_eq_right hne, zero_add] at hv
       exact hv
   · intro f hf g hg hfg
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hf hg
@@ -251,11 +244,11 @@ private theorem occCard_succ (k : ℕ) (c : Fin M → ℕ) :
       by_cases hvu : v = u
       · subst hvu
         rw [Function.update_self] at hv
-        simp only [if_pos rfl]
+        simp only [ite_eq_left rfl]
         omega
-      · rw [Function.update_noteq hvu] at hv
+      · rw [Function.update_of_ne hvu] at hv
         have hne : u ≠ v := fun h => hvu h.symm
-        simp only [if_neg hne, zero_add]
+        simp only [ite_eq_right hne, zero_add]
         exact hv
     · simp
 
@@ -382,13 +375,13 @@ private theorem occCard_zero_lt (hM : 1 ≤ M) (hr : 3 ≤ r) (hn : r + 1 ≤ n)
     rw [hcardOcc, hsumCard]
     refine Finset.sum_lt_sum (fun f _ => ?_) ?_
     · by_cases hf : f ∈ occSet
-      · rw [if_pos hf, hUnion] at hf
+      · rw [ite_eq_left hf, hUnion] at hf
         obtain ⟨S, hSP, hfA⟩ := Finset.mem_biUnion.mp hf
         have : S ∈ P.filter (fun S => f ∈ A S) :=
           Finset.mem_filter.mpr ⟨hSP, hfA⟩
         have := Finset.card_pos.mpr ⟨S, this⟩
         omega
-      · rw [if_neg hf]
+      · rw [ite_eq_right hf]
         exact Nat.zero_le _
     · refine ⟨fun _ => ⟨0, by omega⟩, Finset.mem_univ _, ?_⟩
       have hconstOcc : (fun _ => (⟨0, by omega⟩ : Fin M)) ∈ occSet := by
@@ -401,7 +394,7 @@ private theorem occCard_zero_lt (hM : 1 ≤ M) (hr : 3 ≤ r) (hn : r + 1 ≤ n)
         rw [this]
         simp
         omega
-      rw [if_pos hconstOcc]
+      rw [ite_eq_left hconstOcc]
       have hmemb : (P.filter (fun S =>
           (fun _ => (⟨0, by omega⟩ : Fin M)) ∈ A S)) = P := by
         refine Finset.filter_true_of_mem fun S _ => ?_
@@ -496,7 +489,7 @@ private theorem hit_of_positions (log : QueryLog (Fin n →ₒ Fin M))
       simp only [List.getElem_cons_zero] at h0out
       rw [hlen]
       simp only [List.filter_cons, decide_eq_true_eq]
-      rw [if_pos h0out]
+      rw [ite_eq_left h0out]
       simp only [List.length_cons]
       omega
     · have hposs : ∀ k ∈ ks, k ≠ 0 := fun k hk hk0 => h0 (hk0 ▸ hk)
@@ -527,7 +520,7 @@ private theorem hit_of_positions (log : QueryLog (Fin n →ₒ Fin M))
 
 private theorem progList_support_fst (ts : List (Fin n))
     (z : Unit × QueryLog (Fin n →ₒ Fin M))
-    (hz : z ∈ support ((simulateQ loggingOracle (progList ts)).run)) :
+    (hz : z ∈ support ((simulateQ loggingOracle (progList n M ts)).run)) :
     z.2.map Prod.fst = ts := by
   induction ts generalizing z with
   | nil =>
@@ -536,8 +529,8 @@ private theorem progList_support_fst (ts : List (Fin n))
     subst hz
     rfl
   | cons t ts ih =>
-    have hprog : progList (t :: ts) =
-        liftM (query t) >>= fun _ => progList ts := rfl
+    have hprog : progList n M (t :: ts) =
+        liftM (query t) >>= fun _ => progList n M ts := rfl
     rw [hprog, run_simulateQ_loggingOracle_query_bind, support_bind] at hz
     simp only [Set.mem_iUnion, support_map] at hz
     obtain ⟨u, -, z', hz', rfl⟩ := hz
@@ -634,7 +627,7 @@ private theorem event_iff_hit_of_progList (z : Unit × QueryLog (Fin n →ₒ Fi
 `n ≥ r + 1`, the occupancy ratio is the exact adaptive maximum, attained
 by querying distinct inputs, and is strictly below the union bound of
 #4805. -/
-theorem result (M n r : ℕ) (hM : 1 ≤ M) (hr : 3 ≤ r) (hn : r + 1 ≤ n) :
+theorem result (M n r : ℕ) [UniformAnswerMeasure (Fin n →ₒ Fin M)] (hM : 1 ≤ M) (hr : 3 ≤ r) (hn : r + 1 ≤ n) :
     (∀ {α : Type} (oa : OracleComp (Fin n →ₒ Fin M) α),
         IsTotalQueryBound oa n →
         Pr{let z ← (simulateQ loggingOracle oa).run}[∃ ks : List ℕ,
@@ -680,11 +673,11 @@ theorem result (M n r : ℕ) (hM : 1 ≤ M) (hr : 3 ≤ r) (hn : r + 1 ≤ n) :
       (le_trans (prEvent_hit_le_phi (r := r) hM oa n 0 hbound) ?_)
     · exact hit_of_event (r := r) z hz
     · rw [phi_eq_occCard (r := r) hM n 0, hocc]
-  · refine ⟨progList (List.finRange n), ?_, ?_⟩
+  · refine ⟨progList n M (List.finRange n), ?_, ?_⟩
     · have h := progList_bound (n := n) (M := M) (List.finRange n)
       rwa [List.length_finRange] at h
     · have heq : Pr{let z ← (simulateQ loggingOracle
-            (progList (List.finRange n))).run}[∃ ks : List ℕ,
+            (progList n M (List.finRange n))).run}[∃ ks : List ℕ,
               ks.length = r ∧ ks.Nodup ∧ (∀ k ∈ ks, k < z.2.length) ∧
               (∀ k ∈ ks, ∀ l ∈ ks, k ≠ l → ∀ (hk : k < z.2.length)
                 (hl : l < z.2.length), (z.2[k]'hk).1 ≠ (z.2[l]'hl).1) ∧
@@ -692,7 +685,7 @@ theorem result (M n r : ℕ) (hM : 1 ≤ M) (hr : 3 ≤ r) (hn : r + 1 ≤ n) :
                 ∃ (t : Fin n) (v : Fin M),
                   z.2[k]? = some (⟨t, v⟩ : (i : Fin n) × Fin M) ∧ HEq u₀ v] =
           Pr{let z ← (simulateQ loggingOracle
-            (progList (List.finRange n))).run}[Hit r 0 z.2] := by
+            (progList n M (List.finRange n))).run}[Hit r 0 z.2] := by
         refine le_antisymm
           (prEvent_mono _ _ _ fun z hz => hit_of_event (r := r) z hz)
           (prEvent_mono_of_support _ _ _ fun z hz hhit => ?_)
