@@ -1,3 +1,4 @@
+import VCVio.CryptoFoundations.MerkleTree.Instability
 -- SPDX-License-Identifier: CC0-1.0 OR MIT OR Apache-2.0
 /- Exact fibre-constant Merkle flip: depth/|Y| in general, 1/|Y| iff
 1<=depth<=t for injective addresses, strict colliding witness. -/
