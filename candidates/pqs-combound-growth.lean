@@ -706,7 +706,7 @@ theorem prog_isTotalQueryBound (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k C
       SubInstrument (QReg.of (EnvT k X Y Cm Z)).carrier
         (ComOut k X Y Cm Z (QReg.of (EnvT k X Y Cm Z))).carrier PUnit.{v + 1})
     (fun _ => QuantumComp₂.pure PUnit.unit)
-  rw [← hact]
+  rw [hact]
   exact (QuantumComp.isTotalQueryBound_primBind_iff _ _ _).mpr (fun _ =>
     QuantumComp.isTotalQueryBound_pure _ _)
 
@@ -730,7 +730,7 @@ noncomputable def psi (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm) (y₁ 
         Pi.single (bas x₀ ν₂ (tic (a + (y₂ - y₁))) 0 (inBas i x₁ y₁)
           (fill (fun _ ↦ Database.empty) i x₁ a)) 1))
 
-set_option maxHeartbeats 400000 in
+set_option maxHeartbeats 800000 in
 /-- **Squared norm of the defect on the one-query post-state.** -/
 theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (tic : Y → TpIC k Cm)
     (htic : Function.Injective tic) {y₁ y₂ ν₁ ν₂ : Y} (hy : y₁ ≠ y₂) (hν : ν₁ ≠ ν₂) :
@@ -895,29 +895,29 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
     have hrestrict : ∀ r : Y,
         (∑ b : Y, ((Pi.single (bas x₀ (ν₁ + b) (tic r)
               (0 + gcode ME code (tic r) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b))
-              (inBas i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b)) 1 -
+              (inBas i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b)) (1 : ℂ) -
             Pi.single (bas x₀ (ν₂ + b) (tic r)
               (0 + gcode ME code (tic r) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b))
-              (inBas i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b)) 1) -
+              (inBas i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b)) (1 : ℂ)) -
           (Pi.single (bas x₀ (ν₁ + b) (tic r)
               (0 + gcode ME code (tic r) (fill (fun _ ↦ Database.empty) i x₁ a))
-              (inBas i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b)) 1 -
+              (inBas i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b)) (1 : ℂ) -
             Pi.single (bas x₀ (ν₂ + b) (tic r)
               (0 + gcode ME code (tic r) (fill (fun _ ↦ Database.empty) i x₁ a))
-              (inBas i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b)) 1))) =
+              (inBas i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b)) (1 : ℂ)))) =
         ∑ b : {b // b ∈ flipsAt ME code i (tic r) x₀ (fill (fun _ ↦ Database.empty) i x₁ a)},
           ((Pi.single (bas x₀ (ν₁ + b.1) (tic r)
               (0 + gcode ME code (tic r) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1))
-              (inBas i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1)) 1 -
+              (inBas i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1)) (1 : ℂ) -
             Pi.single (bas x₀ (ν₂ + b.1) (tic r)
               (0 + gcode ME code (tic r) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1))
-              (inBas i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1)) 1) -
+              (inBas i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1)) (1 : ℂ)) -
           (Pi.single (bas x₀ (ν₁ + b.1) (tic r)
               (0 + gcode ME code (tic r) (fill (fun _ ↦ Database.empty) i x₁ a))
-              (inBas i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1)) 1 -
+              (inBas i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1)) (1 : ℂ) -
             Pi.single (bas x₀ (ν₂ + b.1) (tic r)
               (0 + gcode ME code (tic r) (fill (fun _ ↦ Database.empty) i x₁ a))
-              (inBas i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1)) 1)) := by
+              (inBas i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b.1)) (1 : ℂ))) := by
       intro r
       rw [← Finset.sum_coe_sort, ← Finset.sum_subset (Finset.subset_univ _)]
       intro b _ hb
@@ -1116,7 +1116,7 @@ theorem prog_branch (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm)
   unfold prog
   simp only [QuantumRuntime.run₂_queryBind, DSubInstrument.branch_bind_apply_univ,
     Fintype.sum_unique]
-  simp only [QuantumRuntime.run₂_act_bind, DSubInstrument.branch_bind_apply_univ,
+  erw [QuantumRuntime.run₂_act_bind, DSubInstrument.branch_bind_apply_univ,
     Fintype.sum_unique]
   erw [QuantumRuntime.run₂_pure, SubInstrument.branch_pure_self, LinearMap.id_comp,
     DSubInstrument.branch_frame_apply, DSubInstrument.branch_ofKraus_apply,
@@ -1280,9 +1280,11 @@ theorem progMat_mulVec (i : Fin k) {x₁ x₀ : X} (tic : Y → TpIC k Cm)
   have hscalar : (Real.sqrt 2 : ℂ)⁻¹ * cellAmp Y * (Real.sqrt 2 : ℂ)⁻¹ =
       cellAmp Y * (1 / 2) := by
     linear_combination (cellAmp Y) * hhalf
+  rw [Finset.smul_sum, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [smul_smul, hscalar]
 
-set_option maxHeartbeats 400000 in
+set_option maxHeartbeats 800000 in
 /-- **Exact commutation error of the one-query witness.** -/
 theorem comError_prog_eq (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁)
     (tic : Y → TpIC k Cm) (htic : Function.Injective tic)
@@ -1357,8 +1359,6 @@ theorem comError_prog_eq (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁)
             EnvT k X Y Cm Z × (Fin k → Database X Y) → ℂ) -
           Pi.single (inBas i x₁ y₂, fun _ ↦ Database.empty) 1) := by
       simp only [ha₀, map_smul, map_sub, lift_single, Equiv.refl_symm, Equiv.refl_apply]
-      funext p
-      simp [Pi.single_apply, Pi.sub_apply, Pi.smul_apply]
     rw [ht]
   have hcom := comError_of_pure (compressedVCOracle k X Y) ME code PUnit.unit
     (progMat i x₁ x₀ tic y₁ ν₁ ν₂ ME code)
