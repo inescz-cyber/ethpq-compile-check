@@ -146,7 +146,8 @@ theorem foldlFrom_lt {α : Type} {n : Nat} (f : α → Fin n → α) (x : α) {i
     dite_eq_left h]
 theorem foldlFrom_self {α : Type} {n : Nat} (f : α → Fin n → α) (x : α) :
     foldlFrom n f x n = x := by
-  simp [foldlFrom]
+  simp only [foldlFrom, Nat.sub_self]
+  rfl
 theorem foldlFromAux_succ {α : Type} {n : Nat} (f : α → Fin (n + 1) → α) :
     ∀ (k : Nat) (x : α) (i : Nat), i + k ≤ n →
       foldlFromAux (n + 1) f k x (i + 1) =
@@ -724,8 +725,28 @@ open Lean Elab Command in
   let mut priv : Array Name := #[]
   for (name, _) in env.constants.toList do
     let s := name.toString
-    if s.contains "_arg_pusher" || s.contains "congr_simp" then
-      bad := bad.push name
     if s.startsWith "_private.Candidate" then
       priv := priv.push name
-  logInfo m!"NAMESPACE_AUDIT arg_pusher_or_congr_simp={bad} private_candidate={priv}"
+      if s.contains "_arg_pusher" || s.contains "congr_simp" then
+        bad := bad.push name
+  logInfo m!"NAMESPACE_AUDIT candidate_arg_pusher_or_congr_simp={bad} private_candidate={priv}"
+partial def canonSize : Lean.Expr → Nat
+  | .app f a => 7 + canonSize f + canonSize a
+  | .lam _ t b _ => 10 + canonSize t + canonSize b
+  | .forallE _ t b _ => 10 + canonSize t + canonSize b
+  | .letE _ t v b _ => 8 + canonSize t + canonSize v + canonSize b
+  | .const n lv => n.toString.length + (if lv.isEmpty then 0 else 3 + lv.length * 4)
+  | .bvar i => 1 + (toString i).length
+  | .sort _ => 8
+  | .lit (.natVal n) => (toString n).length
+  | .lit (.strVal s) => s.length + 2
+  | .proj n i e => 8 + n.toString.length + (toString i).length + canonSize e
+  | .mdata _ e => canonSize e
+  | _ => 4
+open Lean Elab Command in
+elab "#canon_size" n:ident : command => do
+  let env ← getEnv
+  match env.find? n.getId with
+  | some info => logInfo m!"CANON_BYTES_APPROX {10 + canonSize info.type}"
+  | none => logError m!"not found {n.getId}"
+#canon_size Contribution.result
