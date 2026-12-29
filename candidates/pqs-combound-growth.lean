@@ -1118,7 +1118,7 @@ theorem prog_branch (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm)
     Fintype.sum_unique]
   simp only [QuantumRuntime.run₂_act_bind, DSubInstrument.branch_bind_apply_univ,
     Fintype.sum_unique]
-  simp only [QuantumRuntime.run₂_pure, SubInstrument.branch_pure_self, LinearMap.id_comp,
+  erw [QuantumRuntime.run₂_pure, SubInstrument.branch_pure_self, LinearMap.id_comp,
     DSubInstrument.branch_frame_apply, DSubInstrument.branch_ofKraus_apply,
     MatrixMap.amplify_conj, hquery, ← MatrixMap.conj_mul]
   rfl
@@ -1209,7 +1209,7 @@ theorem queryMat_mulVec (i : Fin k) (x₁ : X) (y₁ y₂ : Y) :
             (Equiv.refl ((Σ p : Fin k ⊕ Unit, (extIn k X Y Cm Z p).carrier) × Unit) :
               EnvT k X Y Cm Z ≃ (Σ p : Fin k ⊕ Unit, (extIn k X Y Cm Z p).carrier) × Unit)
             (Fin k → Database X Y)))) *ᵥ _ = _
-    rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec]
+    simp only [← Matrix.mulVec_mulVec]
   rw [hstep1, Matrix.mulVec_sub, h1, h1]
   have h3 : (cohU ME code ⊗ₖ (1 : Matrix Unit Unit ℂ)) *ᵥ
         ((Pi.single ((⟨Sum.inl i, (x₁, y₁)⟩, fun _ ↦ Database.empty), ()) (1 : ℂ) :
@@ -1277,10 +1277,10 @@ theorem progMat_mulVec (i : Fin k) {x₁ x₀ : X} (tic : Y → TpIC k Cm)
     exact (smul_sub _ _ _).symm
   rw [hsum]
   simp only [← Finset.smul_sum, psi, smul_smul]
-  congr 1
-  rw [smul_smul, smul_smul]
-  congr 1
-  linear_combination (cellAmp Y) * hhalf
+  have hscalar : (Real.sqrt 2 : ℂ)⁻¹ * cellAmp Y * (Real.sqrt 2 : ℂ)⁻¹ =
+      cellAmp Y * (1 / 2) := by
+    linear_combination (cellAmp Y) * hhalf
+  rw [smul_smul, hscalar]
 
 set_option maxHeartbeats 400000 in
 /-- **Exact commutation error of the one-query witness.** -/
@@ -1351,11 +1351,15 @@ theorem comError_prog_eq (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁)
     change kroneckerMap (fun x1 x2 ↦ x1 * x2) (vecMulVec a₀ (star a₀))
         (Matrix.single (fun _ ↦ Database.empty) (fun _ ↦ Database.empty) (1 : ℂ)) = _
     rw [vecMulVec_kronecker_single]
-    congr 1
-    · simp only [ha₀, map_smul, map_sub, lift_single, Equiv.refl_symm, Equiv.refl_apply]
-    · simp only [ha₀, map_smul, map_sub, lift_single, Equiv.refl_symm, Equiv.refl_apply,
-        Pi.star_def, star_smul, star_sub, Pi.single_apply]
-      congr 1 <;> simp
+    have ht : lift (Equiv.refl _) (fun _ ↦ Database.empty) a₀ =
+        (Real.sqrt 2 : ℂ)⁻¹ • ((Pi.single (inBas (Cm := Cm) (Z := Z) i x₁ y₁,
+              fun _ ↦ Database.empty) (1 : ℂ) :
+            EnvT k X Y Cm Z × (Fin k → Database X Y) → ℂ) -
+          Pi.single (inBas i x₁ y₂, fun _ ↦ Database.empty) 1) := by
+      simp only [ha₀, map_smul, map_sub, lift_single, Equiv.refl_symm, Equiv.refl_apply]
+      funext p
+      simp [Pi.single_apply, Pi.sub_apply, Pi.smul_apply]
+    rw [ht]
   have hcom := comError_of_pure (compressedVCOracle k X Y) ME code PUnit.unit
     (progMat i x₁ x₀ tic y₁ ν₁ ν₂ ME code)
     (prog_branch ME code i x₁ x₀ tic htic y₁ ν₁ ν₂ hν)
