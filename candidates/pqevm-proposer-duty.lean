@@ -308,8 +308,11 @@ private theorem duties_eq_of_run {x y : ForkedBeaconState preset} {epoch : Epoch
         (getValidator_eq_ok_iff.mp hvalidator)
     have hcurrentOk : getValidator y.state proposer = .ok current :=
       getValidator_eq_ok_iff.mpr hcurrent
-    have hnotY : ¬(.pq ≤ y.fork) :=
-      fun h => (lt_irrefl _ (lt_of_le_of_lt h before)).elim
+    have hnotY : ¬(.pq ≤ y.fork) := by
+      intro h
+      change Fork.pq.ctorIdx ≤ y.fork.ctorIdx at h
+      change y.fork.ctorIdx < Fork.pq.ctorIdx at before
+      omega
     have hnotX : ¬(.pq ≤ x.fork) :=
       fun h => hnotY (Nat.le_trans h (fork_le_of_chainSteps run.chainSteps))
     cases hadd : Uint64.addChecked start offset.toUInt64 with
