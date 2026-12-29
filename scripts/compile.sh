@@ -83,6 +83,14 @@ if [ "$CANDIDATE" = "pqtheory-specialization-sharp" ]; then
     CODE=$?
     echo "--- candidate exit=$CODE" | tee -a "$LOG"
   fi
+elif [ "$CANDIDATE" = "pqs-rway-spike" ]; then
+  echo "=== build VCVio.OracleComp.QueryTracking.Birthday" | tee -a "$LOG"
+  timeout 3600 lake build VCVio.OracleComp.QueryTracking.Birthday >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- rway-spike-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
+  fi
 elif [ "$CANDIDATE" = "pqtheory-printed-sufficiency" ]; then
   echo "=== isolated ArkLib@08dd9464 build SubspaceDesign" | tee -a "$LOG"
   rm -rf /tmp/arklib-pin
