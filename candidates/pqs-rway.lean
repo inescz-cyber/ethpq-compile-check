@@ -487,7 +487,7 @@ private theorem hitEv {α : Type} (z : α × QueryLog (Fin n →ₒ Fin M))
   rw [List.getElem?_eq_some_iff] at hlog
   obtain ⟨hklen, hentry⟩ := hlog
   exact Finset.mem_image.mpr ⟨⟨k, hklen⟩, Finset.mem_filter.mpr
-    ⟨Finset.mem_univ _, by rw [← hentry]⟩, rfl⟩
+    ⟨Finset.mem_univ _, congrArg Sigma.snd hentry⟩, rfl⟩
 
 private theorem evIff (hn : 0 < n)
     (z : Unit × QueryLog (Fin n →ₒ Fin M))
