@@ -314,7 +314,7 @@ private theorem specExact {code : ByteArray} {system revert size m n p : Nat}
     rw [hp]
     by_cases hm : U256.toBeBytes 0 ∈
         substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
-      simp [AccessKind.of, hm]
+      simp_all [AccessKind.of]
   refine SpecG.seq (sloadG (code := code) (pc := 29) (gas := gas - 26) (key := 0)
     (rest := [BitVec.ofNat 256 17]) (Nat.le_trans (by decide) hfork)
     (by evm_code [hb, hl, ne_eq, Nat.reduceEqDiff, not_false_eq_true, FEE_PATH_NUMBER])
