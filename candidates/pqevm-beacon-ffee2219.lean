@@ -402,14 +402,14 @@ private theorem specExact (hfork : .shapella ≤ fork)
               (rootSlot (loadWord message.calldata 0 32)) ∈
               substate.accessedStorageKeys.getD message.currentTarget ∅)
               then 2100 else 100) ≤ gas := hsucc
-        set p := (if decide (¬ U256.toBeBytes
+        generalize hp : (if decide (¬ U256.toBeBytes
               (timestampSlot (loadWord message.calldata 0 32)) ∈
               substate.accessedStorageKeys.getD message.currentTarget ∅)
-              then 2100 else 100) with hp
-        set q := (if decide (¬ U256.toBeBytes
+              then 2100 else 100) = p
+        generalize hq : (if decide (¬ U256.toBeBytes
               (rootSlot (loadWord message.calldata 0 32)) ∈
               substate.accessedStorageKeys.getD message.currentTarget ∅)
-              then 2100 else 100) with hq
+              then 2100 else 100) = q
         rw [← hG]
         omega
       · have hc : equal (state.getStorage message.currentTarget
