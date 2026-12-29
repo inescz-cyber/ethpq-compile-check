@@ -478,7 +478,9 @@ private theorem hitEv {α : Type} (z : α × QueryLog (Fin n →ₒ Fin M))
   refine ⟨u, ?_⟩
   simp only [Pi.zero_apply, zero_add]
   rw [← hlen, ← cardPos z.2 u, ← List.toFinset_card_of_nodup hnd]
-  refine le_trans (Finset.card_le_card ?_) Finset.card_image_le
+  refine le_trans (Finset.card_le_card (t := (Finset.univ.filter
+    (fun k : Fin z.2.length => (z.2[k.val]'k.isLt).2 = u)).image Fin.val) ?_)
+    (Finset.card_image_le (f := Fin.val))
   intro k hk
   rw [List.mem_toFinset] at hk
   obtain ⟨t, hlog⟩ := hmatch k hk
@@ -533,10 +535,10 @@ private theorem evIff (hn : 0 < n)
       obtain ⟨hklen, ht⟩ := ht
       obtain ⟨hllen, hs⟩ := hs
       have htv : t.val = k := by
-        have h1 : t = (z.2[k]'hklen).1 := by rw [← ht]
+        have h1 : t = (z.2[k]'hklen).1 := (congrArg Sigma.fst ht).symm
         rw [h1, hfst k hklen]
       have hsv : s.val = l := by
-        have h1 : s = (z.2[l]'hllen).1 := by rw [← hs]
+        have h1 : s = (z.2[l]'hllen).1 := (congrArg Sigma.fst hs).symm
         rw [h1, hfst l hllen]
       exact hkl (by rw [← htv, ← hsv, hts])
 
@@ -607,3 +609,23 @@ theorem result (M n r : ℕ) [UniformAnswerMeasure (Fin n →ₒ Fin M)]
 end Contribution
 
 #print axioms Contribution.result
+partial def canonSize : Lean.Expr → Nat
+  | .app f a => 7 + canonSize f + canonSize a
+  | .lam _ t b _ => 10 + canonSize t + canonSize b
+  | .forallE _ t b _ => 10 + canonSize t + canonSize b
+  | .letE _ t v b _ => 8 + canonSize t + canonSize v + canonSize b
+  | .const n lv => n.toString.length + (if lv.isEmpty then 0 else 3 + lv.length * 4)
+  | .bvar i => 1 + (toString i).length
+  | .sort _ => 8
+  | .lit (.natVal n) => (toString n).length
+  | .lit (.strVal s) => s.length + 2
+  | .proj n i e => 8 + n.toString.length + (toString i).length + canonSize e
+  | .mdata _ e => canonSize e
+  | _ => 4
+open Lean Elab Command in
+elab "#canon_size" n:ident : command => do
+  let env ← getEnv
+  match env.find? n.getId with
+  | some info => logInfo m!"CANON_TYPE {10 + canonSize info.type} CANON_VALUE {match info.value? with | some v => canonSize v | none => 0}"
+  | none => logError m!"not found {n.getId}"
+#canon_size Contribution.result
