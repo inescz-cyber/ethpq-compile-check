@@ -308,12 +308,19 @@ private theorem specExact {code : ByteArray} {system revert size m n p : Nat}
     not_false_eq_true, FEE_PATH_NUMBER]
   evm_stepG [hb, hl, hc.push1, hc.push23, hc.push26, ne_eq, Nat.reduceEqDiff,
     not_false_eq_true, FEE_PATH_NUMBER]
+  have hcost : (if AccessKind.of (U256.toBeBytes 0)
+        (substate.accessedStorageKeys.getD message.currentTarget ∅) =
+        AccessKind.cold then 2100 else 100) = p := by
+    rw [hp]
+    by_cases hm : U256.toBeBytes 0 ∈
+        substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
+      simp [AccessKind.of, hm]
   refine SpecG.seq (sloadG (code := code) (pc := 29) (gas := gas - 26) (key := 0)
     (rest := [BitVec.ofNat 256 17]) (Nat.le_trans (by decide) hfork)
     (by evm_code [hb, hl, ne_eq, Nat.reduceEqDiff, not_false_eq_true, FEE_PATH_NUMBER])
     (by evm_code [hb, hl, ne_eq, Nat.reduceEqDiff, not_false_eq_true, FEE_PATH_NUMBER]) rfl
-    (by rw [← hp]; omega) hpure) ?_
-  rw [← hp]
+    (by rw [hcost]; omega) hpure) ?_
+  rw [hcost]
   change SpecG fork (At code message 30
     (storageOf state message.currentTarget 0 :: [BitVec.ofNat 256 17]) _ _ _ _ _) _
   generalize hx : storageOf state message.currentTarget 0 = x at hfits hn hg1 hg2 hg3 hg4 ⊢
@@ -584,24 +591,78 @@ end Contribution
 
 #print axioms Contribution.result
 
-open Lean in
-partial def canonSize : Expr -> Nat
-  | .app f a => 7 + canonSize f + canonSize a
-  | .lam _ t b _ => 10 + canonSize t + canonSize b
-  | .forallE _ t b _ => 10 + canonSize t + canonSize b
-  | .letE _ t v b _ => 8 + canonSize t + canonSize v + canonSize b
-  | .const n lv => n.toString.length + (if lv.isEmpty then 0 else 3 + lv.length * 4)
-  | .bvar i => 1 + (toString i).length
-  | .sort _ => 8
-  | .lit (.natVal n) => (toString n).length
-  | .lit (.strVal s) => s.length + 2
-  | .proj n i e => 8 + n.toString.length + (toString i).length + canonSize e
-  | .mdata _ e => canonSize e
-  | _ => 4
-open Lean Elab Command in
-elab "#canon_size" n:ident : command => do
-  let env <- getEnv
-  match env.find? n.getId with
-  | some info => logInfo m!"CANON_BYTES_APPROX {10 + canonSize info.type}"
-  | none => logError m!"not found {n.getId}"
-#canon_size Contribution.result
+namespace MeasureAux
+open Lean
+def renderLevel : Level → String
+  | .zero => "0"
+  | .succ l => "(succ " ++ renderLevel l ++ ")"
+  | .max a b => "(max " ++ renderLevel a ++ " " ++ renderLevel b ++ ")"
+  | .imax a b => "(imax " ++ renderLevel a ++ " " ++ renderLevel b ++ ")"
+  | .param _ => "u0"
+  | .mvar _ => "u0"
+def biStr : BinderInfo → String
+  | .default => "default" | .implicit => "implicit"
+  | .strictImplicit => "strictImplicit" | .instImplicit => "instImplicit"
+def render : Expr → String
+  | .bvar i => "#" ++ toString i
+  | .fvar _ => "fvar"
+  | .mvar _ => "mvar"
+  | .sort l => "(Sort " ++ renderLevel l ++ ")"
+  | .const n ls => n.toString ++ (if ls.isEmpty then "" else ".{" ++ String.intercalate "," (ls.map renderLevel) ++ "}")
+  | .app f a => "(app " ++ render f ++ " " ++ render a ++ ")"
+  | .lam _ t b bi => "(lambda " ++ render t ++ " " ++ render b ++ " " ++ biStr bi ++ ")"
+  | .forallE _ t b bi => "(forall " ++ render t ++ " " ++ render b ++ " " ++ biStr bi ++ ")"
+  | .letE _ t v b _ => "(let " ++ render t ++ " " ++ render v ++ " " ++ render b ++ " default)"
+  | .lit (.natVal n) => toString n
+  | .lit (.strVal s) => toString (repr s)
+  | .mdata _ e => render e
+  | .proj n i e => "(proj " ++ n.toString ++ " " ++ toString i ++ " " ++ render e ++ ")"
+def consts : Expr → List Name
+  | .const n _ => [n]
+  | .app f a => consts f ++ consts a
+  | .lam _ t b _ => consts t ++ consts b
+  | .forallE _ t b _ => consts t ++ consts b
+  | .letE _ t v b _ => consts t ++ consts v ++ consts b
+  | .mdata _ e => consts e
+  | .proj n _ e => n :: consts e
+  | _ => []
+end MeasureAux
+
+open Lean Elab Command MeasureAux in
+elab "#measure" : command => do
+  let env ← getEnv
+  let isLocal (n : Name) : Bool := (n.toString.splitOn "Contribution").length > 1
+  let some info := env.find? `Contribution.result | throwError "no result"
+  let thmStr := "theorem : " ++ render info.type
+  let mut total := thmStr.length
+  let mut seen : List Name := []
+  let mut queue : List Name := (consts info.type).filter isLocal
+  let mut report := "MEASURE theorem=" ++ toString thmStr.length ++ "\n"
+  while !queue.isEmpty do
+    let n := queue.head!
+    queue := queue.tail!
+    if !seen.contains n then
+      seen := n :: seen
+      match env.find? n with
+      | none => report := report ++ "MEASURE missing " ++ n.toString ++ "\n"
+      | some ci =>
+        let mut s := "\n" ++ n.toString ++ " : " ++ render ci.type
+        let mut refs := consts ci.type
+        match ci with
+        | .defnInfo d => s := s ++ " := " ++ render d.value; refs := refs ++ consts d.value
+        | .inductInfo d =>
+          for c in d.ctors do queue := c :: queue
+          queue := (n ++ `rec) :: queue
+        | .recInfo d =>
+          for r in d.rules do
+            s := s ++ "\nrule " ++ r.ctor.toString ++ " := " ++ render r.rhs
+            refs := refs ++ consts r.rhs
+        | _ => pure ()
+        total := total + s.length
+        report := report ++ "MEASURE def " ++ n.toString ++ "=" ++ toString s.length ++ "\n"
+        for r in refs do
+          if isLocal r && !seen.contains r then queue := r :: queue
+  report := report ++ "MEASURE total=" ++ toString total ++ " limit=32768"
+  logInfo report
+
+#measure
