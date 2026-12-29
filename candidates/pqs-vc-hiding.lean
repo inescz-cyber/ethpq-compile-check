@@ -91,7 +91,7 @@ private lemma simOf_makesAtMostQueries (ℓ : ℕ) (hℓ : 1 ≤ ℓ) :
     intro _
     exact Nat.one_pos
   · intro r _
-    by_cases h : Q.card = r.val ∧ (⟨0, hℓ⟩ : Fin ℓ) ∉ Q <;> simp only [h, ite_true, ite_false]
+    by_cases h : Q.card = r.val ∧ (⟨0, hℓ⟩ : Fin ℓ) ∉ Q <;> simp only [h, ite_false]
     · refine isQueryBoundP_bind (n := 0) (m := 0) ?_ ?_
       · exact (isQueryBoundP_congr_pred (fun t => by cases t <;> simp)).mpr
           (isQueryBoundP_liftM_isRight _)
@@ -110,7 +110,7 @@ private lemma advOf_makesAtMostQueries (ℓ : ℕ) (hℓ : 1 ≤ ℓ) :
       intro _
       exact Nat.one_pos
     · intro r _
-      by_cases hr : r.val < ℓ <;> simp only [hr, dite_eq_left, dite_eq_right]
+      by_cases hr : r.val < ℓ <;> simp only [hr, dite_eq_left]
       · exact isQueryBoundP_pure _ _ _
       · exact isQueryBoundP_pure _ _ _
   · intro c _
@@ -127,21 +127,24 @@ private lemma attainOf_makesAtMostQueries (ℓ q : ℕ) (hq : q < ℓ) :
 private lemma attainOf_opensExactly (ℓ q : ℕ) (hq : q < ℓ) :
     (attainOf ℓ q hq).OpensExactly q := by
   intro c hc
-  rw [show (attainOf ℓ q hq).choose = pure (fun _ => true, QOf ℓ q hq, ()) from rfl,
-    support_pure, Set.mem_singleton_iff] at hc
-  obtain rfl := hc
+  have hc' : c = (fun _ => true, QOf ℓ q hq, ()) := by simpa [attainOf] using hc
+  subst hc'
   exact card_QOf ℓ q hq
 
 /-- Averaging over a uniform `Fin (ℓ + 1)` sample. -/
 private lemma lintegral_uniformFin (ℓ : ℕ) (f : Fin (ℓ + 1) → ℝ≥0∞) :
     ∫⁻ r, f r ∂𝒟[($ᵗ Fin (ℓ + 1) : ProbComp (Fin (ℓ + 1)))] =
       ((ℓ + 1 : ℝ≥0∞))⁻¹ * ∑ r, f r := by
-  sorry
+  rw [SampleableType.evalDist_uniformSample,
+    ProbabilityTheory.lintegral_uniformOn_univ]
+  simp [div_eq_inv_mul, mul_comm]
 
 /-- Averaging over a uniform `Bool` sample. -/
 private lemma lintegral_uniformBool (f : Bool → ℝ≥0∞) :
     ∫⁻ b, f b ∂𝒟[($ᵗ Bool : ProbComp Bool)] = (f true + f false) / 2 := by
-  sorry
+  rw [SampleableType.evalDist_uniformSample,
+    ProbabilityTheory.lintegral_uniformOn_univ, Fintype.sum_bool]
+  simp [add_comm]
 
 /-- Presampling the single oracle answer: running a computation in the random
 oracle model either uses the cached answer, or averages over the uniform
@@ -158,26 +161,15 @@ private lemma presample (ℓ : ℕ)
   | pure x =>
     cases hc : cache.toFn () with
     | some r =>
-      simp [simulateQ_pure, StateT.run']
+      simp [simulateQ_pure, StateT.run', StateT.run_pure]
     | none =>
       have hsum : ∑ _r : Fin (ℓ + 1), 𝒟[(pure x : ProbComp Bool)] {true} =
           (ℓ + 1 : ℝ≥0∞) * 𝒟[(pure x : ProbComp Bool)] {true} := by
         rw [Finset.sum_const, Finset.card_univ]
         simp [nsmul_eq_mul]
-      simp only [hc, simulateQ_pure, StateT.run', map_pure]
-      rw [Finset.sum_congr rfl (fun r _ => rfl : ∀ r ∈ Finset.univ,
-        𝒟[simulateQ (fixedOracleImpl (fun _ => r)) (pure x : OracleComp
-          (unifSpec + (Unit →ₒ Fin (ℓ + 1))) Bool)] {true} =
-          𝒟[(pure x : ProbComp Bool)] {true})]
+      simp only [simulateQ_pure, StateT.run', StateT.run_pure, map_pure]
       rw [hsum, ← mul_assoc,
-        ENNReal.inv_mul_cancel (by exact_mod_cast Nat.succ_ne_zero ℓ)
-          (ENNReal.natCast_ne_top _), one_mul]
+        ENNReal.inv_mul_cancel (by simp) (ENNReal.natCast_ne_top _), one_mul]
   | query_bind t k ih =>
     sorry
 end Contribution
-
-#check @SampleableType.evalDist_uniformSample
-#check @ProbComp.lintegral_evalDist_uniformFin
-#check @OracleComp.evalDist_query_uniform
-#check @ProbabilityTheory.lintegral_uniformOn_univ
-#check @MeasureTheory.lintegral_uniformOn_univ
