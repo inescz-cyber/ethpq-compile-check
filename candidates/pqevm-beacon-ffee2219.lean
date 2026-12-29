@@ -360,13 +360,20 @@ private theorem specExact (hfork : .shapella ≤ fork)
         refine halted_gas ?_ hh
         rw [rootPrice_insert]
         simp only [inputWord] at hsucc hG ⊢
-        by_cases hc1 : U256.toBeBytes
-            (timestampSlot (loadWord message.calldata 0 32)) ∉
-            substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
-          by_cases hc2 : U256.toBeBytes
-              (rootSlot (loadWord message.calldata 0 32)) ∉
+        have ets : (if AccessKind.of
+              (U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32)))
+              (substate.accessedStorageKeys.getD message.currentTarget ∅) = .cold
+              then 2100 else 100) =
+            (if decide (U256.toBeBytes
+              (timestampSlot (loadWord message.calldata 0 32)) ∉
+              substate.accessedStorageKeys.getD message.currentTarget ∅)
+              then 2100 else 100) := by
+          by_cases h : U256.toBeBytes
+              (timestampSlot (loadWord message.calldata 0 32)) ∈
               substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
-            simp [AccessKind.of, hc1, hc2] at hsucc hG ⊢ <;> omega
+            simp [AccessKind.of, h]
+        rw [ets] at hG
+        omega
       · have hc : equal (state.getStorage message.currentTarget
             (U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32))))
             (loadWord message.calldata 0 32) = 0 := by
