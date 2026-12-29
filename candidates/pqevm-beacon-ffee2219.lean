@@ -395,11 +395,10 @@ private theorem specExact (hfork : .shapella ≤ fork)
               (rootSlot (inputWord message.calldata)) ∉
               substate.accessedStorageKeys.getD message.currentTarget ∅)
               then 2100 else 100) := by split <;> omega
-        rw [show inputWord message.calldata = inputWord message.calldata from rfl]
         omega
       · have hc : equal (state.getStorage message.currentTarget
-            (U256.toBeBytes (timestampSlot (inputWord message.calldata))))
-            (inputWord message.calldata) = 0 := by
+            (U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32))))
+            (loadWord message.calldata 0 32) = 0 := by
           simp [equal, storageOf, inputWord] at hm ⊢; simp [hm]
         evm_stepG [CODE, CODE_NUMBER]
         refine SpecG.consequence (revertExact (pc := 57)
