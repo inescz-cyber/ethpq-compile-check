@@ -969,24 +969,26 @@ private lemma projH_residSlice {K : Type*} [Field K]
             + (if d = r1 x + 1 then w (x, 1) k else 0)) := by
     intro x
     split_ifs <;> simp_all [Hm, Im] <;> ring
-  rw [Finset.sum_congr rfl (fun x _ => hterm x), Finset.sum_add_distrib, add_comm]
-  congr 1
-  by_cases hd : d = r1 k
-  · rw [ite_eq_left hd, Finset.sum_eq_single k]
-    · rw [ite_eq_left hd, ite_eq_left rfl]
-    · intro x _ hx
+  have hshared_sum : (if d = r1 k then (1 : K) else 0)
+      = ∑ x : Fin 5, (if d = r1 x then (if k = x then (1 : K) else 0) else 0) := by
+    by_cases hd : d = r1 k
+    · rw [ite_eq_left hd, Finset.sum_eq_single k]
+      · rw [ite_eq_left hd, ite_eq_left rfl]
+      · intro x _ hx
+        split_ifs with h1 h2
+        · exact absurd h2.symm hx
+        · rfl
+        · rfl
+      · intro hc; exact absurd (Finset.mem_univ k) hc
+    · rw [ite_eq_right hd]
+      apply Finset.sum_eq_zero
+      intro x _
       split_ifs with h1 h2
-      · exact absurd h2.symm hx
+      · exact absurd (h1.trans (by rw [h2])) hd
       · rfl
       · rfl
-    · intro hc; exact absurd (Finset.mem_univ k) hc
-  · rw [ite_eq_right hd]
-    apply Finset.sum_eq_zero
-    intro x _
-    split_ifs with h1 h2
-    · exact absurd (h1.trans (by rw [h2])) hd
-    · rfl
-    · rfl
+  rw [Finset.sum_congr rfl (fun x _ => hterm x), Finset.sum_add_distrib,
+    ← hshared_sum]
 
 private lemma projG_residSlice {K : Type*} [Field K]
     (w : (Fin 5 × Fin 4) → Fin 5 → K) (d : Fin 64) :
@@ -1029,24 +1031,27 @@ private lemma projG_residSlice {K : Type*} [Field K]
             + w (x, 3) k else 0) := by
     intro x
     split_ifs <;> simp_all [Gm, Jm] <;> ring
-  rw [Finset.sum_congr rfl (fun x _ => hterm x), Finset.sum_add_distrib, add_comm]
-  congr 1
-  by_cases hd : d = r2 k + 1
-  · rw [ite_eq_left hd, Finset.sum_eq_single k]
-    · rw [ite_eq_left hd, ite_eq_left rfl]
-    · intro x _ hx
+  have hshared_sum : (if d = r2 k + 1 then (1 : K) else 0)
+      = ∑ x : Fin 5,
+          (if d = r2 x + 1 then (if k = x then (1 : K) else 0) else 0) := by
+    by_cases hd : d = r2 k + 1
+    · rw [ite_eq_left hd, Finset.sum_eq_single k]
+      · rw [ite_eq_left hd, ite_eq_left rfl]
+      · intro x _ hx
+        split_ifs with h1 h2
+        · exact absurd h2.symm hx
+        · rfl
+        · rfl
+      · intro hc; exact absurd (Finset.mem_univ k) hc
+    · rw [ite_eq_right hd]
+      apply Finset.sum_eq_zero
+      intro x _
       split_ifs with h1 h2
-      · exact absurd h2.symm hx
+      · exact absurd (h1.trans (by rw [h2])) hd
       · rfl
       · rfl
-    · intro hc; exact absurd (Finset.mem_univ k) hc
-  · rw [ite_eq_right hd]
-    apply Finset.sum_eq_zero
-    intro x _
-    split_ifs with h1 h2
-    · exact absurd (h1.trans (by rw [h2])) hd
-    · rfl
-    · rfl
+  rw [Finset.sum_congr rfl (fun x _ => hterm x), Finset.sum_add_distrib,
+    ← hshared_sum]
 
 private lemma projH_residSlice_r1 {K : Type*} [Field K]
     (w : (Fin 5 × Fin 4) → Fin 5 → K) (x : Fin 5) :
@@ -1240,8 +1245,8 @@ private lemma range_comb {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
   · apply Submodule.span_le.mpr
     rintro _ ⟨i, rfl⟩
-    refine ⟨Pi.single i 1, ?_⟩
-    show (∑ j, Pi.single i (1 : K) j • v j) = v i
+    refine ⟨(Pi.single i (1 : K) : ι → K), ?_⟩
+    show (∑ j, (Pi.single i (1 : K) : ι → K) j • v j) = v i
     rw [Finset.sum_eq_single i]
     · simp
     · intro j _ hj
@@ -1254,21 +1259,21 @@ private lemma finrank_span_le_card {K V ι : Type*} [Field K] [AddCommGroup V]
   rw [← range_comb]
   calc Module.finrank K (LinearMap.range (comb v))
       ≤ Module.finrank K (ι → K) := LinearMap.finrank_range_le _
-    _ = Fintype.card ι := Module.finrank_pi
+    _ = Fintype.card ι := Module.finrank_pi K
 
 private lemma finrank_mono_sub {K V : Type*} [Field K] [AddCommGroup V]
     [Module K V] {p q : Submodule K V} (h : p ≤ q) :
     Module.finrank K p ≤ Module.finrank K q :=
-  LinearMap.finrank_le_finrank_of_injective (Submodule.inclusion h)
+  LinearMap.finrank_le_finrank_of_injective (f := Submodule.inclusion h)
     (fun a b hab => Subtype.ext (congrArg Subtype.val hab))
 
 private lemma comb_Hm_apply {K : Type*} [Field K]
     (w : (Fin 5 × Fin 4) → Fin 5 → K) (α : Fin 5 → K) (k j : Fin 5) :
     comb (Hm w) α k j = α k + α j * w (j, 0) k := by
   classical
-  show (∑ x : Fin 5, α x • Hm w x) k j = _
+  show (∑ x : Fin 5, (α x : K) • Hm w x) k j = _
   rw [Finset.sum_apply, Finset.sum_apply]
-  have hterm : ∀ x : Fin 5, (α x • Hm w x) k j
+  have hterm : ∀ x : Fin 5, ((α x : K) • Hm w x) k j
       = (if k = x then α k else 0)
         + (if j = x then α j * w (j, 0) k else 0) := by
     intro x
@@ -1349,7 +1354,7 @@ private lemma finrank_span_Hm_ge {K : Type*} [Field K]
             finrank_mono_sub hle
         _ = 1 := finrank_span_singleton hαne
   have hnull := LinearMap.finrank_range_add_finrank_ker (comb (Hm w))
-  rw [range_comb] at hnull
+  rw [range_comb (K := K) (v := Hm w)] at hnull
   have hdom : Module.finrank K (Fin 5 → K) = 5 := by simp
   omega
 
@@ -1537,7 +1542,7 @@ private lemma lower30_field {K : Type*} [Field K] (n : ℕ)
   have hker_ne : LinearMap.ker (comb (Hm w)) ≠ ⊥ := by
     intro hbot
     have hnull := LinearMap.finrank_range_add_finrank_ker (comb (Hm w))
-    rw [range_comb, hspanH_eq, hLH4, hbot] at hnull
+    rw [range_comb (K := K) (v := Hm w), hspanH_eq, hLH4, hbot] at hnull
     simp at hnull
   obtain ⟨u, humem, hune⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker_ne
   have huentry : ∀ k j : Fin 5, u k + u j * w (j, 0) k = 0 := by
@@ -1570,7 +1575,7 @@ private lemma lower30_field {K : Type*} [Field K] (n : ℕ)
     have hproj : projH (fun k ay => F t.1 k * g t.1 ay) ∈ LH w :=
       projH_Lspan_le w (Submodule.mem_map_of_mem htL)
     rw [← hspanH_eq] at hproj
-    rw [← range_comb] at hproj
+    rw [← range_comb (K := K) (v := Hm w)] at hproj
     obtain ⟨α, hα⟩ := hproj
     have hentry : ∀ k j : Fin 5,
         F t.1 k * g t.1 (false, j)
