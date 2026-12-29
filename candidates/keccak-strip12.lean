@@ -1586,8 +1586,7 @@ private lemma lower30_field {K : Type*} [Field K] (n : ℕ)
       have h0' : α k + α j * w (j, 0) k
           = F t.1 k * g t.1 (false, j) := h0
       show F t.1 k * g t.1 (false, j) = _
-      rw [← h0', hw_eq k j, mul_sub, mul_div_cancel₀ _ (hu_ne k),
-        mul_div_assoc]
+      rw [← h0', hw_eq k j, mul_sub, mul_div_cancel₀ _ (hu_ne k)]
       ring
     intro k j
     by_cases hγ : ∀ a b : Fin 5, α a / u a = α b / u b
