@@ -570,21 +570,19 @@ private theorem hit_of_event {α : Type} (z : α × QueryLog (Fin n →ₒ Fin M
         (∀ k ∈ ks, k < z.2.length) ∧
         (∀ k ∈ ks, ∀ l ∈ ks, k ≠ l → ∀ (hk : k < z.2.length)
           (hl : l < z.2.length), (z.2[k]'hk).1 ≠ (z.2[l]'hl).1) ∧
-        ∃ (t₀ : Fin n) (u₀ : Fin M), ∀ k ∈ ks,
-          ∃ (t : Fin n) (v : Fin M),
-            z.2[k]? = some (⟨t, v⟩ : (i : Fin n) × Fin M) ∧ HEq u₀ v) :
+        ∃ u : Fin M, ∀ k ∈ ks, ∃ t : Fin n,
+              z.2[k]? = some (⟨t, u⟩ : (i : Fin n) × Fin M)) :
     Hit r 0 z.2 := by
-  obtain ⟨ks, hlen, hnd, hlt, -, t₀, u₀, hmatch⟩ := hz
-  refine ⟨u₀, ?_⟩
+  obtain ⟨ks, hlen, hnd, hlt, -, u, hmatch⟩ := hz
+  refine ⟨u, ?_⟩
   simp only [Pi.zero_apply, zero_add]
   rw [← hlen]
-  refine hit_of_positions z.2 ks hnd u₀ fun k hk => ?_
-  obtain ⟨t, v, hlog, hheq⟩ := hmatch k hk
+  refine hit_of_positions z.2 ks hnd u fun k hk => ?_
+  obtain ⟨t, hlog⟩ := hmatch k hk
   refine ⟨hlt k hk, ?_⟩
   rw [List.getElem?_eq_getElem (hlt k hk)] at hlog
   have hentry := Option.some.inj hlog
   rw [hentry]
-  exact (eq_of_heq hheq).symm
 
 /-- On the attainment program's traces, the collision event is exactly the
 profile hit. -/
@@ -595,9 +593,8 @@ private theorem event_iff_hit_of_progList (hn : 0 < n)
         (∀ k ∈ ks, k < z.2.length) ∧
         (∀ k ∈ ks, ∀ l ∈ ks, k ≠ l → ∀ (hk : k < z.2.length)
           (hl : l < z.2.length), (z.2[k]'hk).1 ≠ (z.2[l]'hl).1) ∧
-        ∃ (t₀ : Fin n) (u₀ : Fin M), ∀ k ∈ ks,
-          ∃ (t : Fin n) (v : Fin M),
-            z.2[k]? = some (⟨t, v⟩ : (i : Fin n) × Fin M) ∧ HEq u₀ v) ↔
+        ∃ u : Fin M, ∀ k ∈ ks, ∃ t : Fin n,
+              z.2[k]? = some (⟨t, u⟩ : (i : Fin n) × Fin M)) ↔
       Hit r 0 z.2 := by
   constructor
   · exact hit_of_event z
@@ -609,7 +606,7 @@ private theorem event_iff_hit_of_progList (hn : 0 < n)
     rw [← card_positions_eq_filter_length z.2 v] at hv
     obtain ⟨S, hSsub, hScard⟩ := Finset.exists_subset_card_eq hv
     refine ⟨Finset.sort (S.image Fin.val) (· ≤ ·), ?_,
-      Finset.sort_nodup _ _, ?_, ?_, ⟨0, by omega⟩, v, ?_⟩
+      Finset.sort_nodup _ _, ?_, ?_, v, ?_⟩
     · rw [Finset.length_sort,
         Finset.card_image_of_injOn (fun a _ b _ hab => Fin.ext hab), hScard]
     · intro k hk
@@ -634,7 +631,7 @@ private theorem event_iff_hit_of_progList (hn : 0 < n)
       obtain ⟨j, hjS, rfl⟩ := Finset.mem_image.mp hk
       have hkout : (z.2[j.val]'j.isLt).2 = v :=
         (Finset.mem_filter.mp (hSsub hjS)).2
-      refine ⟨(z.2[j.val]'j.isLt).1, v, ?_, HEq.rfl⟩
+      refine ⟨(z.2[j.val]'j.isLt).1, ?_⟩
       rw [List.getElem?_eq_getElem j.isLt]
       congr 1
       exact Sigma.ext rfl (by simpa using hkout)
@@ -643,69 +640,70 @@ private theorem event_iff_hit_of_progList (hn : 0 < n)
 `n ≥ r + 1`, the occupancy ratio is the exact adaptive maximum, attained
 by querying distinct inputs, and is strictly below the union bound of
 #4805. -/
-
-theorem resultA (M n r : ℕ) [UniformAnswerMeasure (Fin n →ₒ Fin M)] (hM : 1 ≤ M) (hr : 3 ≤ r) (hn : r + 1 ≤ n)
+theorem result (M n r : ℕ) [UniformAnswerMeasure (Fin n →ₒ Fin M)]
+    (hM : 1 ≤ M) (hr : 3 ≤ r) (hn : r + 1 ≤ n)
     (P : Unit × QueryLog (Fin n →ₒ Fin M) → Prop)
     (hP : ∀ z, P z ↔ ∃ ks : List ℕ, ks.length = r ∧ ks.Nodup ∧ (∀ k ∈ ks, k < z.2.length) ∧
             (∀ k ∈ ks, ∀ l ∈ ks, k ≠ l → ∀ (hk : k < z.2.length)
               (hl : l < z.2.length), (z.2[k]'hk).1 ≠ (z.2[l]'hl).1) ∧
             ∃ u : Fin M, ∀ k ∈ ks, ∃ t : Fin n,
               z.2[k]? = some (⟨t, u⟩ : (i : Fin n) × Fin M)) :
-    (∀ {α : Type} (oa : OracleComp (Fin n →ₒ Fin M) α),
-        IsTotalQueryBound oa n →
-        Pr{let z ← (simulateQ loggingOracle oa).run}[P z] ≤ ((Finset.univ.filter (fun f : Fin n → Fin M =>
-              ∃ v, r ≤ (Finset.univ.filter (fun i => f i = v)).card)).card :
-            ℝ≥0∞) / (M : ℝ≥0∞) ^ n) ∧
-    (∃ oa : OracleComp (Fin n →ₒ Fin M) Unit,
-        IsTotalQueryBound oa n ∧
-        Pr{let z ← (simulateQ loggingOracle oa).run}[P z] = ((Finset.univ.filter (fun f : Fin n → Fin M =>
-              ∃ v, r ≤ (Finset.univ.filter (fun i => f i = v)).card)).card :
-            ℝ≥0∞) / (M : ℝ≥0∞) ^ n) ∧
-    (((Finset.univ.filter (fun f : Fin n → Fin M =>
-              ∃ v, r ≤ (Finset.univ.filter (fun i => f i = v)).card)).card :
-            ℝ≥0∞) / (M : ℝ≥0∞) ^ n < (n.choose r : ℝ≥0∞) / (M : ℝ≥0∞) ^ (r - 1)) := by sorry
-
-theorem resultB (M n r : ℕ) [UniformAnswerMeasure (Fin n →ₒ Fin M)] (hM : 1 ≤ M) (hr : 3 ≤ r) (hn : r + 1 ≤ n) :
-    ∃ R : ℝ≥0∞,
-    R = ((Finset.univ.filter (fun f : Fin n → Fin M =>
+    ∃ R : ℝ≥0∞, R = ((Finset.univ.filter (fun f : Fin n → Fin M =>
               ∃ v, r ≤ (Finset.univ.filter (fun i => f i = v)).card)).card :
             ℝ≥0∞) / (M : ℝ≥0∞) ^ n ∧
     (∀ {α : Type} (oa : OracleComp (Fin n →ₒ Fin M) α),
         IsTotalQueryBound oa n →
-        Pr{let z ← (simulateQ loggingOracle oa).run}[∃ ks : List ℕ, ks.length = r ∧ ks.Nodup ∧ (∀ k ∈ ks, k < z.2.length) ∧
-            (∀ k ∈ ks, ∀ l ∈ ks, k ≠ l → ∀ (hk : k < z.2.length)
-              (hl : l < z.2.length), (z.2[k]'hk).1 ≠ (z.2[l]'hl).1) ∧
-            ∃ u : Fin M, ∀ k ∈ ks, ∃ t : Fin n,
-              z.2[k]? = some (⟨t, u⟩ : (i : Fin n) × Fin M)] ≤ R) ∧
+        Pr{let z ← (simulateQ loggingOracle oa).run}[P z] ≤ R) ∧
     (∃ oa : OracleComp (Fin n →ₒ Fin M) Unit,
         IsTotalQueryBound oa n ∧
-        Pr{let z ← (simulateQ loggingOracle oa).run}[∃ ks : List ℕ, ks.length = r ∧ ks.Nodup ∧ (∀ k ∈ ks, k < z.2.length) ∧
-            (∀ k ∈ ks, ∀ l ∈ ks, k ≠ l → ∀ (hk : k < z.2.length)
-              (hl : l < z.2.length), (z.2[k]'hk).1 ≠ (z.2[l]'hl).1) ∧
-            ∃ u : Fin M, ∀ k ∈ ks, ∃ t : Fin n,
-              z.2[k]? = some (⟨t, u⟩ : (i : Fin n) × Fin M)] = R) ∧
-    R < (n.choose r : ℝ≥0∞) / (M : ℝ≥0∞) ^ (r - 1) := by sorry
+        Pr{let z ← (simulateQ loggingOracle oa).run}[P z] = R) ∧
+    R < (n.choose r : ℝ≥0∞) / (M : ℝ≥0∞) ^ (r - 1) := by
+  have hocc : occCard r M n 0 =
+      (Finset.univ.filter (fun f : Fin n → Fin M =>
+        ∃ v, r ≤ (Finset.univ.filter (fun i => f i = v)).card)).card := by
+    unfold occCard
+    congr 1
+    refine Finset.filter_congr fun f _ => ?_
+    constructor
+    · rintro ⟨v, hv⟩
+      exact ⟨v, by simpa using hv⟩
+    · rintro ⟨v, hv⟩
+      exact ⟨v, by simpa using hv⟩
+  refine ⟨_, rfl, ?_, ?_, ?_⟩
+  · intro α oa hbound
+    refine le_trans (prEvent_mono _ _ _ fun z hz => ?_)
+      (le_trans (prEvent_hit_le_phi (r := r) hM oa n 0 hbound) ?_)
+    · exact hit_of_event (r := r) z ((hP z).mp hz)
+    · rw [phi_eq_occCard (r := r) hM n 0, hocc]
+  · refine ⟨progList n M (List.finRange n), ?_, ?_⟩
+    · have h := progList_bound (n := n) (M := M) (List.finRange n)
+      rwa [List.length_finRange] at h
+    · have heq : Pr{let z ← (simulateQ loggingOracle
+            (progList n M (List.finRange n))).run}[P z] =
+          Pr{let z ← (simulateQ loggingOracle
+            (progList n M (List.finRange n))).run}[Hit r 0 z.2] := by
+        refine le_antisymm
+          (prEvent_mono _ _ _ fun z hz =>
+            hit_of_event (r := r) z ((hP z).mp hz))
+          (prEvent_mono_of_support _ _ _ fun z hz hhit => ?_)
+        exact (hP z).mpr ((event_iff_hit_of_progList (r := r) (by omega) z
+          (progList_support_fst (List.finRange n) z hz)).mpr hhit)
+      rw [heq, prEvent_hit_progList (r := r) hM (List.finRange n) 0,
+        List.length_finRange, phi_eq_occCard (r := r) hM n 0, hocc]
+  · have hlt := occCard_zero_lt (r := r) hM hr hn
+    rw [← hocc]
+    have hMpos : (0 : ℝ≥0∞) < (M : ℝ≥0∞) ^ n := by positivity
+    have hMfin : (M : ℝ≥0∞) ^ n ≠ ⊤ := by simp
+    have hrhs : (n.choose r : ℝ≥0∞) / (M : ℝ≥0∞) ^ (r - 1) =
+        (n.choose r * M ^ (n - r + 1) : ℕ) / (M : ℝ≥0∞) ^ n := by
+      rw [Nat.cast_mul, Nat.cast_pow,
+        ← ENNReal.mul_div_mul_right _ _ (pow_ne_zero _ (Nat.cast_ne_zero.mpr
+          (by omega : M ≠ 0))) (by simp), ← pow_add]
+      congr 2
+      omega
+    rw [hrhs]
+    exact ENNReal.div_lt_div_right hMpos.ne' hMfin (by exact_mod_cast hlt)
 
 end Contribution
 
-partial def canonSize : Lean.Expr → Nat
-  | .app f a => 7 + canonSize f + canonSize a
-  | .lam _ t b _ => 10 + canonSize t + canonSize b
-  | .forallE _ t b _ => 10 + canonSize t + canonSize b
-  | .letE _ t v b _ => 8 + canonSize t + canonSize v + canonSize b
-  | .const n lv => n.toString.length + (if lv.isEmpty then 0 else 3 + lv.length * 4)
-  | .bvar i => 1 + (toString i).length
-  | .sort _ => 8
-  | .lit (.natVal n) => (toString n).length
-  | .lit (.strVal s) => s.length + 2
-  | .proj n i e => 8 + n.toString.length + (toString i).length + canonSize e
-  | .mdata _ e => canonSize e
-  | _ => 4
-open Lean Elab Command in
-elab "#canon_size" n:ident : command => do
-  let env ← getEnv
-  match env.find? n.getId with
-  | some info => logInfo m!"CANON_BYTES_APPROX {10 + canonSize info.type}"
-  | none => logError m!"not found {n.getId}"
-#canon_size Contribution.resultA
-#canon_size Contribution.resultB
+#print axioms Contribution.result
