@@ -1,10 +1,8 @@
 import VCVio.CryptoFoundations.MerkleTree.Instability
 -- SPDX-License-Identifier: CC0-1.0 OR MIT OR Apache-2.0
-/- Exact fibre-constant Merkle flip: depth/|Y| in general, 1/|Y| iff
-1<=depth<=t for injective addresses, strict colliding witness. -/
 namespace Contribution
 open ENNReal OracleSpec OracleComp BinaryTree InductiveMerkleTree
-  MerkleTreeExtractability MerkleTreeExtractor Function
+  MerkleTreeExtractability MerkleTreeExtractor Function QueryCache
 universe u
 variable {Query Y : Type} {Address : Type u}
 private def Fibre (m : NodeQueryModel Query Address Y)
@@ -40,7 +38,7 @@ private theorem root_notMem {sl sr : Skeleton}
       Set.range (fun p : SkeletonInternalIndex sr => k (.ofRight p)) :=
   ⟨fun ⟨p, hp⟩ => (by cases hinj hp), fun ⟨p, hp⟩ => (by cases hinj hp)⟩
 omit [DecidableEq Address] [DecidableEq Y] in
-private theorem pair_eq_of_fibre (hf : Fibre m d)
+private theorem pair_eq (hf : Fibre m d)
     {a : Address} {p p' : Y × Y} {y : Y}
     (h : d (m.mkQuery a p) = some y)
     (h' : d (m.mkQuery a p') = some y) : p = p' := by
@@ -48,7 +46,7 @@ private theorem pair_eq_of_fibre (hf : Fibre m d)
   rwa [m.input_mkQuery, m.input_mkQuery] at h2
 variable [DecidableEq Query]
 omit [DecidableEq Address] [DecidableEq Y] in
-private theorem chain_of_chain_cacheQuery {x : Query} {u : Y}
+private theorem chain_cacheQuery {x : Query} {u : Y}
     (hx : m.view.address x ∉ Set.range k)
     (h : ChainInCache m k (d.cacheQuery x u) l r i w) :
     ChainInCache m k d l r i w := by
@@ -60,7 +58,7 @@ private theorem chain_of_chain_cacheQuery {x : Query} {u : Y}
       rintro rfl
       exact hx ⟨_, (m.address_mkQuery _ _).symm⟩
     refine ⟨a, ?_, ih ?_ hr⟩
-    · rwa [QueryCache.cacheQuery_of_ne _ _ hne] at he
+    · rwa [cacheQuery_of_ne _ _ hne] at he
     · rintro ⟨p, hp⟩
       exact hx ⟨.ofLeft p, hp⟩
   | @ofRight sl sr i ih =>
@@ -69,11 +67,11 @@ private theorem chain_of_chain_cacheQuery {x : Query} {u : Y}
       rintro rfl
       exact hx ⟨_, (m.address_mkQuery _ _).symm⟩
     refine ⟨a, ?_, ih ?_ hr⟩
-    · rwa [QueryCache.cacheQuery_of_ne _ _ hne] at he
+    · rwa [cacheQuery_of_ne _ _ hne] at he
     · rintro ⟨p, hp⟩
       exact hx ⟨.ofRight p, hp⟩
 omit [DecidableEq Query] in
-private theorem children_of_fibre (hlog : LogRepresentsCache g d)
+private theorem children_fibre (hlog : LogRepresentsCache g d)
     (hf : Fibre m d) {a : Address} {q : Query}
     (hqaddr : m.view.address q = a) (hq : d q = some r) :
     children m.view g a r =
@@ -95,7 +93,7 @@ private theorem children_of_fibre (hlog : LogRepresentsCache g d)
       hf e.1 q r hecache hq (by rw [hpred.1, hqaddr])
     simp [children, hfind, hinput]
 omit [DecidableEq Query] in
-private theorem tree_agree_of_chain_fibre
+private theorem tree_agree
     (hlog : LogRepresentsCache g d) (hf : Fibre m d)
     (hch : ChainInCache m k d l r i w) :
     (tree m.view s k g r).get
@@ -113,7 +111,7 @@ private theorem tree_agree_of_chain_fibre
     obtain ⟨a, he, hr⟩ := hch
     have hch : children m.view g
         (k .ofInternal) r = some (a, w.head) := by
-      have h := children_of_fibre hlog hf
+      have h := children_fibre hlog hf
         (m.address_mkQuery _ _) he
       rwa [m.input_mkQuery] at h
     obtain ⟨hget, hpw⟩ := ih hr
@@ -132,7 +130,7 @@ private theorem tree_agree_of_chain_fibre
     obtain ⟨a, he, hr⟩ := hch
     have hch : children m.view g
         (k .ofInternal) r = some (w.head, a) := by
-      have h := children_of_fibre hlog hf
+      have h := children_fibre hlog hf
         (m.address_mkQuery _ _) he
       rwa [m.input_mkQuery] at h
     obtain ⟨hget, hpw⟩ := ih hr
@@ -148,17 +146,17 @@ private theorem tree_agree_of_chain_fibre
     rw [hplist, List.map_cons]
     simp [generateProof, hsib, hpw]
 omit [DecidableEq Query] in
-private theorem not_chain_of_mem_source (hc : d ∈ Source m k l r i w) :
+private theorem not_chain (hc : d ∈ Source m k l r i w) :
     ¬ChainInCache m k d l r i w := by
   obtain ⟨hf, g, hlog, hd⟩ := hc
   intro hch
   obtain ⟨hget, hpw⟩ :=
-    tree_agree_of_chain_fibre hlog hf hch
+    tree_agree hlog hf hch
   rcases hd with h | h
   · exact h hget.symm
   · exact h hpw.symm
 omit [DecidableEq Address] [DecidableEq Y] in
-private theorem answer_unique (hinj : Injective k) (hf : Fibre m d)
+private theorem ans_unique (hinj : Injective k) (hf : Fibre m d)
     {x : Query}
     (hnot : ¬ChainInCache m k d l r i w)
     {u₁ u₂ : Y}
@@ -177,20 +175,20 @@ private theorem answer_unique (hinj : Injective k) (hf : Fibre m d)
       rw [m.address_mkQuery]
       exact (root_notMem k hinj).1
     by_cases hq₁ : m.mkQuery (k .ofInternal) (a₁, w.head) = x
-    · rw [hq₁, QueryCache.cacheQuery_self] at he₁
+    · rw [hq₁, cacheQuery_self] at he₁
       by_cases hq₂ : m.mkQuery (k .ofInternal) (a₂, w.head) = x
-      · rw [hq₂, QueryCache.cacheQuery_self] at he₂
+      · rw [hq₂, cacheQuery_self] at he₂
         exact (Option.some.inj he₁).trans (Option.some.inj he₂).symm
       · exfalso
-        rw [QueryCache.cacheQuery_of_ne _ _ hq₂] at he₂
-        exact hnot ⟨a₂, he₂, chain_of_chain_cacheQuery (hxr a₁ hq₁) hr₂⟩
-    · rw [QueryCache.cacheQuery_of_ne _ _ hq₁] at he₁
+        rw [cacheQuery_of_ne _ _ hq₂] at he₂
+        exact hnot ⟨a₂, he₂, chain_cacheQuery (hxr a₁ hq₁) hr₂⟩
+    · rw [cacheQuery_of_ne _ _ hq₁] at he₁
       by_cases hq₂ : m.mkQuery (k .ofInternal) (a₂, w.head) = x
       · exfalso
-        exact hnot ⟨a₁, he₁, chain_of_chain_cacheQuery (hxr a₂ hq₂) hr₁⟩
-      · rw [QueryCache.cacheQuery_of_ne _ _ hq₂] at he₂
+        exact hnot ⟨a₁, he₁, chain_cacheQuery (hxr a₂ hq₂) hr₁⟩
+      · rw [cacheQuery_of_ne _ _ hq₂] at he₂
         have ha : a₁ = a₂ :=
-          (Prod.mk.inj (pair_eq_of_fibre hf he₁ he₂)).1
+          (Prod.mk.inj (pair_eq hf he₁ he₂)).1
         subst ha
         exact ih ((sub_inj k hinj).1)
           (fun hc => hnot ⟨a₁, he₁, hc⟩) hr₁ hr₂
@@ -204,25 +202,25 @@ private theorem answer_unique (hinj : Injective k) (hf : Fibre m d)
       rw [m.address_mkQuery]
       exact (root_notMem k hinj).2
     by_cases hq₁ : m.mkQuery (k .ofInternal) (w.head, a₁) = x
-    · rw [hq₁, QueryCache.cacheQuery_self] at he₁
+    · rw [hq₁, cacheQuery_self] at he₁
       by_cases hq₂ : m.mkQuery (k .ofInternal) (w.head, a₂) = x
-      · rw [hq₂, QueryCache.cacheQuery_self] at he₂
+      · rw [hq₂, cacheQuery_self] at he₂
         exact (Option.some.inj he₁).trans (Option.some.inj he₂).symm
       · exfalso
-        rw [QueryCache.cacheQuery_of_ne _ _ hq₂] at he₂
-        exact hnot ⟨a₂, he₂, chain_of_chain_cacheQuery (hxr a₁ hq₁) hr₂⟩
-    · rw [QueryCache.cacheQuery_of_ne _ _ hq₁] at he₁
+        rw [cacheQuery_of_ne _ _ hq₂] at he₂
+        exact hnot ⟨a₂, he₂, chain_cacheQuery (hxr a₁ hq₁) hr₂⟩
+    · rw [cacheQuery_of_ne _ _ hq₁] at he₁
       by_cases hq₂ : m.mkQuery (k .ofInternal) (w.head, a₂) = x
       · exfalso
-        exact hnot ⟨a₁, he₁, chain_of_chain_cacheQuery (hxr a₂ hq₂) hr₁⟩
-      · rw [QueryCache.cacheQuery_of_ne _ _ hq₂] at he₂
+        exact hnot ⟨a₁, he₁, chain_cacheQuery (hxr a₂ hq₂) hr₁⟩
+      · rw [cacheQuery_of_ne _ _ hq₂] at he₂
         have ha : a₁ = a₂ :=
-          (Prod.mk.inj (pair_eq_of_fibre hf he₁ he₂)).2
+          (Prod.mk.inj (pair_eq hf he₁ he₂)).2
         subst ha
         exact ih ((sub_inj k hinj).2)
           (fun hc => hnot ⟨a₁, he₁, hc⟩) hr₁ hr₂
 omit [DecidableEq Address] in
-private theorem card_complete_le (hf : Fibre m d) {x : Query}
+private theorem card_le (hf : Fibre m d) {x : Query}
     (hnot : ¬ChainInCache m k d l r i w)
     (S : Finset Y)
     (hS : ∀ u ∈ S, ChainInCache m k (d.cacheQuery x u)
@@ -245,10 +243,10 @@ private theorem card_complete_le (hf : Fibre m d) {x : Query}
         obtain ⟨hvr, hvS⟩ := Finset.mem_erase.mp hv
         obtain ⟨a', he, hr⟩ := hS v hvS
         by_cases hq : m.mkQuery (k .ofInternal) (a', w.head) = x
-        · rw [hq, QueryCache.cacheQuery_self] at he
+        · rw [hq, cacheQuery_self] at he
           exact absurd (Option.some.inj he) hvr
-        · rw [QueryCache.cacheQuery_of_ne _ _ hq] at he
-          have haa : a' = a := (Prod.mk.inj (pair_eq_of_fibre hf he ha)).1
+        · rw [cacheQuery_of_ne _ _ hq] at he
+          have haa : a' = a := (Prod.mk.inj (pair_eq hf he ha)).1
           exact haa ▸ hr
       have h1 := ih (fun hc => hnot ⟨a, ha, hc⟩) (S.erase r) hsub
       have h2 := Finset.pred_card_le_card_erase (s := S) (a := r)
@@ -259,9 +257,9 @@ private theorem card_complete_le (hf : Fibre m d) {x : Query}
           intro v hv
           obtain ⟨a', he, _⟩ := hS v hv
           by_cases hq : m.mkQuery (k .ofInternal) (a', w.head) = x
-          · rw [hq, QueryCache.cacheQuery_self] at he
+          · rw [hq, cacheQuery_self] at he
             exact Option.some.inj he
-          · rw [QueryCache.cacheQuery_of_ne _ _ hq] at he
+          · rw [cacheQuery_of_ne _ _ hq] at he
             exact absurd ⟨a', he⟩ hex
         rw [key v hv, key z hz]
       omega
@@ -277,10 +275,10 @@ private theorem card_complete_le (hf : Fibre m d) {x : Query}
         obtain ⟨hvr, hvS⟩ := Finset.mem_erase.mp hv
         obtain ⟨a', he, hr⟩ := hS v hvS
         by_cases hq : m.mkQuery (k .ofInternal) (w.head, a') = x
-        · rw [hq, QueryCache.cacheQuery_self] at he
+        · rw [hq, cacheQuery_self] at he
           exact absurd (Option.some.inj he) hvr
-        · rw [QueryCache.cacheQuery_of_ne _ _ hq] at he
-          have haa : a' = a := (Prod.mk.inj (pair_eq_of_fibre hf he ha)).2
+        · rw [cacheQuery_of_ne _ _ hq] at he
+          have haa : a' = a := (Prod.mk.inj (pair_eq hf he ha)).2
           exact haa ▸ hr
       have h1 := ih (fun hc => hnot ⟨a, ha, hc⟩) (S.erase r) hsub
       have h2 := Finset.pred_card_le_card_erase (s := S) (a := r)
@@ -291,14 +289,14 @@ private theorem card_complete_le (hf : Fibre m d) {x : Query}
           intro v hv
           obtain ⟨a', he, _⟩ := hS v hv
           by_cases hq : m.mkQuery (k .ofInternal) (w.head, a') = x
-          · rw [hq, QueryCache.cacheQuery_self] at he
+          · rw [hq, cacheQuery_self] at he
             exact Option.some.inj he
-          · rw [QueryCache.cacheQuery_of_ne _ _ hq] at he
+          · rw [cacheQuery_of_ne _ _ hq] at he
             exact absurd ⟨a', he⟩ hex
         rw [key v hv, key z hz]
       omega
 omit [DecidableEq Address] [DecidableEq Y] in
-private theorem exists_chain_queries (hinj : Injective k)
+private theorem chain_queries (hinj : Injective k)
     (h : ChainInCache m k d l r i w) :
     ∃ F : Finset Query, F.card = i.depth ∧
       ∀ q ∈ F, (d q).isSome ∧ m.view.address q ∈ Set.range k := by
@@ -337,7 +335,7 @@ private theorem exists_chain_queries (hinj : Injective k)
       · obtain ⟨h1, p, hp⟩ := hFq q hq
         exact ⟨h1, ⟨_, hp⟩⟩
 omit [DecidableEq Address] [DecidableEq Y] in
-private theorem add_entry_fibre {q₀ : Query} {A : Set Address}
+private theorem add_fibre {q₀ : Query} {A : Set Address}
     (hf : Fibre m d)
     (haddr : ∀ q v, d q = some v → m.view.address q ∈ A)
     (hq₀ : m.view.address q₀ ∉ A) (hnone : d q₀ = none) :
@@ -350,30 +348,30 @@ private theorem add_entry_fibre {q₀ : Query} {A : Set Address}
     by_cases e₁ : q₁ = q₀ <;> by_cases e₂ : q₂ = q₀
     · rw [e₁, e₂]
     · exfalso
-      rw [QueryCache.cacheQuery_of_ne _ _ e₂] at h₂
+      rw [cacheQuery_of_ne _ _ e₂] at h₂
       apply hq₀
       rw [e₁] at haddress
       rw [haddress]
       exact haddr q₂ y h₂
     · exfalso
-      rw [QueryCache.cacheQuery_of_ne _ _ e₁] at h₁
+      rw [cacheQuery_of_ne _ _ e₁] at h₁
       apply hq₀
       rw [e₂] at haddress
       rw [← haddress]
       exact haddr q₁ y h₁
-    · rw [QueryCache.cacheQuery_of_ne _ _ e₁] at h₁
-      rw [QueryCache.cacheQuery_of_ne _ _ e₂] at h₂
+    · rw [cacheQuery_of_ne _ _ e₁] at h₁
+      rw [cacheQuery_of_ne _ _ e₂] at h₂
       exact hf q₁ q₂ y h₁ h₂ haddress
   · intro q v hv
     by_cases e : q = q₀
     · subst e
       exact Or.inl rfl
-    · rw [QueryCache.cacheQuery_of_ne _ _ e] at hv
+    · rw [cacheQuery_of_ne _ _ e] at hv
       exact Or.inr (haddr q v hv)
-  · rw [QueryCache.toSet_cacheQuery _ _ _ hnone,
+  · rw [toSet_cacheQuery _ _ _ hnone,
       Set.encard_insert_of_notMem (by simp [hnone])]
 omit [DecidableEq Address] [DecidableEq Y] in
-private theorem exists_chain_cache (hinj : Injective k)
+private theorem chain_cache (hinj : Injective k)
     (h0 : i.depth = 0 → l = r) :
     ∃ d : (Query →ₒ Y).QueryCache,
       ChainInCache m k d l r i w ∧
@@ -399,13 +397,13 @@ private theorem exists_chain_cache (hinj : Injective k)
         have hmem := haddr q₀ v hcq₀
         rw [hq₀, m.address_mkQuery] at hmem
         exact (root_notMem k hinj).1 hmem
-    obtain ⟨hf', haddr', hcard'⟩ := add_entry_fibre hf haddr
+    obtain ⟨hf', haddr', hcard'⟩ := add_fibre hf haddr
       (A := Set.range (fun p : SkeletonInternalIndex sl => k (.ofLeft p)))
       (by rw [hq₀, m.address_mkQuery]
           exact (root_notMem k hinj).1) hq₀none
     refine ⟨d.cacheQuery q₀ r,
-      ⟨l, QueryCache.cacheQuery_self _ _ _,
-        chainInCache_mono m _ i (QueryCache.le_cacheQuery _ hq₀none) hc⟩,
+      ⟨l, cacheQuery_self _ _ _,
+        chainInCache_mono m _ i (le_cacheQuery _ hq₀none) hc⟩,
       hf', ?_, ?_⟩
     · intro q v hv
       rcases haddr' q v hv with h | ⟨p, hp⟩
@@ -425,13 +423,13 @@ private theorem exists_chain_cache (hinj : Injective k)
         have hmem := haddr q₀ v hcq₀
         rw [hq₀, m.address_mkQuery] at hmem
         exact (root_notMem k hinj).2 hmem
-    obtain ⟨hf', haddr', hcard'⟩ := add_entry_fibre hf haddr
+    obtain ⟨hf', haddr', hcard'⟩ := add_fibre hf haddr
       (A := Set.range (fun p : SkeletonInternalIndex sr => k (.ofRight p)))
       (by rw [hq₀, m.address_mkQuery]
           exact (root_notMem k hinj).2) hq₀none
     refine ⟨d.cacheQuery q₀ r,
-      ⟨l, QueryCache.cacheQuery_self _ _ _,
-        chainInCache_mono m _ i (QueryCache.le_cacheQuery _ hq₀none) hc⟩,
+      ⟨l, cacheQuery_self _ _ _,
+        chainInCache_mono m _ i (le_cacheQuery _ hq₀none) hc⟩,
       hf', ?_, ?_⟩
     · intro q v hv
       rcases haddr' q v hv with h | ⟨p, hp⟩
@@ -440,7 +438,7 @@ private theorem exists_chain_cache (hinj : Injective k)
     · rw [hcard', hcard]
       norm_cast
 omit [DecidableEq Query] in
-private theorem disagrees_of_no_root_entry {sl sr : Skeleton}
+private theorem disagrees_no_root {sl sr : Skeleton}
     (k : SkeletonInternalIndex (.internal sl sr) → Address)
     (i : SkeletonLeafIndex (.internal sl sr))
     (w : List.Vector Y i.depth)
@@ -475,49 +473,49 @@ private theorem disagrees_of_no_root_entry {sl sr : Skeleton}
     rw [hget]
     exact Option.some_ne_none _
 variable [Fintype Y] [UniformAnswerMeasure (Query →ₒ Y)]
-private theorem flip_le_of_card (t n : ℕ)
+private theorem flip_card (t n : ℕ)
     (hcard : ∀ d ∈ Source m k l r i w,
       ∀ x, d x = none →
         (@Finset.filter Y (fun u : Y =>
           d.cacheQuery x u ∈
             acceptingCaches m k l r i w)
           (Classical.decPred _) Finset.univ).card ≤ n) :
-    QueryCache.flip (Source m k l r i w)
+    flip (Source m k l r i w)
         (acceptingCaches m k l r i w) t ≤
       (n : ℝ≥0∞) / Fintype.card Y := by
-  refine QueryCache.flip_le_iff.mpr fun d hc _ x hx => ?_
+  refine flip_le_iff.mpr fun d hc _ x hx => ?_
   classical
-  rw [QueryCache.updateProb_eq_card_div]
+  rw [updateProb_eq_card_div]
   refine ENNReal.div_le_div_right ?_ _
   exact_mod_cast hcard d hc x hx
 private theorem flip_le_depth (t : ℕ) :
-    QueryCache.flip (Source m k l r i w)
+    flip (Source m k l r i w)
         (acceptingCaches m k l r i w) t ≤
       (i.depth : ℝ≥0∞) / Fintype.card Y :=
-  flip_le_of_card t i.depth
-    fun d hc x _ => card_complete_le hc.1
-      (not_chain_of_mem_source hc)
+  flip_card t i.depth
+    fun d hc x _ => card_le hc.1
+      (not_chain hc)
       (@Finset.filter Y (fun u : Y =>
         d.cacheQuery x u ∈ acceptingCaches m k l r i w)
         (Classical.decPred _) Finset.univ)
       fun u hu => (Finset.mem_filter.mp hu).2
 private theorem flip_le_one (hinj : Injective k) (t : ℕ) :
-    QueryCache.flip (Source m k l r i w)
+    flip (Source m k l r i w)
         (acceptingCaches m k l r i w) t ≤
       1 / (Fintype.card Y : ℝ≥0∞) := by
-  have h : QueryCache.flip (Source m k l r i w)
+  have h : flip (Source m k l r i w)
         (acceptingCaches m k l r i w) t ≤
       ((1 : ℕ) : ℝ≥0∞) / Fintype.card Y :=
-    flip_le_of_card t 1
+    flip_card t 1
       fun d hc x _ => Finset.card_le_one.mpr fun u hu v hv =>
-        answer_unique hinj hc.1
-          (not_chain_of_mem_source hc)
+        ans_unique hinj hc.1
+          (not_chain hc)
           (Finset.mem_filter.mp hu).2 (Finset.mem_filter.mp hv).2
   simpa only [Nat.cast_one] using h
-private theorem one_div_le_flip (hinj : Injective k) (t : ℕ)
+private theorem one_le_flip (hinj : Injective k) (t : ℕ)
     (h1 : 1 ≤ i.depth) (ht : i.depth ≤ t) :
     1 / (Fintype.card Y : ℝ≥0∞) ≤
-      QueryCache.flip (Source m k l r i w)
+      flip (Source m k l r i w)
         (acceptingCaches m k l r i w) t := by
   classical
   cases i with
@@ -525,7 +523,7 @@ private theorem one_div_le_flip (hinj : Injective k) (t : ℕ)
   | @ofLeft sl sr i =>
     have hd : (SkeletonLeafIndex.ofLeft (right := sr) i).depth = i.depth + 1 := rfl
     rw [hd] at ht
-    obtain ⟨d, hc, hf, haddr, hcard⟩ := exists_chain_cache (m := m) (l := l)
+    obtain ⟨d, hc, hf, haddr, hcard⟩ := chain_cache (m := m) (l := l)
       (k := fun p => k (.ofLeft p)) (i := i) (w := w.tail) (r := l)
       ((sub_inj k hinj).1) (fun _ => rfl)
     set x := m.mkQuery (k .ofInternal) (l, w.head) with hxdef
@@ -542,26 +540,26 @@ private theorem one_div_le_flip (hinj : Injective k) (t : ℕ)
     obtain ⟨g, hlog⟩ := exists_logRepresentsCache_of_finite
       (Set.finite_of_encard_eq_coe hcard)
     have hmem : d ∈ Source m k l r (.ofLeft i) w :=
-      ⟨hf, g, hlog, disagrees_of_no_root_entry k (.ofLeft i) w
+      ⟨hf, g, hlog, disagrees_no_root k (.ofLeft i) w
         fun e he => hra e.1 e.2 (hlog.1 e he)⟩
     have hlt : d.toSet.encard < t := by
       rw [hcard]
       exact_mod_cast (show i.depth < t by omega)
-    refine le_trans ?_ (QueryCache.updateProb_le_flip hmem hlt hx)
-    rw [QueryCache.updateProb_eq_card_div]
+    refine le_trans ?_ (updateProb_le_flip hmem hlt hx)
+    rw [updateProb_eq_card_div]
     refine ENNReal.div_le_div_right ?_ _
     have hrm : r ∈ Finset.univ.filter (fun u : Y =>
         d.cacheQuery x u ∈
           acceptingCaches m k l r (.ofLeft i) w) :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-        ⟨l, QueryCache.cacheQuery_self _ _ _,
-          chainInCache_mono m _ i (QueryCache.le_cacheQuery _ hx) hc⟩⟩
+        ⟨l, cacheQuery_self _ _ _,
+          chainInCache_mono m _ i (le_cacheQuery _ hx) hc⟩⟩
     have hpos := Finset.card_pos.mpr ⟨_, hrm⟩
     exact_mod_cast Nat.succ_le_of_lt hpos
   | @ofRight sl sr i =>
     have hd : (SkeletonLeafIndex.ofRight (left := sl) i).depth = i.depth + 1 := rfl
     rw [hd] at ht
-    obtain ⟨d, hc, hf, haddr, hcard⟩ := exists_chain_cache (m := m) (l := l)
+    obtain ⟨d, hc, hf, haddr, hcard⟩ := chain_cache (m := m) (l := l)
       (k := fun p => k (.ofRight p)) (i := i) (w := w.tail) (r := l)
       ((sub_inj k hinj).2) (fun _ => rfl)
     set x := m.mkQuery (k .ofInternal) (w.head, l) with hxdef
@@ -578,29 +576,29 @@ private theorem one_div_le_flip (hinj : Injective k) (t : ℕ)
     obtain ⟨g, hlog⟩ := exists_logRepresentsCache_of_finite
       (Set.finite_of_encard_eq_coe hcard)
     have hmem : d ∈ Source m k l r (.ofRight i) w :=
-      ⟨hf, g, hlog, disagrees_of_no_root_entry k (.ofRight i) w
+      ⟨hf, g, hlog, disagrees_no_root k (.ofRight i) w
         fun e he => hra e.1 e.2 (hlog.1 e he)⟩
     have hlt : d.toSet.encard < t := by
       rw [hcard]
       exact_mod_cast (show i.depth < t by omega)
-    refine le_trans ?_ (QueryCache.updateProb_le_flip hmem hlt hx)
-    rw [QueryCache.updateProb_eq_card_div]
+    refine le_trans ?_ (updateProb_le_flip hmem hlt hx)
+    rw [updateProb_eq_card_div]
     refine ENNReal.div_le_div_right ?_ _
     have hrm : r ∈ Finset.univ.filter (fun u : Y =>
         d.cacheQuery x u ∈
           acceptingCaches m k l r (.ofRight i) w) :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-        ⟨l, QueryCache.cacheQuery_self _ _ _,
-          chainInCache_mono m _ i (QueryCache.le_cacheQuery _ hx) hc⟩⟩
+        ⟨l, cacheQuery_self _ _ _,
+          chainInCache_mono m _ i (le_cacheQuery _ hx) hc⟩⟩
     have hpos := Finset.card_pos.mpr ⟨_, hrm⟩
     exact_mod_cast Nat.succ_le_of_lt hpos
 private theorem flip_eq_zero (hinj : Injective k) (t : ℕ)
     (h : ¬(1 ≤ i.depth ∧ i.depth ≤ t)) :
-    QueryCache.flip (Source m k l r i w)
+    flip (Source m k l r i w)
         (acceptingCaches m k l r i w) t = 0 := by
-  refine le_antisymm (QueryCache.flip_le_iff.mpr fun d hc hct x hx => ?_) zero_le
+  refine le_antisymm (flip_le_iff.mpr fun d hc hct x hx => ?_) zero_le
   classical
-  rw [QueryCache.updateProb_eq_card_div]
+  rw [updateProb_eq_card_div]
   have hempty : (Finset.univ.filter fun u : Y =>
       d.cacheQuery x u ∈ acceptingCaches m k l r i w)
       = ∅ := by
@@ -608,16 +606,16 @@ private theorem flip_eq_zero (hinj : Injective k) (t : ℕ)
     have hu' : ChainInCache m k (d.cacheQuery x u)
         l r i w := (Finset.mem_filter.mp hu).2
     have hdepth1 : 1 ≤ i.depth := by
-      have h1 := card_complete_le hc.1
-        (not_chain_of_mem_source hc) {u}
+      have h1 := card_le hc.1
+        (not_chain hc) {u}
         fun v hv => (Finset.mem_singleton.mp hv) ▸ hu'
       rwa [Finset.card_singleton] at h1
-    obtain ⟨F, hF, hFq⟩ := exists_chain_queries hinj hu'
+    obtain ⟨F, hF, hFq⟩ := chain_queries hinj hu'
     have hG : ∀ q ∈ F.erase x, (d q).isSome := by
       intro q hq
       obtain ⟨hqx, hqF⟩ := Finset.mem_erase.mp hq
       have hsome := (hFq q hqF).1
-      rwa [QueryCache.cacheQuery_of_ne _ _ hqx] at hsome
+      rwa [cacheQuery_of_ne _ _ hqx] at hsome
     have hcard : i.depth - 1 ≤ (F.erase x).card := by
       have h2 := Finset.pred_card_le_card_erase (s := F) (a := x)
       omega
@@ -647,7 +645,7 @@ theorem result :
         (k : SkeletonInternalIndex s → Address)
         (l r : Y) (i : SkeletonLeafIndex s)
         (w : List.Vector Y i.depth) (t : ℕ),
-      QueryCache.flip
+      flip
           {d | (∀ q₁ q₂ : Query, ∀ y : Y,
               d q₁ = some y → d q₂ = some y →
               m.view.address q₁ = m.view.address q₂ →
@@ -657,7 +655,7 @@ theorem result :
           (acceptingCaches m k l r i w) t ≤
         (i.depth : ℝ≥0∞) / Fintype.card Y ∧
       (Function.Injective k →
-        QueryCache.flip
+        flip
             {d | (∀ q₁ q₂ : Query, ∀ y : Y,
                 d q₁ = some y → d q₂ = some y →
                 m.view.address q₁ = m.view.address q₂ →
@@ -689,7 +687,7 @@ theorem result :
     refine ⟨flip_le_depth t, fun hinj => ?_⟩
     split_ifs with h
     · exact le_antisymm (flip_le_one hinj t)
-        (one_div_le_flip hinj t h.1 h.2)
+        (one_le_flip hinj t h.1 h.2)
     · exact flip_eq_zero hinj t h
   · refine ⟨⟨⟨fun _ => (), fun q => q.1⟩, fun _ p => (p, false),
         fun _ _ => rfl, fun _ _ => rfl⟩,
@@ -722,7 +720,6 @@ theorem result :
           rcases h with rfl | rfl
           · exact ⟨⟨((true, false), false), true⟩, by simp, rfl, rfl⟩
           · exact ⟨⟨((true, false), true), true⟩, by simp, rfl, rfl⟩
-        · simp at hv
     · unfold OpeningDisagrees
       decide
     · intro h
