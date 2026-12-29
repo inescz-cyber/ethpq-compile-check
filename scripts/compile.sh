@@ -534,6 +534,15 @@ elif [ "$CANDIDATE" = "ve-keccak-sat" ]; then
     export LEAN_PATH="$PWD/$UP:${LEAN_PATH:-}"
     timeout 900 lake env lean --trust=0 -R "$UP" "candidates/${CANDIDATE}.lean" >>"$LOG" 2>&1; CODE=$?; echo "--- candidate exit=$CODE" | tee -a "$LOG"
   fi
+elif [ "$CANDIDATE" = "pqevm-7702-wipe" ]; then
+  echo "=== EthLib e01e5968 root clone Authorization" | tee -a "$LOG"
+  rm -rf .compile-out/pqevm7702wipe
+  git clone --filter=blob:none https://github.com/ethereum/EthLib .compile-out/pqevm7702wipe >>"$LOG" 2>&1
+  git -C .compile-out/pqevm7702wipe checkout -q e01e59681bcd8bafc31f57d379922995829e2a2c
+  cp "candidates/${CANDIDATE}.lean" .compile-out/pqevm7702wipe/Candidate.lean
+  (cd .compile-out/pqevm7702wipe && lake exe cache get >>../../"$LOG" 2>&1; timeout 2400 lake build EthLib.Execution.Proofs.Transactions.Authorization >>../../"$LOG" 2>&1)
+  echo "--- build exit=$?" | tee -a "$LOG"
+  (cd .compile-out/pqevm7702wipe && timeout 900 lake env lean --trust=0 Candidate.lean) >>"$LOG" 2>&1; CODE=$?; echo "--- candidate exit=$CODE" | tee -a "$LOG"
 elif [ "$CANDIDATE" = "pqevm-beacon4788" ]; then
   echo "=== EthLib e01e5968 root clone BeaconRoots LessGas" | tee -a "$LOG"
   rm -rf .compile-out/beacon4788
