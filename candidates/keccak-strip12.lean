@@ -936,7 +936,7 @@ private lemma projH_residSlice {K : Type*} [Field K]
   classical
   funext k j
   show residSlice w d k (false, j) = _
-  rw [Finset.sum_apply]
+  rw [Finset.sum_apply, Finset.sum_apply]
   have hshared : S2 K (shXc k) (false, j) (d, 0)
       = if d = r1 k then (1 : K) else 0 := by
     rw [S2_at]
@@ -968,19 +968,19 @@ private lemma projH_residSlice {K : Type*} [Field K]
           + ((if d = r1 x then w (x, 0) k * (if j = x then (1 : K) else 0) else 0)
             + (if d = r1 x + 1 then w (x, 1) k else 0)) := by
     intro x
-    split_ifs <;> simp [Hm, Im] <;> ring
+    split_ifs <;> simp_all [Hm, Im] <;> ring
   rw [Finset.sum_congr rfl (fun x _ => hterm x), Finset.sum_add_distrib, add_comm]
   congr 1
   by_cases hd : d = r1 k
-  · rw [if_pos hd, Finset.sum_eq_single k]
-    · rw [if_pos hd, if_pos rfl]
+  · rw [ite_eq_left hd, Finset.sum_eq_single k]
+    · rw [ite_eq_left hd, ite_eq_left rfl]
     · intro x _ hx
       split_ifs with h1 h2
       · exact absurd h2.symm hx
       · rfl
       · rfl
     · intro hc; exact absurd (Finset.mem_univ k) hc
-  · rw [if_neg hd]
+  · rw [ite_eq_right hd]
     apply Finset.sum_eq_zero
     intro x _
     split_ifs with h1 h2
@@ -996,7 +996,7 @@ private lemma projG_residSlice {K : Type*} [Field K]
   classical
   funext k j
   show residSlice w d k (true, j) = _
-  rw [Finset.sum_apply]
+  rw [Finset.sum_apply, Finset.sum_apply]
   have hshared : S2 K (shXc k) (true, j) (d, 0)
       = if d = r2 k + 1 then (1 : K) else 0 := by
     rw [S2_at]
@@ -1023,24 +1023,24 @@ private lemma projG_residSlice {K : Type*} [Field K]
     split_ifs <;> simp_all <;> ring
   rw [Finset.sum_congr rfl (fun x _ => hcol x)]
   have hterm : ∀ x : Fin 5,
-      ((if d = r2 x + 1 then Gm x else 0) + (if d = r2 x then Jm w x else 0)) k j
+      ((if d = r2 x + 1 then Gm (K := K) x else 0) + (if d = r2 x then Jm w x else 0)) k j
         = (if d = r2 x + 1 then (if k = x then (1 : K) else 0) else 0)
           + (if d = r2 x then w (x, 2) k * (if j = x then (1 : K) else 0)
             + w (x, 3) k else 0) := by
     intro x
-    split_ifs <;> simp [Gm, Jm] <;> ring
+    split_ifs <;> simp_all [Gm, Jm] <;> ring
   rw [Finset.sum_congr rfl (fun x _ => hterm x), Finset.sum_add_distrib, add_comm]
   congr 1
   by_cases hd : d = r2 k + 1
-  · rw [if_pos hd, Finset.sum_eq_single k]
-    · rw [if_pos hd, if_pos rfl]
+  · rw [ite_eq_left hd, Finset.sum_eq_single k]
+    · rw [ite_eq_left hd, ite_eq_left rfl]
     · intro x _ hx
       split_ifs with h1 h2
       · exact absurd h2.symm hx
       · rfl
       · rfl
     · intro hc; exact absurd (Finset.mem_univ k) hc
-  · rw [if_neg hd]
+  · rw [ite_eq_right hd]
     apply Finset.sum_eq_zero
     intro x _
     split_ifs with h1 h2
@@ -1053,10 +1053,10 @@ private lemma projH_residSlice_r1 {K : Type*} [Field K]
     projH (residSlice w (r1 x)) = Hm w x := by
   classical
   rw [projH_residSlice, Finset.sum_eq_single x]
-  · rw [if_pos rfl, if_neg (r1_ne_r1_succ x x), add_zero]
+  · rw [ite_eq_left rfl, ite_eq_right (r1_ne_r1_succ x x), add_zero]
   · intro y _ hy
-    rw [if_neg (fun h => hy (r1_inj x y h).symm),
-      if_neg (fun h => absurd h (r1_ne_r1_succ x y)), add_zero]
+    rw [ite_eq_right (fun h => hy (r1_inj x y h).symm),
+      ite_eq_right (fun h => absurd h (r1_ne_r1_succ x y)), add_zero]
   · intro hc; exact absurd (Finset.mem_univ x) hc
 
 private lemma projH_residSlice_r1_succ {K : Type*} [Field K]
@@ -1064,10 +1064,10 @@ private lemma projH_residSlice_r1_succ {K : Type*} [Field K]
     projH (residSlice w (r1 x + 1)) = Im w x := by
   classical
   rw [projH_residSlice, Finset.sum_eq_single x]
-  · rw [if_neg (r1_succ_ne_r1 x x), if_pos rfl, zero_add]
+  · rw [ite_eq_right (r1_succ_ne_r1 x x), ite_eq_left rfl, zero_add]
   · intro y _ hy
-    rw [if_neg (fun h => absurd h (r1_succ_ne_r1 x y)),
-      if_neg (fun h => hy (r1_succ_inj x y h).symm), add_zero]
+    rw [ite_eq_right (fun h => absurd h (r1_succ_ne_r1 x y)),
+      ite_eq_right (fun h => hy (r1_succ_inj x y h).symm), add_zero]
   · intro hc; exact absurd (Finset.mem_univ x) hc
 
 private lemma projG_residSlice_r2_succ {K : Type*} [Field K]
@@ -1075,10 +1075,10 @@ private lemma projG_residSlice_r2_succ {K : Type*} [Field K]
     projG (residSlice w (r2 x + 1)) = Gm x := by
   classical
   rw [projG_residSlice, Finset.sum_eq_single x]
-  · rw [if_pos rfl, if_neg (r2_succ_ne_r2 x x), add_zero]
+  · rw [ite_eq_left rfl, ite_eq_right (r2_succ_ne_r2 x x), add_zero]
   · intro y _ hy
-    rw [if_neg (fun h => hy (r2_succ_inj x y h).symm),
-      if_neg (fun h => absurd h (r2_succ_ne_r2 x y)), add_zero]
+    rw [ite_eq_right (fun h => hy (r2_succ_inj x y h).symm),
+      ite_eq_right (fun h => absurd h (r2_succ_ne_r2 x y)), add_zero]
   · intro hc; exact absurd (Finset.mem_univ x) hc
 
 private lemma projG_residSlice_r2 {K : Type*} [Field K]
@@ -1086,10 +1086,10 @@ private lemma projG_residSlice_r2 {K : Type*} [Field K]
     projG (residSlice w (r2 x)) = Jm w x := by
   classical
   rw [projG_residSlice, Finset.sum_eq_single x]
-  · rw [if_neg (r2_ne_r2_succ x x), if_pos rfl, zero_add]
+  · rw [ite_eq_right (r2_ne_r2_succ x x), ite_eq_left rfl, zero_add]
   · intro y _ hy
-    rw [if_neg (fun h => absurd h (r2_ne_r2_succ x y)),
-      if_neg (fun h => hy (r2_inj x y h).symm), add_zero]
+    rw [ite_eq_right (fun h => absurd h (r2_ne_r2_succ x y)),
+      ite_eq_right (fun h => hy (r2_inj x y h).symm), add_zero]
   · intro hc; exact absurd (Finset.mem_univ x) hc
 
 private lemma projG_residSlice_r1 {K : Type*} [Field K]
@@ -1099,7 +1099,7 @@ private lemma projG_residSlice_r1 {K : Type*} [Field K]
   rw [projG_residSlice]
   apply Finset.sum_eq_zero
   intro y _
-  rw [if_neg (r1_ne_r2_succ x y), if_neg (r1_ne_r2 x y), add_zero]
+  rw [ite_eq_right (r1_ne_r2_succ x y), ite_eq_right (r1_ne_r2 x y), add_zero]
 
 private lemma projG_residSlice_r1_succ {K : Type*} [Field K]
     (w : (Fin 5 × Fin 4) → Fin 5 → K) (x : Fin 5) :
@@ -1108,7 +1108,7 @@ private lemma projG_residSlice_r1_succ {K : Type*} [Field K]
   rw [projG_residSlice]
   apply Finset.sum_eq_zero
   intro y _
-  rw [if_neg (r1_succ_ne_r2_succ x y), if_neg (r1_succ_ne_r2 x y), add_zero]
+  rw [ite_eq_right (r1_succ_ne_r2_succ x y), ite_eq_right (r1_succ_ne_r2 x y), add_zero]
 
 private lemma projH_residSlice_r2 {K : Type*} [Field K]
     (w : (Fin 5 × Fin 4) → Fin 5 → K) (x : Fin 5) :
@@ -1117,8 +1117,8 @@ private lemma projH_residSlice_r2 {K : Type*} [Field K]
   rw [projH_residSlice]
   apply Finset.sum_eq_zero
   intro y _
-  rw [if_neg (fun h => r1_ne_r2 y x h.symm),
-    if_neg (fun h => r1_succ_ne_r2 y x h.symm), add_zero]
+  rw [ite_eq_right (fun h => r1_ne_r2 y x h.symm),
+    ite_eq_right (fun h => r1_succ_ne_r2 y x h.symm), add_zero]
 
 private lemma projH_residSlice_r2_succ {K : Type*} [Field K]
     (w : (Fin 5 × Fin 4) → Fin 5 → K) (x : Fin 5) :
@@ -1127,8 +1127,8 @@ private lemma projH_residSlice_r2_succ {K : Type*} [Field K]
   rw [projH_residSlice]
   apply Finset.sum_eq_zero
   intro y _
-  rw [if_neg (fun h => r1_ne_r2_succ y x h.symm),
-    if_neg (fun h => r1_succ_ne_r2_succ y x h.symm), add_zero]
+  rw [ite_eq_right (fun h => r1_ne_r2_succ y x h.symm),
+    ite_eq_right (fun h => r1_succ_ne_r2_succ y x h.symm), add_zero]
 
 private lemma residSlice_eq_emb {K : Type*} [Field K]
     (w : (Fin 5 × Fin 4) → Fin 5 → K) (d : Fin 64) :
@@ -1228,10 +1228,10 @@ private def comb {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V]
     rw [Finset.smul_sum]
     apply Finset.sum_congr rfl
     intro i _
-    rw [smul_smul, mul_comm]
+    simp [Pi.smul_apply, smul_smul, mul_comm]
 
 private lemma range_comb {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V]
-    [Fintype ι] (v : ι → V) :
+    [Fintype ι] [DecidableEq ι] (v : ι → V) :
     LinearMap.range (comb v) = Submodule.span K (Set.range v) := by
   apply le_antisymm
   · rintro _ ⟨α, rfl⟩
@@ -1249,12 +1249,18 @@ private lemma range_comb {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V
     · intro hc; exact absurd (Finset.mem_univ i) hc
 
 private lemma finrank_span_le_card {K V ι : Type*} [Field K] [AddCommGroup V]
-    [Module K V] [Fintype ι] (v : ι → V) :
+    [Module K V] [Fintype ι] [DecidableEq ι] (v : ι → V) :
     Module.finrank K (Submodule.span K (Set.range v)) ≤ Fintype.card ι := by
   rw [← range_comb]
   calc Module.finrank K (LinearMap.range (comb v))
       ≤ Module.finrank K (ι → K) := LinearMap.finrank_range_le _
-    _ = Fintype.card ι := by simp
+    _ = Fintype.card ι := Module.finrank_pi
+
+private lemma finrank_mono_sub {K V : Type*} [Field K] [AddCommGroup V]
+    [Module K V] {p q : Submodule K V} (h : p ≤ q) :
+    Module.finrank K p ≤ Module.finrank K q :=
+  LinearMap.finrank_le_finrank_of_injective (Submodule.inclusion h)
+    (fun a b hab => Subtype.ext (congrArg Subtype.val hab))
 
 private lemma comb_Hm_apply {K : Type*} [Field K]
     (w : (Fin 5 × Fin 4) → Fin 5 → K) (α : Fin 5 → K) (k j : Fin 5) :
@@ -1276,12 +1282,12 @@ private lemma comb_Hm_apply {K : Type*} [Field K]
   rw [Finset.sum_congr rfl (fun x _ => hterm x), Finset.sum_add_distrib]
   congr 1
   · rw [Finset.sum_eq_single k]
-    · rw [if_pos rfl]
-    · intro x _ hx; rw [if_neg (fun h => hx h.symm)]
+    · rw [ite_eq_left rfl]
+    · intro x _ hx; rw [ite_eq_right (fun h => hx h.symm)]
     · intro hc; exact absurd (Finset.mem_univ k) hc
   · rw [Finset.sum_eq_single j]
-    · rw [if_pos rfl]
-    · intro x _ hx; rw [if_neg (fun h => hx h.symm)]
+    · rw [ite_eq_left rfl]
+    · intro x _ hx; rw [ite_eq_right (fun h => hx h.symm)]
     · intro hc; exact absurd (Finset.mem_univ j) hc
 
 private lemma finrank_span_Hm_ge {K : Type*} [Field K]
@@ -1340,7 +1346,7 @@ private lemma finrank_span_Hm_ge {K : Type*} [Field K]
         exact Submodule.smul_mem _ _ (Submodule.subset_span rfl)
       calc Module.finrank K (LinearMap.ker (comb (Hm w)))
           ≤ Module.finrank K (Submodule.span K {α}) :=
-            Submodule.finrank_le_finrank_of_le hle
+            finrank_mono_sub hle
         _ = 1 := finrank_span_singleton hαne
   have hnull := LinearMap.finrank_range_add_finrank_ker (comb (Hm w))
   rw [range_comb] at hnull
@@ -1363,8 +1369,8 @@ private lemma finrank_span_Gm {K : Type*} [Field K] :
       · subst h; ring
       · ring
     rw [Finset.sum_congr rfl (fun x _ => hterm x), Finset.sum_eq_single k] at h0
-    · rwa [if_pos rfl] at h0
-    · intro x _ hx; rw [if_neg (fun h => hx h.symm)]
+    · rwa [ite_eq_left rfl] at h0
+    · intro x _ hx; rw [ite_eq_right (fun h => hx h.symm)]
     · intro hc; exact absurd (Finset.mem_univ k) hc
   rw [finrank_span_eq_card hli]
   simp
@@ -1373,17 +1379,19 @@ private lemma finrank_LH_ge {K : Type*} [Field K]
     (w : (Fin 5 × Fin 4) → Fin 5 → K) :
     4 ≤ Module.finrank K (LH w) := by
   refine le_trans (finrank_span_Hm_ge w) ?_
-  apply Submodule.finrank_le_finrank_of_le
+  apply finrank_mono_sub
   apply Submodule.span_mono
   exact Set.subset_union_left
 
 private lemma finrank_LG_ge {K : Type*} [Field K]
     (w : (Fin 5 × Fin 4) → Fin 5 → K) :
     5 ≤ Module.finrank K (LG w) := by
-  rw [← finrank_span_Gm (K := K)]
-  apply Submodule.finrank_le_finrank_of_le
-  apply Submodule.span_mono
-  exact Set.subset_union_left
+  calc (5 : ℕ) = Module.finrank K (Submodule.span K (Set.range (Gm (K := K)))) :=
+        (finrank_span_Gm (K := K)).symm
+    _ ≤ Module.finrank K (LG w) := by
+        apply finrank_mono_sub
+        apply Submodule.span_mono
+        exact Set.subset_union_left
 
 private def embPair {K : Type*} [Field K] (w : (Fin 5 × Fin 4) → Fin 5 → K) :
     (LH w × LG w) →ₗ[K] (Fin 5 → (Bool × Fin 5) → K) where
@@ -1428,7 +1436,7 @@ private lemma finrank_Lspan_ge {K : Type*} [Field K]
       _ = Module.finrank K (LinearMap.range (embPair w)) :=
           (LinearMap.finrank_range_of_inj (embPair_injective w)).symm
       _ ≤ Module.finrank K (Lspan w) :=
-          Submodule.finrank_le_finrank_of_le hrange_le
+          finrank_mono_sub hrange_le
   have h2 := finrank_LH_ge w
   have h3 := finrank_LG_ge w
   omega
@@ -1442,7 +1450,7 @@ private lemma lower30_field {K : Type*} [Field K] (n : ℕ)
     30 ≤ n := by
   classical
   by_contra hn
-  push_neg at hn
+  push Not at hn
   obtain ⟨S, F, w, hScard, hF0, hres⟩ := peel30 n f g h hcp
   have hn20 : 20 ≤ n := by
     calc 20 = S.card := hScard.symm
@@ -1453,7 +1461,7 @@ private lemma lower30_field {K : Type*} [Field K] (n : ℕ)
   -- The residual slices lie in the span of the surviving rank-one terms.
   have hslice_eq : ∀ d : Fin 64,
       residSlice w d
-        = ∑ t : Sᶜ, h t.1 (d, 0)
+        = ∑ t : {x // x ∈ Sᶜ}, h t.1 (d, 0)
             • (fun k ay => F t.1 k * g t.1 ay) := by
     intro d
     funext k ay
@@ -1473,7 +1481,7 @@ private lemma lower30_field {K : Type*} [Field K] (n : ℕ)
     rw [hF0 t htS]
     simp
   set Tspan : Submodule K (Fin 5 → (Bool × Fin 5) → K) :=
-    Submodule.span K (Set.range (fun t : Sᶜ => fun k ay => F t.1 k * g t.1 ay))
+    Submodule.span K (Set.range (fun t : {x // x ∈ Sᶜ} => fun k ay => F t.1 k * g t.1 ay))
     with hTspan
   have hL_le_T : Lspan w ≤ Tspan := by
     apply Submodule.span_le.mpr
@@ -1486,11 +1494,11 @@ private lemma lower30_field {K : Type*} [Field K] (n : ℕ)
   have hfinT : Module.finrank K Tspan ≤ Sᶜ.card := by
     rw [hTspan]
     calc Module.finrank K (Submodule.span K
-          (Set.range (fun t : Sᶜ => fun k ay => F t.1 k * g t.1 ay)))
-        ≤ Fintype.card Sᶜ := finrank_span_le_card _
+          (Set.range (fun t : {x // x ∈ Sᶜ} => fun k ay => F t.1 k * g t.1 ay)))
+        ≤ Fintype.card {x // x ∈ Sᶜ} := finrank_span_le_card _
       _ = Sᶜ.card := Fintype.card_coe Sᶜ
   have hfinL_le : Module.finrank K (Lspan w) ≤ Module.finrank K Tspan :=
-    Submodule.finrank_le_finrank_of_le hL_le_T
+    finrank_mono_sub hL_le_T
   have hs9 : Sᶜ.card ≤ 9 := by omega
   have hfinL9 : Module.finrank K (Lspan w) = 9 := by omega
   have hfinT9 : Module.finrank K Tspan = 9 := by omega
@@ -1505,7 +1513,7 @@ private lemma lower30_field {K : Type*} [Field K] (n : ℕ)
         _ = Module.finrank K (LinearMap.range (embPair w)) :=
             (LinearMap.finrank_range_of_inj (embPair_injective w)).symm
         _ ≤ Module.finrank K (Lspan w) := by
-          apply Submodule.finrank_le_finrank_of_le
+          apply finrank_mono_sub
           rintro _ ⟨p, rfl⟩
           show embH p.1.1 + embG p.2.1 ∈ Lspan w
           apply Submodule.add_mem
@@ -1522,7 +1530,7 @@ private lemma lower30_field {K : Type*} [Field K] (n : ℕ)
     have h1 := finrank_span_Hm_ge w
     have h2 : Module.finrank K (Submodule.span K (Set.range (Hm w)))
         ≤ Module.finrank K (LH w) :=
-      Submodule.finrank_le_finrank_of_le hspanH_le
+      finrank_mono_sub hspanH_le
     omega
   -- A nonzero dependency `u` of the Hm family, all of whose coordinates
   -- are nonzero, with `w (j,0) k = -u k / u j`.
@@ -1552,7 +1560,7 @@ private lemma lower30_field {K : Type*} [Field K] (n : ℕ)
     linear_combination this
   -- Every surviving term has zero H block: it lies in `span (Hm)`, whose
   -- elements are `u k * (γ k - γ j)`, and a rank-one such matrix is zero.
-  have hterm_zero : ∀ t : Sᶜ, ∀ k j : Fin 5,
+  have hterm_zero : ∀ t : {x // x ∈ Sᶜ}, ∀ k j : Fin 5,
       F t.1 k * g t.1 (false, j) = 0 := by
     intro t
     have htT : (fun k ay => F t.1 k * g t.1 ay) ∈ Tspan :=
@@ -1579,7 +1587,7 @@ private lemma lower30_field {K : Type*} [Field K] (n : ℕ)
     intro k j
     by_cases hγ : ∀ a b : Fin 5, α a / u a = α b / u b
     · rw [hentry k j, hγ k j, sub_self, mul_zero]
-    · push_neg at hγ
+    · push Not at hγ
       obtain ⟨a, b, hab⟩ := hγ
       have hkey : u a * u b * (α a / u a - α b / u b) ^ 2 = 0 := by
         have heq : u a * u b * (α a / u a - α b / u b) ^ 2
@@ -1673,8 +1681,7 @@ theorem result (R : Type) [CommRing R] :
         (cp T r ↔ 30 ≤ r) ∧ (cp L r ↔ 30 ≤ r) ∧
         (cp (S 1) r ↔ 15 ≤ r) ∧ (cp (S 2) r ↔ 15 ≤ r)) := by
   refine ⟨fun s x y z => lambda_kernel_identity s x y z, ?_⟩
-  intro _
-  intro X Z S T L cp r
+  intro _ X Z S T L cp r
   have hS : ∀ y0 : Fin 5, S y0 = Sstrip R y0 := by
     intro y0
     funext x ay z
