@@ -314,7 +314,7 @@ private theorem phi_eq_occCard (hM : 1 ≤ M) :
           exact ⟨v, le_trans hv (Nat.le_add_right _ _)⟩)]
         simp
       rw [hcard]
-      exact ENNReal.div_self (pow_ne_zero _ (Nat.cast_ne_zero.mpr (by omega))) (by simp)
+      exact ENNReal.div_self (pow_ne_zero _ (Nat.cast_ne_zero.mpr (Nat.one_le_iff_ne_zero.mp hM))) (by simp)
     · rw [phi_succ_not_hit k c h, occCard_succ k c]
       rw [Finset.sum_congr rfl (fun u _ => ih (Function.update c u (c u + 1)))]
       rw [ennreal_sum_div]
@@ -325,8 +325,9 @@ private theorem phi_eq_occCard (hM : 1 ≤ M) :
               (M : ℝ≥0∞) ^ (k + 1) := by
         intro u _
         rw [div_eq_mul_inv, div_eq_mul_inv, div_eq_mul_inv, mul_assoc,
-          ← ENNReal.mul_inv (Or.inr (by simp)) (Or.inr (by simp)),
-          ← pow_succ']
+          ← ENNReal.mul_inv (Or.inr (ENNReal.natCast_ne_top M))
+            (Or.inl (ENNReal.pow_ne_top (ENNReal.natCast_ne_top M))),
+          pow_succ]
       rw [Finset.sum_congr rfl hterm, ← ennreal_sum_div, Nat.cast_sum]
 
 private theorem two_le_choose (hr : 3 ≤ r) (hn : r + 1 ≤ n) :
@@ -619,7 +620,6 @@ private theorem event_iff_hit_of_progList (hn : 0 < n)
         intro m hm
         have h := congrArg (fun L : List (Fin n) => L[m]'(by
           simp only [List.length_map]; exact hm)) hzfst
-        simp only [List.getElem_map, List.getElem_finRange] at h
         exact h
       rw [hfst k hklen, hfst l hllen] at hinput
       exact hkl (congrArg Fin.val hinput)
