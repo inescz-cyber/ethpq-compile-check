@@ -73,33 +73,37 @@ private def attainOf (ℓ q : ℕ) (hq : q < ℓ) :
   choose := pure (fun _ => true, QOf ℓ q hq, ())
   distinguish _ _ pf := pure (decide (pf = some true))
 
-end Contribution
+/-- Probability of `true` after a bind, as a lintegral. -/
+private lemma prob_true_bind {α : Type} [MeasurableSpace α] [DiscreteMeasurableSpace α]
+    (oa : ProbComp α) (ob : α → ProbComp Bool) :
+    𝒟[oa >>= ob] {true} = ∫⁻ x, 𝒟[ob x] {true} ∂𝒟[oa] := by
+  rw [evalDist_bind_of_discrete]
+  exact Measure.bind_apply (measurableSet_singleton true)
+    Measurable.of_discrete.aemeasurable
 
-namespace Contribution
-open OracleComp OracleSpec VectorCommitment MeasureTheory
-open scoped ENNReal
-
-example (ℓ : ℕ) (hℓ : 1 ≤ ℓ) : (simOf ℓ hℓ).MakesAtMostQueries 1 := by
+/-- Query bounds for the simulator: one oracle query, then coins only. -/
+private lemma simOf_makesAtMostQueries (ℓ : ℕ) (hℓ : 1 ≤ ℓ) :
+    (simOf ℓ hℓ).MakesAtMostQueries 1 := by
   intro Q ans
-  show IsQueryBoundP _ (· matches .inr _) 1
   simp only [simOf, ask]
-  refine isQueryBoundP_bind ?_ ?_
+  refine isQueryBoundP_bind (n := 1) (m := 0) ?_ ?_
   · rw [isQueryBoundP_query_iff]
     intro _
     exact Nat.one_pos
   · intro r _
     by_cases h : Q.card = r.val ∧ (⟨0, hℓ⟩ : Fin ℓ) ∉ Q <;> simp only [h, if_true, if_false]
-    · refine isQueryBoundP_bind ?_ ?_
+    · refine isQueryBoundP_bind (n := 0) (m := 0) ?_ ?_
       · exact isQueryBoundP_liftM_isRight _
       · intro b _
         exact isQueryBoundP_pure _ _ _
     · exact isQueryBoundP_pure _ _ _
 
-example (ℓ : ℕ) (hℓ : 1 ≤ ℓ) : (advOf ℓ hℓ).MakesAtMostQueries 1 := by
+/-- Query bound for the adaptive adversary: one oracle query. -/
+private lemma advOf_makesAtMostQueries (ℓ : ℕ) (hℓ : 1 ≤ ℓ) :
+    (advOf ℓ hℓ).MakesAtMostQueries 1 := by
   intro cm pf
-  show IsQueryBoundP _ (· matches .inr _) 1
   simp only [advOf, ask]
-  refine isQueryBoundP_bind ?_ ?_
+  refine isQueryBoundP_bind (n := 1) (m := 0) ?_ ?_
   · rw [isQueryBoundP_query_iff]
     intro _
     exact Nat.one_pos
@@ -108,26 +112,29 @@ example (ℓ : ℕ) (hℓ : 1 ≤ ℓ) : (advOf ℓ hℓ).MakesAtMostQueries 1 :
     · exact isQueryBoundP_pure _ _ _
     · exact isQueryBoundP_pure _ _ _
 
-example (ℓ q : ℕ) (hq : q < ℓ) : (attainOf ℓ q hq).MakesAtMostQueries 0 := by
+/-- The attainment adversary makes no oracle queries. -/
+private lemma attainOf_makesAtMostQueries (ℓ q : ℕ) (hq : q < ℓ) :
+    (attainOf ℓ q hq).MakesAtMostQueries 0 := by
   intro cm pf
-  show IsQueryBoundP _ (· matches .inr _) 0
   simp only [attainOf, pure_bind]
   exact isQueryBoundP_pure _ _ _
 
-example (ℓ q : ℕ) (hq : q < ℓ) : (attainOf ℓ q hq).OpensExactly q := by
+/-- The attainment adversary opens exactly `q` positions. -/
+private lemma attainOf_opensExactly (ℓ q : ℕ) (hq : q < ℓ) :
+    (attainOf ℓ q hq).OpensExactly q := by
   intro c hc
-  simp only [attainOf, support_pure, Set.mem_singleton_iff] at hc
+  simp only [attainOf, Set.mem_singleton_iff] at hc
   obtain rfl := hc
   exact card_QOf ℓ q hq
-
-#check @evalDist_query
-#check @OracleComp.evalDist_query
-#check @probComp_evalDist
-#check @MeasureTheory.lintegral_count
-#check @MeasureTheory.Measure.count_apply_finite
-#check @ENNReal.absDiff_mul_left
-#check @ENNReal.absDiff_of_le
-#check @MeasureTheory.lintegral_const
-#check @ae_evalDist_mem_support
-#check @MeasureTheory.ae_evalDist_mem_support
 end Contribution
+
+open OracleComp OracleSpec VectorCommitment MeasureTheory
+open scoped ENNReal
+example (ℓ : ℕ) : ($ᵗ Fin (ℓ + 1) : ProbComp (Fin (ℓ + 1))) = unifSpec.query ℓ := rfl
+example : 𝒟[($ᵗ Bool : ProbComp Bool)] {true} = 1 / 2 := by simp
+example (ℓ : ℕ) (f : Fin (ℓ + 1) → ℝ≥0∞) :
+    ∫⁻ r, f r ∂𝒟[($ᵗ Fin (ℓ + 1) : ProbComp (Fin (ℓ + 1)))] =
+      ((ℓ + 1 : ℝ≥0∞))⁻¹ * ∑ r, f r := by
+  simp [uniformSample]
+#check @OracleSpec.AnswerMeasure.toMeasure
+#check @SampleableType.sample
