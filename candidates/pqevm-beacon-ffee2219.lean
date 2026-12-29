@@ -361,12 +361,12 @@ private theorem specExact (hfork : .shapella ≤ fork)
         rw [rootPrice_insert]
         simp only [inputWord] at hsucc hG ⊢
         by_cases hc1 : U256.toBeBytes
-            (timestampSlot (loadWord message.calldata 0 32)) ∈
+            (timestampSlot (loadWord message.calldata 0 32)) ∉
             substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
           by_cases hc2 : U256.toBeBytes
-              (rootSlot (loadWord message.calldata 0 32)) ∈
+              (rootSlot (loadWord message.calldata 0 32)) ∉
               substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
-            simp only [AccessKind.of, hc1, hc2, ↓reduceIte, reduceCtorEq, not_true_eq_false, not_false_eq_true, (show decide True = true from rfl), (show decide False = false from rfl)] at hsucc hG ⊢ <;> omega
+            simp [AccessKind.of, hc1, hc2] at hsucc hG ⊢ <;> omega
       · have hc : equal (state.getStorage message.currentTarget
             (U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32))))
             (loadWord message.calldata 0 32) = 0 := by
