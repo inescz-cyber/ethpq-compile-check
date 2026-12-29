@@ -403,7 +403,14 @@ private theorem specExact (hfork : .shapella ≤ fork)
               substate.accessedStorageKeys.getD message.currentTarget ∅)
               then 2100 else 100) ≤ gas := hsucc
         rw [← hG]
-        split <;> split <;> omega
+        by_cases hc1 : U256.toBeBytes
+            (timestampSlot (loadWord message.calldata 0 32)) ∈
+            substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
+          by_cases hc2 : U256.toBeBytes
+              (rootSlot (loadWord message.calldata 0 32)) ∈
+              substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
+            simp only [hc1, hc2, decide_eq_true_eq, decide_eq_false_iff_not,
+              ↓reduceIte, not_not] at hsucc2 ⊢ <;> omega
       · have hc : equal (state.getStorage message.currentTarget
             (U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32))))
             (loadWord message.calldata 0 32) = 0 := by
