@@ -373,6 +373,14 @@ private theorem specExact (hfork : .shapella ≤ fork)
               substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
             simp [AccessKind.of, h]
         rw [ets] at hG
+        have hts100 : 100 ≤ (if decide (U256.toBeBytes
+              (timestampSlot (loadWord message.calldata 0 32)) ∉
+              substate.accessedStorageKeys.getD message.currentTarget ∅)
+              then 2100 else 100) := by split <;> omega
+        have hroot100 : 100 ≤ (if decide (U256.toBeBytes
+              (rootSlot (loadWord message.calldata 0 32)) ∉
+              substate.accessedStorageKeys.getD message.currentTarget ∅)
+              then 2100 else 100) := by split <;> omega
         omega
       · have hc : equal (state.getStorage message.currentTarget
             (U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32))))
