@@ -706,11 +706,8 @@ theorem prog_isTotalQueryBound (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k C
       SubInstrument (QReg.of (EnvT k X Y Cm Z)).carrier
         (ComOut k X Y Cm Z (QReg.of (EnvT k X Y Cm Z))).carrier PUnit.{v + 1})
     (fun _ => QuantumComp₂.pure PUnit.unit)
-  simpa only [hact] using (QuantumComp.isTotalQueryBound_primBind_iff
-    ⟨PUnit.{v + 1}, ⟨fun _ => ComOut k X Y Cm Z (QReg.of (EnvT k X Y Cm Z)),
-      SubInstrument.ofKraus (fun _ : PUnit.{v + 1} => prepK (Z := Z) i x₁ x₀ tic y₁ ν₁ ν₂)
-        (prepK_kraus i x₁ x₀ tic htic y₁ ν₁ ν₂ hν)⟩⟩
-    (fun _ => QuantumComp₂.pure PUnit.unit) (1 - 1)).mpr (fun _ =>
+  rw [← hact]
+  exact (QuantumComp.isTotalQueryBound_primBind_iff _ _ _).mpr (fun _ =>
     QuantumComp.isTotalQueryBound_pure _ _)
 
 variable {Dm : Fin k → Type}
@@ -896,10 +893,9 @@ theorem sum_norm_defect_psi (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁) (ti
     simp only [ite_true, Bool.false_eq_true, ite_false]
     rw [Matrix.mulVec_sub, hdef a a, hdef a (a + (y₂ - y₁))]
     have hrestrict : ∀ r : Y,
-        (∑ b : Y, (((Pi.single (bas x₀ (ν₁ + b) (tic r)
+        (∑ b : Y, ((Pi.single (bas x₀ (ν₁ + b) (tic r)
               (0 + gcode ME code (tic r) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b))
-              (inBas i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b)) (1 : ℂ) :
-                ComReg k X Y Cm Z → ℂ) -
+              (inBas i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b)) 1 -
             Pi.single (bas x₀ (ν₂ + b) (tic r)
               (0 + gcode ME code (tic r) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b))
               (inBas i x₁ y₁) (fill (fill (fun _ ↦ Database.empty) i x₁ a) i x₀ b)) 1) -
@@ -1117,39 +1113,12 @@ theorem prog_branch (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm)
       (QReg.of (EnvT k X Y Cm Z)).carrier ≃
         ((mixedExtSpec k X Y Cm Z).In (Sum.inl ())).carrier ×
           (QReg.of Unit).carrier)
-  have hqb := QuantumRuntime.run₂_queryBind
-    ((compressedVCOracle k X Y).mixedExtractRuntime ME code) LocalSig.Interp.instruments
-    (Sum.inl ()) (QReg.of Unit)
-    (Equiv.refl ((QReg.of (EnvT k X Y Cm Z)).carrier) :
-      (QReg.of (EnvT k X Y Cm Z)).carrier ≃
-        ((mixedExtSpec k X Y Cm Z).In (Sum.inl ())).carrier × (QReg.of Unit).carrier)
-    (fun _ : (mixedExtSpec k X Y Cm Z).Result (Sum.inl ()) =>
-      (QComp.act (SubInstrument.ofKraus (fun _ : PUnit.{v + 1} =>
-        prepK (Z := Z) i x₁ x₀ tic y₁ ν₁ ν₂)
-        (prepK_kraus i x₁ x₀ tic htic y₁ ν₁ ν₂ hν))).bind fun _ =>
-        QuantumComp₂.pure PUnit.unit)
-  have hactb := QuantumRuntime.run₂_act_bind
-    ((compressedVCOracle k X Y).mixedExtractRuntime ME code)
-    (SubInstrument.ofKraus (fun _ : PUnit.{v + 1} => prepK (Z := Z) i x₁ x₀ tic y₁ ν₁ ν₂)
-      (prepK_kraus i x₁ x₀ tic htic y₁ ν₁ ν₂ hν) :
-      SubInstrument (QReg.of (EnvT k X Y Cm Z)).carrier
-        (ComOut k X Y Cm Z (QReg.of (EnvT k X Y Cm Z))).carrier PUnit.{v + 1})
-    (fun _ => QuantumComp₂.pure PUnit.unit)
-  show ((((compressedVCOracle k X Y).mixedExtractRuntime ME code).run₂
-      LocalSig.Interp.instruments
-      (QuantumComp₂.queryBind (Sum.inl ()) (QReg.of Unit)
-        (Equiv.refl ((QReg.of (EnvT k X Y Cm Z)).carrier) :
-          (QReg.of (EnvT k X Y Cm Z)).carrier ≃
-            ((mixedExtSpec k X Y Cm Z).In (Sum.inl ())).carrier × (QReg.of Unit).carrier)
-        (fun _ : (mixedExtSpec k X Y Cm Z).Result (Sum.inl ()) =>
-          (QComp.act (SubInstrument.ofKraus (fun _ : PUnit.{v + 1} =>
-            prepK (Z := Z) i x₁ x₀ tic y₁ ν₁ ν₂)
-            (prepK_kraus i x₁ x₀ tic htic y₁ ν₁ ν₂ hν))).bind fun _ =>
-            QuantumComp₂.pure PUnit.unit))).branch PUnit.unit) = _
-  rw [hqb]
-  simp only [DSubInstrument.branch_bind_apply_univ, Fintype.sum_unique, hactb,
-    DSubInstrument.branch_bind_apply_univ]
-  simp only [QuantumRuntime.run₂_pure, SubInstrument.branch_pure_self, LinearMap.id_comp,
+  unfold prog
+  simp only [QuantumRuntime.run₂_queryBind, DSubInstrument.branch_bind_apply_univ,
+    Fintype.sum_unique]
+  simp only [QuantumRuntime.run₂_act_bind, DSubInstrument.branch_bind_apply_univ,
+    Fintype.sum_unique]
+  erw [QuantumRuntime.run₂_pure, SubInstrument.branch_pure_self, LinearMap.id_comp,
     DSubInstrument.branch_frame_apply, DSubInstrument.branch_ofKraus_apply,
     MatrixMap.amplify_conj, hquery, ← MatrixMap.conj_mul]
   rfl
@@ -1240,7 +1209,7 @@ theorem queryMat_mulVec (i : Fin k) (x₁ : X) (y₁ y₂ : Y) :
             (Equiv.refl ((Σ p : Fin k ⊕ Unit, (extIn k X Y Cm Z p).carrier) × Unit) :
               EnvT k X Y Cm Z ≃ (Σ p : Fin k ⊕ Unit, (extIn k X Y Cm Z p).carrier) × Unit)
             (Fin k → Database X Y)))) *ᵥ _ = _
-    simp only [Matrix.mulVec_mulVec]
+    simp only [← Matrix.mulVec_mulVec]
   rw [hstep1, Matrix.mulVec_sub, h1, h1]
   have h3 : (cohU ME code ⊗ₖ (1 : Matrix Unit Unit ℂ)) *ᵥ
         ((Pi.single ((⟨Sum.inl i, (x₁, y₁)⟩, fun _ ↦ Database.empty), ()) (1 : ℂ) :
@@ -1308,10 +1277,12 @@ theorem progMat_mulVec (i : Fin k) {x₁ x₀ : X} (tic : Y → TpIC k Cm)
     exact (smul_sub _ _ _).symm
   rw [hsum]
   simp only [← Finset.smul_sum, psi, smul_smul]
-  rw [smul_smul]
-  congr 1
-  linear_combination (cellAmp Y) * hhalf
+  have hscalar : (Real.sqrt 2 : ℂ)⁻¹ * cellAmp Y * (Real.sqrt 2 : ℂ)⁻¹ =
+      cellAmp Y * (1 / 2) := by
+    linear_combination (cellAmp Y) * hhalf
+  rw [smul_smul, hscalar]
 
+set_option maxHeartbeats 400000 in
 /-- **Exact commutation error of the one-query witness.** -/
 theorem comError_prog_eq (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁)
     (tic : Y → TpIC k Cm) (htic : Function.Injective tic)
@@ -1380,8 +1351,15 @@ theorem comError_prog_eq (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁)
     change kroneckerMap (fun x1 x2 ↦ x1 * x2) (vecMulVec a₀ (star a₀))
         (Matrix.single (fun _ ↦ Database.empty) (fun _ ↦ Database.empty) (1 : ℂ)) = _
     rw [vecMulVec_kronecker_single]
-    congr 1 <;> simp only [ha₀, map_smul, map_sub, lift_single, Equiv.refl_symm,
-      Equiv.refl_apply, Pi.star_def] <;> rfl
+    have ht : lift (Equiv.refl _) (fun _ ↦ Database.empty) a₀ =
+        (Real.sqrt 2 : ℂ)⁻¹ • ((Pi.single (inBas (Cm := Cm) (Z := Z) i x₁ y₁,
+              fun _ ↦ Database.empty) (1 : ℂ) :
+            EnvT k X Y Cm Z × (Fin k → Database X Y) → ℂ) -
+          Pi.single (inBas i x₁ y₂, fun _ ↦ Database.empty) 1) := by
+      simp only [ha₀, map_smul, map_sub, lift_single, Equiv.refl_symm, Equiv.refl_apply]
+      funext p
+      simp [Pi.single_apply, Pi.sub_apply, Pi.smul_apply]
+    rw [ht]
   have hcom := comError_of_pure (compressedVCOracle k X Y) ME code PUnit.unit
     (progMat i x₁ x₀ tic y₁ ν₁ ν₂ ME code)
     (prog_branch ME code i x₁ x₀ tic htic y₁ ν₁ ν₂ hν)
