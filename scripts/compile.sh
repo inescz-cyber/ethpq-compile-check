@@ -569,6 +569,51 @@ elif [ "$CANDIDATE" = "pqevm-proposer-duty" ]; then
   (cd .compile-out/pqevmproposerduty && lake exe cache get >>../../"$LOG" 2>&1; timeout 2400 lake build EthLib.Base.Proofs.MapM EthLib.Consensus.BeaconApi.Duties EthLib.Consensus.Proofs.Accessors EthLib.Consensus.Proofs.Mutators EthLib.Consensus.Proofs.Transition.ProposerLookahead EthLib.Consensus.Proofs.Transition.SyncCommitteeProvenance EthLib.Consensus.Proofs.Transition.ValidatorKeys >>../../"$LOG" 2>&1)
   echo "--- build exit=$?" | tee -a "$LOG"
   (cd .compile-out/pqevmproposerduty && timeout 900 lake env lean --trust=0 Candidate.lean) >>"$LOG" 2>&1; CODE=$?; echo "--- candidate exit=$CODE" | tee -a "$LOG"
+elif [ "$CANDIDATE" = "pqevm-beacon-ffee2219" ]; then
+  echo "=== EthLib ffee2219 revalidate beacon" | tee -a "$LOG"
+  rm -rf .compile-out/pqevm-beacon-ffee2219
+  git clone --filter=blob:none https://github.com/ethereum/EthLib .compile-out/pqevm-beacon-ffee2219 >>"$LOG" 2>&1
+  git -C .compile-out/pqevm-beacon-ffee2219 checkout -q ffee2219818fbdc0d74e95989ac0fa97f3c796eb
+  cp "candidates/${CANDIDATE}.lean" .compile-out/pqevm-beacon-ffee2219/Candidate.lean
+  (cd .compile-out/pqevm-beacon-ffee2219 && lake exe cache get >>../../"$LOG" 2>&1; timeout 2400 lake build EthLib.Execution.Proofs.Blocks.SystemCall.BeaconRoots EthLib.Execution.Proofs.Evm.Logic.LessGas >>../../"$LOG" 2>&1)
+  echo "--- build exit=$?" | tee -a "$LOG"
+  (cd .compile-out/pqevm-beacon-ffee2219 && timeout 900 lake env lean --trust=0 Candidate.lean) >>"$LOG" 2>&1; CODE=$?; echo "--- candidate exit=$CODE" | tee -a "$LOG"
+elif [ "$CANDIDATE" = "pqevm-history-ffee2219" ]; then
+  echo "=== EthLib ffee2219 revalidate history" | tee -a "$LOG"
+  rm -rf .compile-out/pqevm-history-ffee2219
+  git clone --filter=blob:none https://github.com/ethereum/EthLib .compile-out/pqevm-history-ffee2219 >>"$LOG" 2>&1
+  git -C .compile-out/pqevm-history-ffee2219 checkout -q ffee2219818fbdc0d74e95989ac0fa97f3c796eb
+  cp "candidates/${CANDIDATE}.lean" .compile-out/pqevm-history-ffee2219/Candidate.lean
+  (cd .compile-out/pqevm-history-ffee2219 && lake exe cache get >>../../"$LOG" 2>&1; timeout 2400 lake build EthLib.Execution.Proofs.Blocks.SystemCall.HistoryStorage EthLib.Execution.Proofs.Evm.Logic.LessGas >>../../"$LOG" 2>&1)
+  echo "--- build exit=$?" | tee -a "$LOG"
+  (cd .compile-out/pqevm-history-ffee2219 && timeout 900 lake env lean --trust=0 Candidate.lean) >>"$LOG" 2>&1; CODE=$?; echo "--- candidate exit=$CODE" | tee -a "$LOG"
+elif [ "$CANDIDATE" = "pqevm-getfee-ffee2219" ]; then
+  echo "=== EthLib ffee2219 revalidate getfee" | tee -a "$LOG"
+  rm -rf .compile-out/pqevm-getfee-ffee2219
+  git clone --filter=blob:none https://github.com/ethereum/EthLib .compile-out/pqevm-getfee-ffee2219 >>"$LOG" 2>&1
+  git -C .compile-out/pqevm-getfee-ffee2219 checkout -q ffee2219818fbdc0d74e95989ac0fa97f3c796eb
+  cp "candidates/${CANDIDATE}.lean" .compile-out/pqevm-getfee-ffee2219/Candidate.lean
+  (cd .compile-out/pqevm-getfee-ffee2219 && lake exe cache get >>../../"$LOG" 2>&1; timeout 2400 lake build EthLib.Execution.Proofs.Blocks.SystemCall.WithdrawalRequests EthLib.Execution.Proofs.Blocks.SystemCall.ConsolidationRequests EthLib.Execution.Proofs.Evm.Logic.LessGas >>../../"$LOG" 2>&1)
+  echo "--- build exit=$?" | tee -a "$LOG"
+  (cd .compile-out/pqevm-getfee-ffee2219 && timeout 900 lake env lean --trust=0 Candidate.lean) >>"$LOG" 2>&1; CODE=$?; echo "--- candidate exit=$CODE" | tee -a "$LOG"
+elif [ "$CANDIDATE" = "pqevm-wipe7702-ffee2219" ]; then
+  echo "=== EthLib ffee2219 revalidate wipe7702" | tee -a "$LOG"
+  rm -rf .compile-out/pqevm-wipe7702-ffee2219
+  git clone --filter=blob:none https://github.com/ethereum/EthLib .compile-out/pqevm-wipe7702-ffee2219 >>"$LOG" 2>&1
+  git -C .compile-out/pqevm-wipe7702-ffee2219 checkout -q ffee2219818fbdc0d74e95989ac0fa97f3c796eb
+  cp "candidates/${CANDIDATE}.lean" .compile-out/pqevm-wipe7702-ffee2219/Candidate.lean
+  (cd .compile-out/pqevm-wipe7702-ffee2219 && lake exe cache get >>../../"$LOG" 2>&1; timeout 2400 lake build EthLib.Execution.Proofs.Transactions.Authorization >>../../"$LOG" 2>&1)
+  echo "--- build exit=$?" | tee -a "$LOG"
+  (cd .compile-out/pqevm-wipe7702-ffee2219 && timeout 900 lake env lean --trust=0 Candidate.lean) >>"$LOG" 2>&1; CODE=$?; echo "--- candidate exit=$CODE" | tee -a "$LOG"
+elif [ "$CANDIDATE" = "pqevm-proposer-ffee2219" ]; then
+  echo "=== EthLib ffee2219 revalidate proposer" | tee -a "$LOG"
+  rm -rf .compile-out/pqevm-proposer-ffee2219
+  git clone --filter=blob:none https://github.com/ethereum/EthLib .compile-out/pqevm-proposer-ffee2219 >>"$LOG" 2>&1
+  git -C .compile-out/pqevm-proposer-ffee2219 checkout -q ffee2219818fbdc0d74e95989ac0fa97f3c796eb
+  cp "candidates/${CANDIDATE}.lean" .compile-out/pqevm-proposer-ffee2219/Candidate.lean
+  (cd .compile-out/pqevm-proposer-ffee2219 && lake exe cache get >>../../"$LOG" 2>&1; timeout 2400 lake build EthLib.Base.Proofs.MapM EthLib.Consensus.BeaconApi.Duties EthLib.Consensus.Proofs.Accessors EthLib.Consensus.Proofs.Mutators EthLib.Consensus.Proofs.Transition.ProposerLookahead EthLib.Consensus.Proofs.Transition.SyncCommitteeProvenance EthLib.Consensus.Proofs.Transition.ValidatorKeys >>../../"$LOG" 2>&1)
+  echo "--- build exit=$?" | tee -a "$LOG"
+  (cd .compile-out/pqevm-proposer-ffee2219 && timeout 900 lake env lean --trust=0 Candidate.lean) >>"$LOG" 2>&1; CODE=$?; echo "--- candidate exit=$CODE" | tee -a "$LOG"
 elif [ "$CANDIDATE" = "pqevm-beacon4788" ]; then
   echo "=== EthLib e01e5968 root clone BeaconRoots LessGas" | tee -a "$LOG"
   rm -rf .compile-out/beacon4788
