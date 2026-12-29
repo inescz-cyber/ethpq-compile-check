@@ -18,7 +18,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "wave3-keccak-sponge" ] && CANDIDATE="pqtheory-cubic-centre" # pqtheory cubic centre alias
 [ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="keccak197-elim" # keccak196 elim alias
 [ "$CANDIDATE" = "wave3-keccak-linear" ] && CANDIDATE="pqtheory-tensorfold-sharp" # pqtheory tensorfold sharp alias
-[ "$CANDIDATE" = "neg-2058-poseidon" ] && CANDIDATE="pqs-partgap" # pqs partition gap alias
+[ "$CANDIDATE" = "neg-2058-poseidon" ] && CANDIDATE="pqs-rway" # pqs rway alias
 [ "$CANDIDATE" = "wave2-ve-norm-one" ] && CANDIDATE="ve-wots-piecewise" # ve wots elaboration alias
 [ "$CANDIDATE" = "go-ve-challengeof" ] && CANDIDATE="ve-wots-lanec-comp" # ve wots laneC alias
 [ "$CANDIDATE" = "wave2-ve-laneb-geo" ] && CANDIDATE="pqs-combound-growth" # pqs combound growth alias
@@ -82,6 +82,14 @@ if [ "$CANDIDATE" = "pqtheory-specialization-sharp" ]; then
     (cd /tmp/arklib-pin && timeout 900 lake env lean --trust=0 "$OLDPWD/candidates/${CANDIDATE}.lean") >>"$LOG" 2>&1
     CODE=$?
     echo "--- candidate exit=$CODE" | tee -a "$LOG"
+  fi
+elif [ "$CANDIDATE" = "pqs-rway" ]; then
+  echo "=== build VCVio.OracleComp.QueryTracking.Birthday VCVio.OracleComp.EvalDist.Sum" | tee -a "$LOG"
+  timeout 3600 lake build VCVio.OracleComp.QueryTracking.Birthday VCVio.OracleComp.EvalDist.Sum >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- partgap-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
 elif [ "$CANDIDATE" = "pqs-rway-spike" ]; then
   echo "=== build VCVio.OracleComp.QueryTracking.Birthday" | tee -a "$LOG"
