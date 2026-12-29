@@ -34,7 +34,7 @@ private theorem cost_mem (hfork : .shapella ≤ fork) (hglam : fork < .glamsterd
   unfold sstoreResetCost sstoreReadCost
   simp only [hberlin, ↓reduceIte, COLD_STORAGE_ACCESS,
     STORAGE_SET, COLD_STORAGE_WRITE, WARM_ACCESS]
-  cases access <;> split <;> (try split) <;> omega
+  cases access <;> split <;> (try split) <;> (try split) <;> (try split) <;> omega
 private theorem specExact (hfork : .shapella ≤ fork) (hglam : fork < .glamsterdam)
     (hcaller : message.caller = SYSTEM_ADDRESS) (hstatic : message.isStatic = false)
     (hpure : message.txEnv.pure = false)
