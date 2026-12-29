@@ -38,6 +38,7 @@ private theorem shifted_step {x y : ForkedBeaconState preset}
         simp only [advanceSlots, advancedOk, bind, Except.bind, pure, Except.pure])
       exact h
     exact (processUpgrades_induction
+      (forked := ⟨x.fork, advanced⟩) (after := y)
       (property := fun u => x.fork ≤ u.fork ∧ ProposerLookaheadShifted x u)
       (fun {_ post} ⟨le, holds⟩ stepOk => ⟨Nat.le_trans le (Nat.le_of_lt post.property),
         holds.trans (shifted_upgradeNext stepOk) le⟩)
@@ -71,7 +72,9 @@ private theorem current_le_of_shifted {x y : ForkedBeaconState preset}
     simp
   · have h := shifted.1
     unfold currentEpochStart at h
-    exact (Nat.mul_le_mul_right (Nat.pos_of_ne_zero hspe)).mp h
+    have hpos := Nat.pos_of_ne_zero hspe
+    have hdiv := Nat.div_le_div_right h
+    rwa [Nat.mul_div_cancel _ hpos, Nat.mul_div_cancel _ hpos] at hdiv
 
 /-- The segment of the lookahead that names the proposers of an epoch in
 the window has one entry for each slot of the epoch. -/
@@ -87,7 +90,7 @@ private theorem segment_length {fork : Fork} {state : BeaconState preset fork}
     UInt64.le_iff_toNat_le.mp window.1
   have hmul : (preset.MIN_SEED_LOOKAHEAD.toNat + 1) * preset.SLOTS_PER_EPOCH.toNat =
       preset.MIN_SEED_LOOKAHEAD.toNat * preset.SLOTS_PER_EPOCH.toNat +
-        preset.SLOTS_PER_EPOCH.toNat := by ring
+        preset.SLOTS_PER_EPOCH.toNat := by rw [Nat.add_mul, Nat.one_mul]
   have hle : (epoch.toNat - (getCurrentEpoch state).toNat) *
         preset.SLOTS_PER_EPOCH.toNat ≤
       preset.MIN_SEED_LOOKAHEAD.toNat * preset.SLOTS_PER_EPOCH.toNat :=
@@ -176,11 +179,11 @@ private theorem segment_eq_of_run {x y : ForkedBeaconState preset} {epoch : Epoc
             preset.MIN_SEED_LOOKAHEAD.toNat) * preset.SLOTS_PER_EPOCH.toNat =
           (getCurrentEpoch x.state).toNat * preset.SLOTS_PER_EPOCH.toNat +
             preset.MIN_SEED_LOOKAHEAD.toNat * preset.SLOTS_PER_EPOCH.toNat := by
-        ring
+        rw [Nat.add_mul]
       have hmul3 : (preset.MIN_SEED_LOOKAHEAD.toNat + 1) *
             preset.SLOTS_PER_EPOCH.toNat =
           preset.MIN_SEED_LOOKAHEAD.toNat * preset.SLOTS_PER_EPOCH.toNat +
-            preset.SLOTS_PER_EPOCH.toNat := by ring
+            preset.SLOTS_PER_EPOCH.toNat := by rw [Nat.add_mul, Nat.one_mul]
       unfold currentEpochStart
       omega
     have h := shifted.2 fulu
@@ -191,8 +194,16 @@ private theorem segment_eq_of_run {x y : ForkedBeaconState preset} {epoch : Epoc
   · have hlenY := segment_length
       (Nat.le_trans fulu (fork_le_of_chainSteps run.chainSteps)) windowY
     have hlenX := segment_length fulu window
-    rw [List.getElem?_eq_none_iff.mpr (by omega),
-      List.getElem?_eq_none_iff.mpr (by omega)]
+    have eY : (((y.state.proposerLookahead
+        (Nat.le_trans fulu (fork_le_of_chainSteps run.chainSteps))).toList.drop
+      ((epoch.toNat - (getCurrentEpoch y.state).toNat) *
+        preset.SLOTS_PER_EPOCH.toNat)).take preset.SLOTS_PER_EPOCH.toNat)[i]? = none :=
+      List.getElem?_eq_none_iff.mpr (by omega)
+    have eX : (((x.state.proposerLookahead fulu).toList.drop
+      ((epoch.toNat - (getCurrentEpoch x.state).toNat) *
+        preset.SLOTS_PER_EPOCH.toNat)).take preset.SLOTS_PER_EPOCH.toNat)[i]? = none :=
+      List.getElem?_eq_none_iff.mpr (by omega)
+    rw [eY, eX]
 
 /-- From Fulu, the proposer list of an epoch in the window is its lookahead
 segment. -/
@@ -204,7 +215,7 @@ private theorem epochProposers_eq_segment {fork : Fork}
       (((state.proposerLookahead fulu).toList.drop
         ((epoch.toNat - (getCurrentEpoch state).toNat) *
           preset.SLOTS_PER_EPOCH.toNat)).take preset.SLOTS_PER_EPOCH.toNat) := by
-  simp only [epochProposers, fulu, ↓reduceDIte, window, ↓reduceIte, bind, Except.bind,
+  simp only [epochProposers, fulu, ↓reduceDIte, window, bind, Except.bind,
     pure, Except.pure]
   rfl
 
@@ -225,7 +236,7 @@ private theorem outside_window {fork : Fork} {state : BeaconState preset fork}
     rcases outside with h1 | h1 <;> omega
   have hprop : epochProposers state epoch = .error (invalidEpoch epoch) := by
     simp only [epochProposers, fulu, ↓reduceDIte, hnot, ↓reduceIte, bind, Except.bind,
-      throw, throwThe, MonadExceptOf.throw, pure, Except.pure]
+      throw, throwThe, MonadExceptOf.throw]
   refine ⟨hprop, ?_⟩
   simp only [proposerDuties, hprop, bind, Except.bind]
 
@@ -260,7 +271,7 @@ private theorem duties_eq_of_run {x y : ForkedBeaconState preset} {epoch : Epoch
           preset.SLOTS_PER_EPOCH.toNat)).take preset.SLOTS_PER_EPOCH.toNat) := by
     rw [epochProposers_eq_segment fuluY windowY, hseg]
   refine ⟨by rw [hpropY, hpropX], ?_⟩
-  have prefix := (validatorKeys_prefix_and_distinct_of_chainSteps run.chainSteps).1
+  have prefixKeys := (validatorKeys_prefix_and_distinct_of_chainSteps run.chainSteps).1
   unfold proposerDuties
   rw [hpropY, hpropX]
   cases hstart : computeStartSlotAtEpoch preset epoch with
@@ -289,7 +300,7 @@ private theorem duties_eq_of_run {x y : ForkedBeaconState preset} {epoch : Epoch
       exact (Prod.mk.injEq .. ▸ hget).1.symm
     obtain ⟨validator, hvalidator⟩ := registry proposer hmember
     obtain ⟨current, hcurrent, hpubkey⟩ :=
-      validators_getElem?_of_validatorKeys_prefix prefix
+      validators_getElem?_of_validatorKeys_prefix prefixKeys
         (getValidator_eq_ok_iff.mp hvalidator)
     have hcurrentOk : getValidator y.state proposer = .ok current :=
       getValidator_eq_ok_iff.mpr hcurrent
