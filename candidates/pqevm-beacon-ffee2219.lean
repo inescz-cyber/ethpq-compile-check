@@ -8,6 +8,11 @@ open EthLib.Execution.Blocks.BeaconRoots
 variable {fork : Fork} {message : Message fork} {gas : Nat}
   {state : EthLib.Execution.State.TransactionState} {substate : Substate}
   {returnData : ByteArray}
+private theorem price_accessKind {k : ByteArray}
+    {s : Std.ExtTreeSet ByteArray} :
+    (if AccessKind.of k s = .cold then 2100 else 100) =
+      (if decide (k ∉ s) then 2100 else 100) := by
+  by_cases h : k ∈ s <;> simp [AccessKind.of, h]
 private theorem halted_gas {reverted : Bool} {output : ByteArray} {g g' : Nat}
     {st : EthLib.Execution.State.TransactionState} {ss : Substate} {evm : Evm fork Nat}
     (h : g = g') (hh : Halted reverted output g st ss evm) :
@@ -93,10 +98,10 @@ private theorem loadRootExact {idx : U256} (hfork : .shapella ≤ fork)
   refine SpecG.seq (sloadG (code := CODE) (pc := 66) (gas := gas - 7)
     (key := add 8191#256 idx) (rest := [])
     (Nat.le_trans (by decide) hfork) (by evm_code [CODE, CODE_NUMBER])
-    (by evm_code [CODE, CODE_NUMBER]) rfl (by omega) hpure) ?_
-  refine SpecG.consequence (returnExact hfork (by omega)) (fun _ h => h) ?_
+    (by evm_code [CODE, CODE_NUMBER]) rfl (by rw [price_accessKind]; omega) hpure) ?_
+  refine SpecG.consequence (returnExact hfork (by rw [price_accessKind]; omega)) (fun _ h => h) ?_
   intro evm h
-  exact halted_gas (by omega) h
+  exact halted_gas (by rw [price_accessKind]; omega) h
 private theorem rootPrice_insert (t : U256) :
     (if decide (U256.toBeBytes (rootSlot t) ∉
         (substate.accessedStorageKeys.insert message.currentTarget
@@ -126,7 +131,7 @@ private theorem rootPrice_insert (t : U256) :
           ((substate.accessedStorageKeys.getD message.currentTarget ∅).insert
             (U256.toBeBytes (timestampSlot t)))).getD message.currentTarget ∅ :=
       fun hm => h (hmem.mp hm)
-    rw [if_pos (decide_eq_true h2), if_pos (decide_eq_true h)]
+    rw [ite_eq_left (decide_eq_true h2), ite_eq_left (decide_eq_true h)]
 private theorem specExact (hfork : .shapella ≤ fork)
     (hcaller : message.caller ≠ SYSTEM_ADDRESS)
     (hsize : message.calldata.size < 2 ^ 256)
@@ -241,14 +246,14 @@ private theorem specExact (hfork : .shapella ≤ fork)
         fun hh3 => absurd hh3.2.1 (fun h => h ht), fun hh4 => absurd hh4.2.1 (fun h => h ht)⟩
     · have hc0 : isZero (loadWord message.calldata 0 32) = 0 := by
         simp only [isZero, inputWord] at ht ⊢
-        rw [if_neg ht]
+        rw [ite_eq_right ht]
       have h205 : 204 ≤ gas := by
         have hne : ¬ message.calldata.size ≠ 32 := by omega
         by_cases h3 : storageOf state message.currentTarget
             (timestampSlot (inputWord message.calldata)) ≠ inputWord message.calldata
-        · have := hgas; rw [if_neg hne, if_neg ht, if_pos h3] at this
+        · have := hgas; rw [ite_eq_right hne, ite_eq_right ht, ite_eq_left h3] at this
           split at this <;> omega
-        · have := hgas; rw [if_neg hne, if_neg ht, if_neg h3] at this
+        · have := hgas; rw [ite_eq_right hne, ite_eq_right ht, ite_eq_right h3] at this
           split at this <;> split at this <;> omega
       evm_stepG [CODE, CODE_NUMBER]
       evm_stepG [CODE, CODE_NUMBER]
@@ -263,8 +268,8 @@ private theorem specExact (hfork : .shapella ≤ fork)
         have hne : ¬ message.calldata.size ≠ 32 := by omega
         by_cases h3 : storageOf state message.currentTarget
             (timestampSlot (inputWord message.calldata)) ≠ inputWord message.calldata
-        · have := hgas; rw [if_neg hne, if_neg ht, if_pos h3] at this; omega
-        · have := hgas; rw [if_neg hne, if_neg ht, if_neg h3] at this
+        · have := hgas; rw [ite_eq_right hne, ite_eq_right ht, ite_eq_left h3] at this; omega
+        · have := hgas; rw [ite_eq_right hne, ite_eq_right ht, ite_eq_right h3] at this
           have hp2 : 100 ≤ (if decide
               (U256.toBeBytes (rootSlot (inputWord message.calldata)) ∉
                 substate.accessedStorageKeys.getD message.currentTarget ∅)
@@ -280,7 +285,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
           simp only [inputWord] at hprice
           by_cases hp : U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32)) ∉
                 substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
-            simp [hp] at hprice ⊢ <;> omega) hpure) ?_
+            simp [AccessKind.of, hp] at hprice ⊢ <;> omega) hpure) ?_
       rw [mod_eq_timestampSlot]
       have h90 : 104 + (if decide
             (U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
@@ -289,8 +294,8 @@ private theorem specExact (hfork : .shapella ≤ fork)
         have hne : ¬ message.calldata.size ≠ 32 := by omega
         by_cases h3 : storageOf state message.currentTarget
             (timestampSlot (inputWord message.calldata)) ≠ inputWord message.calldata
-        · have := hgas; rw [if_neg hne, if_neg ht, if_pos h3] at this; omega
-        · have := hgas; rw [if_neg hne, if_neg ht, if_neg h3] at this
+        · have := hgas; rw [ite_eq_right hne, ite_eq_right ht, ite_eq_left h3] at this; omega
+        · have := hgas; rw [ite_eq_right hne, ite_eq_right ht, ite_eq_right h3] at this
           have hp2 : 100 ≤ (if decide
               (U256.toBeBytes (rootSlot (inputWord message.calldata)) ∉
                 substate.accessedStorageKeys.getD message.currentTarget ∅)
@@ -479,7 +484,7 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
         have h3 : ¬ storageOf state message.currentTarget
             (timestampSlot (inputWord message.calldata)) ≠
             inputWord message.calldata := fun h => h hcond.2.2
-        rw [if_neg hne, if_neg hcond.2.1, if_neg h3]; exact hgcost)
+        rw [ite_eq_right hne, ite_eq_right hcond.2.1, ite_eq_right h3]; exact hgcost)
       start within hrun hok
     exact hcost
   refine ⟨fun hcond => ⟨?_, fun hge => ?_⟩, fun hcond => ⟨?_, fun hge => ?_⟩,
@@ -488,11 +493,11 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
       Halted true .empty (g - 46) state substate evm) (fun g hg => ?_) ?_ start within hrun
     · refine SpecG.consequence (specExact (gas := g) hfork hcaller hsize hpure ?_)
         (fun _ hh => hh) (fun evm hh => hh.1 hcond)
-      rw [if_pos hcond]; omega
+      rw [ite_eq_left hcond]; omega
     · intro g evm hh
       rw [hh.2.1]; simp
   · obtain ⟨s, hs, hq⟩ := SpecG.runFrame
-      (specExact hfork hcaller hsize hpure (by rw [if_pos hcond]; omega)) start within
+      (specExact hfork hcaller hsize hpure (by rw [ite_eq_left hcond]; omega)) start within
     rw [hrun] at hs
     cases hs
     exact ⟨_, _, hq.1 hcond⟩
@@ -501,13 +506,13 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
     · refine SpecG.consequence (specExact (gas := g) hfork hcaller hsize hpure ?_)
         (fun _ hh => hh) (fun evm hh => hh.2.1 hcond)
       have hne : ¬ message.calldata.size ≠ 32 := by have h1 := hcond.1; omega
-      rw [if_neg hne, if_pos hcond.2]; omega
+      rw [ite_eq_right hne, ite_eq_left hcond.2]; omega
     · intro g evm hh
       rw [hh.2.1]; simp
   · obtain ⟨s, hs, hq⟩ := SpecG.runFrame
       (specExact hfork hcaller hsize hpure (by
         have hne : ¬ message.calldata.size ≠ 32 := by have h1 := hcond.1; omega
-        rw [if_neg hne, if_pos hcond.2]; omega)) start within
+        rw [ite_eq_right hne, ite_eq_left hcond.2]; omega)) start within
     rw [hrun] at hs
     cases hs
     exact ⟨_, _, hq.2.1 hcond⟩
@@ -533,7 +538,7 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
         by_cases hc1 : U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∈
             substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
           simp [hc1] <;> omega
-      rw [if_neg hne, if_neg hcond.2.1, if_pos hcond.2.2]; exact hprice
+      rw [ite_eq_right hne, ite_eq_right hcond.2.1, ite_eq_left hcond.2.2]; exact hprice
     · intro g evm hh
       rw [hh.2.1]; simp
   · refine ⟨104 + (if decide
@@ -545,7 +550,7 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
     · obtain ⟨s, hs, hq⟩ := SpecG.runFrame
         (specExact hfork hcaller hsize hpure (by
           have hne : ¬ message.calldata.size ≠ 32 := by have h1 := hcond.1; omega
-          rw [if_neg hne, if_neg hcond.2.1, if_pos hcond.2.2]; exact hge)) start within
+          rw [ite_eq_right hne, ite_eq_right hcond.2.1, ite_eq_left hcond.2.2]; exact hge)) start within
       rw [hrun] at hs
       cases hs
       exact ⟨_, _, hq.2.2.1 hcond⟩
@@ -566,7 +571,7 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
           have h3 : ¬ storageOf state message.currentTarget
               (timestampSlot (inputWord message.calldata)) ≠
               inputWord message.calldata := fun h => h hcond.2.2
-          rw [if_neg hne, if_neg hcond.2.1, if_neg h3]; exact hge)) start within
+          rw [ite_eq_right hne, ite_eq_right hcond.2.1, ite_eq_right h3]; exact hge)) start within
       rw [hrun] at hs
       cases hs
       exact ⟨_, _, hq.2.2.2 hcond⟩
@@ -575,3 +580,79 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
 end Contribution
 
 #print axioms Contribution.result
+
+namespace MeasureAux
+open Lean
+def renderLevel : Level → String
+  | .zero => "0"
+  | .succ l => "(succ " ++ renderLevel l ++ ")"
+  | .max a b => "(max " ++ renderLevel a ++ " " ++ renderLevel b ++ ")"
+  | .imax a b => "(imax " ++ renderLevel a ++ " " ++ renderLevel b ++ ")"
+  | .param _ => "u0"
+  | .mvar _ => "u0"
+def biStr : BinderInfo → String
+  | .default => "default" | .implicit => "implicit"
+  | .strictImplicit => "strictImplicit" | .instImplicit => "instImplicit"
+def render : Expr → String
+  | .bvar i => "#" ++ toString i
+  | .fvar _ => "fvar"
+  | .mvar _ => "mvar"
+  | .sort l => "(Sort " ++ renderLevel l ++ ")"
+  | .const n ls => n.toString ++ (if ls.isEmpty then "" else ".{" ++ String.intercalate "," (ls.map renderLevel) ++ "}")
+  | .app f a => "(app " ++ render f ++ " " ++ render a ++ ")"
+  | .lam _ t b bi => "(lambda " ++ render t ++ " " ++ render b ++ " " ++ biStr bi ++ ")"
+  | .forallE _ t b bi => "(forall " ++ render t ++ " " ++ render b ++ " " ++ biStr bi ++ ")"
+  | .letE _ t v b _ => "(let " ++ render t ++ " " ++ render v ++ " " ++ render b ++ " default)"
+  | .lit (.natVal n) => toString n
+  | .lit (.strVal s) => toString (repr s)
+  | .mdata _ e => render e
+  | .proj n i e => "(proj " ++ n.toString ++ " " ++ toString i ++ " " ++ render e ++ ")"
+def consts : Expr → List Name
+  | .const n _ => [n]
+  | .app f a => consts f ++ consts a
+  | .lam _ t b _ => consts t ++ consts b
+  | .forallE _ t b _ => consts t ++ consts b
+  | .letE _ t v b _ => consts t ++ consts v ++ consts b
+  | .mdata _ e => consts e
+  | .proj n _ e => n :: consts e
+  | _ => []
+end MeasureAux
+
+open Lean Elab Command MeasureAux in
+elab "#measure" : command => do
+  let env ← getEnv
+  let isLocal (n : Name) : Bool := (n.toString.splitOn "Contribution").length > 1
+  let some info := env.find? `Contribution.result | throwError "no result"
+  let thmStr := "theorem : " ++ render info.type
+  let mut total := thmStr.length
+  let mut seen : List Name := []
+  let mut queue : List Name := (consts info.type).filter isLocal
+  let mut report := "MEASURE theorem=" ++ toString thmStr.length ++ "\n"
+  while !queue.isEmpty do
+    let n := queue.head!
+    queue := queue.tail!
+    if !seen.contains n then
+      seen := n :: seen
+      match env.find? n with
+      | none => report := report ++ "MEASURE missing " ++ n.toString ++ "\n"
+      | some ci =>
+        let mut s := "\n" ++ n.toString ++ " : " ++ render ci.type
+        let mut refs := consts ci.type
+        match ci with
+        | .defnInfo d => s := s ++ " := " ++ render d.value; refs := refs ++ consts d.value
+        | .inductInfo d =>
+          for c in d.ctors do queue := c :: queue
+          queue := (n ++ `rec) :: queue
+        | .recInfo d =>
+          for r in d.rules do
+            s := s ++ "\nrule " ++ r.ctor.toString ++ " := " ++ render r.rhs
+            refs := refs ++ consts r.rhs
+        | _ => pure ()
+        total := total + s.length
+        report := report ++ "MEASURE def " ++ n.toString ++ "=" ++ toString s.length ++ "\n"
+        for r in refs do
+          if isLocal r && !seen.contains r then queue := r :: queue
+  report := report ++ "MEASURE total=" ++ toString total ++ " limit=32768"
+  logInfo report
+
+#measure
