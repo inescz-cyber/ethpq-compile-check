@@ -63,7 +63,7 @@ private theorem getStorage_delegate_wipe {state state' : TransactionState} {refu
       cases hacc : state.getAccount authority with
       | mk nonce balance codeHash =>
         simp only [hacc] at hnonce hbalance
-        simp [hacc, hnonce, hbalance, EthLib.Execution.State.EMPTY_ACCOUNT]
+        simp [TransactionState.storeCode, hacc, hnonce, hbalance, EthLib.Execution.State.EMPTY_ACCOUNT]
     subst haccount
     rw [htx]
     simp [hfork, TransactionState.accountExistsAndIsEmpty, TransactionState.destroyAccount,
