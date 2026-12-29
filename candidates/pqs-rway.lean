@@ -314,7 +314,9 @@ private theorem phi_eq_occCard (hM : 1 ≤ M) :
           exact ⟨v, le_trans hv (Nat.le_add_right _ _)⟩)]
         simp
       rw [hcard]
-      exact ENNReal.div_self (pow_ne_zero _ (Nat.cast_ne_zero.mpr (Nat.one_le_iff_ne_zero.mp hM))) (by simp)
+      rw [Nat.cast_pow]
+      exact (ENNReal.div_self (pow_ne_zero _ (Nat.cast_ne_zero.mpr
+        (Nat.one_le_iff_ne_zero.mp hM))) (by simp)).symm
     · rw [phi_succ_not_hit k c h, occCard_succ k c]
       rw [Finset.sum_congr rfl (fun u _ => ih (Function.update c u (c u + 1)))]
       rw [ennreal_sum_div]
@@ -619,7 +621,7 @@ private theorem event_iff_hit_of_progList (hn : 0 < n)
           (z.2[m]'hm).1 = ⟨m, by rw [← hloglen]; exact hm⟩ := by
         intro m hm
         have h := congrArg (fun L : List (Fin n) => L[m]'(by
-          simp only [List.length_map]; exact hm)) hzfst
+          simpa using hm)) hzfst
         exact h
       rw [hfst k hklen, hfst l hllen] at hinput
       exact hkl (congrArg Fin.val hinput)
