@@ -642,8 +642,8 @@ by querying distinct inputs, and is strictly below the union bound of
 #4805. -/
 theorem result (M n r : ℕ) [UniformAnswerMeasure (Fin n →ₒ Fin M)]
     (hM : 1 ≤ M) (hr : 3 ≤ r) (hn : r + 1 ≤ n)
-    (P : Unit × QueryLog (Fin n →ₒ Fin M) → Prop)
-    (hP : ∀ z, P z ↔ ∃ ks : List ℕ, ks.length = r ∧ ks.Nodup ∧ (∀ k ∈ ks, k < z.2.length) ∧
+    (P : ∀ {α : Type}, α × QueryLog (Fin n →ₒ Fin M) → Prop)
+    (hP : ∀ {α : Type} (z : α × QueryLog (Fin n →ₒ Fin M)), P z ↔ ∃ ks : List ℕ, ks.length = r ∧ ks.Nodup ∧ (∀ k ∈ ks, k < z.2.length) ∧
             (∀ k ∈ ks, ∀ l ∈ ks, k ≠ l → ∀ (hk : k < z.2.length)
               (hl : l < z.2.length), (z.2[k]'hk).1 ≠ (z.2[l]'hl).1) ∧
             ∃ u : Fin M, ∀ k ∈ ks, ∃ t : Fin n,
