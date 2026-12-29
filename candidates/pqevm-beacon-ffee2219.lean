@@ -21,7 +21,7 @@ private theorem revertExact {pc : Nat} {stack : List U256} (hfork : .shapella �
   rcases hpc with rfl | rfl | rfl <;>
   · refine SpecG.seq (push0G hfork (by evm_code [CODE, CODE_NUMBER])
       (by evm_code [CODE, CODE_NUMBER]) (by omega)
-      (by simp only [STACK_LIMIT]; omega)) ?_
+      (by simp [STACK_LIMIT])) ?_
     refine SpecG.seq (push0G hfork (by evm_code [CODE, CODE_NUMBER])
       (by evm_code [CODE, CODE_NUMBER]) (by omega)
       (by simp only [STACK_LIMIT]; omega)) ?_
@@ -196,9 +196,9 @@ private theorem specExact (hfork : .shapella ≤ fork)
       · have := hgas; simp only [h1, ↓reduceIte, h2] at this; omega
       · by_cases h3 : storageOf state message.currentTarget
             (timestampSlot (inputWord message.calldata)) ≠ inputWord message.calldata
-        · have := hgas; simp only [h1, ↓reduceIte, h2, h3] at this
-          split at this <;> omega
         · have := hgas; simp only [h1, ↓reduceIte, h2] at this
+          split at this <;> omega
+        · have := hgas; simp only [h1, ↓reduceIte, h2, h3] at this
           split at this <;> split at this <;> omega
   evm_stepG [CODE, CODE_NUMBER]
   evm_stepG [CODE, CODE_NUMBER]
@@ -219,9 +219,9 @@ private theorem specExact (hfork : .shapella ≤ fork)
       · have := hgas; simp only [hne, ↓reduceIte, h2] at this; omega
       · by_cases h3 : storageOf state message.currentTarget
             (timestampSlot (inputWord message.calldata)) ≠ inputWord message.calldata
-        · have := hgas; simp only [hne, ↓reduceIte, h2, h3] at this
-          split at this <;> omega
         · have := hgas; simp only [hne, ↓reduceIte, h2] at this
+          split at this <;> omega
+        · have := hgas; simp only [hne, ↓reduceIte, h2, h3] at this
           split at this <;> split at this <;> omega
     evm_stepG [CODE, CODE_NUMBER]
     evm_stepG [CODE, CODE_NUMBER]
@@ -302,7 +302,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
             then 2100 else 100) := by
         by_cases hp : U256.toBeBytes (timestampSlot (inputWord message.calldata)) ∉
               substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
-          simp [AccessKind.of, hp] at h90 ⊢ <;> omega
+          simp [hp] at h90 ⊢ <;> omega
       obtain ⟨G, hG, hG6⟩ : ∃ G, gas - 84 - (if AccessKind.of
             (U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32)))
             (substate.accessedStorageKeys.getD message.currentTarget ∅) = .cold
@@ -352,7 +352,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
                 by_cases hc2 : U256.toBeBytes
                     (rootSlot (loadWord message.calldata 0 32)) ∈
                     substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
-                  simp only [hc1, hc2, ↓reduceIte] at hsucc hG ⊢ <;> omega)) (fun _ hh => hh) ?_
+                  simp only [AccessKind.of, hc1, hc2, ↓reduceIte] at hsucc hG ⊢ <;> omega)) (fun _ hh => hh) ?_
         intro evm hh
         rw [add_timestampSlot] at hh
         refine ⟨fun hne => absurd h hne, fun hh2 => absurd hh2.2 ht,
@@ -366,7 +366,7 @@ private theorem specExact (hfork : .shapella ≤ fork)
           by_cases hc2 : U256.toBeBytes
               (rootSlot (loadWord message.calldata 0 32)) ∈
               substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
-            simp only [hc1, hc2, ↓reduceIte] at hsucc hG ⊢ <;> omega
+            simp only [AccessKind.of, hc1, hc2, ↓reduceIte] at hsucc hG ⊢ <;> omega
       · have hc : equal (state.getStorage message.currentTarget
             (U256.toBeBytes (timestampSlot (loadWord message.calldata 0 32))))
             (loadWord message.calldata 0 32) = 0 := by
@@ -387,16 +387,10 @@ private theorem specExact (hfork : .shapella ≤ fork)
         intro evm hh
         refine ⟨fun hne => absurd h hne, fun hh2 => absurd hh2.2 ht,
           fun _ => halted_gas (by
-            have hprice : (if decide (U256.toBeBytes
-                  (timestampSlot (inputWord message.calldata)) ∉
-                  substate.accessedStorageKeys.getD message.currentTarget ∅)
-                  then 2100 else 100) =
-                (if decide (U256.toBeBytes
-                  (timestampSlot (loadWord message.calldata 0 32)) ∉
-                  substate.accessedStorageKeys.getD message.currentTarget ∅)
-                  then 2100 else 100) := rfl
-            rw [hprice]
-            omega) hh,
+            by_cases hc1 : U256.toBeBytes
+                (timestampSlot (loadWord message.calldata 0 32)) ∈
+                substate.accessedStorageKeys.getD message.currentTarget ∅ <;>
+              simp [AccessKind.of, hc1] at hG ⊢ <;> omega) hh,
           fun hh4 => absurd hh4.2.2 hm⟩
   · have hs : equal (BitVec.ofNat 256 message.calldata.size) 32#256 = 0 := by
       rw [equal, ite_eq_right_iff]
