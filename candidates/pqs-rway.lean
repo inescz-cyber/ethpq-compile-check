@@ -96,7 +96,7 @@ private theorem prEvent_hit_query_bind (hM : 1 ≤ M) (c : Fin M → ℕ)
     tsum_fintype]
   rw [ennreal_sum_div]
   refine Finset.sum_congr rfl fun u _ => ?_
-  have hsing : Pr{let y ← (query t : OracleComp (Fin n →ₒ Fin M) (Fin M))}[y = u] =
+  have hsing : Pr{let y ← (OracleSpec.query (spec := Fin n →ₒ Fin M) t : OracleComp (Fin n →ₒ Fin M) (Fin M))}[y = u] =
       (M : ℝ≥0∞)⁻¹ := by
     rw [prEvent_query_eq_card_div]
     simp
@@ -208,6 +208,8 @@ private theorem count_succ (f : Fin (k + 1) → Fin M) (v : Fin M) :
       (if f 0 = v then 1 else 0) +
         (Finset.univ.filter (fun i : Fin k => Fin.tail f i = v)).card := by
   rw [Finset.card_filter, Finset.card_filter, Fin.sum_univ_succ]
+  congr 1
+  exact Finset.sum_congr rfl fun i _ => by simp [Fin.tail]
 
 private theorem occCard_succ (k : ℕ) (c : Fin M → ℕ) :
     occCard r M (k + 1) c =
@@ -257,7 +259,7 @@ private theorem occCard_succ (k : ℕ) (c : Fin M → ℕ) :
         have hne : u ≠ v := fun h => hvu h.symm
         simp only [ite_eq_right hne, zero_add]
         exact hv
-    · exact Fin.cons_zero u g
+    · exact Fin.cons_zero (α := fun _ => Fin M) u g
 
 /-- The potential at the empty profile is the occupancy ratio; more
 generally it is the completing-function count over `M^k`. -/
@@ -308,12 +310,18 @@ private theorem phi_eq_occCard (hM : 1 ≤ M) :
         · obtain ⟨v, hv⟩ := h
           exact ⟨v, by omega⟩
       rw [hcard]
-      exact ENNReal.div_self (pow_ne_zero _ (Nat.cast_ne_zero.mpr (by obtain ⟨v, _⟩ := h; have := v.isLt; omega))) (by simp)
+      exact ENNReal.div_self (pow_ne_zero _ (Nat.cast_ne_zero.mpr (by omega))) (by simp)
     · rw [phi_succ_not_hit k c h, occCard_succ k c]
       rw [Finset.sum_congr rfl (fun u _ => ih (Function.update c u (c u + 1)))]
       rw [ennreal_sum_div]
-      rw [Finset.sum_congr rfl (fun u _ => div_div _ _ _), ← pow_succ',
-        ← ennreal_sum_div, Nat.cast_sum]
+      have hterm : ∀ u ∈ Finset.univ,
+          (occCard r M k (Function.update c u (c u + 1)) : ℝ≥0∞) /
+              (M : ℝ≥0∞) ^ k / (M : ℝ≥0∞) =
+            (occCard r M k (Function.update c u (c u + 1)) : ℝ≥0∞) /
+              (M : ℝ≥0∞) ^ (k + 1) := by
+        intro u _
+        rw [div_div, ← pow_succ']
+      rw [Finset.sum_congr rfl hterm, ← ennreal_sum_div, Nat.cast_sum]
 
 private theorem two_le_choose (hr : 3 ≤ r) (hn : r + 1 ≤ n) :
     2 ≤ n.choose r := by
@@ -538,7 +546,8 @@ private theorem card_positions_eq_filter_length
     rw [Finset.card_filter, Fin.sum_univ_succ]
     simp only [Fin.val_zero, Fin.val_succ, List.getElem_cons_zero,
       List.getElem_cons_succ, List.filter_cons, decide_eq_true_eq]
-    by_cases he : e.2 = v <;> simp [he, ← ih, Finset.card_filter]
+    rw [← ih, Finset.card_filter]
+    by_cases he : e.2 = v <;> simp [he]
 
 
 private theorem hit_of_event {α : Type} (z : α × QueryLog (Fin n →ₒ Fin M))
@@ -584,7 +593,7 @@ private theorem event_iff_hit_of_progList (hn : 0 < n)
       simpa using this
     rw [← card_positions_eq_filter_length z.2 v] at hv
     obtain ⟨S, hSsub, hScard⟩ := Finset.exists_subset_card_eq hv
-    refine ⟨Finset.sort (· ≤ ·) S, ?_, Finset.sort_nodup _ _, ?_, ?_, ⟨0, by
+    refine ⟨Finset.sort S (· ≤ ·), ?_, Finset.sort_nodup _ _, ?_, ?_, ⟨0, by
       omega⟩, v, ?_⟩
     · rw [Finset.length_sort, hScard]
     · intro k hk
