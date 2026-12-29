@@ -24,8 +24,8 @@ private theorem revertExact {pc : Nat} {stack : List U256} (hfork : .shapella â‰
       (by show stack.length < 1024; omega)) ?_
     refine SpecG.seq (push0G hfork (by evm_code [CODE, CODE_NUMBER])
       (by evm_code [CODE, CODE_NUMBER]) (by omega)
-      (by simp only [STACK_LIMIT]; omega)) ?_
       (by show stack.length + 1 < 1024; omega)) ?_
+    refine SpecG.consequence (revertG (code := CODE) (gas := gas - 4) (start := 0)
       (size := 0) (rest := stack) (memory := .empty) (message := message)
       (state := state) (substate := substate) (returnData := returnData)
       (Nat.le_trans (by decide) hfork) (by evm_code [CODE, CODE_NUMBER])
