@@ -307,7 +307,8 @@ private theorem chain_cache (hinj : Injective k) (h0 : i.depth = 0 → l = r) : 
       rcases haddr' q v hv with h | ⟨p, hp⟩
       · exact ⟨.ofInternal, by rw [h, hq₀, m.address_mkQuery]⟩
       · exact ⟨.ofLeft p, hp⟩
-    · rw [hcard', hcard] norm_cast
+    · rw [hcard', hcard]
+      norm_cast
   | @ofRight sl sr i ih =>
     obtain ⟨d, hc, hf, haddr, hcard⟩ := ih (k := fun p => k (.ofRight p)) (w := w.tail) (r := l) ((sub_inj k hinj).2) (fun _ => rfl)
     set q₀ := m.mkQuery (k .ofInternal) (w.head, l) with hq₀
@@ -324,7 +325,8 @@ private theorem chain_cache (hinj : Injective k) (h0 : i.depth = 0 → l = r) : 
       rcases haddr' q v hv with h | ⟨p, hp⟩
       · exact ⟨.ofInternal, by rw [h, hq₀, m.address_mkQuery]⟩
       · exact ⟨.ofRight p, hp⟩
-    · rw [hcard', hcard] norm_cast
+    · rw [hcard', hcard]
+      norm_cast
 omit [DecidableEq Query] in
 private theorem disagrees_no_root {sl sr : Skeleton} (k : SkeletonInternalIndex (.internal sl sr) → Address) (i : SkeletonLeafIndex (.internal sl sr)) (w : List.Vector Y i.depth) (h : ∀ e ∈ g, m.view.address e.1 ≠ k .ofInternal) : OpeningDisagrees m k g l r i w := by
   left
