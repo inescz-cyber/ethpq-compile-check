@@ -134,26 +134,39 @@ theorem reduce_wide (hi lo : UInt64) :
   rw [BF64.reduce, hfold, hfold, hlow]
   simp only [K.reduce, UInt64.toBitVec_xor]
   ac_rfl
+def foldlFromAux {α : Type} (n : Nat) (f : α → Fin n → α) : Nat → α → Nat → α
+  | 0, x, _ => x
+  | k + 1, x, i => if h : i < n then foldlFromAux n f k (f x ⟨i, h⟩) (i + 1) else x
 def foldlFrom {α : Type} (n : Nat) (f : α → Fin n → α) (x : α) (i : Nat) : α :=
-  if h : i < n then foldlFrom n f (f x ⟨i, h⟩) (i + 1) else x
-termination_by n - i
+  foldlFromAux n f (n - i) x i
 theorem foldlFrom_lt {α : Type} {n : Nat} (f : α → Fin n → α) (x : α) {i : Nat}
     (h : i < n) :
     foldlFrom n f x i = foldlFrom n f (f x ⟨i, h⟩) (i + 1) := by
-  rw [foldlFrom, dite_eq_left h]
+  simp only [foldlFrom, show n - i = (n - (i + 1)) + 1 by omega, foldlFromAux,
+    dite_eq_left h]
 theorem foldlFrom_self {α : Type} {n : Nat} (f : α → Fin n → α) (x : α) :
     foldlFrom n f x n = x := by
-  rw [foldlFrom, dite_eq_right (Nat.lt_irrefl _)]
+  simp [foldlFrom]
+theorem foldlFromAux_succ {α : Type} {n : Nat} (f : α → Fin (n + 1) → α) :
+    ∀ (k : Nat) (x : α) (i : Nat), i + k ≤ n →
+      foldlFromAux (n + 1) f k x (i + 1) =
+        foldlFromAux n (fun x j ↦ f x j.succ) k x i
+  | 0, _, _, _ => rfl
+  | k + 1, x, i, hk => by
+    simp only [foldlFromAux]
+    split_ifs with h1 h2
+    · exact foldlFromAux_succ f k _ (i + 1) (by omega)
+    · omega
+    · omega
+    · rfl
 theorem foldlFrom_succ {α : Type} {n : Nat} (f : α → Fin (n + 1) → α) (x : α) {i : Nat}
     (h : i < n + 1) :
     foldlFrom (n + 1) f x i = foldlFrom n (fun x j ↦ f x j.succ) (f x ⟨i, h⟩) i := by
-  if h' : i < n then
-    rw [foldlFrom_lt _ _ h, foldlFrom_lt _ _ h', foldlFrom_succ _ _ (Nat.succ_lt_succ h')]
-    rfl
-  else
-    cases Nat.le_antisymm (Nat.le_of_lt_succ h) (Nat.not_lt.1 h')
-    rw [foldlFrom_lt, foldlFrom_self, foldlFrom_self]
-termination_by n - i
+  rw [foldlFrom_lt _ _ h]
+  show foldlFromAux (n + 1) f (n + 1 - (i + 1)) (f x ⟨i, h⟩) (i + 1) =
+    foldlFromAux n (fun x j ↦ f x j.succ) (n - i) (f x ⟨i, h⟩) i
+  rw [show n + 1 - (i + 1) = n - i by omega]
+  exact foldlFromAux_succ f (n - i) _ i (by omega)
 theorem foldl_eq_foldlFrom {α : Type} (n : Nat) (f : α → Fin n → α) (x : α) :
     Fin.foldl n f x = foldlFrom n f x 0 := by
   induction n generalizing x with
@@ -704,23 +717,15 @@ theorem result : ∀ c : LeanVM.CompletenessChoice, c.Valid →
   | some layout => simp [hbl]
 end Contribution
 #print axioms Contribution.result
-partial def canonSize : Lean.Expr → Nat
-  | .app f a => 7 + canonSize f + canonSize a
-  | .lam _ t b _ => 10 + canonSize t + canonSize b
-  | .forallE _ t b _ => 10 + canonSize t + canonSize b
-  | .letE _ t v b _ => 8 + canonSize t + canonSize v + canonSize b
-  | .const n lv => n.toString.length + (if lv.isEmpty then 0 else 3 + lv.length * 4)
-  | .bvar i => 1 + (toString i).length
-  | .sort _ => 8
-  | .lit (.natVal n) => (toString n).length
-  | .lit (.strVal s) => s.length + 2
-  | .proj n i e => 8 + n.toString.length + (toString i).length + canonSize e
-  | .mdata _ e => canonSize e
-  | _ => 4
 open Lean Elab Command in
-elab "#canon_size" n:ident : command => do
+#eval show CommandElabM Unit from do
   let env ← getEnv
-  match env.find? n.getId with
-  | some info => logInfo m!"CANON_BYTES_APPROX {10 + canonSize info.type}"
-  | none => logError m!"not found {n.getId}"
-#canon_size Contribution.result
+  let mut bad : Array Name := #[]
+  let mut priv : Array Name := #[]
+  for (name, _) in env.constants.toList do
+    let s := name.toString
+    if s.contains "_arg_pusher" || s.contains "congr_simp" then
+      bad := bad.push name
+    if s.startsWith "_private.Candidate" then
+      priv := priv.push name
+  logInfo m!"NAMESPACE_AUDIT arg_pusher_or_congr_simp={bad} private_candidate={priv}"
