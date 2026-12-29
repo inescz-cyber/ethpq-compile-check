@@ -29,6 +29,7 @@ on:
           - wave2-theory-noncollinear
           - wave2-pqevm-logstep
           - pqevm-history2935
+          - pqevm-7702-wipe
           - pqevm-beacon4788
           - pqs-collision-flipset
           - wave3-keccak-sponge
