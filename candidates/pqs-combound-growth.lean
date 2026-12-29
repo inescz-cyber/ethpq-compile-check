@@ -706,7 +706,8 @@ theorem prog_isTotalQueryBound (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k C
       SubInstrument (QReg.of (EnvT k X Y Cm Z)).carrier
         (ComOut k X Y Cm Z (QReg.of (EnvT k X Y Cm Z))).carrier PUnit.{v + 1})
     (fun _ => QuantumComp₂.pure PUnit.unit)
-  simpa only [hact] using (QuantumComp.isTotalQueryBound_primBind_iff _ _ _).mpr (fun _ =>
+  rw [← hact]
+  exact (QuantumComp.isTotalQueryBound_primBind_iff _ _ _).mpr (fun _ =>
     QuantumComp.isTotalQueryBound_pure _ _)
 
 variable {Dm : Fin k → Type}
@@ -1112,7 +1113,8 @@ theorem prog_branch (i : Fin k) (x₁ x₀ : X) (tic : Y → TpIC k Cm)
       (QReg.of (EnvT k X Y Cm Z)).carrier ≃
         ((mixedExtSpec k X Y Cm Z).In (Sum.inl ())).carrier ×
           (QReg.of Unit).carrier)
-  simp only [prog, QuantumRuntime.run₂_queryBind, DSubInstrument.branch_bind_apply_univ,
+  unfold prog
+  simp only [QuantumRuntime.run₂_queryBind, DSubInstrument.branch_bind_apply_univ,
     Fintype.sum_unique]
   simp only [QuantumRuntime.run₂_act_bind, DSubInstrument.branch_bind_apply_univ,
     Fintype.sum_unique]
@@ -1207,7 +1209,7 @@ theorem queryMat_mulVec (i : Fin k) (x₁ : X) (y₁ y₂ : Y) :
             (Equiv.refl ((Σ p : Fin k ⊕ Unit, (extIn k X Y Cm Z p).carrier) × Unit) :
               EnvT k X Y Cm Z ≃ (Σ p : Fin k ⊕ Unit, (extIn k X Y Cm Z p).carrier) × Unit)
             (Fin k → Database X Y)))) *ᵥ _ = _
-    simp only [Matrix.mulVec_mulVec]
+    rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec]
   rw [hstep1, Matrix.mulVec_sub, h1, h1]
   have h3 : (cohU ME code ⊗ₖ (1 : Matrix Unit Unit ℂ)) *ᵥ
         ((Pi.single ((⟨Sum.inl i, (x₁, y₁)⟩, fun _ ↦ Database.empty), ()) (1 : ℂ) :
@@ -1222,7 +1224,7 @@ theorem queryMat_mulVec (i : Fin k) (x₁ : X) (y₁ y₂ : Y) :
   rw [h3, cohU_mulVec_sub, map_smul, map_sum, Matrix.mulVec_smul, Matrix.mulVec_sum]
   simp only [Finset.smul_sum]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
-  simp only [map_sub, lift_single, Matrix.mulVec_sub, h2]
+  simp only [map_sub, lift_single, Matrix.mulVec_sub, Equiv.refl_symm, Equiv.refl_apply, h2]
 
 theorem progMat_mulVec (i : Fin k) {x₁ x₀ : X} (tic : Y → TpIC k Cm)
     {y₁ y₂ ν₁ ν₂ : Y} :
@@ -1276,9 +1278,11 @@ theorem progMat_mulVec (i : Fin k) {x₁ x₀ : X} (tic : Y → TpIC k Cm)
   rw [hsum]
   simp only [← Finset.smul_sum, psi, smul_smul]
   congr 1
-  trace_state
+  rw [smul_smul, smul_smul]
+  congr 1
   linear_combination (cellAmp Y) * hhalf
 
+set_option maxHeartbeats 400000 in
 /-- **Exact commutation error of the one-query witness.** -/
 theorem comError_prog_eq (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁)
     (tic : Y → TpIC k Cm) (htic : Function.Injective tic)
@@ -1347,8 +1351,11 @@ theorem comError_prog_eq (i : Fin k) {x₁ x₀ : X} (hx : x₀ ≠ x₁)
     change kroneckerMap (fun x1 x2 ↦ x1 * x2) (vecMulVec a₀ (star a₀))
         (Matrix.single (fun _ ↦ Database.empty) (fun _ ↦ Database.empty) (1 : ℂ)) = _
     rw [vecMulVec_kronecker_single]
-    congr 1 <;> simp only [ha₀, map_smul, map_sub, lift_single, Equiv.refl_symm,
-      Equiv.refl_apply, Pi.star_def] <;> rfl
+    congr 1
+    · simp only [ha₀, map_smul, map_sub, lift_single, Equiv.refl_symm, Equiv.refl_apply]
+    · simp only [ha₀, map_smul, map_sub, lift_single, Equiv.refl_symm, Equiv.refl_apply,
+        Pi.star_def, star_smul, star_sub, Pi.single_apply]
+      congr 1 <;> simp
   have hcom := comError_of_pure (compressedVCOracle k X Y) ME code PUnit.unit
     (progMat i x₁ x₀ tic y₁ ν₁ ν₂ ME code)
     (prog_branch ME code i x₁ x₀ tic htic y₁ ν₁ ν₂ hν)
@@ -1977,9 +1984,6 @@ theorem result :
       by_cases hj : j = i <;> simp [fill, hj, Function.update_of_ne]
     constructor <;> intro h <;> simpa [fill, hDb, hBase] using h
 
-#check @QuantumRuntime.run₂_queryBind
-#check @QuantumRuntime.run₂_act_bind
-#check @QuantumComp.isTotalQueryBound_primBind_iff
 end Contribution
 
 #print axioms Contribution.result
