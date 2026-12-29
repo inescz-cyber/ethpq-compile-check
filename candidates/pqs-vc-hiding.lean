@@ -139,8 +139,9 @@ private lemma lintegral_uniformFin (ℓ : ℕ) (f : Fin (ℓ + 1) → ℝ≥0∞
     ∫⁻ r, f r ∂𝒟[($ᵗ Fin (ℓ + 1) : ProbComp (Fin (ℓ + 1)))] =
       ((ℓ + 1 : ℝ≥0∞))⁻¹ * ∑ r, f r := by
   rw [SampleableType.evalDist_uniformSample,
-    ProbabilityTheory.lintegral_uniformOn_univ]
-  rw [div_eq_inv_mul, mul_comm]
+    ProbabilityTheory.lintegral_uniformOn_univ, Fintype.card_fin]
+  push_cast
+  rw [div_eq_mul_inv, mul_comm]
 
 /-- Averaging over a uniform `Bool` sample. -/
 private lemma lintegral_uniformBool (f : Bool → ℝ≥0∞) :
@@ -185,8 +186,7 @@ private lemma presample (ℓ : ℕ)
             cache =
           (liftM (unifSpec.query n) : ProbComp (Fin (n + 1))) >>= fun u =>
             (simulateQ (Unit →ₒ Fin (ℓ + 1)).romImpl (k u)).run' cache := by
-        simp [simulateQ_bind, simulateQ_spec_query, StateT.run', StateT.run_bind,
-          roSim.run_apply_inl, map_bind]
+        simp [simulateQ_bind, StateT.run', unifFwdImpl, bind_map_left]
       rw [hL, prob_true_bind]
       cases hc : cache.toFn () with
       | some r =>
@@ -194,7 +194,10 @@ private lemma presample (ℓ : ℕ)
               (liftM ((unifSpec + (Unit →ₒ Fin (ℓ + 1))).query (Sum.inl n)) >>= k) =
             (liftM (unifSpec.query n) : ProbComp (Fin (n + 1))) >>= fun u =>
               simulateQ (fixedOracleImpl (fun _ => r)) (k u) := by
-          simp [simulateQ_bind, simulateQ_spec_query, fixedOracleImpl]
+          simp [simulateQ_bind, simulateQ_spec_query, fixedOracleImpl,
+            QueryImpl.add_apply_inl, QueryImpl.add_apply_inr, QueryImpl.id']
+        change _ = 𝒟[simulateQ (fixedOracleImpl (fun _ => r))
+          (liftM ((unifSpec + (Unit →ₒ Fin (ℓ + 1))).query (Sum.inl n)) >>= k)] {true}
         rw [hR, prob_true_bind]
         apply lintegral_congr
         intro u
@@ -205,10 +208,14 @@ private lemma presample (ℓ : ℕ)
             (liftM (unifSpec.query n) : ProbComp (Fin (n + 1))) >>= fun u =>
               simulateQ (fixedOracleImpl (fun _ => r)) (k u) := by
           intro r
-          simp [simulateQ_bind, simulateQ_spec_query, fixedOracleImpl]
+          simp [simulateQ_bind, simulateQ_spec_query, fixedOracleImpl,
+            QueryImpl.add_apply_inl, QueryImpl.add_apply_inr, QueryImpl.id']
+        change _ = ((ℓ + 1 : ℝ≥0∞))⁻¹ * ∑ r,
+          𝒟[simulateQ (fixedOracleImpl (fun _ => r))
+            (liftM ((unifSpec + (Unit →ₒ Fin (ℓ + 1))).query (Sum.inl n)) >>= k)] {true}
         simp only [hR, prob_true_bind]
-        rw [← MeasureTheory.lintegral_const_mul _ Measurable.of_discrete,
-          ← MeasureTheory.lintegral_finsetSum _ (fun r _ => Measurable.of_discrete)]
+        rw [← MeasureTheory.lintegral_finsetSum _ (fun r _ => Measurable.of_discrete),
+          ← MeasureTheory.lintegral_const_mul _ Measurable.of_discrete]
         apply lintegral_congr
         intro u
         rw [ih u cache, hc]
@@ -220,12 +227,14 @@ private lemma presample (ℓ : ℕ)
               (liftM ((unifSpec + (Unit →ₒ Fin (ℓ + 1))).query (Sum.inr ())) >>= k)).run'
               cache =
             (simulateQ (Unit →ₒ Fin (ℓ + 1)).romImpl (k r)).run' cache := by
-          simp [simulateQ_bind, simulateQ_spec_query, StateT.run', StateT.run_bind,
-            OracleSpec.romImpl_apply_inr, QueryImpl.withCaching_run_some _ hc]
+          simp [simulateQ_bind, StateT.run', hc]
         have hR : simulateQ (fixedOracleImpl (fun _ => r))
               (liftM ((unifSpec + (Unit →ₒ Fin (ℓ + 1))).query (Sum.inr ())) >>= k) =
             simulateQ (fixedOracleImpl (fun _ => r)) (k r) := by
-          simp [simulateQ_bind, simulateQ_spec_query, fixedOracleImpl]
+          simp [simulateQ_bind, simulateQ_spec_query, fixedOracleImpl,
+            QueryImpl.add_apply_inl, QueryImpl.add_apply_inr, QueryImpl.id']
+        change _ = 𝒟[simulateQ (fixedOracleImpl (fun _ => r))
+          (liftM ((unifSpec + (Unit →ₒ Fin (ℓ + 1))).query (Sum.inr ())) >>= k)] {true}
         rw [hL, ih r cache, hc, hR]
       | none =>
         have hL : (simulateQ (Unit →ₒ Fin (ℓ + 1)).romImpl
@@ -234,17 +243,19 @@ private lemma presample (ℓ : ℕ)
             ($ᵗ Fin (ℓ + 1) : ProbComp (Fin (ℓ + 1))) >>= fun r =>
               (simulateQ (Unit →ₒ Fin (ℓ + 1)).romImpl (k r)).run'
                 (cache.cacheQuery () r) := by
-          simp [simulateQ_bind, simulateQ_spec_query, StateT.run', StateT.run_bind,
-            OracleSpec.romImpl_apply_inr, QueryImpl.withCaching_run_none _ hc,
-            uniformSampleImpl, map_bind]
+          simp [simulateQ_bind, StateT.run', hc, bind_map_left]
         have hR : ∀ r : Fin (ℓ + 1), simulateQ (fixedOracleImpl (fun _ => r))
               (liftM ((unifSpec + (Unit →ₒ Fin (ℓ + 1))).query (Sum.inr ())) >>= k) =
             simulateQ (fixedOracleImpl (fun _ => r)) (k r) := by
           intro r
-          simp [simulateQ_bind, simulateQ_spec_query, fixedOracleImpl]
+          simp [simulateQ_bind, simulateQ_spec_query, fixedOracleImpl,
+            QueryImpl.add_apply_inl, QueryImpl.add_apply_inr, QueryImpl.id']
+        change _ = ((ℓ + 1 : ℝ≥0∞))⁻¹ * ∑ r,
+          𝒟[simulateQ (fixedOracleImpl (fun _ => r))
+            (liftM ((unifSpec + (Unit →ₒ Fin (ℓ + 1))).query (Sum.inr ())) >>= k)] {true}
         rw [hL, prob_true_bind, lintegral_uniformFin]
         simp only [hR]
-        apply mul_left_cancel₀ (ENNReal.inv_ne_zero.mpr (by simp))
+        congr 1
         apply Finset.sum_congr rfl
         intro r _
         rw [ih r (cache.cacheQuery () r),
