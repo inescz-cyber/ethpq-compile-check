@@ -19,23 +19,22 @@ private theorem halted_gas {reverted : Bool} {output : ByteArray} {g g' : Nat}
 /-- From Shapella to Glamsterdam, one SSTORE price is one of six values:
 the read price, the reset price or the set price, each warm or cold. -/
 private theorem cost_mem (hfork : .shapella ≤ fork) (hglam : fork < .glamsterdam)
-    (original current new : U256) (cold : AccessKind) :
-    sstoreTotalCost fork original current new cold = 100 ∨
-    sstoreTotalCost fork original current new cold = 2200 ∨
-    sstoreTotalCost fork original current new cold = 2900 ∨
-    sstoreTotalCost fork original current new cold = 5000 ∨
-    sstoreTotalCost fork original current new cold = 20000 ∨
-    sstoreTotalCost fork original current new cold = 22100 := by
+    (original current new : U256) (access : AccessKind) :
+    sstoreTotalCost fork original current new access = 100 ∨
+    sstoreTotalCost fork original current new access = 2200 ∨
+    sstoreTotalCost fork original current new access = 2900 ∨
+    sstoreTotalCost fork original current new access = 5000 ∨
+    sstoreTotalCost fork original current new access = 20000 ∨
+    sstoreTotalCost fork original current new access = 22100 := by
   have hberlin : Fork.berlin ≤ fork := Nat.le_trans (by decide) hfork
   have hist : Fork.istanbul ≤ fork := Nat.le_trans (by decide) hfork
   have hnglam : ¬ fork ≥ .glamsterdam := Nat.not_le_of_lt hglam
   rw [sstoreTotalCost_of_lt hglam, sstoreCost_eq]
   simp only [hnglam, hist, ↓reduceIte]
   unfold sstoreResetCost sstoreReadCost
-  simp only [hberlin, hnglam, ↓reduceIte, COLD_STORAGE_ACCESS,
+  simp only [hberlin, ↓reduceIte, COLD_STORAGE_ACCESS,
     STORAGE_SET, COLD_STORAGE_WRITE, WARM_ACCESS]
-  cases cold <;> simp only [↓reduceIte] <;>
-    split <;> (try split) <;> decide
+  cases access <;> split <;> (try split) <;> decide
 private theorem specExact (hfork : .shapella ≤ fork) (hglam : fork < .glamsterdam)
     (hcaller : message.caller = SYSTEM_ADDRESS) (hstatic : message.isStatic = false)
     (hpure : message.txEnv.pure = false)
@@ -105,10 +104,10 @@ private theorem specExact (hfork : .shapella ≤ fork) (hglam : fork < .glamster
     exact hs1
   · simp only [h, ite_false]
     exact ho1 _ _ (.inr fun e => h (U256.toBeBytes_inj e))
-private theorem stuckExact (hfork : .shapella ≤ fork) (hglam : fork < .glamsterdam)
-    (hcaller : message.caller = SYSTEM_ADDRESS) (hstatic : message.isStatic = false)
+private theorem stuckExact (hfork : .shapella ≤ fork) (_hglam : fork < .glamsterdam)
+    (hcaller : message.caller = SYSTEM_ADDRESS) (_hstatic : message.isStatic = false)
     (hpure : message.txEnv.pure = false)
-    (hacc : (state.getAccountOptional message.currentTarget).isSome = true)
+    (_hacc : (state.getAccountOptional message.currentTarget).isSome = true)
     (hbound : message.blockEnv.number < 2 ^ 256)
     {c : Nat}
     (hc : c = sstoreTotalCost fork
@@ -201,9 +200,9 @@ theorem result {fork : Fork} {message : Message fork} {gas : Nat}
       simp only [addGas] at hgasEq
       omega
     · have hgate : gas < 2344 := by omega
-      exact no_ok_stuck_at
+      exact (no_ok_stuck_at
         (stuckExact hfork hglam hcaller hstatic hpure hacc hbound rfl (by omega) hgate)
-        start within hrun
+        start within hrun).1
 end Contribution
 
 #print axioms Contribution.result
