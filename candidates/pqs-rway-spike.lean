@@ -22,7 +22,7 @@ open OracleComp OracleSpec ENNReal Finset
 namespace RWaySpike
 
 /-- Occupancy-completion potential, recursion on remaining queries. -/
-def Phi (r M : ℕ) : ℕ → (Fin M → ℕ) → ℝ≥0∞
+noncomputable def Phi (r M : ℕ) : ℕ → (Fin M → ℕ) → ℝ≥0∞
   | 0, c => if ∃ v, r ≤ c v then 1 else 0
   | left + 1, c =>
       if ∃ v, r ≤ c v then 1
@@ -67,7 +67,7 @@ theorem phi_le_one (r M : ℕ) (hM : 0 < M) :
 
 /-- Occupancy count ratio at the empty profile, as intended for the
 root statement (cardinality written out, no new root definition). -/
-def occRatio (n M r : ℕ) : ℝ≥0∞ :=
+noncomputable def occRatio (n M r : ℕ) : ℝ≥0∞ :=
   ((Finset.univ.filter (fun f : Fin n → Fin M =>
       ∃ v, r ≤ (Finset.univ.filter (fun i => f i = v)).card)).card :
     ℝ≥0∞) / (M : ℝ≥0∞) ^ n
@@ -79,8 +79,7 @@ def UpperShape : Prop :=
     [∀ t, Fintype (spec.Range t)] (M n r : ℕ), 1 ≤ M →
     (∀ t, spec.Range t = Fin M) →
     ∀ (oa : OracleComp spec α), IsTotalQueryBound oa n →
-    Pr{let z ← (simulateQ loggingOracle oa).run}
-      [∃ ks : List ℕ, ks.length = r ∧ ks.Nodup ∧
+    Pr{let z ← (simulateQ loggingOracle oa).run}[∃ ks : List ℕ, ks.length = r ∧ ks.Nodup ∧
         (∀ k ∈ ks, k < z.2.length) ∧
         (∀ k ∈ ks, ∀ l ∈ ks, k ≠ l → ∀ (hk : k < z.2.length)
           (hl : l < z.2.length), z.2[k].1 ≠ z.2[l].1) ∧
