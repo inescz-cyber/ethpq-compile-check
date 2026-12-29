@@ -496,17 +496,23 @@ private theorem flip_le_depth (t : ℕ) :
       (i.depth : ℝ≥0∞) / Fintype.card Y :=
   flip_le_of_card t i.depth
     fun d hc x _ => card_complete_le hc.1
-      (not_chain_of_mem_source hc) _
+      (not_chain_of_mem_source hc)
+      (@Finset.filter Y (fun u : Y =>
+        d.cacheQuery x u ∈ acceptingCaches m k l r i w)
+        (Classical.decPred _) Finset.univ)
       fun u hu => (Finset.mem_filter.mp hu).2
 private theorem flip_le_one (hinj : Injective k) (t : ℕ) :
     QueryCache.flip (Source m k l r i w)
         (acceptingCaches m k l r i w) t ≤
       1 / (Fintype.card Y : ℝ≥0∞) := by
-  have h := flip_le_of_card t 1
-    fun d hc x _ => Finset.card_le_one.mpr fun u hu v hv =>
-      answer_unique hinj hc.1
-        (not_chain_of_mem_source hc)
-        (Finset.mem_filter.mp hu).2 (Finset.mem_filter.mp hv).2
+  have h : QueryCache.flip (Source m k l r i w)
+        (acceptingCaches m k l r i w) t ≤
+      ((1 : ℕ) : ℝ≥0∞) / Fintype.card Y :=
+    flip_le_of_card t 1
+      fun d hc x _ => Finset.card_le_one.mpr fun u hu v hv =>
+        answer_unique hinj hc.1
+          (not_chain_of_mem_source hc)
+          (Finset.mem_filter.mp hu).2 (Finset.mem_filter.mp hv).2
   simpa only [Nat.cast_one] using h
 private theorem one_div_le_flip (hinj : Injective k) (t : ℕ)
     (h1 : 1 ≤ i.depth) (ht : i.depth ≤ t) :
@@ -698,24 +704,27 @@ theorem result :
             then some true else none) = some y → q.1 = (true, false) := by
         intro q hq
         split_ifs at hq with h
-        · rcases h with rfl | rfl <;> rfl
-        · simp at hq
+        rcases h with rfl | rfl <;> rfl
       show q₁.1 = q₂.1
       rw [key q₁ h₁, key q₂ h₂]
     · exact ⟨((true, false), false), ((true, false), true), true, true,
         by decide, by simp, by simp, HEq.rfl⟩
     · constructor
       · intro e he
-        simp only [List.mem_cons, List.mem_singleton] at he
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at he
         rcases he with rfl | rfl <;> simp
       · intro q v hv
+        change (if q = ((true, false), false) ∨
+            q = ((true, false), true)
+          then some true else none) = some v at hv
         split_ifs at hv with h
         · obtain rfl : v = true := Option.some.inj hv.symm
           rcases h with rfl | rfl
           · exact ⟨⟨((true, false), false), true⟩, by simp, rfl, rfl⟩
           · exact ⟨⟨((true, false), true), true⟩, by simp, rfl, rfl⟩
         · simp at hv
-    · decide
+    · unfold OpeningDisagrees
+      decide
     · intro h
       exact h.1 ⟨((true, false), false), ((true, false), true), true, true,
         by decide, by simp, by simp, HEq.rfl⟩
