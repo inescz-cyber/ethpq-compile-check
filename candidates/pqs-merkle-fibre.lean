@@ -130,7 +130,8 @@ private theorem ans_unique (hinj : Injective k) (hf : Fibre m d) {x : Query} (hn
       · exfalso
         exact hnot ⟨a₁, he₁, chain_cacheQuery (hxr a₂ hq₂) hr₁⟩
       · rw [cacheQuery_of_ne _ _ hq₂] at he₂
-        have ha : a₁ = a₂ := (Prod.mk.inj (pair_eq hf he₁ he₂)).1 subst ha
+        have ha : a₁ = a₂ := (Prod.mk.inj (pair_eq hf he₁ he₂)).1
+        subst ha
         exact ih ((sub_inj k hinj).1) (fun hc => hnot ⟨a₁, he₁, hc⟩) hr₁ hr₂
   | @ofRight sl sr i ih =>
     obtain ⟨a₁, he₁, hr₁⟩ := h₁
@@ -152,7 +153,8 @@ private theorem ans_unique (hinj : Injective k) (hf : Fibre m d) {x : Query} (hn
       · exfalso
         exact hnot ⟨a₁, he₁, chain_cacheQuery (hxr a₂ hq₂) hr₁⟩
       · rw [cacheQuery_of_ne _ _ hq₂] at he₂
-        have ha : a₁ = a₂ := (Prod.mk.inj (pair_eq hf he₁ he₂)).2 subst ha
+        have ha : a₁ = a₂ := (Prod.mk.inj (pair_eq hf he₁ he₂)).2
+        subst ha
         exact ih ((sub_inj k hinj).2) (fun hc => hnot ⟨a₁, he₁, hc⟩) hr₁ hr₂
 omit [DecidableEq Address] in
 private theorem card_le (hf : Fibre m d) {x : Query} (hnot : ¬ChainInCache m k d l r i w) (S : Finset Y) (hS : ∀ u ∈ S, ChainInCache m k (d.cacheQuery x u) l r i w) : S.card ≤ i.depth := by
@@ -290,7 +292,8 @@ private theorem chain_cache (hinj : Injective k) (h0 : i.depth = 0 → l = r) : 
     · intro q v h
       simp at h
   | @ofLeft sl sr i ih =>
-    obtain ⟨d, hc, hf, haddr, hcard⟩ := ih (k := fun p => k (.ofLeft p)) (w := w.tail) (r := l) ((sub_inj k hinj).1) (fun _ => rfl) set q₀ := m.mkQuery (k .ofInternal) (l, w.head) with hq₀
+    obtain ⟨d, hc, hf, haddr, hcard⟩ := ih (k := fun p => k (.ofLeft p)) (w := w.tail) (r := l) ((sub_inj k hinj).1) (fun _ => rfl)
+    set q₀ := m.mkQuery (k .ofInternal) (l, w.head) with hq₀
     have hq₀none : d q₀ = none := by
       rcases hcq₀ : d q₀ with _ | v
       · rfl
@@ -307,7 +310,8 @@ private theorem chain_cache (hinj : Injective k) (h0 : i.depth = 0 → l = r) : 
       · exact ⟨.ofLeft p, hp⟩
     · rw [hcard', hcard] norm_cast
   | @ofRight sl sr i ih =>
-    obtain ⟨d, hc, hf, haddr, hcard⟩ := ih (k := fun p => k (.ofRight p)) (w := w.tail) (r := l) ((sub_inj k hinj).2) (fun _ => rfl) set q₀ := m.mkQuery (k .ofInternal) (w.head, l) with hq₀
+    obtain ⟨d, hc, hf, haddr, hcard⟩ := ih (k := fun p => k (.ofRight p)) (w := w.tail) (r := l) ((sub_inj k hinj).2) (fun _ => rfl)
+    set q₀ := m.mkQuery (k .ofInternal) (w.head, l) with hq₀
     have hq₀none : d q₀ = none := by
       rcases hcq₀ : d q₀ with _ | v
       · rfl
@@ -364,7 +368,8 @@ private theorem one_le_flip (hinj : Injective k) (t : ℕ) (h1 : 1 ≤ i.depth) 
   | @ofLeft sl sr i =>
     have hd : (SkeletonLeafIndex.ofLeft (right := sr) i).depth = i.depth + 1 := rfl
     rw [hd] at ht
-    obtain ⟨d, hc, hf, haddr, hcard⟩ := chain_cache (m := m) (l := l) (k := fun p => k (.ofLeft p)) (i := i) (w := w.tail) (r := l) ((sub_inj k hinj).1) (fun _ => rfl) set x := m.mkQuery (k .ofInternal) (l, w.head) with hxdef
+    obtain ⟨d, hc, hf, haddr, hcard⟩ := chain_cache (m := m) (l := l) (k := fun p => k (.ofLeft p)) (i := i) (w := w.tail) (r := l) ((sub_inj k hinj).1) (fun _ => rfl)
+    set x := m.mkQuery (k .ofInternal) (l, w.head) with hxdef
     have hra : ∀ q v, d q = some v → m.view.address q ≠ k .ofInternal := by
       intro q v hv heq
       have hmem := haddr q v hv
@@ -382,11 +387,13 @@ private theorem one_le_flip (hinj : Injective k) (t : ℕ) (h1 : 1 ≤ i.depth) 
     rw [updateProb_eq_card_div]
     refine ENNReal.div_le_div_right ?_ _
     have hrm : r ∈ Finset.univ.filter (fun u : Y => d.cacheQuery x u ∈ acceptingCaches m k l r (.ofLeft i) w) := Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨l, cacheQuery_self _ _ _, chainInCache_mono m _ i (le_cacheQuery _ hx) hc⟩⟩
-    have hpos := Finset.card_pos.mpr ⟨_, hrm⟩ exact_mod_cast Nat.succ_le_of_lt hpos
+    have hpos := Finset.card_pos.mpr ⟨_, hrm⟩
+    exact_mod_cast Nat.succ_le_of_lt hpos
   | @ofRight sl sr i =>
     have hd : (SkeletonLeafIndex.ofRight (left := sl) i).depth = i.depth + 1 := rfl
     rw [hd] at ht
-    obtain ⟨d, hc, hf, haddr, hcard⟩ := chain_cache (m := m) (l := l) (k := fun p => k (.ofRight p)) (i := i) (w := w.tail) (r := l) ((sub_inj k hinj).2) (fun _ => rfl) set x := m.mkQuery (k .ofInternal) (w.head, l) with hxdef
+    obtain ⟨d, hc, hf, haddr, hcard⟩ := chain_cache (m := m) (l := l) (k := fun p => k (.ofRight p)) (i := i) (w := w.tail) (r := l) ((sub_inj k hinj).2) (fun _ => rfl)
+    set x := m.mkQuery (k .ofInternal) (w.head, l) with hxdef
     have hra : ∀ q v, d q = some v → m.view.address q ≠ k .ofInternal := by
       intro q v hv heq
       have hmem := haddr q v hv
@@ -404,7 +411,8 @@ private theorem one_le_flip (hinj : Injective k) (t : ℕ) (h1 : 1 ≤ i.depth) 
     rw [updateProb_eq_card_div]
     refine ENNReal.div_le_div_right ?_ _
     have hrm : r ∈ Finset.univ.filter (fun u : Y => d.cacheQuery x u ∈ acceptingCaches m k l r (.ofRight i) w) := Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨l, cacheQuery_self _ _ _, chainInCache_mono m _ i (le_cacheQuery _ hx) hc⟩⟩
-    have hpos := Finset.card_pos.mpr ⟨_, hrm⟩ exact_mod_cast Nat.succ_le_of_lt hpos
+    have hpos := Finset.card_pos.mpr ⟨_, hrm⟩
+    exact_mod_cast Nat.succ_le_of_lt hpos
 private theorem flip_eq_zero (hinj : Injective k) (t : ℕ) (h : ¬(1 ≤ i.depth ∧ i.depth ≤ t)) : flip (Source m k l r i w) (acceptingCaches m k l r i w) t = 0 := by
   refine le_antisymm (flip_le_iff.mpr fun d hc hct x hx => ?_) zero_le
   classical
@@ -428,7 +436,13 @@ private theorem flip_eq_zero (hinj : Injective k) (t : ℕ) (h : ¬(1 ≤ i.dept
       intro q hq
       obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp (hG q hq)
       exact ⟨⟨q, v⟩, hv, rfl⟩
-    have hle : ((i.depth - 1 : ℕ) : ℕ∞) ≤ d.toSet.encard := calc ((i.depth - 1 : ℕ) : ℕ∞) ≤ ((F.erase x).card : ℕ∞) := by
+    have hle : ((i.depth - 1 : ℕ) : ℕ∞) ≤ d.toSet.encard := calc
+      ((i.depth - 1 : ℕ) : ℕ∞) ≤ ((F.erase x).card : ℕ∞) := by
+        exact_mod_cast hcard
+      _ = ((F.erase x : Finset Query) : Set Query).encard :=
+        (Set.encard_coe_eq_coe_finsetCard _).symm
+      _ ≤ (Sigma.fst '' d.toSet).encard := Set.encard_le_encard hsub
+      _ ≤ d.toSet.encard := Set.encard_image_le _ _
             exact_mod_cast hcard _ = ((F.erase x : Finset Query) : Set Query).encard := (Set.encard_coe_eq_coe_finsetCard _).symm _ ≤ (Sigma.fst '' d.toSet).encard := Set.encard_le_encard hsub _ ≤ d.toSet.encard := Set.encard_image_le _ _
     have hlt : ((i.depth - 1 : ℕ) : ℕ∞) < t := lt_of_le_of_lt hle hct
     have h5 : i.depth - 1 < t := by exact_mod_cast hlt
