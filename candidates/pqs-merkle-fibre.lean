@@ -23,12 +23,14 @@ variable {m : NodeQueryModel Query Address Y} {s : Skeleton}
   {k : SkeletonInternalIndex s → Address} {i : SkeletonLeafIndex s}
   {d : (Query →ₒ Y).QueryCache} {g : (Query →ₒ Y).QueryLog}
   {l r : Y} {w : List.Vector Y i.depth}
+omit [DecidableEq Address] in
 private theorem sub_inj {sl sr : Skeleton}
     (k : SkeletonInternalIndex (.internal sl sr) → Address)
     (hinj : Injective k) :
     Injective (fun p : SkeletonInternalIndex sl => k (.ofLeft p)) ∧
     Injective (fun p : SkeletonInternalIndex sr => k (.ofRight p)) :=
   ⟨fun _ _ h => by injection hinj h, fun _ _ h => by injection hinj h⟩
+omit [DecidableEq Address] in
 private theorem root_notMem {sl sr : Skeleton}
     (k : SkeletonInternalIndex (.internal sl sr) → Address)
     (hinj : Injective k) :
@@ -37,6 +39,7 @@ private theorem root_notMem {sl sr : Skeleton}
     k .ofInternal ∉
       Set.range (fun p : SkeletonInternalIndex sr => k (.ofRight p)) :=
   ⟨fun ⟨p, hp⟩ => (by cases hinj hp), fun ⟨p, hp⟩ => (by cases hinj hp)⟩
+omit [DecidableEq Address] [DecidableEq Y] in
 private theorem pair_eq_of_fibre (hf : Fibre m d)
     {a : Address} {p p' : Y × Y} {y : Y}
     (h : d (m.mkQuery a p) = some y)
@@ -44,6 +47,7 @@ private theorem pair_eq_of_fibre (hf : Fibre m d)
   have h2 := hf _ _ _ h h' (by rw [m.address_mkQuery, m.address_mkQuery])
   rwa [m.input_mkQuery, m.input_mkQuery] at h2
 variable [DecidableEq Query]
+omit [DecidableEq Address] [DecidableEq Y] in
 private theorem chain_of_chain_cacheQuery {x : Query} {u : Y}
     (hx : m.view.address x ∉ Set.range k)
     (h : ChainInCache m k (d.cacheQuery x u) l r i w) :
@@ -103,7 +107,7 @@ private theorem tree_agree_of_chain_fibre
     obtain ⟨l, hl⟩ := w
     cases l with
     | nil => rfl
-    | cons _ _ => omega
+    | cons _ _ => exact (Nat.succ_ne_zero _ hl).elim
   | @ofLeft sl sr i ih =>
     obtain ⟨a, he, hr⟩ := hch
     have hch : children m.view g
@@ -246,7 +250,7 @@ private theorem card_complete_le (hf : Fibre m d) {x : Query}
       have h2 := Finset.pred_card_le_card_erase (s := S) (a := r)
       omega
     · have hle : S.card ≤ 1 := by
-        refine Finset.card_le_one.mpr fun v hv w hw => ?_
+        refine Finset.card_le_one.mpr fun v hv z hz => ?_
         have key : ∀ v ∈ S, v = r := by
           intro v hv
           obtain ⟨a', he, _⟩ := hS v hv
@@ -255,7 +259,7 @@ private theorem card_complete_le (hf : Fibre m d) {x : Query}
             exact Option.some.inj he
           · rw [QueryCache.cacheQuery_of_ne _ _ hq] at he
             exact absurd ⟨a', he⟩ hex
-        rw [key v hv, key w hw]
+        rw [key v hv, key z hz]
       omega
   | @ofRight sl sr i ih =>
     show S.card ≤ i.depth + 1
@@ -278,7 +282,7 @@ private theorem card_complete_le (hf : Fibre m d) {x : Query}
       have h2 := Finset.pred_card_le_card_erase (s := S) (a := r)
       omega
     · have hle : S.card ≤ 1 := by
-        refine Finset.card_le_one.mpr fun v hv w hw => ?_
+        refine Finset.card_le_one.mpr fun v hv z hz => ?_
         have key : ∀ v ∈ S, v = r := by
           intro v hv
           obtain ⟨a', he, _⟩ := hS v hv
@@ -287,8 +291,9 @@ private theorem card_complete_le (hf : Fibre m d) {x : Query}
             exact Option.some.inj he
           · rw [QueryCache.cacheQuery_of_ne _ _ hq] at he
             exact absurd ⟨a', he⟩ hex
-        rw [key v hv, key w hw]
+        rw [key v hv, key z hz]
       omega
+omit [DecidableEq Y] in
 private theorem exists_chain_queries (hinj : Injective k)
     (h : ChainInCache m k d l r i w) :
     ∃ F : Finset Query, F.card = i.depth ∧
@@ -327,6 +332,7 @@ private theorem exists_chain_queries (hinj : Injective k)
       · exact ⟨by rw [he]; rfl, ⟨_, (m.address_mkQuery _ _).symm⟩⟩
       · obtain ⟨h1, p, hp⟩ := hFq q hq
         exact ⟨h1, ⟨_, hp⟩⟩
+omit [DecidableEq Address] [DecidableEq Y] in
 private theorem add_entry_fibre {q₀ : Query} {A : Set Address}
     (hf : Fibre m d)
     (haddr : ∀ q v, d q = some v → m.view.address q ∈ A)
@@ -398,7 +404,7 @@ private theorem exists_chain_cache (hinj : Injective k)
       hf', ?_, ?_⟩
     · intro q v hv
       rcases haddr' q v hv with h | ⟨p, hp⟩
-      · exact ⟨.ofInternal, by rw [← h, hq₀, m.address_mkQuery]⟩
+      · exact ⟨.ofInternal, by rw [h, hq₀, m.address_mkQuery]⟩
       · exact ⟨.ofLeft p, hp⟩
     · rw [hcard', hcard]
       norm_cast
@@ -424,7 +430,7 @@ private theorem exists_chain_cache (hinj : Injective k)
       hf', ?_, ?_⟩
     · intro q v hv
       rcases haddr' q v hv with h | ⟨p, hp⟩
-      · exact ⟨.ofInternal, by rw [← h, hq₀, m.address_mkQuery]⟩
+      · exact ⟨.ofInternal, by rw [h, hq₀, m.address_mkQuery]⟩
       · exact ⟨.ofRight p, hp⟩
     · rw [hcard', hcard]
       norm_cast
@@ -495,7 +501,7 @@ private theorem flip_le_one (hinj : Injective k) (t : ℕ) :
       answer_unique hinj hc.1
         (not_chain_of_mem_source hc)
         (Finset.mem_filter.mp hu).2 (Finset.mem_filter.mp hv).2
-  simpa using h
+  simpa only [Nat.cast_one] using h
 private theorem one_div_le_flip (hinj : Injective k) (t : ℕ)
     (h1 : 1 ≤ i.depth) (ht : i.depth ≤ t) :
     1 / (Fintype.card Y : ℝ≥0∞) ≤
@@ -507,7 +513,7 @@ private theorem one_div_le_flip (hinj : Injective k) (t : ℕ)
   | @ofLeft sl sr i =>
     have hd : (SkeletonLeafIndex.ofLeft (right := sr) i).depth = i.depth + 1 := rfl
     rw [hd] at ht
-    obtain ⟨d, hc, hf, haddr, hcard⟩ := exists_chain_cache
+    obtain ⟨d, hc, hf, haddr, hcard⟩ := exists_chain_cache (m := m) (l := l)
       (k := fun p => k (.ofLeft p)) (i := i) (w := w.tail) (r := l)
       ((sub_inj k hinj).1) (fun _ => rfl)
     set x := m.mkQuery (k .ofInternal) (l, w.head) with hxdef
@@ -543,7 +549,7 @@ private theorem one_div_le_flip (hinj : Injective k) (t : ℕ)
   | @ofRight sl sr i =>
     have hd : (SkeletonLeafIndex.ofRight (left := sl) i).depth = i.depth + 1 := rfl
     rw [hd] at ht
-    obtain ⟨d, hc, hf, haddr, hcard⟩ := exists_chain_cache
+    obtain ⟨d, hc, hf, haddr, hcard⟩ := exists_chain_cache (m := m) (l := l)
       (k := fun p => k (.ofRight p)) (i := i) (w := w.tail) (r := l)
       ((sub_inj k hinj).2) (fun _ => rfl)
     set x := m.mkQuery (k .ofInternal) (w.head, l) with hxdef
@@ -650,10 +656,10 @@ theorem result :
           if 1 ≤ i.depth ∧ i.depth ≤ t then
             1 / (Fintype.card Y : ℝ≥0∞) else 0)) ∧
     ∃ (m : NodeQueryModel ((Bool × Bool) × Bool) Unit Bool)
-      (k : SkeletonInternalIndex (.internal .l .l) → Unit)
+      (k : SkeletonInternalIndex (.internal .leaf .leaf) → Unit)
       (l r : Bool)
       (w : List.Vector Bool
-        (SkeletonLeafIndex.ofLeft (right := .l) .ofLeaf).depth)
+        (SkeletonLeafIndex.ofLeft (right := .leaf) .ofLeaf).depth)
       (d : (((Bool × Bool) × Bool) →ₒ Bool).QueryCache)
       (g : (((Bool × Bool) × Bool) →ₒ Bool).QueryLog),
       (∀ q₁ q₂ : (Bool × Bool) × Bool, ∀ y : Bool,
