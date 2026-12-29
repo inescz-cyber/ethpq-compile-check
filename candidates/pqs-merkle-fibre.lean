@@ -301,8 +301,7 @@ private theorem chain_cache (hinj : Injective k) (h0 : i.depth = 0 → l = r) : 
         have hmem := haddr q₀ v hcq₀
         rw [hq₀, m.address_mkQuery] at hmem
         exact (root_notMem k hinj).1 hmem
-    obtain ⟨hf', haddr', hcard'⟩ := add_fibre hf haddr (A := Set.range (fun p : SkeletonInternalIndex sl => k (.ofLeft p))) (by rw [hq₀, m.address_mkQuery]
-          exact (root_notMem k hinj).1) hq₀none
+    obtain ⟨hf', haddr', hcard'⟩ := add_fibre hf haddr (A := Set.range (fun p : SkeletonInternalIndex sl => k (.ofLeft p))) (by simpa [hq₀, m.address_mkQuery] using (root_notMem k hinj).1) hq₀none
     refine ⟨d.cacheQuery q₀ r, ⟨l, cacheQuery_self _ _ _, chainInCache_mono m _ i (le_cacheQuery _ hq₀none) hc⟩, hf', ?_, ?_⟩
     · intro q v hv
       rcases haddr' q v hv with h | ⟨p, hp⟩
@@ -319,8 +318,7 @@ private theorem chain_cache (hinj : Injective k) (h0 : i.depth = 0 → l = r) : 
         have hmem := haddr q₀ v hcq₀
         rw [hq₀, m.address_mkQuery] at hmem
         exact (root_notMem k hinj).2 hmem
-    obtain ⟨hf', haddr', hcard'⟩ := add_fibre hf haddr (A := Set.range (fun p : SkeletonInternalIndex sr => k (.ofRight p))) (by rw [hq₀, m.address_mkQuery]
-          exact (root_notMem k hinj).2) hq₀none
+    obtain ⟨hf', haddr', hcard'⟩ := add_fibre hf haddr (A := Set.range (fun p : SkeletonInternalIndex sr => k (.ofRight p))) (by simpa [hq₀, m.address_mkQuery] using (root_notMem k hinj).2) hq₀none
     refine ⟨d.cacheQuery q₀ r, ⟨l, cacheQuery_self _ _ _, chainInCache_mono m _ i (le_cacheQuery _ hq₀none) hc⟩, hf', ?_, ?_⟩
     · intro q v hv
       rcases haddr' q v hv with h | ⟨p, hp⟩
@@ -382,7 +380,8 @@ private theorem one_le_flip (hinj : Injective k) (t : ℕ) (h1 : 1 ≤ i.depth) 
     obtain ⟨g, hlog⟩ := exists_logRepresentsCache_of_finite (Set.finite_of_encard_eq_coe hcard)
     have hmem : d ∈ Source m k l r (.ofLeft i) w := ⟨hf, g, hlog, disagrees_no_root k (.ofLeft i) w fun e he => hra e.1 e.2 (hlog.1 e he)⟩
     have hlt : d.toSet.encard < t := by
-      rw [hcard] exact_mod_cast (show i.depth < t by omega)
+      rw [hcard]
+      exact_mod_cast (show i.depth < t by omega)
     refine le_trans ?_ (updateProb_le_flip hmem hlt hx)
     rw [updateProb_eq_card_div]
     refine ENNReal.div_le_div_right ?_ _
@@ -406,7 +405,8 @@ private theorem one_le_flip (hinj : Injective k) (t : ℕ) (h1 : 1 ≤ i.depth) 
     obtain ⟨g, hlog⟩ := exists_logRepresentsCache_of_finite (Set.finite_of_encard_eq_coe hcard)
     have hmem : d ∈ Source m k l r (.ofRight i) w := ⟨hf, g, hlog, disagrees_no_root k (.ofRight i) w fun e he => hra e.1 e.2 (hlog.1 e he)⟩
     have hlt : d.toSet.encard < t := by
-      rw [hcard] exact_mod_cast (show i.depth < t by omega)
+      rw [hcard]
+      exact_mod_cast (show i.depth < t by omega)
     refine le_trans ?_ (updateProb_le_flip hmem hlt hx)
     rw [updateProb_eq_card_div]
     refine ENNReal.div_le_div_right ?_ _
