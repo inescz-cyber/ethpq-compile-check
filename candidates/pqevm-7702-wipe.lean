@@ -280,12 +280,6 @@ theorem result {code : ByteArray} {auths : List Authorization}
 end Contribution
 
 #print axioms Contribution.result
-private theorem consolidation_feePath :
-    FeePathCode EthLib.Execution.Blocks.ConsolidationRequests.CODE 0xd3 17 410 96 :=
-  EthLib.Execution.Blocks.ConsolidationRequests.feePathCode_CODE
-end Contribution
-
-#print axioms Contribution.result
 
 open Lean in
 partial def canonSize : Expr -> Nat
