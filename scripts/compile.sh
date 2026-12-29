@@ -31,6 +31,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "wave2-ve-wots-final3" ] && CANDIDATE="ve-wots-final3" # ve wots ronde3 final3 alias
 [ "$CANDIDATE" = "wave2-ve-wots-final4" ] && CANDIDATE="ve-wots-final4" # ve wots ronde4 final4 alias
 [ "$CANDIDATE" = "wave2-ve-wots-lane27" ] && CANDIDATE="ve-valid-witness-probe" # ve valid-witness probe alias
+[ "$CANDIDATE" = "pqs-rway-spike" ] && CANDIDATE="pqs-merkle-fibre" # pqs merkle fibre alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
@@ -82,6 +83,14 @@ if [ "$CANDIDATE" = "pqtheory-specialization-sharp" ]; then
     (cd /tmp/arklib-pin && timeout 900 lake env lean --trust=0 "$OLDPWD/candidates/${CANDIDATE}.lean") >>"$LOG" 2>&1
     CODE=$?
     echo "--- candidate exit=$CODE" | tee -a "$LOG"
+  fi
+elif [ "$CANDIDATE" = "pqs-merkle-fibre" ]; then
+  echo "=== build VCVio.CryptoFoundations.MerkleTree.Instability" | tee -a "$LOG"
+  timeout 3600 lake build VCVio.CryptoFoundations.MerkleTree.Instability >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- fibre-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
 elif [ "$CANDIDATE" = "pqs-rway" ]; then
   echo "=== build VCVio.OracleComp.QueryTracking.Birthday VCVio.OracleComp.EvalDist.Sum" | tee -a "$LOG"
