@@ -443,7 +443,6 @@ private theorem flip_eq_zero (hinj : Injective k) (t : ℕ) (h : ¬(1 ≤ i.dept
         (Set.encard_coe_eq_coe_finsetCard _).symm
       _ ≤ (Sigma.fst '' d.toSet).encard := Set.encard_le_encard hsub
       _ ≤ d.toSet.encard := Set.encard_image_le _ _
-            exact_mod_cast hcard _ = ((F.erase x : Finset Query) : Set Query).encard := (Set.encard_coe_eq_coe_finsetCard _).symm _ ≤ (Sigma.fst '' d.toSet).encard := Set.encard_le_encard hsub _ ≤ d.toSet.encard := Set.encard_image_le _ _
     have hlt : ((i.depth - 1 : ℕ) : ℕ∞) < t := lt_of_le_of_lt hle hct
     have h5 : i.depth - 1 < t := by exact_mod_cast hlt
     exact ⟨hdepth1, by omega⟩
