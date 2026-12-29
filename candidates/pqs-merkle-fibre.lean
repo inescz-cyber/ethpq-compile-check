@@ -491,8 +491,9 @@ private theorem flip_card (t n : ℕ)
 private theorem flip_le_depth (t : ℕ) :
     flip (Source m k l r i w)
         (acceptingCaches m k l r i w) t ≤
-      (i.depth : ℝ≥0∞) / Fintype.card Y :=
-  flip_card t i.depth
+      (i.depth : ℝ≥0∞) / Fintype.card Y := by
+  classical
+  exact flip_card t i.depth
     fun d hc x _ => card_le hc.1
       (not_chain hc)
       (@Finset.filter Y (fun u : Y =>
@@ -503,6 +504,7 @@ private theorem flip_le_one (hinj : Injective k) (t : ℕ) :
     flip (Source m k l r i w)
         (acceptingCaches m k l r i w) t ≤
       1 / (Fintype.card Y : ℝ≥0∞) := by
+  classical
   have h : flip (Source m k l r i w)
         (acceptingCaches m k l r i w) t ≤
       ((1 : ℕ) : ℝ≥0∞) / Fintype.card Y :=
