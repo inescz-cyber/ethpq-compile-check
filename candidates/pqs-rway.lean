@@ -620,10 +620,13 @@ private theorem event_iff_hit_of_progList (hn : 0 < n)
       have hfst : ∀ (m : ℕ) (hm : m < z.2.length),
           (z.2[m]'hm).1 = ⟨m, by rw [← hloglen]; exact hm⟩ := by
         intro m hm
-        have h : (z.2.map Sigma.fst)[m]'(by simpa using hm) =
-            (z.2[m]'hm).1 := List.getElem_map ..
-        rw [hzfst, List.getElem_finRange] at h
-        exact h.symm
+        have hmn : m < n := by rw [← hloglen]; exact hm
+        have h : (z.2.map Sigma.fst)[m]? = some ⟨m, hmn⟩ := by
+          rw [hzfst]
+          simp [List.getElem?_finRange, hmn]
+        have h2 : (z.2.map Sigma.fst)[m]? = some (z.2[m]'hm).1 := by
+          simp [List.getElem?_map, List.getElem?_eq_getElem hm]
+        exact Option.some.inj (h2.symm.trans h)
       rw [hfst k hklen, hfst l hllen] at hinput
       exact hkl (congrArg Fin.val hinput)
     · intro k hk
