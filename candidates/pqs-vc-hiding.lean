@@ -358,7 +358,7 @@ private lemma absDiff_avg_half_le {x y : ℝ≥0∞} (hx : x ≤ 1) (hy : y ≤ 
           calc x + 1 ≤ x + (x + 1) := by gcongr
             _ = x + x + 1 := by rw [add_assoc]
       _ = (x + 1 / 2) * 2 := by
-          rw [add_mul, mul_two]; simp [ENNReal.div_mul_cancel]
+          rw [add_mul, mul_two, one_div, ENNReal.inv_mul_cancel (by norm_num) (by norm_num)]
 
 /-- Fixed-answer simulation bound: with the oracle answer fixed to `r`, the
 real and ideal worlds differ by at most `1 / 2`, and only when `r` equals the
@@ -423,6 +423,7 @@ private lemma sim_fixed_bound (ℓ : ℕ) (hℓ : 1 ≤ ℓ) (q : ℕ)
         (pure r : ProbComp (Fin (ℓ + 1))) := rfl
     simp only [hcontR, vcOf, ask, simulateQ_bind, simulateQ_spec_query, hfix,
       pure_bind, liftComp_pure, simulateQ_pure]
+    rfl
   have hI : ∀ (m : Fin ℓ → Bool) (Q : Finset (Fin ℓ)) (st : adv.State),
       𝒟[simulateQ (fixedOracleImpl (fun _ : Unit => r)) (contI (m, Q, st))] {true} =
         if Q.card = r.val ∧ (⟨0, hℓ⟩ : Fin ℓ) ∉ Q
@@ -444,8 +445,8 @@ private lemma sim_fixed_bound (ℓ : ℕ) (hℓ : 1 ≤ ℓ) (q : ℕ)
         simp [hcontI, simOf, ask, hcond, hfix, hcoin]
     rw [hcomp]
     by_cases hcond : Q.card = r.val ∧ (⟨0, hℓ⟩ : Fin ℓ) ∉ Q
-    · rw [if_pos hcond, if_pos hcond, prob_true_bind, lintegral_uniformBool]
-    · rw [if_neg hcond, if_neg hcond]
+    · rw [ite_eq_left hcond, ite_eq_left hcond, prob_true_bind, lintegral_uniformBool]
+    · rw [ite_eq_right hcond, ite_eq_right hcond]
   rw [hprobR, hprobI]
   calc ENNReal.absDiff
         (∫⁻ c, 𝒟[simulateQ (fixedOracleImpl (fun _ : Unit => r)) (contR c)] {true}
@@ -470,7 +471,7 @@ private lemma sim_fixed_bound (ℓ : ℕ) (hℓ : 1 ≤ ℓ) (q : ℕ)
         · have hrq : r.val = q := by omega
           have hqℓ : q < ℓ := by
             by_contra hge
-            push_neg at hge
+            push Not at hge
             have hQuniv : Q = Finset.univ := by
               apply Finset.eq_univ_of_card
               rw [hQcard]
@@ -486,7 +487,7 @@ private lemma sim_fixed_bound (ℓ : ℕ) (hℓ : 1 ≤ ℓ) (q : ℕ)
             exact absDiff_avg_half_le (hD_le st _) (hD_le st _)
         · simp only [hcond, ite_false]
           rw [ENNReal.absDiff_self]
-          exact zero_le _
+          exact bot_le
     _ = (if r.val = q ∧ q < ℓ then 1 / 2 else 0) *
           𝒟[simulateQ (fixedOracleImpl (fun _ : Unit => r)) adv.choose] Set.univ :=
         lintegral_const _
@@ -553,7 +554,7 @@ private lemma sim_hiding_with (ℓ : ℕ) (hℓ : 1 ≤ ℓ) (t q : ℕ) :
             (simulationHidingIdealExperiment (simOf ℓ hℓ) adv)] {true}) :=
         absDiff_avg_le _ _ _
     _ ≤ ((ℓ + 1 : ℝ≥0∞))⁻¹ *
-          ∑ r, (if r.val = q ∧ q < ℓ then 1 / 2 else 0) := by
+          ∑ r : Fin (ℓ + 1), (if r.val = q ∧ q < ℓ then 1 / 2 else 0) := by
         gcongr with r
         exact sim_fixed_bound ℓ hℓ q adv hq r
     _ = if q < ℓ then (1 : ℝ≥0∞) / (2 * (ℓ + 1)) else 0 := by
@@ -564,7 +565,7 @@ private lemma sim_hiding_with (ℓ : ℕ) (hℓ : 1 ≤ ℓ) (t q : ℕ) :
             rw [Finset.sum_eq_single ⟨q, by omega⟩]
             · simp [hqℓ]
             · intro r _ hr
-              rw [if_neg]
+              rw [ite_eq_right]
               intro h
               apply hr
               exact Fin.ext h.1
@@ -612,12 +613,12 @@ private lemma attain_ideal_fixed (ℓ q : ℕ) (hℓ : 1 ≤ ℓ) (hq : q < ℓ)
       else pure false := by
     by_cases hr : r.val = q <;>
       simp [simulationHidingIdealExperiment, attainOf, simOf, ask, hfix, hcoin,
-        card_QOf, zero_notMem_QOf ℓ q hq hℓ, hr, Ne.symm hr]
+        card_QOf, zero_notMem_QOf ℓ q hq hℓ, hr]
   rw [hcomp]
   by_cases hr : r.val = q
-  · rw [if_pos hr, if_pos hr, prob_true_bind, lintegral_uniformBool]
+  · rw [ite_eq_left hr, ite_eq_left hr, prob_true_bind, lintegral_uniformBool]
     simp
-  · rw [if_neg hr, if_neg hr]
+  · rw [ite_eq_right hr, ite_eq_right hr]
     simp
 
 /-- Per-size attainment: the error `1 / (2 * (ℓ + 1))` is attained at every
@@ -631,7 +632,7 @@ private lemma attain_advantage (ℓ q : ℕ) (hℓ : 1 ≤ ℓ) (hq : q < ℓ) :
     rw [Finset.sum_eq_single ⟨q, by omega⟩]
     · simp
     · intro r _ hr
-      rw [if_neg]
+      rw [ite_eq_right]
       intro h
       apply hr
       exact Fin.ext h
@@ -641,36 +642,68 @@ private lemma attain_advantage (ℓ q : ℕ) (hℓ : 1 ≤ ℓ) (hq : q < ℓ) :
     rw [Finset.sum_eq_single ⟨q, by omega⟩]
     · simp
     · intro r _ hr
-      rw [if_neg]
+      rw [ite_eq_right]
       intro h
       apply hr
       exact Fin.ext h
     · simp
   rw [hsum1, hsum2]
-  have hle : ((ℓ : ℝ≥0∞) + 1)⁻¹ * (1 / 2) ≤ ((ℓ : ℝ≥0∞) + 1)⁻¹ * 1 := by
-    gcongr
-    norm_num
-  rw [ENNReal.absDiff_eq_sub_of_le hle, mul_one, div_eq_mul_inv, mul_inv, one_div]
-  have ha : ((ℓ : ℝ≥0∞) + 1)⁻¹ ≠ ⊤ :=
-    ENNReal.inv_ne_top.mpr (by simp)
-  have h2 : ((ℓ : ℝ≥0∞) + 1)⁻¹ * (1 / 2) + ((ℓ : ℝ≥0∞) + 1)⁻¹ * (1 / 2) =
-      ((ℓ : ℝ≥0∞) + 1)⁻¹ := by
-    rw [← mul_add]
-    norm_num
-  rw [ENNReal.sub_eq_of_eq_add ha h2.symm, one_div, mul_comm]
+  calc ENNReal.absDiff (((ℓ : ℝ≥0∞) + 1)⁻¹ * 1) (((ℓ : ℝ≥0∞) + 1)⁻¹ * (1 / 2))
+      = ((ℓ : ℝ≥0∞) + 1)⁻¹ * ENNReal.absDiff 1 (1 / 2) :=
+        ENNReal.absDiff_mul_left _ _ _
+    _ = ((ℓ : ℝ≥0∞) + 1)⁻¹ * (1 / 2) := by
+        norm_num [ENNReal.absDiff_eq_sub_of_le]
+    _ = 1 / (2 * ((ℓ : ℝ≥0∞) + 1)) := by
+        rw [div_eq_mul_inv, mul_inv, one_div, mul_comm]
 
 /-- Fixed-answer world probabilities for the adaptive adversary. -/
 private lemma adv_true_fixed (ℓ : ℕ) (hℓ : 1 ≤ ℓ) (r : Fin (ℓ + 1)) :
     𝒟[simulateQ (fixedOracleImpl (fun _ : Unit => r))
       ((vcOf ℓ hℓ).twoMessageHidingExperiment (advOf ℓ hℓ) true)] {true} =
       if r.val < ℓ then 1 else 0 := by
-  sorry
+  have hfix : fixedOracleImpl (fun _ : Unit => r) (Sum.inr ()) =
+      (pure r : ProbComp (Fin (ℓ + 1))) := rfl
+  by_cases hr : r.val < ℓ
+  · have hagree : PartialVec.restrict (fun _ => false) (QOf ℓ r.val hr) =
+        PartialVec.restrict (fun i => decide (i = ⟨0, hℓ⟩)) (QOf ℓ r.val hr) := by
+      funext i
+      by_cases hi : i ∈ QOf ℓ r.val hr
+      · have hi0 : i ≠ ⟨0, hℓ⟩ :=
+          fun h => zero_notMem_QOf ℓ r.val hr hℓ (h ▸ hi)
+        simp [PartialVec.restrict, hi, hi0]
+      · simp [PartialVec.restrict, hi]
+    simp [twoMessageHidingExperiment, advOf, vcOf, ask, simulateQ_bind,
+      simulateQ_spec_query, hfix, hr, hagree, card_QOf,
+      zero_notMem_QOf ℓ r.val hr hℓ]
+  · have hrℓ : r.val = ℓ := by
+      have hlt := r.isLt
+      omega
+    simp [twoMessageHidingExperiment, advOf, vcOf, ask, simulateQ_bind,
+      simulateQ_spec_query, hfix, hr, hrℓ]
 
 private lemma adv_false_fixed (ℓ : ℕ) (hℓ : 1 ≤ ℓ) (r : Fin (ℓ + 1)) :
     𝒟[simulateQ (fixedOracleImpl (fun _ : Unit => r))
       ((vcOf ℓ hℓ).twoMessageHidingExperiment (advOf ℓ hℓ) false)] {true} =
       0 := by
-  sorry
+  have hfix : fixedOracleImpl (fun _ : Unit => r) (Sum.inr ()) =
+      (pure r : ProbComp (Fin (ℓ + 1))) := rfl
+  by_cases hr : r.val < ℓ
+  · have hagree : PartialVec.restrict (fun _ => false) (QOf ℓ r.val hr) =
+        PartialVec.restrict (fun i => decide (i = ⟨0, hℓ⟩)) (QOf ℓ r.val hr) := by
+      funext i
+      by_cases hi : i ∈ QOf ℓ r.val hr
+      · have hi0 : i ≠ ⟨0, hℓ⟩ :=
+          fun h => zero_notMem_QOf ℓ r.val hr hℓ (h ▸ hi)
+        simp [PartialVec.restrict, hi, hi0]
+      · simp [PartialVec.restrict, hi]
+    simp [twoMessageHidingExperiment, advOf, vcOf, ask, simulateQ_bind,
+      simulateQ_spec_query, hfix, hr, hagree, card_QOf,
+      zero_notMem_QOf ℓ r.val hr hℓ]
+  · have hrℓ : r.val = ℓ := by
+      have hlt := r.isLt
+      omega
+    simp [twoMessageHidingExperiment, advOf, vcOf, ask, simulateQ_bind,
+      simulateQ_spec_query, hfix, hr, hrℓ]
 
 /-- Adaptive advantage is exactly `ℓ / (ℓ + 1)`. -/
 private lemma adv_advantage (ℓ : ℕ) (hℓ : 1 ≤ ℓ) :
@@ -682,8 +715,67 @@ private lemma adv_advantage (ℓ : ℕ) (hℓ : 1 ≤ ℓ) :
     rw [Fin.sum_univ_eq_sum_range (fun i => if i < ℓ then (1 : ℝ≥0∞) else 0) (ℓ + 1),
       Finset.sum_range_succ]
     simp only [lt_irrefl, ite_false, add_zero]
-    rw [Finset.sum_congr rfl (fun i hi => if_pos (Finset.mem_range.mp hi)),
+    rw [Finset.sum_congr rfl (fun i hi => ite_eq_left (Finset.mem_range.mp hi)),
       Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
   rw [hsum]
   simp [div_eq_mul_inv, mul_comm]
+
+/-- The zeta sum over all opening sizes is exactly half the adaptive
+advantage: `2 * ∑ q < ℓ + 1, ζ q = ℓ / (ℓ + 1)`. -/
+private lemma sum_zeta (ℓ : ℕ) :
+    2 * ∑ q ∈ Finset.range (ℓ + 1),
+      (if q < ℓ then (1 : ℝ≥0∞) / (2 * (ℓ + 1)) else 0) =
+      (ℓ : ℝ≥0∞) / (ℓ + 1) := by
+  rw [Finset.sum_range_succ]
+  simp only [lt_irrefl, ite_false, add_zero]
+  rw [Finset.sum_congr rfl (fun i hi => ite_eq_left (Finset.mem_range.mp hi)),
+    Finset.sum_const, Finset.card_range, nsmul_eq_mul, div_eq_mul_inv, mul_inv,
+    one_div]
+  rw [mul_assoc, mul_comm (2 : ℝ≥0∞) ((ℓ : ℝ≥0∞) * 2⁻¹), mul_assoc,
+    ENNReal.mul_inv_cancel (by norm_num) (by norm_num), mul_one]
+
+/-- **Sharpness of the adaptive opening-size sum for simulation hiding.**
+For every `ℓ ≥ 1` there is a vector commitment scheme (message length
+`ℓ`, opening sizes `0..ℓ`), a one-query simulator, and a one-query
+two-message adversary such that: the simulator achieves
+`SimulationHidingWith` error `ζ q = 1 / (2 * (ℓ + 1))` at every opening
+size `q < ℓ` and `ζ ℓ = 0`, for every simulator query budget `t` and
+every fixed-size adversary; the error `ζ q` is attained at every
+`q < ℓ` by a zero-query adversary opening exactly `q` positions; and the
+adaptive adversary, choosing its opening size after seeing the oracle
+answer, has two-message hiding advantage exactly
+`ℓ / (ℓ + 1) = 2 * ∑ q ∈ range (ℓ + 1), ζ q`.  Hence the sum over
+opening sizes in the adaptive bound cannot be improved in general: no
+size-aware discount is possible, and the `q = ℓ` term is the only
+vanishing one. -/
+theorem result : ∀ ℓ : ℕ, 1 ≤ ℓ →
+    ∃ vc : VectorCommitment Unit (Fin (ℓ + 1)) Bool Unit
+        (Fin (ℓ + 1) × Bool) (Option Bool) ℓ,
+    ∃ simulator : HidingSimulator Unit (Fin (ℓ + 1)) Bool Unit
+        (Option Bool) ℓ,
+    ∃ adversary : TwoMessageHidingAdversary Unit (Fin (ℓ + 1)) Bool Unit
+        (Option Bool) ℓ,
+      adversary.MakesAtMostQueries 1 ∧
+      simulator.MakesAtMostQueries 1 ∧
+      (∀ t q, vc.SimulationHidingWith simulator t q
+        (if q < ℓ then (1 : ℝ≥0∞) / (2 * (ℓ + 1)) else 0)) ∧
+      (∀ q, q < ℓ →
+        ∃ adv : SimulationHidingAdversary Unit (Fin (ℓ + 1)) Bool Unit
+            (Option Bool) ℓ,
+          adv.MakesAtMostQueries 0 ∧ adv.OpensExactly q ∧
+          vc.simulationHidingAdvantage simulator adv =
+            (1 : ℝ≥0∞) / (2 * (ℓ + 1))) ∧
+      vc.twoMessageHidingAdvantage adversary = (ℓ : ℝ≥0∞) / (ℓ + 1) ∧
+      vc.twoMessageHidingAdvantage adversary =
+        2 * ∑ q ∈ Finset.range (ℓ + 1),
+          (if q < ℓ then (1 : ℝ≥0∞) / (2 * (ℓ + 1)) else 0) := by
+  intro ℓ hℓ
+  refine ⟨vcOf ℓ hℓ, simOf ℓ hℓ, advOf ℓ hℓ,
+    advOf_makesAtMostQueries ℓ hℓ, simOf_makesAtMostQueries ℓ hℓ,
+    fun t q => sim_hiding_with ℓ hℓ t q,
+    fun q hq => ⟨attainOf ℓ q hq, attainOf_makesAtMostQueries ℓ q hq,
+      attainOf_opensExactly ℓ q hq, attain_advantage ℓ q hℓ hq⟩,
+    adv_advantage ℓ hℓ, ?_⟩
+  rw [adv_advantage ℓ hℓ, sum_zeta ℓ]
 end Contribution
+#print axioms Contribution.result
