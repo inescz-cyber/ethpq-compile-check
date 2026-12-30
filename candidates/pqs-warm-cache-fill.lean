@@ -276,7 +276,8 @@ theorem result :
             QueryCache (Unit →ₒ Bool)).cacheQuery () false)
           ((id : Unit → Unit) ()) = some false :=
         QueryCache.cacheQuery_self _ _ _
-      simp [answerProbability, hcache]
+      simp [answerProbability, cachedSelection, hcache]
+
 end Contribution
 
 #print axioms Contribution.result
