@@ -272,17 +272,11 @@ theorem result :
     · exact Iff.rfl
   · constructor
     · simp [answerProbability, cachedSelection]
-    · have hcache : (((QueryCache.ofFn fun _ : Unit => some true) :
-            QueryCache (Unit →ₒ Bool)).cacheQuery () false)
-          ((id : Unit → Unit) ()) = some false :=
-        QueryCache.cacheQuery_self _ _ _
-      simp [answerProbability, cachedSelection, hcache]
+    · simp [answerProbability, cachedSelection]
 
 end Contribution
 
 #print axioms Contribution.result
-  rw [adv_advantage ℓ hℓ, sum_zeta ℓ]
-end Contribution
 partial def canonSize : Lean.Expr → Nat
   | .app f a => 7 + canonSize f + canonSize a
   | .lam _ t b _ => 10 + canonSize t + canonSize b
