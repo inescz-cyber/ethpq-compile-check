@@ -822,7 +822,4 @@ elab "#canon_size" n:ident : command => do
   match env.find? n.getId with
   | some info => logInfo m!"CANON_BYTES_APPROX {10 + canonSize info.type}"
   | none => logError m!"not found {n.getId}"
-#canon_size Contribution.resultA
-#canon_size Contribution.resultB
-#check @OracleComp.query
-#check @ProbCompRuntime.rom_evalDist
+#canon_size Contribution.result
