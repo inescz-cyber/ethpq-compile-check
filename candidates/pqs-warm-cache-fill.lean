@@ -226,14 +226,18 @@ theorem result :
         cachedSelection accepted encode (c.cacheQuery a v) z.1]) ∧
     (Pr{let z ← (simulateQ randomOracle
         (scanWithAnswer {true} (fun _ : Unit => ()) ([()] : List Unit))).run
-        (QueryCache.ofFn fun _ : Unit => some true)}[
+        ((QueryCache.ofFn fun _ : Unit => some true) :
+          QueryCache (Unit →ₒ Bool))}[
       cachedSelection {true} (fun _ : Unit => ())
-        (QueryCache.ofFn fun _ : Unit => some true) z.1] = 1 ∧
+        ((QueryCache.ofFn fun _ : Unit => some true) :
+          QueryCache (Unit →ₒ Bool)) z.1] = 1 ∧
      Pr{let z ← (simulateQ randomOracle
         (scanWithAnswer {true} (fun _ : Unit => ()) ([()] : List Unit))).run
-        ((QueryCache.ofFn fun _ : Unit => some true).cacheQuery () false)}[
+        (((QueryCache.ofFn fun _ : Unit => some true) :
+          QueryCache (Unit →ₒ Bool)).cacheQuery (show Unit from ()) false)}[
       cachedSelection {true} (fun _ : Unit => ())
-        ((QueryCache.ofFn fun _ : Unit => some true).cacheQuery () false)
+        (((QueryCache.ofFn fun _ : Unit => some true) :
+          QueryCache (Unit →ₒ Bool)).cacheQuery (show Unit from ()) false)
         z.1] = 0) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro A X Y _ _ _ accepted encode xs distinct c a v prior
@@ -273,7 +277,8 @@ theorem result :
     · rw [prEvent_scanWithAnswer {true} (fun _ : Unit => ()) ([()] : List Unit) (List.nodup_singleton (show Unit from ()))]
       simp [answerProbability, cachedSelection]
     · rw [prEvent_scanWithAnswer {true} (fun _ : Unit => ()) ([()] : List Unit) (List.nodup_singleton (show Unit from ()))]
-      have hcache : ((QueryCache.ofFn fun _ : Unit => some true).cacheQuery
+      have hcache : (((QueryCache.ofFn fun _ : Unit => some true) :
+          QueryCache (Unit →ₒ Bool)).cacheQuery
           () false) ((fun _ : Unit => ()) ()) = some false :=
         QueryCache.cacheQuery_self _ _ _
       simp [answerProbability, cachedSelection, hcache]
