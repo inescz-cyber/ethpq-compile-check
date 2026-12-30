@@ -572,8 +572,8 @@ private lemma sim_hiding_with (ℓ : ℕ) (hℓ : 1 ≤ ℓ) (t q : ℕ) :
               apply hr
               exact Fin.ext h.1
             · simp
-          rw [hsum]
-          simp [div_eq_mul_inv, mul_inv, mul_comm]
+          rw [hsum, div_eq_mul_inv, div_eq_mul_inv]
+          simp only [one_mul, ENNReal.mul_inv, mul_comm (2 : ℝ≥0∞) ((ℓ : ℝ≥0∞) + 1)]
         · rw [ite_eq_right hqℓ]
           have hsum : ∑ r : Fin (ℓ + 1),
               (if r.val = q ∧ q < ℓ then (1 : ℝ≥0∞) / 2 else 0) = 0 := by
@@ -653,8 +653,7 @@ private lemma attain_advantage (ℓ q : ℕ) (hℓ : 1 ≤ ℓ) (hq : q < ℓ) :
   rw [hsum1, hsum2, mul_one]
   have h2 : ((ℓ : ℝ≥0∞) + 1)⁻¹ * (1 / 2) + ((ℓ : ℝ≥0∞) + 1)⁻¹ * (1 / 2) =
       ((ℓ : ℝ≥0∞) + 1)⁻¹ := by
-    rw [← mul_add]
-    norm_num
+    rw [← mul_add, ENNReal.add_halves, mul_one]
   have hx_ne : ((ℓ : ℝ≥0∞) + 1)⁻¹ * (1 / 2) ≠ ⊤ :=
     ENNReal.mul_ne_top (ENNReal.inv_ne_top.mpr (by simp)) (by norm_num)
   have hx : ENNReal.absDiff
@@ -669,8 +668,15 @@ private lemma attain_advantage (ℓ q : ℕ) (hℓ : 1 ≤ ℓ) (hq : q < ℓ) :
           (((ℓ : ℝ≥0∞) + 1)⁻¹ * (1 / 2) + ((ℓ : ℝ≥0∞) + 1)⁻¹ * (1 / 2))
           (((ℓ : ℝ≥0∞) + 1)⁻¹ * (1 / 2))))
       exact (ENNReal.add_le_add_iff_left hx_ne).mp h.1
-  rw [← h2, hx]
-  simp [div_eq_mul_inv, mul_inv, mul_comm]
+  calc ENNReal.absDiff ((ℓ : ℝ≥0∞) + 1)⁻¹ (((ℓ : ℝ≥0∞) + 1)⁻¹ * (1 / 2))
+      = ENNReal.absDiff
+          (((ℓ : ℝ≥0∞) + 1)⁻¹ * (1 / 2) + ((ℓ : ℝ≥0∞) + 1)⁻¹ * (1 / 2))
+          (((ℓ : ℝ≥0∞) + 1)⁻¹ * (1 / 2)) := by rw [h2]
+    _ = ((ℓ : ℝ≥0∞) + 1)⁻¹ * (1 / 2) := hx
+    _ = 1 / (2 * ((ℓ : ℝ≥0∞) + 1)) := by
+        rw [div_eq_mul_inv, div_eq_mul_inv]
+        simp only [one_mul, ENNReal.mul_inv,
+          mul_comm (2 : ℝ≥0∞) ((ℓ : ℝ≥0∞) + 1)]
 
 /-- Fixed-answer world probabilities for the adaptive adversary. -/
 private lemma adv_true_fixed (ℓ : ℕ) (hℓ : 1 ≤ ℓ) (r : Fin (ℓ + 1)) :
@@ -743,11 +749,10 @@ private lemma sum_zeta (ℓ : ℕ) :
   rw [Finset.sum_range_succ]
   simp only [lt_irrefl, ite_false, add_zero]
   rw [Finset.sum_congr rfl (fun i hi => ite_eq_left (Finset.mem_range.mp hi)),
-    Finset.sum_const, Finset.card_range, nsmul_eq_mul, div_eq_mul_inv, mul_inv,
-    one_div]
+    Finset.sum_const, Finset.card_range, nsmul_eq_mul, div_eq_mul_inv]
   have hfactor : 2 * ((ℓ : ℝ≥0∞) * (1 * (2 * ((ℓ : ℝ≥0∞) + 1))⁻¹)) =
       ((ℓ : ℝ≥0∞) * ((ℓ : ℝ≥0∞) + 1)⁻¹) * (2 * 2⁻¹) := by
-    rw [one_mul, mul_inv]
+    rw [one_mul, ENNReal.mul_inv]
     ac_rfl
   rw [hfactor, ENNReal.mul_inv_cancel (by norm_num) (by norm_num), mul_one,
     div_eq_mul_inv]
