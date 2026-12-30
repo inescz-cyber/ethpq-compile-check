@@ -32,6 +32,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "wave2-ve-wots-final4" ] && CANDIDATE="ve-wots-final4" # ve wots ronde4 final4 alias
 [ "$CANDIDATE" = "wave2-ve-wots-lane27" ] && CANDIDATE="ve-valid-witness-probe" # ve valid-witness probe alias
 [ "$CANDIDATE" = "pqs-rway-spike" ] && CANDIDATE="pqs-warm-cache-fill" # pqs warm-cache fill alias
+[ "$CANDIDATE" = "l099-b512" ] && CANDIDATE="pqs-stateseparating" # pqs stateseparating alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
@@ -83,6 +84,14 @@ if [ "$CANDIDATE" = "pqtheory-specialization-sharp" ]; then
     (cd /tmp/arklib-pin && timeout 900 lake env lean --trust=0 "$OLDPWD/candidates/${CANDIDATE}.lean") >>"$LOG" 2>&1
     CODE=$?
     echo "--- candidate exit=$CODE" | tee -a "$LOG"
+  fi
+elif [ "$CANDIDATE" = "pqs-stateseparating" ]; then
+  echo "=== build VCVio.StateSeparating.IndistAt" | tee -a "$LOG"
+  timeout 3600 lake build VCVio.StateSeparating.IndistAt >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- stateseparating-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
 elif [ "$CANDIDATE" = "pqs-warm-cache-fill" ]; then
   echo "=== build VCVio.OracleComp.QueryTracking.RandomOracle.AcceptedScan.Occupied" | tee -a "$LOG"
