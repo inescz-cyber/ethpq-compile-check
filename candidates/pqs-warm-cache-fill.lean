@@ -192,7 +192,7 @@ private theorem answerProbability_congr_event {A X Y : Type}
 theorem result :
     (∀ {A X Y : Type} [DecidableEq A] [DecidableEq Y] [SampleableType Y]
       (accepted : Finset Y) (encode : X → A) (xs : List X)
-      (distinct : (xs.map encode).Nodup) (c : QueryCache (A →ₒ Y))
+      (_distinct : (xs.map encode).Nodup) (c : QueryCache (A →ₒ Y))
       (a : A) (v : Y), (∀ w ∈ accepted, c a ≠ some w) →
       Pr{let z ← (simulateQ randomOracle
           (scanWithAnswer accepted encode xs)).run c}[
@@ -202,7 +202,7 @@ theorem result :
         cachedSelection accepted encode (c.cacheQuery a v) z.1]) ∧
     (∀ {A X Y : Type} [DecidableEq A] [DecidableEq Y] [SampleableType Y]
       (accepted : Finset Y) (encode : X → A) (xs : List X)
-      (distinct : (xs.map encode).Nodup) (c : QueryCache (A →ₒ Y))
+      (_distinct : (xs.map encode).Nodup) (c : QueryCache (A →ₒ Y))
       (fills : List (A × Y)), (∀ p ∈ fills, p.2 ∈ accepted) →
       Pr{let z ← (simulateQ randomOracle
           (scanWithAnswer accepted encode xs)).run c}[
@@ -216,7 +216,7 @@ theorem result :
             c.cacheQuery p.1 p.2) c) z.1]) ∧
     (∀ {A X Y : Type} [DecidableEq A] [DecidableEq Y] [SampleableType Y]
       (accepted : Finset Y) (encode : X → A) (xs : List X)
-      (distinct : (xs.map encode).Nodup) (c : QueryCache (A →ₒ Y))
+      (_distinct : (xs.map encode).Nodup) (c : QueryCache (A →ₒ Y))
       (a : A) (v : Y), a ∉ xs.map encode →
       Pr{let z ← (simulateQ randomOracle
           (scanWithAnswer accepted encode xs)).run c}[
@@ -276,7 +276,29 @@ theorem result :
             QueryCache (Unit →ₒ Bool)).cacheQuery () false)
           ((id : Unit → Unit) ()) = some false :=
         QueryCache.cacheQuery_self _ _ _
-      simp [answerProbability, cachedSelection, hcache]
+      simp [answerProbability, hcache]
 end Contribution
 
 #print axioms Contribution.result
+  rw [adv_advantage ℓ hℓ, sum_zeta ℓ]
+end Contribution
+partial def canonSize : Lean.Expr → Nat
+  | .app f a => 7 + canonSize f + canonSize a
+  | .lam _ t b _ => 10 + canonSize t + canonSize b
+  | .forallE _ t b _ => 10 + canonSize t + canonSize b
+  | .letE _ t v b _ => 8 + canonSize t + canonSize v + canonSize b
+  | .const n lv => n.toString.length + (if lv.isEmpty then 0 else 3 + lv.length * 4)
+  | .bvar i => 1 + (toString i).length
+  | .sort _ => 8
+  | .lit (.natVal n) => (toString n).length
+  | .lit (.strVal s) => s.length + 2
+  | .proj n i e => 8 + n.toString.length + (toString i).length + canonSize e
+  | .mdata _ e => canonSize e
+  | _ => 4
+open Lean Elab Command in
+elab "#canon_size" n:ident : command => do
+  let env ← getEnv
+  match env.find? n.getId with
+  | some info => logInfo m!"CANON_BYTES_APPROX {10 + canonSize info.type}"
+  | none => logError m!"not found {n.getId}"
+#canon_size Contribution.result
