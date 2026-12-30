@@ -162,21 +162,21 @@ private theorem answerProbability_congr_event {A X Y : Type}
     cases hd : d (encode x) with
     | some w =>
       by_cases hw : w ∈ accepted
-      · simp only [hd, if_pos hw]
+      · simp only [hw, ↓reduceIte]
         by_cases hE : E (some (x, w))
         · have hF : F (some (x, w)) := (hevent x (by simp) w).mp hE
           simp [hE, hF]
         · have hF : ¬ F (some (x, w)) :=
             fun h => hE ((hevent x (by simp) w).mpr h)
           simp [hE, hF]
-      · simp only [hd, if_neg hw]
+      · simp only [hw, ↓reduceIte]
     | none =>
       have hpr : Pr{let y ← $ᵗ Y}[y ∈ accepted ∧ E (some (x, y))] =
           Pr{let y ← $ᵗ Y}[y ∈ accepted ∧ F (some (x, y))] :=
         prEvent_congr ($ᵗ Y) _ _ fun y => ⟨fun ⟨hy, hE⟩ =>
           ⟨hy, (hevent x (by simp) y).mp hE⟩, fun ⟨hy, hF⟩ =>
           ⟨hy, (hevent x (by simp) y).mpr hF⟩⟩
-      simp only [hd, hpr]
+      simp only [hpr]
 
 /-- The arbitrary-fill frontier of warm-cache occupied selection.
 
@@ -225,12 +225,12 @@ theorem result :
           (scanWithAnswer accepted encode xs)).run (c.cacheQuery a v)}[
         cachedSelection accepted encode (c.cacheQuery a v) z.1]) ∧
     (Pr{let z ← (simulateQ randomOracle
-        (scanWithAnswer {true} (fun _ : Unit => ()) [()])).run
+        (scanWithAnswer {true} (fun _ : Unit => ()) ([()] : List Unit))).run
         (QueryCache.ofFn fun _ : Unit => some true)}[
       cachedSelection {true} (fun _ : Unit => ())
         (QueryCache.ofFn fun _ : Unit => some true) z.1] = 1 ∧
      Pr{let z ← (simulateQ randomOracle
-        (scanWithAnswer {true} (fun _ : Unit => ()) [()])).run
+        (scanWithAnswer {true} (fun _ : Unit => ()) ([()] : List Unit))).run
         ((QueryCache.ofFn fun _ : Unit => some true).cacheQuery () false)}[
       cachedSelection {true} (fun _ : Unit => ())
         ((QueryCache.ofFn fun _ : Unit => some true).cacheQuery () false)
@@ -270,9 +270,9 @@ theorem result :
         exact hcw
     · exact Iff.rfl
   · constructor
-    · rw [prEvent_scanWithAnswer {true} (fun _ : Unit => ()) [()] (List.nodup_singleton ())]
+    · rw [prEvent_scanWithAnswer {true} (fun _ : Unit => ()) ([()] : List Unit) (List.nodup_singleton (show Unit from ()))]
       simp [answerProbability, cachedSelection]
-    · rw [prEvent_scanWithAnswer {true} (fun _ : Unit => ()) [()] (List.nodup_singleton ())]
+    · rw [prEvent_scanWithAnswer {true} (fun _ : Unit => ()) ([()] : List Unit) (List.nodup_singleton (show Unit from ()))]
       have hcache : ((QueryCache.ofFn fun _ : Unit => some true).cacheQuery
           () false) ((fun _ : Unit => ()) ()) = some false :=
         QueryCache.cacheQuery_self _ _ _
