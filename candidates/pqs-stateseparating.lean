@@ -228,8 +228,7 @@ private lemma advantage_query_eq (N c₁ c₂ : ℕ) (h₁ : c₁ ≤ N + 1)
     add_zero]
   have hle' : ((N : ℝ≥0∞) + 1)⁻¹ * (c₁ : ℝ≥0∞) ≤
       ((N : ℝ≥0∞) + 1)⁻¹ * (c₂ : ℝ≥0∞) :=
-    ENNReal.mul_le_mul_left (by exact_mod_cast hle)
-      (fun _ _ => ENNReal.inv_ne_top.mpr (by simp))
+    mul_le_mul_of_nonneg_left (by exact_mod_cast hle) zero_le
   rw [absDiff_of_le' hle']
   have hsub : (((N : ℝ≥0∞) + 1)⁻¹ * c₂ - ((N : ℝ≥0∞) + 1)⁻¹ * c₁ : ℝ≥0∞) =
       ((N : ℝ≥0∞) + 1)⁻¹ * ((c₂ - c₁ : ℕ) : ℝ≥0∞) := by
