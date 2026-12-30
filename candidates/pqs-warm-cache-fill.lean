@@ -92,7 +92,7 @@ private theorem fill_le {A X Y : Type} [DecidableEq A] [DecidableEq Y]
                   (cachedSelection accepted encode c) xs
               ≤ 1 * answerProbability accepted encode (c.cacheQuery a v)
                   (cachedSelection accepted encode (c.cacheQuery a v)) xs := by
-                exact mul_le_mul (prEvent_le_one _) htail (zero_le _) (zero_le _)
+                exact mul_le_mul (prEvent_le_one _) htail bot_le bot_le
             _ = answerProbability accepted encode (c.cacheQuery a v)
                   (cachedSelection accepted encode (c.cacheQuery a v)) xs :=
                 one_mul _
@@ -127,7 +127,7 @@ private theorem fill_le {A X Y : Type} [DecidableEq A] [DecidableEq Y]
               (some (x, y))] = 0 := by
           simp [hev']
         rw [hzero, hzero', zero_add, zero_add]
-        exact mul_le_mul_left' htail _
+        exact mul_le_mul le_rfl htail bot_le bot_le
 
 /-- Fold congruence: two caches agreeing on every schedule position
 give the same answer probability, when the events agree on every
@@ -156,20 +156,24 @@ private theorem answerProbability_congr_event {A X Y : Type}
     have htail := ih (fun z hz => hagree z (List.mem_cons_of_mem x hz))
       (fun z hz => hevent z (List.mem_cons_of_mem x hz)) hnone
     have hx : c (encode x) = d (encode x) := hagree x (by simp)
-    simp only [answerProbability, List.foldr_cons, hx, htail]
+    have htail' := htail
+    simp only [answerProbability, List.foldr_cons] at htail' ⊢
+    rw [hx, htail']
     cases hd : d (encode x) with
     | some w =>
-      by_cases hw : w ∈ accepted <;> simp only [hd, hw, ↓reduceIte]
-      · by_cases hE : E (some (x, w))
+      by_cases hw : w ∈ accepted
+      · simp only [hd, if_pos hw]
+        by_cases hE : E (some (x, w))
         · have hF : F (some (x, w)) := (hevent x (by simp) w).mp hE
           simp [hE, hF]
         · have hF : ¬ F (some (x, w)) :=
             fun h => hE ((hevent x (by simp) w).mpr h)
           simp [hE, hF]
+      · simp only [hd, if_neg hw]
     | none =>
       have hpr : Pr{let y ← $ᵗ Y}[y ∈ accepted ∧ E (some (x, y))] =
           Pr{let y ← $ᵗ Y}[y ∈ accepted ∧ F (some (x, y))] :=
-        prEvent_congr fun y => ⟨fun ⟨hy, hE⟩ =>
+        prEvent_congr ($ᵗ Y) _ _ fun y => ⟨fun ⟨hy, hE⟩ =>
           ⟨hy, (hevent x (by simp) y).mp hE⟩, fun ⟨hy, hF⟩ =>
           ⟨hy, (hevent x (by simp) y).mpr hF⟩⟩
       simp only [hd, hpr]
@@ -221,14 +225,14 @@ theorem result :
           (scanWithAnswer accepted encode xs)).run (c.cacheQuery a v)}[
         cachedSelection accepted encode (c.cacheQuery a v) z.1]) ∧
     (Pr{let z ← (simulateQ randomOracle
-        (scanWithAnswer {true} id [()])).run
+        (scanWithAnswer {true} (fun _ : Unit => ()) [()])).run
         (QueryCache.ofFn fun _ : Unit => some true)}[
-      cachedSelection {true} id
+      cachedSelection {true} (fun _ : Unit => ())
         (QueryCache.ofFn fun _ : Unit => some true) z.1] = 1 ∧
      Pr{let z ← (simulateQ randomOracle
-        (scanWithAnswer {true} id [()])).run
+        (scanWithAnswer {true} (fun _ : Unit => ()) [()])).run
         ((QueryCache.ofFn fun _ : Unit => some true).cacheQuery () false)}[
-      cachedSelection {true} id
+      cachedSelection {true} (fun _ : Unit => ())
         ((QueryCache.ofFn fun _ : Unit => some true).cacheQuery () false)
         z.1] = 0) := by
   refine ⟨?_, ?_, ?_, ?_⟩
@@ -266,11 +270,11 @@ theorem result :
         exact hcw
     · exact Iff.rfl
   · constructor
-    · rw [prEvent_scanWithAnswer {true} id [()] (List.nodup_singleton ())]
+    · rw [prEvent_scanWithAnswer {true} (fun _ : Unit => ()) [()] (List.nodup_singleton ())]
       simp [answerProbability, cachedSelection]
-    · rw [prEvent_scanWithAnswer {true} id [()] (List.nodup_singleton ())]
+    · rw [prEvent_scanWithAnswer {true} (fun _ : Unit => ()) [()] (List.nodup_singleton ())]
       have hcache : ((QueryCache.ofFn fun _ : Unit => some true).cacheQuery
-          () false) (id ()) = some false :=
+          () false) ((fun _ : Unit => ()) ()) = some false :=
         QueryCache.cacheQuery_self _ _ _
       simp [answerProbability, cachedSelection, hcache]
 
