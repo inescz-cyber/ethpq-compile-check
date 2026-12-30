@@ -226,7 +226,7 @@ private lemma advantage_query_eq (N c₁ c₂ : ℕ) (h₁ : c₁ ≤ N + 1)
     hprob c₂ h₂, hF]
   simp only [id, Bool.false_eq_true, ite_true, ite_false, mul_one, mul_zero,
     add_zero]
-  rw [absDiff_of_le' (mul_le_mul le_rfl (by exact_mod_cast hle) zero_le zero_le)]
+  rw [absDiff_of_le' (mul_le_mul_left₀ zero_le (by exact_mod_cast hle))]
   have hsub : (((N : ℝ≥0∞) + 1)⁻¹ * c₂ - ((N : ℝ≥0∞) + 1)⁻¹ * c₁ : ℝ≥0∞) =
       ((N : ℝ≥0∞) + 1)⁻¹ * ((c₂ - c₁ : ℕ) : ℝ≥0∞) := by
     rw [← ENNReal.mul_sub]
