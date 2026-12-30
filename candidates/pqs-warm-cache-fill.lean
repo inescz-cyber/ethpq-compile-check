@@ -225,17 +225,17 @@ theorem result :
           (scanWithAnswer accepted encode xs)).run (c.cacheQuery a v)}[
         cachedSelection accepted encode (c.cacheQuery a v) z.1]) ∧
     (Pr{let z ← (simulateQ randomOracle
-        (scanWithAnswer {true} (fun _ : Unit => ()) ([()] : List Unit))).run
+        (scanWithAnswer {true} (fun _ : Unit => Unit.unit) ([()] : List Unit))).run
         ((QueryCache.ofFn fun _ : Unit => some true) :
           QueryCache (Unit →ₒ Bool))}[
-      cachedSelection {true} (fun _ : Unit => ())
+      cachedSelection {true} (fun _ : Unit => Unit.unit)
         ((QueryCache.ofFn fun _ : Unit => some true) :
           QueryCache (Unit →ₒ Bool)) z.1] = 1 ∧
      Pr{let z ← (simulateQ randomOracle
-        (scanWithAnswer {true} (fun _ : Unit => ()) ([()] : List Unit))).run
+        (scanWithAnswer {true} (fun _ : Unit => Unit.unit) ([()] : List Unit))).run
         (((QueryCache.ofFn fun _ : Unit => some true) :
           QueryCache (Unit →ₒ Bool)).cacheQuery (show Unit from ()) false)}[
-      cachedSelection {true} (fun _ : Unit => ())
+      cachedSelection {true} (fun _ : Unit => Unit.unit)
         (((QueryCache.ofFn fun _ : Unit => some true) :
           QueryCache (Unit →ₒ Bool)).cacheQuery (show Unit from ()) false)
         z.1] = 0) := by
@@ -274,12 +274,12 @@ theorem result :
         exact hcw
     · exact Iff.rfl
   · constructor
-    · rw [prEvent_scanWithAnswer {true} (fun _ : Unit => ()) ([()] : List Unit) (List.nodup_singleton (show Unit from ()))]
+    · rw [prEvent_scanWithAnswer {true} (fun _ : Unit => Unit.unit) ([()] : List Unit) (List.nodup_singleton (show Unit from ()))]
       simp [answerProbability, cachedSelection]
-    · rw [prEvent_scanWithAnswer {true} (fun _ : Unit => ()) ([()] : List Unit) (List.nodup_singleton (show Unit from ()))]
+    · rw [prEvent_scanWithAnswer {true} (fun _ : Unit => Unit.unit) ([()] : List Unit) (List.nodup_singleton (show Unit from ()))]
       have hcache : (((QueryCache.ofFn fun _ : Unit => some true) :
           QueryCache (Unit →ₒ Bool)).cacheQuery
-          () false) ((fun _ : Unit => ()) ()) = some false :=
+          () false) ((fun _ : Unit => Unit.unit) Unit.unit) = some false :=
         QueryCache.cacheQuery_self _ _ _
       simp [answerProbability, cachedSelection, hcache]
 
