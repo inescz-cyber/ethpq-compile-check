@@ -224,25 +224,18 @@ theorem result :
       Pr{let z ← (simulateQ randomOracle
           (scanWithAnswer accepted encode xs)).run (c.cacheQuery a v)}[
         cachedSelection accepted encode (c.cacheQuery a v) z.1]) ∧
-    (Pr{let z ← ((simulateQ randomOracle
-        (scanWithAnswer ({true} : Finset Bool) (id : Unit → Unit) [()])) :
-        StateT (QueryCache (Unit →ₒ Bool)) ProbComp
-          (Option (Unit × Bool))).run
+    (answerProbability ({true} : Finset Bool) (id : Unit → Unit)
         ((QueryCache.ofFn fun _ : Unit => some true) :
-          QueryCache (Unit →ₒ Bool))}[
-      cachedSelection ({true} : Finset Bool) (id : Unit → Unit)
-        ((QueryCache.ofFn fun _ : Unit => some true) :
-          QueryCache (Unit →ₒ Bool)) z.1] = 1 ∧
-     Pr{let z ← ((simulateQ randomOracle
-        (scanWithAnswer ({true} : Finset Bool) (id : Unit → Unit) [()])) :
-        StateT (QueryCache (Unit →ₒ Bool)) ProbComp
-          (Option (Unit × Bool))).run
+          QueryCache (Unit →ₒ Bool))
+        (cachedSelection ({true} : Finset Bool) (id : Unit → Unit)
+          ((QueryCache.ofFn fun _ : Unit => some true) :
+            QueryCache (Unit →ₒ Bool))) [()] = 1 ∧
+     answerProbability ({true} : Finset Bool) (id : Unit → Unit)
         (((QueryCache.ofFn fun _ : Unit => some true) :
-          QueryCache (Unit →ₒ Bool)).cacheQuery (show Unit from ()) false)}[
-      cachedSelection ({true} : Finset Bool) (id : Unit → Unit)
-        (((QueryCache.ofFn fun _ : Unit => some true) :
-          QueryCache (Unit →ₒ Bool)).cacheQuery (show Unit from ()) false)
-        z.1] = 0) := by
+          QueryCache (Unit →ₒ Bool)).cacheQuery () false)
+        (cachedSelection ({true} : Finset Bool) (id : Unit → Unit)
+          (((QueryCache.ofFn fun _ : Unit => some true) :
+            QueryCache (Unit →ₒ Bool)).cacheQuery () false)) [()] = 0) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro A X Y _ _ _ accepted encode xs distinct c a v prior
     rw [prEvent_scanWithAnswer accepted encode xs distinct c,
@@ -278,15 +271,12 @@ theorem result :
         exact hcw
     · exact Iff.rfl
   · constructor
-    · rw [prEvent_scanWithAnswer ({true} : Finset Bool) (id : Unit → Unit) [()] (List.nodup_singleton Unit.unit)]
-      simp [answerProbability, cachedSelection]
-    · rw [prEvent_scanWithAnswer ({true} : Finset Bool) (id : Unit → Unit) [()] (List.nodup_singleton Unit.unit)]
-      have hcache : (((QueryCache.ofFn fun _ : Unit => some true) :
-          QueryCache (Unit →ₒ Bool)).cacheQuery
-          () false) ((id : Unit → Unit) ()) = some false :=
+    · simp [answerProbability, cachedSelection]
+    · have hcache : (((QueryCache.ofFn fun _ : Unit => some true) :
+            QueryCache (Unit →ₒ Bool)).cacheQuery () false)
+          ((id : Unit → Unit) ()) = some false :=
         QueryCache.cacheQuery_self _ _ _
       simp [answerProbability, cachedSelection, hcache]
-
 end Contribution
 
 #print axioms Contribution.result
