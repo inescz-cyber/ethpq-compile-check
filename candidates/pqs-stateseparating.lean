@@ -201,7 +201,7 @@ private lemma advantage_le_gap (N c₁ c₂ : ℕ) (h₁ : c₁ ≤ N + 1)
       push_cast
       ring
     rw [hc1, hc2, ENNReal.absDiff_self]
-    exact zero_le _
+    exact zero_le
 
 /-- The one-query client attains the threshold gap exactly. -/
 private lemma advantage_query_eq (N c₁ c₂ : ℕ) (h₁ : c₁ ≤ N + 1)
@@ -226,12 +226,12 @@ private lemma advantage_query_eq (N c₁ c₂ : ℕ) (h₁ : c₁ ≤ N + 1)
     hprob c₂ h₂, hF]
   simp only [id, Bool.false_eq_true, ite_true, ite_false, mul_one, mul_zero,
     add_zero]
-  rw [absDiff_of_le' (by gcongr)]
+  rw [absDiff_of_le' (mul_le_mul_left' (by exact_mod_cast hle) _)]
   have hsub : (((N : ℝ≥0∞) + 1)⁻¹ * c₂ - ((N : ℝ≥0∞) + 1)⁻¹ * c₁ : ℝ≥0∞) =
       ((N : ℝ≥0∞) + 1)⁻¹ * ((c₂ - c₁ : ℕ) : ℝ≥0∞) := by
     rw [← ENNReal.mul_sub]
     congr 1
-    exact (ENNReal.natCast_sub hle).symm
+    exact (ENNReal.natCast_sub c₂ c₁ hle).symm
   rw [hsub, div_eq_mul_inv, mul_comm]
 
 /-- **Sharpness of the hybrid sum for state-separating handlers.**
@@ -292,7 +292,8 @@ theorem result : ∀ n N : ℕ, ∀ k : ℕ → ℕ,
     show (handler (cum 0) N).advantage none (handler (cum n) N) none
         (liftM ((Unit →ₒ Bool).query ())) =
       ∑ i ∈ Finset.range n, (k i : ℝ≥0∞) / ((N : ℝ≥0∞) + 1)
-    rw [h0, h, Finset.sum_div, ← Nat.cast_sum]
+    have hcumn : cum n = ∑ j ∈ Finset.range n, k j := by rw [hcum]
+    rw [h0, h, ← Finset.sum_div, ← Nat.cast_sum, hcumn]
 
 end Contribution
 
