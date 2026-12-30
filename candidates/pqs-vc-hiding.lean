@@ -756,7 +756,7 @@ private lemma sum_zeta (ℓ : ℕ) :
       ((ℓ : ℝ≥0∞) * ((ℓ : ℝ≥0∞) + 1)⁻¹) * (2 * 2⁻¹) := by
     rw [one_mul, ENNReal.mul_inv (Or.inl (by norm_num)) (Or.inl (by norm_num))]
     ac_rfl
-  rw [hfactor, ENNReal.mul_inv_cancel (Or.inl (by norm_num)) (Or.inl (by norm_num)), mul_one,
+  rw [hfactor, ENNReal.mul_inv_cancel (by norm_num) (by norm_num), mul_one,
     div_eq_mul_inv]
 
 /-- **Sharpness of the adaptive opening-size sum for simulation hiding.**
