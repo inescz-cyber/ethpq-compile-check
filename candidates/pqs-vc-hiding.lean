@@ -362,10 +362,10 @@ private lemma absDiff_avg_half_le {x y : ℝ≥0∞} (hx : x ≤ 1) (hy : y ≤ 
       _ = (x + 1 / 2) * 2 := by
           rw [add_mul, mul_two, one_div, ENNReal.inv_mul_cancel (by norm_num) (by norm_num)]
 
+set_option linter.style.haveILetI false in
 /-- Fixed-answer simulation bound: with the oracle answer fixed to `r`, the
 real and ideal worlds differ by at most `1 / 2`, and only when `r` equals the
 opening size `q < ℓ` (the leak event). -/
-set_option linter.style.haveILetI false in
 private lemma sim_fixed_bound (ℓ : ℕ) (hℓ : 1 ≤ ℓ) (q : ℕ)
     (adv : SimulationHidingAdversary Unit (Fin (ℓ + 1)) Bool Unit (Option Bool) ℓ)
     (hq : adv.OpensExactly q) (r : Fin (ℓ + 1)) :
@@ -575,7 +575,7 @@ private lemma sim_hiding_with (ℓ : ℕ) (hℓ : 1 ≤ ℓ) (t q : ℕ) :
             · simp
           rw [hsum, div_eq_mul_inv, div_eq_mul_inv]
           simp only [one_mul]
-          rw [ENNReal.mul_inv (Or.inl (by simp)) (Or.inl (by norm_num))]
+          rw [ENNReal.mul_inv (Or.inl (by simp)) (Or.inl (by norm_num)), mul_comm]
         · rw [ite_eq_right hqℓ]
           have hsum : ∑ r : Fin (ℓ + 1),
               (if r.val = q ∧ q < ℓ then (1 : ℝ≥0∞) / 2 else 0) = 0 := by
@@ -678,7 +678,7 @@ private lemma attain_advantage (ℓ q : ℕ) (hℓ : 1 ≤ ℓ) (hq : q < ℓ) :
     _ = 1 / (2 * ((ℓ : ℝ≥0∞) + 1)) := by
         rw [div_eq_mul_inv, div_eq_mul_inv]
         simp only [one_mul]
-        rw [ENNReal.mul_inv (Or.inl (by simp)) (Or.inl (by norm_num))]
+        rw [ENNReal.mul_inv (Or.inl (by simp)) (Or.inl (by norm_num)), mul_comm]
 
 /-- Fixed-answer world probabilities for the adaptive adversary. -/
 private lemma adv_true_fixed (ℓ : ℕ) (hℓ : 1 ≤ ℓ) (r : Fin (ℓ + 1)) :
@@ -754,7 +754,7 @@ private lemma sum_zeta (ℓ : ℕ) :
     Finset.sum_const, Finset.card_range, nsmul_eq_mul, div_eq_mul_inv]
   have hfactor : 2 * ((ℓ : ℝ≥0∞) * (1 * (2 * ((ℓ : ℝ≥0∞) + 1))⁻¹)) =
       ((ℓ : ℝ≥0∞) * ((ℓ : ℝ≥0∞) + 1)⁻¹) * (2 * 2⁻¹) := by
-    rw [one_mul, ENNReal.mul_inv]
+    rw [one_mul, ENNReal.mul_inv (Or.inl (by norm_num)) (Or.inl (by norm_num))]
     ac_rfl
   rw [hfactor, ENNReal.mul_inv_cancel (Or.inl (by norm_num)) (Or.inl (by norm_num)), mul_one,
     div_eq_mul_inv]
