@@ -66,7 +66,7 @@ private theorem fill_le {A X Y : Type} [DecidableEq A] [DecidableEq Y]
           exact prEvent_le_one _
         refine bound.trans_eq ?_
         simp only [answerProbability, List.foldr_cons, hafter, hv, ↓reduceIte]
-        exact (if_pos ⟨v, hv, hafter⟩).symm
+        exact (ite_eq_left ⟨v, hv, hafter⟩).symm
       · cases hc : c (encode x) with
         | some w =>
           have hw : w ∉ accepted := by
@@ -80,7 +80,7 @@ private theorem fill_le {A X Y : Type} [DecidableEq A] [DecidableEq Y]
               (some (x, y)) := by
             rintro y ⟨w, -, hcw⟩
             rw [hc] at hcw
-            exact Option.noConfusion hcw
+            exact absurd hcw (by simp)
           simp only [answerProbability, List.foldr_cons, hc, hafter, hv,
             ↓reduceIte]
           have hzero : Pr{let y ← $ᵗ Y}[y ∈ accepted ∧
@@ -92,9 +92,7 @@ private theorem fill_le {A X Y : Type} [DecidableEq A] [DecidableEq Y]
                   (cachedSelection accepted encode c) xs
               ≤ 1 * answerProbability accepted encode (c.cacheQuery a v)
                   (cachedSelection accepted encode (c.cacheQuery a v)) xs := by
-                gcongr
-                · exact prEvent_le_one _
-                · exact htail
+                exact mul_le_mul (prEvent_le_one _) htail (zero_le _) (zero_le _)
             _ = answerProbability accepted encode (c.cacheQuery a v)
                   (cachedSelection accepted encode (c.cacheQuery a v)) xs :=
                 one_mul _
@@ -105,7 +103,7 @@ private theorem fill_le {A X Y : Type} [DecidableEq A] [DecidableEq Y]
         by_cases hw : w ∈ accepted
         · simp only [answerProbability, List.foldr_cons, hc, hcache, hw,
             ↓reduceIte]
-          rw [if_pos ⟨w, hw, hc⟩, if_pos ⟨w, hw, by rw [hcache, hc]⟩]
+          rw [ite_eq_left ⟨w, hw, hc⟩, ite_eq_left ⟨w, hw, by rw [hcache, hc]⟩]
         · simp only [answerProbability, List.foldr_cons, hc, hcache, hw,
             ↓reduceIte]
           exact htail
@@ -114,12 +112,12 @@ private theorem fill_le {A X Y : Type} [DecidableEq A] [DecidableEq Y]
             (some (x, y)) := by
           rintro y ⟨w, -, hcw⟩
           rw [hc] at hcw
-          exact Option.noConfusion hcw
+          exact absurd hcw (by simp)
         have hev' : ∀ y : Y, ¬ cachedSelection accepted encode
             (c.cacheQuery a v) (some (x, y)) := by
           rintro y ⟨w, -, hcw⟩
           rw [hcache, hc] at hcw
-          exact Option.noConfusion hcw
+          exact absurd hcw (by simp)
         simp only [answerProbability, List.foldr_cons, hc, hcache]
         have hzero : Pr{let y ← $ᵗ Y}[y ∈ accepted ∧
             cachedSelection accepted encode c (some (x, y))] = 0 := by
@@ -148,29 +146,33 @@ private theorem answerProbability_congr_event {A X Y : Type}
   | nil =>
     intro _ _ hnone
     simp only [answerProbability, List.foldr_nil]
-    by_cases hE : E none <;> simp [hE, hnone.mp hE, fun h => hE (hnone.mpr h)]
+    by_cases hE : E none
+    · have hF : F none := hnone.mp hE
+      simp [hE, hF]
+    · have hF : ¬ F none := fun h => hE (hnone.mpr h)
+      simp [hE, hF]
   | cons x xs ih =>
     intro hagree hevent hnone
     have htail := ih (fun z hz => hagree z (List.mem_cons_of_mem x hz))
       (fun z hz => hevent z (List.mem_cons_of_mem x hz)) hnone
-    have hx : c (encode x) = d (encode x) := hagree x (List.mem_cons_self x xs)
+    have hx : c (encode x) = d (encode x) := hagree x (by simp)
     simp only [answerProbability, List.foldr_cons, hx, htail]
     cases hd : d (encode x) with
     | some w =>
-      by_cases hw : w ∈ accepted <;> simp only [hw, ↓reduceIte]
-      · by_cases hE : E (some (x, w)) <;>
-          simp [hE, (hevent x (List.mem_cons_self x xs) w).mp hE,
-            fun h => hE ((hevent x (List.mem_cons_self x xs) w).mpr h)]
+      by_cases hw : w ∈ accepted <;> simp only [hd, hw, ↓reduceIte]
+      · by_cases hE : E (some (x, w))
+        · have hF : F (some (x, w)) := (hevent x (by simp) w).mp hE
+          simp [hE, hF]
+        · have hF : ¬ F (some (x, w)) :=
+            fun h => hE ((hevent x (by simp) w).mpr h)
+          simp [hE, hF]
     | none =>
-      congr 1
-      · apply prEvent_congr
-        intro y
-        constructor
-        · rintro ⟨hy, hE⟩
-          exact ⟨hy, (hevent x (List.mem_cons_self x xs) y).mp hE⟩
-        · rintro ⟨hy, hF⟩
-          exact ⟨hy, (hevent x (List.mem_cons_self x xs) y).mpr hF⟩
-      · rfl
+      have hpr : Pr{let y ← $ᵗ Y}[y ∈ accepted ∧ E (some (x, y))] =
+          Pr{let y ← $ᵗ Y}[y ∈ accepted ∧ F (some (x, y))] :=
+        prEvent_congr fun y => ⟨fun ⟨hy, hE⟩ =>
+          ⟨hy, (hevent x (by simp) y).mp hE⟩, fun ⟨hy, hF⟩ =>
+          ⟨hy, (hevent x (by simp) y).mpr hF⟩⟩
+      simp only [hd, hpr]
 
 /-- The arbitrary-fill frontier of warm-cache occupied selection.
 
@@ -203,9 +205,11 @@ theorem result :
         cachedSelection accepted encode c z.1] ≤
       Pr{let z ← (simulateQ randomOracle
           (scanWithAnswer accepted encode xs)).run
-          (fills.foldl (fun c p => c.cacheQuery p.1 p.2) c)}[
+          (fills.foldl (fun (c : QueryCache (A →ₒ Y)) (p : A × Y) =>
+            c.cacheQuery p.1 p.2) c)}[
         cachedSelection accepted encode
-          (fills.foldl (fun c p => c.cacheQuery p.1 p.2) c) z.1]) ∧
+          (fills.foldl (fun (c : QueryCache (A →ₒ Y)) (p : A × Y) =>
+            c.cacheQuery p.1 p.2) c) z.1]) ∧
     (∀ {A X Y : Type} [DecidableEq A] [DecidableEq Y] [SampleableType Y]
       (accepted : Finset Y) (encode : X → A) (xs : List X)
       (distinct : (xs.map encode).Nodup) (c : QueryCache (A →ₒ Y))
@@ -237,7 +241,7 @@ theorem result :
     | nil => exact le_rfl
     | cons p fills ih =>
       have hstep := cachedSelection_le_of_accepted accepted encode xs distinct
-        c p.1 p.2 (hacc p (List.mem_cons_self p fills))
+        c p.1 p.2 (hacc p (by simp))
       have hrest := ih (c := c.cacheQuery p.1 p.2)
         (fun q hq => hacc q (List.mem_cons_of_mem p hq))
       exact hstep.trans hrest
