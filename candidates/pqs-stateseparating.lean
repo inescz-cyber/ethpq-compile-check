@@ -76,7 +76,7 @@ private lemma sum_threshold (N c : ℕ) (hc : c ≤ N + 1) (pT pF : ℝ≥0∞) 
     rw [Fintype.card_congr e, Fintype.card_fin]
   have hcard' : (Finset.univ.filter
       (fun r : Fin (N + 1) => ¬ r.val < c)).card = N + 1 - c := by
-    have h := Finset.card_filter_add_card_filter_not Finset.univ
+    have h := Finset.card_filter_add_card_filter_not (s := Finset.univ)
       (fun r : Fin (N + 1) => r.val < c)
     rw [hcard, Finset.card_univ, Fintype.card_fin] at h
     omega
@@ -84,9 +84,9 @@ private lemma sum_threshold (N c : ℕ) (hc : c ≤ N + 1) (pT pF : ℝ≥0∞) 
     (fun r : Fin (N + 1) => r.val < c)
     (fun r => if r.val < c then pT else pF)]
   rw [Finset.sum_congr rfl (g := fun _ => pT)
-      (fun r hr => if_pos (Finset.mem_filter.mp hr).2),
+      (fun r hr => by simp only [(Finset.mem_filter.mp hr).2, ite_true]),
     Finset.sum_congr rfl (g := fun _ => pF)
-      (fun r hr => if_neg (Finset.mem_filter.mp hr).2),
+      (fun r hr => by simp only [(Finset.mem_filter.mp hr).2, ite_false]),
     Finset.sum_const, Finset.sum_const, hcard, hcard', nsmul_eq_mul,
     nsmul_eq_mul]
 
@@ -119,10 +119,12 @@ private lemma client_coupling (N : ℕ) (A : OracleComp (Unit →ₒ Bool) Bool)
       push_cast
       ring
     rw [QueryImpl.Stateful.run_pure, prob_pure]
-    cases x <;> simp only [Bool.false_eq_true, if_false, if_true, mul_one,
-      mul_zero, add_zero, zero_add]
-    · simp
-    · rw [hsum, ENNReal.inv_mul_cancel (by simp) (by simp)]
+    cases x
+    · show (0 : ℝ≥0∞) = (↑N + 1)⁻¹ * (↑c * 0 + ↑(N + 1 - c) * 0)
+      simp
+    · show (1 : ℝ≥0∞) = (↑N + 1)⁻¹ * (↑c * 1 + ↑(N + 1 - c) * 1)
+      rw [mul_one, mul_one, hsum,
+        ENNReal.inv_mul_cancel (by simp) (by simp)]
   | query_bind t k ih =>
     obtain rfl : t = () := Subsingleton.elim t ()
     choose G hG using ih
@@ -139,7 +141,10 @@ private lemma client_coupling (N : ℕ) (A : OracleComp (Unit →ₒ Bool) Bool)
             else (if G false false then 1 else 0) := by
         intro r
         rw [(hG (decide (r.val < c))).1 c (decide (r.val < c))]
-        by_cases hr : r.val < c <;> simp [hr, prob_pure]
+        rw [prob_pure]
+        by_cases hr : r.val < c
+        · simp only [hr, decide_true, ite_true]
+        · simp only [hr, decide_false, ite_false]
       rw [Finset.sum_congr rfl (fun r _ => hterm r), sum_threshold N c hc]
 
 /-- `absDiff` of ordered values is their difference. -/
@@ -163,19 +168,25 @@ private lemma advantage_le_gap (N c₁ c₂ : ℕ) (h₁ : c₁ ≤ N + 1)
     rw [div_eq_mul_inv, mul_comm]
   rw [hgap]
   cases hT : F true <;> cases hF : F false <;>
-    simp only [hT, hF, Bool.true_eq_true, Bool.false_eq_true, if_true, if_false, mul_one, mul_zero, add_zero,
-      zero_add]
+    simp only [hT, hF, eq_self_iff_true, Bool.false_eq_true, ite_true,
+      ite_false, mul_one, mul_zero, add_zero, zero_add]
   · simp
-  · -- probabilities decrease with the threshold
-    rw [ENNReal.absDiff_comm, absDiff_of_le' (by
+  · rw [ENNReal.absDiff_le_iff]
+    constructor
+    · rw [← mul_add]
       gcongr
-      exact_mod_cast (by omega : N + 1 - c₂ ≤ N + 1 - c₁)),
-      ← mul_sub, ← Nat.cast_sub (by omega : N + 1 - c₂ ≤ N + 1 - c₁),
-      show N + 1 - c₁ - (N + 1 - c₂) = c₂ - c₁ by omega]
-  · -- probabilities increase with the threshold
-    rw [absDiff_of_le' (by
+      exact_mod_cast (by omega : N + 1 - c₁ ≤ N + 1 - c₂ + (c₂ - c₁))
+    · rw [← mul_add]
       gcongr
-      exact_mod_cast hle), ← mul_sub, ← Nat.cast_sub hle]
+      exact_mod_cast (by omega : N + 1 - c₂ ≤ N + 1 - c₁ + (c₂ - c₁))
+  · rw [ENNReal.absDiff_le_iff]
+    constructor
+    · rw [← mul_add]
+      gcongr
+      exact_mod_cast (by omega : c₁ ≤ c₂ + (c₂ - c₁))
+    · rw [← mul_add]
+      gcongr
+      exact_mod_cast (by omega : c₂ ≤ c₁ + (c₂ - c₁))
   · simp
 
 /-- The one-query client attains the threshold gap exactly. -/
@@ -194,13 +205,18 @@ private lemma advantage_query_eq (N c₁ c₂ : ℕ) (h₁ : c₁ ≤ N + 1)
     funext b
     have h := hsome 0 b
     rw [hA, run_some_query, QueryImpl.Stateful.run_pure] at h
-    exact (Pure.pure_inj.mp h).symm
+    injection h with h'
+    exact h'
   rw [QueryImpl.Stateful.advantage, QueryImpl.Stateful.runProb_eq_run,
     QueryImpl.Stateful.runProb_eq_run, Measure.boolDist, hprob c₁ h₁,
     hprob c₂ h₂, hF]
-  simp only [id, Bool.true_eq_true, Bool.false_eq_true, if_true, if_false, mul_one, mul_zero, add_zero, zero_add]
-  rw [absDiff_of_le' (by gcongr; exact_mod_cast hle), ← mul_sub,
-    ← Nat.cast_sub hle, div_eq_mul_inv, mul_comm]
+  simp only [id, eq_self_iff_true, Bool.false_eq_true, ite_true, ite_false,
+    mul_one, mul_zero, add_zero, zero_add]
+  rw [absDiff_of_le' (by gcongr; exact_mod_cast hle)]
+  have hsub : ((↑N + 1)⁻¹ * ↑c₂ - (↑N + 1)⁻¹ * ↑c₁ : ℝ≥0∞) =
+      (↑N + 1)⁻¹ * ↑(c₂ - c₁) := by
+    rw [← ENNReal.mul_sub, ← Nat.cast_sub hle]
+  rw [hsub, div_eq_mul_inv, mul_comm]
 
 /-- **Sharpness of the hybrid sum for state-separating handlers.**
 For every profile `k` of step sizes with `∑ i < n, k i ≤ N + 1` there is a
@@ -225,34 +241,43 @@ theorem result : ∀ n N : ℕ, ∀ k : ℕ → ℕ,
         ∑ i ∈ Finset.range n, (k i : ℝ≥0∞) / (N + 1) := by
   intro n N k hk
   set cum : ℕ → ℕ := fun i => ∑ j ∈ Finset.range i, k j with hcum
+  have hsubset : ∀ {i : ℕ}, i ≤ n →
+      Finset.range i ⊆ Finset.range n := by
+    intro i hi j hj
+    simp only [Finset.mem_range] at hj ⊢
+    omega
+  have hcumle : ∀ {i : ℕ}, i ≤ n → cum i ≤ N + 1 := by
+    intro i hi
+    exact le_trans (Finset.sum_le_sum_of_subset_of_nonneg (hsubset hi)
+      (fun j _ _ => Nat.zero_le _)) hk
   refine ⟨fun i => handler (cum i) N, ?_, ?_, ?_⟩
   · intro i hi A
-    have hcumi : cum i ≤ N + 1 :=
-      le_trans (Finset.sum_le_sum_of_subset_of_nonneg
-        (Finset.range_subset.mpr (le_of_lt hi)) (fun j _ _ => Nat.zero_le _)) hk
     have hcum1 : cum (i + 1) = cum i + k i := Finset.sum_range_succ k i
-    have hcum1le : cum (i + 1) ≤ N + 1 :=
-      le_trans (Finset.sum_le_sum_of_subset_of_nonneg
-        (Finset.range_subset.mpr hi) (fun j _ _ => Nat.zero_le _)) hk
-    have h := advantage_le_gap N (cum i) (cum (i + 1)) hcumi hcum1le
-      (by rw [hcum1]; omega) A
-    rwa [hcum1, Nat.add_sub_cancel_left] at h
+    have h := advantage_le_gap N (cum i) (cum (i + 1)) (hcumle (le_of_lt hi))
+      (hcumle hi) (by rw [hcum1]; omega) A
+    rw [hcum1, Nat.add_sub_cancel_left] at h
+    show (handler (cum i) N).advantage none (handler (cum (i + 1)) N) none A ≤
+      ↑(k i) / (↑N + 1)
+    rw [hcum1]
+    exact h
   · intro i hi
-    have hcumi : cum i ≤ N + 1 :=
-      le_trans (Finset.sum_le_sum_of_subset_of_nonneg
-        (Finset.range_subset.mpr (le_of_lt hi)) (fun j _ _ => Nat.zero_le _)) hk
     have hcum1 : cum (i + 1) = cum i + k i := Finset.sum_range_succ k i
-    have hcum1le : cum (i + 1) ≤ N + 1 :=
-      le_trans (Finset.sum_le_sum_of_subset_of_nonneg
-        (Finset.range_subset.mpr hi) (fun j _ _ => Nat.zero_le _)) hk
-    have h := advantage_query_eq N (cum i) (cum (i + 1)) hcumi hcum1le
-      (by rw [hcum1]; omega)
-    rwa [hcum1, Nat.add_sub_cancel_left] at h
-  · have h0 : cum 0 = 0 := Finset.sum_range_zero
-    have h := advantage_query_eq N (cum 0) (cum n) (by rw [h0]; omega) hk
-      (by rw [h0]; exact Nat.zero_le _)
+    have h := advantage_query_eq N (cum i) (cum (i + 1)) (hcumle (le_of_lt hi))
+      (hcumle hi) (by rw [hcum1]; omega)
+    rw [hcum1, Nat.add_sub_cancel_left] at h
+    show (handler (cum i) N).advantage none (handler (cum (i + 1)) N) none
+        (liftM ((Unit →ₒ Bool).query ())) = ↑(k i) / (↑N + 1)
+    rw [hcum1]
+    exact h
+  · have h0 : cum 0 = 0 := Finset.sum_range_zero k
+    have h := advantage_query_eq N (cum 0) (cum n) (by rw [h0]; omega)
+      (hcumle le_rfl) (by rw [h0]; exact Nat.zero_le _)
     rw [h0, Nat.sub_zero] at h
-    rw [h, Finset.sum_div]
+    show (handler (cum 0) N).advantage none (handler (cum n) N) none
+        (liftM ((Unit →ₒ Bool).query ())) =
+      ∑ i ∈ Finset.range n, ↑(k i) / (↑N + 1)
+    rw [h0] at h ⊢
+    rw [h, Finset.sum_div, ← Nat.cast_sum]
 
 end Contribution
 
