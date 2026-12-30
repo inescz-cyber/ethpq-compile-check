@@ -224,15 +224,19 @@ theorem result :
       Pr{let z ← (simulateQ randomOracle
           (scanWithAnswer accepted encode xs)).run (c.cacheQuery a v)}[
         cachedSelection accepted encode (c.cacheQuery a v) z.1]) ∧
-    (Pr{let z ← (simulateQ randomOracle
-        (scanWithAnswer ({true} : Finset Bool) (id : Unit → Unit) [()])).run
+    (Pr{let z ← ((simulateQ randomOracle
+        (scanWithAnswer ({true} : Finset Bool) (id : Unit → Unit) [()])) :
+        StateT (QueryCache (Unit →ₒ Bool)) ProbComp
+          (Option (Unit × Bool))).run
         ((QueryCache.ofFn fun _ : Unit => some true) :
           QueryCache (Unit →ₒ Bool))}[
       cachedSelection ({true} : Finset Bool) (id : Unit → Unit)
         ((QueryCache.ofFn fun _ : Unit => some true) :
           QueryCache (Unit →ₒ Bool)) z.1] = 1 ∧
-     Pr{let z ← (simulateQ randomOracle
-        (scanWithAnswer ({true} : Finset Bool) (id : Unit → Unit) [()])).run
+     Pr{let z ← ((simulateQ randomOracle
+        (scanWithAnswer ({true} : Finset Bool) (id : Unit → Unit) [()])) :
+        StateT (QueryCache (Unit →ₒ Bool)) ProbComp
+          (Option (Unit × Bool))).run
         (((QueryCache.ofFn fun _ : Unit => some true) :
           QueryCache (Unit →ₒ Bool)).cacheQuery (show Unit from ()) false)}[
       cachedSelection ({true} : Finset Bool) (id : Unit → Unit)
