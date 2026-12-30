@@ -231,7 +231,7 @@ private lemma advantage_query_eq (N c₁ c₂ : ℕ) (h₁ : c₁ ≤ N + 1)
       ((N : ℝ≥0∞) + 1)⁻¹ * ((c₂ - c₁ : ℕ) : ℝ≥0∞) := by
     rw [← ENNReal.mul_sub]
     congr 1
-    exact (ENNReal.natCast_sub c₂ c₁ hle).symm
+    exact (ENNReal.natCast_sub c₂ c₁).symm
   rw [hsub, div_eq_mul_inv, mul_comm]
 
 /-- **Sharpness of the hybrid sum for state-separating handlers.**
