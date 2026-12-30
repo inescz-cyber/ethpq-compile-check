@@ -803,4 +803,26 @@ theorem result : ∀ ℓ : ℕ, 1 ≤ ℓ →
     adv_advantage ℓ hℓ, ?_⟩
   rw [adv_advantage ℓ hℓ, sum_zeta ℓ]
 end Contribution
-#print axioms Contribution.result
+partial def canonSize : Lean.Expr → Nat
+  | .app f a => 7 + canonSize f + canonSize a
+  | .lam _ t b _ => 10 + canonSize t + canonSize b
+  | .forallE _ t b _ => 10 + canonSize t + canonSize b
+  | .letE _ t v b _ => 8 + canonSize t + canonSize v + canonSize b
+  | .const n lv => n.toString.length + (if lv.isEmpty then 0 else 3 + lv.length * 4)
+  | .bvar i => 1 + (toString i).length
+  | .sort _ => 8
+  | .lit (.natVal n) => (toString n).length
+  | .lit (.strVal s) => s.length + 2
+  | .proj n i e => 8 + n.toString.length + (toString i).length + canonSize e
+  | .mdata _ e => canonSize e
+  | _ => 4
+open Lean Elab Command in
+elab "#canon_size" n:ident : command => do
+  let env ← getEnv
+  match env.find? n.getId with
+  | some info => logInfo m!"CANON_BYTES_APPROX {10 + canonSize info.type}"
+  | none => logError m!"not found {n.getId}"
+#canon_size Contribution.resultA
+#canon_size Contribution.resultB
+#check @OracleComp.query
+#check @ProbCompRuntime.rom_evalDist
