@@ -192,10 +192,14 @@ private lemma advantage_le_gap (N c₁ c₂ : ℕ) (h₁ : c₁ ≤ N + 1)
     · rw [← mul_add]
       gcongr
       exact_mod_cast (by omega : c₂ ≤ c₁ + (c₂ - c₁))
-  · have hc1 : (c₁ : ℝ≥0∞) + ((N : ℝ≥0∞) + 1 - c₁) = (N : ℝ≥0∞) + 1 :=
-      add_tsub_cancel_of_le (by exact_mod_cast h₁)
-    have hc2 : (c₂ : ℝ≥0∞) + ((N : ℝ≥0∞) + 1 - c₂) = (N : ℝ≥0∞) + 1 :=
-      add_tsub_cancel_of_le (by exact_mod_cast h₂)
+  · have hc1 : (c₁ : ℝ≥0∞) + ((N + 1 - c₁ : ℕ) : ℝ≥0∞) = (N : ℝ≥0∞) + 1 := by
+      rw [← Nat.cast_add, Nat.add_sub_cancel' h₁]
+      push_cast
+      ring
+    have hc2 : (c₂ : ℝ≥0∞) + ((N + 1 - c₂ : ℕ) : ℝ≥0∞) = (N : ℝ≥0∞) + 1 := by
+      rw [← Nat.cast_add, Nat.add_sub_cancel' h₂]
+      push_cast
+      ring
     rw [hc1, hc2, ENNReal.absDiff_self]
     exact zero_le _
 
@@ -222,12 +226,12 @@ private lemma advantage_query_eq (N c₁ c₂ : ℕ) (h₁ : c₁ ≤ N + 1)
     hprob c₂ h₂, hF]
   simp only [id, Bool.false_eq_true, ite_true, ite_false, mul_one, mul_zero,
     add_zero]
-  rw [absDiff_of_le' (by gcongr; exact_mod_cast hle)]
+  rw [absDiff_of_le' (by gcongr)]
   have hsub : (((N : ℝ≥0∞) + 1)⁻¹ * c₂ - ((N : ℝ≥0∞) + 1)⁻¹ * c₁ : ℝ≥0∞) =
       ((N : ℝ≥0∞) + 1)⁻¹ * ((c₂ - c₁ : ℕ) : ℝ≥0∞) := by
     rw [← ENNReal.mul_sub]
     congr 1
-    exact (Nat.cast_sub hle).symm
+    exact (ENNReal.natCast_sub hle).symm
   rw [hsub, div_eq_mul_inv, mul_comm]
 
 /-- **Sharpness of the hybrid sum for state-separating handlers.**
@@ -288,8 +292,7 @@ theorem result : ∀ n N : ℕ, ∀ k : ℕ → ℕ,
     show (handler (cum 0) N).advantage none (handler (cum n) N) none
         (liftM ((Unit →ₒ Bool).query ())) =
       ∑ i ∈ Finset.range n, (k i : ℝ≥0∞) / ((N : ℝ≥0∞) + 1)
-    rw [h0] at h ⊢
-    rw [h, Finset.sum_div, ← Nat.cast_sum]
+    rw [h0, h, Finset.sum_div, ← Nat.cast_sum]
 
 end Contribution
 
