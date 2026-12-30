@@ -226,15 +226,16 @@ private lemma advantage_query_eq (N c₁ c₂ : ℕ) (h₁ : c₁ ≤ N + 1)
     hprob c₂ h₂, hF]
   simp only [id, Bool.false_eq_true, ite_true, ite_false, mul_one, mul_zero,
     add_zero]
-  rw [absDiff_of_le' (by gcongr)]
+  have hle' : ((N : ℝ≥0∞) + 1)⁻¹ * (c₁ : ℝ≥0∞) ≤
+      ((N : ℝ≥0∞) + 1)⁻¹ * (c₂ : ℝ≥0∞) :=
+    mul_le_mul_of_nonneg_left (by exact_mod_cast hle) zero_le
+  rw [absDiff_of_le' hle']
   have hsub : (((N : ℝ≥0∞) + 1)⁻¹ * c₂ - ((N : ℝ≥0∞) + 1)⁻¹ * c₁ : ℝ≥0∞) =
       ((N : ℝ≥0∞) + 1)⁻¹ * ((c₂ - c₁ : ℕ) : ℝ≥0∞) := by
     rw [← ENNReal.mul_sub]
     congr 1
     exact (ENNReal.natCast_sub c₂ c₁).symm
   rw [hsub, div_eq_mul_inv, mul_comm]
-  intro _ _
-  simp
 
 /-- **Sharpness of the hybrid sum for state-separating handlers.**
 For every profile `k` of step sizes with `∑ i < n, k i ≤ N + 1` there is a
