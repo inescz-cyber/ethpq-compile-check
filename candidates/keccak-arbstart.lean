@@ -166,7 +166,7 @@ theorem inj_le (h : Hasher256) (L : Nat) (hL : h.pending.size + L ≤ 271) :
         (absorb1 h m2 (by omega) (by omega)).1] at hs
       have hblock := keccakF_injective hs
       by_cases hj136 : j < 136
-      · exact absorbBlock_eq_bytes hblock j hj136
+      · simpa using absorbBlock_eq_bytes hblock j hj136
       · have hp := congrArg Hasher256.pending heq
         rw [(absorb1 h m1 (by omega) (by omega)).2,
           (absorb1 h m2 (by omega) (by omega)).2] at hp
@@ -227,7 +227,9 @@ theorem two_block_iff (h : Hasher256) (hp : h.pending.size < 136) (L : Nat)
       intro i hi
       rw [absorbBlock_getD _ _ _ _ hi, absorbBlock_getD _ _ _ _ hi]
       by_cases hi17 : i < 17
-      · rw [if_pos hi17, if_pos hi17, hb2, laneAt_blockOf _ i hi17,
+      · rw [if_pos hi17, if_pos hi17]
+        simp only [Nat.zero_add]
+        rw [hb2, laneAt_blockOf _ i hi17,
           ← UInt64.xor_assoc, UInt64.xor_self, UInt64.zero_xor]
       · rw [if_neg hi17, if_neg hi17]
         have hcap_i := congrFun hcap ⟨i - 17, by omega⟩
@@ -276,6 +278,7 @@ theorem two_block_iff (h : Hasher256) (hp : h.pending.size < 136) (L : Nat)
         (a := h.pending ++ m.extract 0 (136 - h.pending.size))
         (b := h.pending ++ m) (s := 0) (t := 0) (fun j hj => by
           have hj136 : j < 136 := hj
+          simp only [Nat.zero_add]
           by_cases hjp : j < h.pending.size
           · rw [byte_append_left _ _ hjp, byte_append_left _ _ hjp]
           · have e1 : byteAtOrZero (h.pending ++ m.extract 0 (136 - h.pending.size)) j
@@ -360,13 +363,11 @@ theorem cap_not_inj (h : Hasher256) (hp : h.pending.size ≤ 71) : ¬ CapInj h :
     have h8 : Fintype.card UInt8 = 256 := by
       rw [← FinEnum.card_eq_fintypeCard, FinEnum.card_UInt8]
     rw [Fintype.card_fun, Fintype.card_fin, h8,
-      show (256 : Nat) = 2 ^ 8 by norm_num, ← pow_mul]
-    norm_num
+      show (256 : Nat) = 2 ^ 8 by decide, ← pow_mul]
   have hcod : Fintype.card (Fin 8 → UInt64) = 2 ^ 512 := by
     have h64 : Fintype.card UInt64 = 2 ^ 64 := by
       rw [← FinEnum.card_eq_fintypeCard, FinEnum.card_UInt64]
     rw [Fintype.card_fun, Fintype.card_fin, h64, ← pow_mul]
-    norm_num
   rw [hdom, hcod] at hcard
   have : (2 : Nat) ^ 512 < 2 ^ 520 :=
     Nat.pow_lt_pow_right (by decide) (by decide)
