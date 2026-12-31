@@ -198,7 +198,8 @@ theorem idx_spec (a : B) :
   cases h0 : a 0 <;> cases h1 : a 1 <;> cases h2 : a 2 <;>
     cases h3 : a 3 <;> cases h4 : a 4 <;>
     rw [ha, h0, h1, h2, h3, h4] <;>
-    constructor <;> [omega; funext i; rcases fin5 i with rfl|rfl|rfl|rfl|rfl <;> rfl]
+    refine ⟨by omega, ?_⟩
+    funext i; rcases fin5 i with rfl|rfl|rfl|rfl|rfl <;> rfl
 def enc7 (p : P) : Fin 7 -> Bool :=
   fun i => (idx p.1 + 11 * idx p.2).testBit i.val
 def dec7 (c : Fin 7 -> Bool) : P :=
@@ -231,15 +232,9 @@ theorem lin2 : Lin2 := by
       intro p
       have e : enc2 f (fun i => p.1 i ^^ d.1 i, fun i => p.2 i ^^ d.2 i)
           = enc2 f p := by
-        rw [enc2_xor]
+        rw [enc2_xor, hd]
         funext t
-        have ht := congrFun hd t
-        unfold enc2 at ht
-        show (enc (fun t => (f t).1) p.1 t ^^ enc (fun t => (f t).2) p.2 t)
-            ^^ (enc (fun t => (f t).1) d.1 t ^^ enc (fun t => (f t).2) d.2 t)
-          = enc (fun t => (f t).1) p.1 t ^^ enc (fun t => (f t).2) p.2 t
-        rw [ht]
-        cases enc (fun t => (f t).1) p.1 t <;> cases enc (fun t => (f t).2) p.2 t <;> rfl
+        cases enc2 f p t <;> rfl
       rw [← hψ _, ← hψ p, e]
     have comp : ∀ (u : B) (du : B),
         (∀ a : B, wt (fun i => a i ^^ du i) = wt a) -> du = fun _ => false := by
