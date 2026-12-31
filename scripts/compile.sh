@@ -31,7 +31,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "wave2-ve-wots-final4" ] && CANDIDATE="ve-wots-final4" # ve wots ronde4 final4 alias
 [ "$CANDIDATE" = "wave2-ve-wots-lane27" ] && CANDIDATE="ve-valid-witness-probe" # ve valid-witness probe alias
 [ "$CANDIDATE" = "pqs-rway-spike" ] && CANDIDATE="pqs-warm-cache-fill" # pqs warm-cache fill alias
-[ "$CANDIDATE" = "l099-b512" ] && CANDIDATE="keccak-jointreadout" # keccak jointreadout alias
+[ "$CANDIDATE" = "l099-b512" ] && CANDIDATE="ve-sortdedup-stub" # pqs predmapm alias
 [ "$CANDIDATE" = "predmapm-5924" ] && CANDIDATE="pqs-predmapm" # pqs predmapm alias
 [ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="ve-sortdedup-stable" # ve-sortdedup-stable temp alias
 EXPECT="${2:-auto}"
