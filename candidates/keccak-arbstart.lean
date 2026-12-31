@@ -427,6 +427,7 @@ theorem keccakF_eq_rounds24 (A : State) : keccakF A = rounds24 A := by
   simp [keccakF, keccakF.roundsFrom_eq, ROUNDS, rounds24]
 
 set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 0 in
 theorem witness_nodup : (List.ofFn (fun i : Fin 256 =>
     cap (rounds24 (absorbBlock 136 State.zero
       (laneAt (zeros 135 ++ ⟨#[UInt8.ofNat i.val]⟩)) 0)))).Nodup := by decide
