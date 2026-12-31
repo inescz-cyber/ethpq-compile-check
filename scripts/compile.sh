@@ -31,7 +31,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "wave2-ve-wots-final4" ] && CANDIDATE="ve-wots-final4" # ve wots ronde4 final4 alias
 [ "$CANDIDATE" = "wave2-ve-wots-lane27" ] && CANDIDATE="ve-valid-witness-probe" # ve valid-witness probe alias
 [ "$CANDIDATE" = "pqs-rway-spike" ] && CANDIDATE="pqs-warm-cache-fill" # pqs warm-cache fill alias
-[ "$CANDIDATE" = "l099-b512" ] && CANDIDATE="ve-sortdedup-stub" # pqs predmapm alias
+[ "$CANDIDATE" = "l099-b512" ] && CANDIDATE="keccak-arbstart" # keccak arbstart alias
 [ "$CANDIDATE" = "predmapm-5924" ] && CANDIDATE="pqs-predmapm" # pqs predmapm alias
 [ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="ve-sortdedup-stable" # ve-sortdedup-stable temp alias
 EXPECT="${2:-auto}"
@@ -85,6 +85,14 @@ if [ "$CANDIDATE" = "pqtheory-specialization-sharp" ]; then
     (cd /tmp/arklib-pin && timeout 900 lake env lean --trust=0 "$OLDPWD/candidates/${CANDIDATE}.lean") >>"$LOG" 2>&1
     CODE=$?
     echo "--- candidate exit=$CODE" | tee -a "$LOG"
+  fi
+elif [ "$CANDIDATE" = "keccak-arbstart" ]; then
+  echo "=== build VCVio.OracleComp.QueryTracking.Iter" | tee -a "$LOG"
+  timeout 3600 lake build EthLib.Cryptography.Proofs.Hash.Keccak.Hasher EthLib.Cryptography.Proofs.Hash.Keccak.Permutation EthLib.Cryptography.Proofs.Hash.Keccak.Lanes >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- arbstart-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
 elif [ "$CANDIDATE" = "ve-sortdedup-stub" ]; then
   echo "=== build VCVio.OracleComp.QueryTracking.Iter" | tee -a "$LOG"
