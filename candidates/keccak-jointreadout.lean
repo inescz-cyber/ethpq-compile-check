@@ -335,15 +335,21 @@ theorem att2 : Att2 := by
   unfold dec7 enc7
   have hn : idx p.1 + 11 * idx p.2 < 128 := by omega
   have hbits := bits7 (idx p.1 + 11 * idx p.2) hn
-  simp only [] 
-  rw [show bt ((idx p.1 + 11 * idx p.2).testBit 0)
+  show (rows.getD ((bt ((idx p.1 + 11 * idx p.2).testBit 0)
       + 2 * bt ((idx p.1 + 11 * idx p.2).testBit 1)
       + 4 * bt ((idx p.1 + 11 * idx p.2).testBit 2)
       + 8 * bt ((idx p.1 + 11 * idx p.2).testBit 3)
       + 16 * bt ((idx p.1 + 11 * idx p.2).testBit 4)
       + 32 * bt ((idx p.1 + 11 * idx p.2).testBit 5)
-      + 64 * bt ((idx p.1 + 11 * idx p.2).testBit 6)
-      = idx p.1 + 11 * idx p.2 from hbits]
+      + 64 * bt ((idx p.1 + 11 * idx p.2).testBit 6)) % 11) (fun _ => false),
+    rows.getD ((bt ((idx p.1 + 11 * idx p.2).testBit 0)
+      + 2 * bt ((idx p.1 + 11 * idx p.2).testBit 1)
+      + 4 * bt ((idx p.1 + 11 * idx p.2).testBit 2)
+      + 8 * bt ((idx p.1 + 11 * idx p.2).testBit 3)
+      + 16 * bt ((idx p.1 + 11 * idx p.2).testBit 4)
+      + 32 * bt ((idx p.1 + 11 * idx p.2).testBit 5)
+      + 64 * bt ((idx p.1 + 11 * idx p.2).testBit 6)) / 11) (fun _ => false)) = wt2 p
+  rw [hbits]
   have hm : (idx p.1 + 11 * idx p.2) % 11 = idx p.1 := by omega
   have hd : (idx p.1 + 11 * idx p.2) / 11 = idx p.2 := by omega
   rw [hm, hd, hr1, hr2]
