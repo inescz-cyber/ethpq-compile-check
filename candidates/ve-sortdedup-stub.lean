@@ -225,7 +225,7 @@ theorem mergeSort_of_pairwise_lt (l : List α) :
     obtain ⟨j, hj, hjeq⟩ := List.mem_iff_getElem.mp hmem
     have hkj : key (l[j]'hj) = key (l[i]'hi2) := by rw [hjeq]; exact hki
     have hij : j = i :=
-      (List.Nodup.getElem_inj_iff hnodup).mp (by simpa using hkj)
+      (List.Nodup.getElem_inj_iff hnodup).mp (by rw [List.getElem_map, List.getElem_map]; exact hkj)
     subst hij; exact hjeq.symm
 
 theorem dedup_first_aux : ∀ (n : Nat) (s : List α), s.length ≤ n →
