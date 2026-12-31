@@ -157,7 +157,7 @@ theorem out_mem (l : List α) (x : α) : x ∈ sortDedup key l → x ∈ l := fu
 
 theorem out_key_mem (l : List α) (x : α) : x ∈ l →
     ∃ y ∈ sortDedup key l, key y = key x :=
-  dedup_key_mem key _ x (List.mem_mergeSort.mpr ·)
+  fun hx => dedup_key_mem key _ x (List.mem_mergeSort.mpr hx)
 
 theorem dedup_of_pairwise_lt_aux : ∀ (n : Nat) (l : List α), l.length ≤ n →
     List.Pairwise (fun a b => key a < key b) l →
@@ -190,7 +190,7 @@ theorem mergeSort_of_pairwise_lt (l : List α) :
     List.Pairwise (fun a b => key a < key b) l →
     l.mergeSort (fun a b => decide (key a ≤ key b)) = l := by
   intro hpair
-  have hperm : (l.mergeSort fun a b => decide (key a ≤ key b)) ~ l :=
+  have hperm : List.Perm (l.mergeSort fun a b => decide (key a ≤ key b)) l :=
     List.mergeSort_perm l _
   have hsorted : List.Pairwise (fun a b => key a ≤ key b)
       (l.mergeSort fun a b => decide (key a ≤ key b)) := sorted_pairwise key l
@@ -201,7 +201,7 @@ theorem mergeSort_of_pairwise_lt (l : List α) :
   have hnodup : (l.map key).Nodup := by
     have h := hpair.map key (fun a b hab => hab)
     exact h.imp (fun {a b} hab hEq => by subst hEq; exact List.lt_irrefl a hab)
-  have hmap_perm : ((l.mergeSort fun a b => decide (key a ≤ key b)).map key) ~ (l.map key) :=
+  have hmap_perm : List.Perm ((l.mergeSort fun a b => decide (key a ≤ key b)).map key) (l.map key) :=
     hperm.map key
   have hmap_sorted1 : List.Pairwise (fun a b : List UInt8 => a ≤ b)
       ((l.mergeSort fun a b => decide (key a ≤ key b)).map key) := by
@@ -331,7 +331,7 @@ theorem result (l : List α) :
       · rintro ⟨x, hx, rfl⟩; exact ⟨x, out_mem key l x hx, rfl⟩
       · rintro ⟨x, hx, rfl⟩
         obtain ⟨y, hy, hky⟩ := out_key_mem key l x hx
-        exact ⟨y, hy, hky.symm⟩
+        exact ⟨y, hy, hky⟩
     have hcard : ((sortDedup key l).map key).toFinset = ((l.map key).dedup).toFinset := by
       ext k; simp [hmem k]
     have h1 : ((sortDedup key l).map key).length =
@@ -339,7 +339,7 @@ theorem result (l : List α) :
       (List.toFinset_card_of_nodup hnodup).symm
     have h2 : ((l.map key).dedup).length = ((l.map key).dedup).toFinset.card :=
       (List.toFinset_card_of_nodup (List.nodup_dedup _)).symm
-    rw [← List.length_map key (sortDedup key l), h1, hcard, ← h2]
+    rw [← List.length_map, h1, hcard, ← h2]
   · intro x hx
     exact dedup_first key _ (sorted_pairwise key l) x hx
 end Contribution
