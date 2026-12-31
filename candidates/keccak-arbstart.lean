@@ -19,6 +19,7 @@ set_option linter.unusedSimpArgs false
 set_option linter.unusedTactic false
 set_option linter.unreachableTactic false
 set_option linter.unusedVariables false
+set_option exponentiation.threshold 1024
 
 /-- Capacity lanes 17..24 of a state. -/
 def cap (S : State) : Fin 8 → UInt64 := fun i => S.getD (17 + i.val)
@@ -47,11 +48,11 @@ theorem byte_ext {a b : ByteArray} (hsize : a.size = b.size)
 
 theorem byte_append_left (a b : ByteArray) {i : Nat} (hi : i < a.size) :
     byteAtOrZero (a ++ b) i = byteAtOrZero a i := by
-  rw [byteAtOrZero_append, if_pos hi]
+  rw [byteAtOrZero_append, ite_eq_left hi]
 
 theorem byte_append_right (a b : ByteArray) (i : Nat) :
     byteAtOrZero (a ++ b) (a.size + i) = byteAtOrZero b i := by
-  rw [byteAtOrZero_append, if_neg (by omega), Nat.add_sub_cancel_left]
+  rw [byteAtOrZero_append, ite_eq_right (by omega), Nat.add_sub_cancel_left]
 
 theorem hasher_ext {a b : Hasher256} (hs : a.state = b.state)
     (hp : a.pending = b.pending) : a = b := by
@@ -118,7 +119,7 @@ theorem absorbBlock_eq_bytes {S : State} {b1 b2 : ByteArray} {s : Nat}
   have hlane : laneAt b1 (s + 8 * (j / 8)) = laneAt b2 (s + 8 * (j / 8)) := by
     have hg := congrArg (fun T : State => T.getD (j / 8)) h
     rw [absorbBlock_getD _ _ _ _ (by omega), absorbBlock_getD _ _ _ _ (by omega),
-      if_pos hi, if_pos hi] at hg
+      ite_eq_left hi, ite_eq_left hi] at hg
     exact xor_cancel_left _ _ _ hg
   have hb := byte_of_lane b1 b2 (s + 8 * (j / 8)) hlane (j % 8) (Nat.mod_lt _ (by decide))
   rwa [show s + 8 * (j / 8) + j % 8 = s + j by omega] at hb
@@ -126,7 +127,7 @@ theorem absorbBlock_eq_bytes {S : State} {b1 b2 : ByteArray} {s : Nat}
 theorem byte_pending_extract {b : ByteArray} {k j : Nat}
     (hj : k + j < b.size) :
     byteAtOrZero (b.extract k b.size) j = byteAtOrZero b (k + j) := by
-  rw [byteAtOrZero_extract, if_pos (by simp; omega)]
+  rw [byteAtOrZero_extract, ite_eq_left (by simp; omega)]
 
 def blockOf (v : Nat → UInt64) : ByteArray :=
   ⟨(lanesBytes ((List.range 17).map v).toArray).toArray⟩
@@ -227,11 +228,11 @@ theorem two_block_iff (h : Hasher256) (hp : h.pending.size < 136) (L : Nat)
       intro i hi
       rw [absorbBlock_getD _ _ _ _ hi, absorbBlock_getD _ _ _ _ hi]
       by_cases hi17 : i < 17
-      · rw [if_pos hi17, if_pos hi17]
+      · rw [ite_eq_left hi17, ite_eq_left hi17]
         simp only [Nat.zero_add]
         rw [hb2, laneAt_blockOf (fun i => S2.getD i ^^^ (S1.getD i ^^^ laneAt b1 (8 * i))) i hi17,
           ← UInt64.xor_assoc, UInt64.xor_self, UInt64.zero_xor]
-      · rw [if_neg hi17, if_neg hi17]
+      · rw [ite_eq_right hi17, ite_eq_right hi17]
         have hcap_i := congrFun hcap ⟨i - 17, by omega⟩
         simp only [cap, show 17 + (i - 17) = i by omega] at hcap_i
         simp only [UInt64.xor_zero]
@@ -283,11 +284,11 @@ theorem two_block_iff (h : Hasher256) (hp : h.pending.size < 136) (L : Nat)
           · rw [byte_append_left _ _ hjp, byte_append_left _ _ hjp]
           · have e1 : byteAtOrZero (h.pending ++ m.extract 0 (136 - h.pending.size)) j
                 = byteAtOrZero m (j - h.pending.size) := by
-              rw [byteAtOrZero_append, if_neg hjp, byteAtOrZero_extract,
-                if_pos (by simp [hm]; omega), Nat.zero_add]
+              rw [byteAtOrZero_append, ite_eq_right hjp, byteAtOrZero_extract,
+                ite_eq_left (by simp [hm]; omega), Nat.zero_add]
             have e2 : byteAtOrZero (h.pending ++ m) j
                 = byteAtOrZero m (j - h.pending.size) := by
-              rw [byteAtOrZero_append, if_neg hjp]
+              rw [byteAtOrZero_append, ite_eq_right hjp]
             rw [e1, e2])
       exact hcong
     have hstate := congrArg Hasher256.state heq
@@ -299,7 +300,7 @@ theorem two_block_iff (h : Hasher256) (hp : h.pending.size < 136) (L : Nat)
       funext i
       have hg := congrArg (fun T : State => T.getD (17 + i.val)) hblock
       rw [absorbBlock_getD _ _ _ _ (by omega), absorbBlock_getD _ _ _ _ (by omega),
-        if_neg (by omega), if_neg (by omega)] at hg
+        ite_eq_right (by omega), ite_eq_right (by omega)] at hg
       simpa [cap] using hg
     have hxeq : x1 = x2 := hcap x1 x2 hx1 hx2 hcap_eq
     have hS : (h.absorb x1).state = (h.absorb x2).state := by rw [hxeq]
@@ -309,9 +310,9 @@ theorem two_block_iff (h : Hasher256) (hp : h.pending.size < 136) (L : Nat)
     rw [hs1] at hj
     by_cases hq : h.pending.size + j < 136
     · have e1 : byteAtOrZero x1 j = byteAtOrZero m1 j := by
-        rw [hx1def, byteAtOrZero_extract, if_pos (by simp [hs1]; omega), Nat.zero_add]
+        rw [hx1def, byteAtOrZero_extract, ite_eq_left (by simp [hs1]; omega), Nat.zero_add]
       have e2 : byteAtOrZero x2 j = byteAtOrZero m2 j := by
-        rw [hx2def, byteAtOrZero_extract, if_pos (by simp [hs2]; omega), Nat.zero_add]
+        rw [hx2def, byteAtOrZero_extract, ite_eq_left (by simp [hs2]; omega), Nat.zero_add]
       rw [← e1, ← e2, hxeq]
     · by_cases hq2 : h.pending.size + j < 272
       · have hb := absorbBlock_eq_bytes hblock (h.pending.size + j - 136) (by omega)
@@ -420,20 +421,8 @@ theorem result :
   · intro h hp
     exact cap_not_inj _ hp
 
-def rounds24 (A : State) : State :=
-  EthLib.Cryptography.Hash.Keccak.round ⟨23, by decide⟩ (EthLib.Cryptography.Hash.Keccak.round ⟨22, by decide⟩ (EthLib.Cryptography.Hash.Keccak.round ⟨21, by decide⟩ (EthLib.Cryptography.Hash.Keccak.round ⟨20, by decide⟩ (EthLib.Cryptography.Hash.Keccak.round ⟨19, by decide⟩ (EthLib.Cryptography.Hash.Keccak.round ⟨18, by decide⟩ (EthLib.Cryptography.Hash.Keccak.round ⟨17, by decide⟩ (EthLib.Cryptography.Hash.Keccak.round ⟨16, by decide⟩ (EthLib.Cryptography.Hash.Keccak.round ⟨15, by decide⟩ (EthLib.Cryptography.Hash.Keccak.round ⟨14, by decide⟩ (EthLib.Cryptography.Hash.Keccak.round ⟨13, by decide⟩ (EthLib.Cryptography.Hash.Keccak.round ⟨12, by decide⟩ (EthLib.Cryptography.Hash.Keccak.round ⟨11, by decide⟩ (EthLib.Cryptography.Hash.Keccak.round ⟨10, by decide⟩ (EthLib.Cryptography.Hash.Keccak.round ⟨9, by decide⟩ (EthLib.Cryptography.Hash.Keccak.round ⟨8, by decide⟩ (EthLib.Cryptography.Hash.Keccak.round ⟨7, by decide⟩ (EthLib.Cryptography.Hash.Keccak.round ⟨6, by decide⟩ (EthLib.Cryptography.Hash.Keccak.round ⟨5, by decide⟩ (EthLib.Cryptography.Hash.Keccak.round ⟨4, by decide⟩ (EthLib.Cryptography.Hash.Keccak.round ⟨3, by decide⟩ (EthLib.Cryptography.Hash.Keccak.round ⟨2, by decide⟩ (EthLib.Cryptography.Hash.Keccak.round ⟨1, by decide⟩ (EthLib.Cryptography.Hash.Keccak.round ⟨0, by decide⟩ (A))))))))))))))))))))))))
-
-theorem keccakF_eq_rounds24 (A : State) : keccakF A = rounds24 A := by
-  simp [keccakF, keccakF.roundsFrom_eq, ROUNDS, rounds24]
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem witness_nodup : (List.ofFn (fun i : Fin 256 =>
-    cap (rounds24 (absorbBlock 136 State.zero
-      (laneAt (zeros 135 ++ ⟨#[UInt8.ofNat i.val]⟩)) 0)))).Nodup := by decide
-
-
 end Contribution
+
 
 #print axioms Contribution.result
 
