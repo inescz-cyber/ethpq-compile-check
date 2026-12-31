@@ -420,6 +420,35 @@ theorem result :
   · intro h hp
     exact cap_not_inj _ hp
 
+theorem witness_cap : CapInj ⟨State.zero, zeros 135⟩ := by
+  intro x1 x2 hx1 hx2 hcap
+  have hs1 : x1.size = 1 := by simpa [zeros_size] using hx1
+  have hs2 : x2.size = 1 := by simpa [zeros_size] using hx2
+  have key : ∀ b1 b2 : UInt8,
+      cap ((⟨State.zero, zeros 135⟩ : Hasher256).absorb ⟨#[b1]⟩).state
+        = cap ((⟨State.zero, zeros 135⟩ : Hasher256).absorb ⟨#[b2]⟩).state
+      → b1 = b2 := by decide
+  have hbyte : byteAtOrZero x1 0 = byteAtOrZero x2 0 := by
+    apply key
+    have e1 : x1 = ⟨#[byteAtOrZero x1 0]⟩ := by
+      apply byte_ext (by simp [hs1])
+      intro i hi
+      interval_cases i
+      simp [byteAtOrZero, hs1]
+    have e2 : x2 = ⟨#[byteAtOrZero x2 0]⟩ := by
+      apply byte_ext (by simp [hs2])
+      intro i hi
+      interval_cases i
+      simp [byteAtOrZero, hs2]
+    rw [← e1, ← e2]
+    exact hcap
+  apply byte_ext (by rw [hs1, hs2])
+  intro i hi
+  rw [hs1] at hi
+  interval_cases i
+  exact hbyte
+
+
 end Contribution
 
 #print axioms Contribution.result
