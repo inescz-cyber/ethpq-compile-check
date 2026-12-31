@@ -65,9 +65,7 @@ theorem absorb0 (h : Hasher256) (m : ByteArray)
     (hT : h.pending.size + m.size < 136) :
     (h.absorb m).state = h.state
     ∧ (h.absorb m).pending = (h.pending ++ m).extract 0 (h.pending ++ m).size := by
-  have hc : (h.pending ++ m).size / RATE_256 = 0 := by
-    rw [ByteArray.size_append]
-    exact Nat.div_eq_of_lt (by unfold RATE_256; omega)
+  have hc : (h.pending.size + m.size) / 136 = 0 := by omega
   constructor <;> simp [Hasher256.absorb, hc, Internal.absorbBlocks, RATE_256]
 
 theorem absorb1 (h : Hasher256) (m : ByteArray)
@@ -76,8 +74,7 @@ theorem absorb1 (h : Hasher256) (m : ByteArray)
       = keccakF (absorbBlock 136 h.state (laneAt (h.pending ++ m)) 0)
     ∧ (h.absorb m).pending
       = (h.pending ++ m).extract 136 (h.pending ++ m).size := by
-  have hc : (h.pending ++ m).size / RATE_256 = 1 := by
-    rw [ByteArray.size_append]; unfold RATE_256; omega
+  have hc : (h.pending.size + m.size) / 136 = 1 := by omega
   constructor <;> simp [Hasher256.absorb, hc, Internal.absorbBlocks, RATE_256]
 
 theorem absorb2 (h : Hasher256) (m : ByteArray)
@@ -88,8 +85,7 @@ theorem absorb2 (h : Hasher256) (m : ByteArray)
           (laneAt (h.pending ++ m)) 136)
     ∧ (h.absorb m).pending
       = (h.pending ++ m).extract 272 (h.pending ++ m).size := by
-  have hc : (h.pending ++ m).size / RATE_256 = 2 := by
-    rw [ByteArray.size_append]; unfold RATE_256; omega
+  have hc : (h.pending.size + m.size) / 136 = 2 := by omega
   constructor <;> simp [Hasher256.absorb, hc, Internal.absorbBlocks, RATE_256]
 
 theorem absorbBlock_getD (S : State) (read : Nat → UInt64) (start i : Nat)
@@ -170,8 +166,7 @@ theorem inj_le (h : Hasher256) (L : Nat) (hL : h.pending.size + L ≤ 271) :
         (absorb1 h m2 (by omega) (by omega)).1] at hs
       have hblock := keccakF_injective hs
       by_cases hj136 : j < 136
-      · have := absorbBlock_eq_bytes hblock j hj136
-        rwa [Nat.zero_add, Nat.zero_add] at this
+      · exact absorbBlock_eq_bytes hblock j hj136
       · have hp := congrArg Hasher256.pending heq
         rw [(absorb1 h m1 (by omega) (by omega)).2,
           (absorb1 h m2 (by omega) (by omega)).2] at hp
@@ -207,7 +202,7 @@ theorem two_block_iff (h : Hasher256) (hp : h.pending.size < 136) (L : Nat)
     have habsorb : ∀ (x b : ByteArray), x.size = 136 - h.pending.size → b.size = 136 →
         h.absorb (x ++ b ++ t) = ((h.absorb x).absorb b).absorb t := by
       intro x b hx hb
-      rw [← absorb_absorb h x (b ++ t), ← absorb_absorb (h.absorb x) b t]
+      rw [← absorb_absorb h (x ++ b) t, ← absorb_absorb h x b]
     have hmid : ∀ (x b : ByteArray), x.size = 136 - h.pending.size → b.size = 136 →
         (h.absorb x).absorb b
           = ⟨keccakF (absorbBlock 136 (h.absorb x).state (laneAt b) 0),
@@ -232,14 +227,14 @@ theorem two_block_iff (h : Hasher256) (hp : h.pending.size < 136) (L : Nat)
       intro i hi
       rw [absorbBlock_getD _ _ _ _ hi, absorbBlock_getD _ _ _ _ hi]
       by_cases hi17 : i < 17
-      · rw [if_pos hi17, if_pos hi17, Nat.zero_add, Nat.zero_add,
-          hb2, laneAt_blockOf _ i hi17]
-        simp [UInt64.xor_assoc]
+      · rw [if_pos hi17, if_pos hi17, hb2, laneAt_blockOf _ i hi17,
+          ← UInt64.xor_assoc, UInt64.xor_self, UInt64.zero_xor]
       · rw [if_neg hi17, if_neg hi17]
         have hcap_i := congrFun hcap ⟨i - 17, by omega⟩
         simp only [cap, show 17 + (i - 17) = i by omega] at hcap_i
-        rw [hS1, hS2] at hcap_i
-        simp [hcap_i]
+        simp only [UInt64.xor_zero]
+        rw [hS1, hS2]
+        exact hcap_i
     have heq : h.absorb (x1 ++ b1 ++ t) = h.absorb (x2 ++ b2 ++ t) := by
       rw [habsorb x1 b1 hx1 (blockOf_size _), habsorb x2 b2 hx2 (blockOf_size _),
         hmid x1 b1 hx1 (blockOf_size _), hmid x2 b2 hx2 (blockOf_size _),
@@ -249,9 +244,13 @@ theorem two_block_iff (h : Hasher256) (hp : h.pending.size < 136) (L : Nat)
     apply byte_ext (by rw [hx1, hx2])
     intro j hj
     have e1 : byteAtOrZero (x1 ++ b1 ++ t) j = byteAtOrZero x1 j :=
-      byte_append_left _ _ hj
+      (byte_append_left (x1 ++ b1) t
+        (by simp [ByteArray.size_append, hx1, blockOf_size]; omega)).trans
+        (byte_append_left x1 b1 hj)
     have e2 : byteAtOrZero (x2 ++ b2 ++ t) j = byteAtOrZero x2 j :=
-      byte_append_left _ _ (by rw [hx2, ← hx1]; exact hj)
+      (byte_append_left (x2 ++ b2) t
+        (by simp [ByteArray.size_append, hx2, blockOf_size]; omega)).trans
+        (byte_append_left x2 b2 (by rw [hx2, ← hx1]; exact hj))
     rw [← e1, ← e2, hm]
   · -- Recovery: capacity injectivity recovers both blocks and the tail.
     intro hcap m1 m2 hs1 hs2 heq
@@ -276,7 +275,7 @@ theorem two_block_iff (h : Hasher256) (hp : h.pending.size < 136) (L : Nat)
       have hcong := absorbBlock_congr lanes_rate h.state
         (a := h.pending ++ m.extract 0 (136 - h.pending.size))
         (b := h.pending ++ m) (s := 0) (t := 0) (fun j hj => by
-          rw [Nat.zero_add, Nat.zero_add]
+          have hj136 : j < 136 := hj
           by_cases hjp : j < h.pending.size
           · rw [byte_append_left _ _ hjp, byte_append_left _ _ hjp]
           · have e1 : byteAtOrZero (h.pending ++ m.extract 0 (136 - h.pending.size)) j
@@ -339,7 +338,7 @@ theorem cap_not_inj (h : Hasher256) (hp : h.pending.size ≤ 71) : ¬ CapInj h :
   have hn65 : 65 ≤ n := by omega
   -- Embed 65 free bytes into a first-block completion, rest zero.
   set xOf : (Fin 65 → UInt8) → ByteArray := fun f =>
-    ⟨((List.ofFn f) ++ List.replicate (n - 65) 0).toArray⟩ with hxOf
+    ⟨Array.ofFn f ++ Array.replicate (n - 65) 0⟩ with hxOf
   have hxOf_size : ∀ f, (xOf f).size = n := by
     intro f
     simp [hxOf]
@@ -347,8 +346,9 @@ theorem cap_not_inj (h : Hasher256) (hp : h.pending.size ≤ 71) : ¬ CapInj h :
   have hxOf_byte : ∀ (f : Fin 65 → UInt8) (i : Fin 65),
       byteAtOrZero (xOf f) i.val = f i := by
     intro f i
-    rw [hxOf, byteAtOrZero_mk]
-    simp [List.getD_eq_getElem?_getD, i.isLt]
+    simp only [hxOf, EthLib.Base.byteAtOrZero_eq_getD, Array.getD_eq_getD_getElem?,
+      Array.getElem?_append_left (show i.val < (Array.ofFn f).size by simp [i.isLt]),
+      Array.getElem?_ofFn, i.isLt, ↓reduceDIte, Option.getD_some]
   have hinj : Function.Injective
       (fun f : Fin 65 → UInt8 => cap (h.absorb (xOf f)).state) := by
     intro f g hfg
@@ -357,12 +357,15 @@ theorem cap_not_inj (h : Hasher256) (hp : h.pending.size ≤ 71) : ¬ CapInj h :
     rw [← hxOf_byte f i, ← hxOf_byte g i, hx]
   have hcard := Fintype.card_le_of_injective _ hinj
   have hdom : Fintype.card (Fin 65 → UInt8) = 2 ^ 520 := by
-    rw [Fintype.card_fun, Fintype.card_fin]
-    norm_num [Fintype.card_uint8]
+    have h8 : Fintype.card UInt8 = 256 := by
+      rw [← FinEnum.card_eq_fintypeCard, FinEnum.card_UInt8]
+    rw [Fintype.card_fun, Fintype.card_fin, h8,
+      show (256 : Nat) = 2 ^ 8 by norm_num, ← pow_mul]
+    norm_num
   have hcod : Fintype.card (Fin 8 → UInt64) = 2 ^ 512 := by
     have h64 : Fintype.card UInt64 = 2 ^ 64 := by
       rw [← FinEnum.card_eq_fintypeCard, FinEnum.card_UInt64]
-    rw [Fintype.card_fun, Fintype.card_fin, h64]
+    rw [Fintype.card_fun, Fintype.card_fin, h64, ← pow_mul]
     norm_num
   rw [hdom, hcod] at hcard
   have : (2 : Nat) ^ 512 < 2 ^ 520 :=
