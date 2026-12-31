@@ -195,11 +195,14 @@ theorem idx_spec (a : B) :
   have ha : a = fun i => [a 0, a 1, a 2, a 3, a 4].getD i.val false := by
     funext i
     rcases fin5 i with rfl | rfl | rfl | rfl | rfl <;> rfl
-  cases h0 : a 0 <;> cases h1 : a 1 <;> cases h2 : a 2 <;>
-    cases h3 : a 3 <;> cases h4 : a 4 <;>
-    rw [ha, h0, h1, h2, h3, h4] <;>
-    refine ⟨by omega, ?_⟩
-    funext i; rcases fin5 i with rfl|rfl|rfl|rfl|rfl <;> rfl
+  constructor
+  · cases h0 : a 0 <;> cases h1 : a 1 <;> cases h2 : a 2 <;>
+      cases h3 : a 3 <;> cases h4 : a 4 <;>
+      rw [ha, h0, h1, h2, h3, h4] <;> decide
+  · cases h0 : a 0 <;> cases h1 : a 1 <;> cases h2 : a 2 <;>
+      cases h3 : a 3 <;> cases h4 : a 4 <;>
+      rw [ha, h0, h1, h2, h3, h4] <;>
+      funext i <;> rcases fin5 i with rfl|rfl|rfl|rfl|rfl <;> rfl
 def enc7 (p : P) : Fin 7 -> Bool :=
   fun i => (idx p.1 + 11 * idx p.2).testBit i.val
 def dec7 (c : Fin 7 -> Bool) : P :=
