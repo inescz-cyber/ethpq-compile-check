@@ -229,7 +229,7 @@ theorem two_block_iff (h : Hasher256) (hp : h.pending.size < 136) (L : Nat)
       by_cases hi17 : i < 17
       · rw [if_pos hi17, if_pos hi17]
         simp only [Nat.zero_add]
-        rw [hb2, laneAt_blockOf _ i hi17,
+        rw [hb2, laneAt_blockOf (fun i => S2.getD i ^^^ (S1.getD i ^^^ laneAt b1 (8 * i))) i hi17,
           ← UInt64.xor_assoc, UInt64.xor_self, UInt64.zero_xor]
       · rw [if_neg hi17, if_neg hi17]
         have hcap_i := congrFun hcap ⟨i - 17, by omega⟩
@@ -360,10 +360,9 @@ theorem cap_not_inj (h : Hasher256) (hp : h.pending.size ≤ 71) : ¬ CapInj h :
     rw [← hxOf_byte f i, ← hxOf_byte g i, hx]
   have hcard := Fintype.card_le_of_injective _ hinj
   have hdom : Fintype.card (Fin 65 → UInt8) = 2 ^ 520 := by
-    have h8 : Fintype.card UInt8 = 256 := by
+    have h8 : Fintype.card UInt8 = 2 ^ 8 := by
       rw [← FinEnum.card_eq_fintypeCard, FinEnum.card_UInt8]
-    rw [Fintype.card_fun, Fintype.card_fin, h8,
-      show (256 : Nat) = 2 ^ 8 by decide, ← pow_mul]
+    rw [Fintype.card_fun, Fintype.card_fin, h8, ← pow_mul]
   have hcod : Fintype.card (Fin 8 → UInt64) = 2 ^ 512 := by
     have h64 : Fintype.card UInt64 = 2 ^ 64 := by
       rw [← FinEnum.card_eq_fintypeCard, FinEnum.card_UInt64]
