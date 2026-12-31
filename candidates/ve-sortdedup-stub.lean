@@ -216,19 +216,22 @@ theorem mergeSort_of_pairwise_lt (l : List α) :
   · intro i hi1 hi2
     have hki : key ((l.mergeSort fun a b => decide (key a ≤ key b))[i]'hi1) =
         key (l[i]'hi2) := by
-      have := congrArg (fun xs : List (List UInt8) => xs[i]'(by
-        rw [List.length_map]; exact hi1)) hkeys
-      simpa [List.getElem_map] using this
+      have h := congrArg (fun xs : List (List UInt8) => xs[i]?) hkeys
+      simp only [List.getElem?_map, List.getElem?_eq_getElem hi1,
+        List.getElem?_eq_getElem hi2, Option.map_some, Option.some.injEq] at h
+      exact h
     have hmem : (l.mergeSort fun a b => decide (key a ≤ key b))[i]'hi1 ∈ l :=
       List.mem_mergeSort.mp (List.getElem_mem hi1)
     obtain ⟨j, hj, hjeq⟩ := List.mem_iff_getElem.mp hmem
-    have hkj : key (l[j]'hj) = key (l[i]'hi2) := by rw [← hjeq]; exact hki
+    have hkj : key (l[j]'hj) = key (l[i]'hi2) := by rw [hjeq]; exact hki
     have hij : j = i := by
-      by_contra hne
-      exact (List.Nodup.getElem_inj_iff hnodup).mp (by
-        simp only [List.getElem_map]; exact hkj) |>.elim hne
+      have h := (List.Nodup.getElem_inj_iff hnodup).mp
+        (a := j) (b := i) (by
+          simp only [List.length_map]; exact hj) (by
+          simp only [List.length_map]; exact hi2) (by
+          simp only [List.getElem_map]; exact hkj)
+      exact h
     subst hij; exact hjeq.symm
-
 
 theorem dedup_first_aux : ∀ (n : Nat) (s : List α), s.length ≤ n →
     List.Pairwise (fun a b => key a ≤ key b) s →
