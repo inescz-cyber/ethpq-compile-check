@@ -577,7 +577,7 @@ elif [ "$CANDIDATE" = "ve-keccak-sat" ]; then
   git clone --no-checkout https://github.com/leanEthereum/leanVM .compile-out/leanvm-spec >>"$LOG" 2>&1
   CODE=$?
   if [ $CODE -eq 0 ]; then
-    git -C .compile-out/leanvm-spec sparse-checkout set formal/Spec >>"$LOG" 2>&1
+    git -C .compile-out/leanvm-spec sparse-checkout set formal/Spec formal/Security/Spec >>"$LOG" 2>&1
     git -C .compile-out/leanvm-spec checkout ce9d18fe2679781bd3e575182234dc4372b176ea >>"$LOG" 2>&1
     CODE=$?
   fi
@@ -686,7 +686,7 @@ elif [ "$CANDIDATE" = "ve-tablesumcheck-zip" ]; then
   git clone --filter=blob:none --no-checkout https://github.com/leanEthereum/leanVM .compile-out/leanvm-spec >>"$LOG" 2>&1
   CODE=$?
   if [ $CODE -eq 0 ]; then
-    git -C .compile-out/leanvm-spec sparse-checkout set formal/Spec >>"$LOG" 2>&1
+    git -C .compile-out/leanvm-spec sparse-checkout set formal/Spec formal/Security/Spec >>"$LOG" 2>&1
     git -C .compile-out/leanvm-spec checkout ce9d18fe2679781bd3e575182234dc4372b176ea >>"$LOG" 2>&1
     CODE=$?
   fi
@@ -710,7 +710,7 @@ elif [ "$CANDIDATE" = "ve-nconstraints-probe" ]; then
   git clone --filter=blob:none --no-checkout https://github.com/leanEthereum/leanVM .compile-out/leanvm-spec >>"$LOG" 2>&1
   CODE=$?
   if [ $CODE -eq 0 ]; then
-    git -C .compile-out/leanvm-spec sparse-checkout set formal/Spec >>"$LOG" 2>&1
+    git -C .compile-out/leanvm-spec sparse-checkout set formal/Spec formal/Security/Spec >>"$LOG" 2>&1
     git -C .compile-out/leanvm-spec checkout ce9d18fe2679781bd3e575182234dc4372b176ea >>"$LOG" 2>&1
     CODE=$?
   fi
@@ -899,7 +899,7 @@ elif [ "$CANDIDATE" = "ve-valid-witness-probe" ]; then
   git clone --filter=blob:none --no-checkout https://github.com/leanEthereum/leanVM .compile-out/leanvm-spec >>"$LOG" 2>&1
   CODE=$?
   if [ $CODE -eq 0 ]; then
-    git -C .compile-out/leanvm-spec sparse-checkout set formal >>"$LOG" 2>&1
+    git -C .compile-out/leanvm-spec sparse-checkout set formal/Spec formal/Security >>"$LOG" 2>&1
     git -C .compile-out/leanvm-spec checkout ce9d18fe2679781bd3e575182234dc4372b176ea >>"$LOG" 2>&1
     CODE=$?
   fi
@@ -941,8 +941,8 @@ elif [ "$CANDIDATE" = "ve-sortdedup-stable" ]; then
   git clone --filter=blob:none --no-checkout https://github.com/leanEthereum/leanVM .compile-out/leanvm-spec >>"$LOG" 2>&1
   CODE=$?
   if [ $CODE -eq 0 ]; then
-    git -C .compile-out/leanvm-spec sparse-checkout set formal >>"$LOG" 2>&1
-    git -C .compile-out/leanvm-spec checkout 10faa2fcad8ff4b03b049d722e8d1549497084e7 >>"$LOG" 2>&1
+    git -C .compile-out/leanvm-spec sparse-checkout set formal/Spec formal/Security >>"$LOG" 2>&1
+    git -C .compile-out/leanvm-spec checkout ce9d18fe2679781bd3e575182234dc4372b176ea >>"$LOG" 2>&1
     CODE=$?
   fi
   UP=.compile-out/leanvm-spec/formal
