@@ -420,51 +420,19 @@ theorem result :
   · intro h hp
     exact cap_not_inj _ hp
 
+def rounds24 (A : State) : State :=
+  round 23 (round 22 (round 21 (round 20 (round 19 (round 18 (round 17
+  (round 16 (round 15 (round 14 (round 13 (round 12 (round 11 (round 10
+  (round 9 (round 8 (round 7 (round 6 (round 5 (round 4 (round 3
+  (round 2 (round 1 (round 0 A))))))))))))))))))))))))
+
+theorem keccakF_eq_rounds24 (A : State) : keccakF A = rounds24 A := by
+  simp [keccakF, keccakF.roundsFrom_eq, ROUNDS, rounds24]
+
 set_option maxRecDepth 1000000 in
-theorem witness_cap : CapInj ⟨State.zero, zeros 135⟩ := by
-  intro x1 x2 hx1 hx2 hcap
-  have hs1 : x1.size = 1 := by simpa [zeros_size] using hx1
-  have hs2 : x2.size = 1 := by simpa [zeros_size] using hx2
-  have key : ∀ b1 b2 : UInt8,
-      cap ((⟨State.zero, zeros 135⟩ : Hasher256).absorb ⟨#[b1]⟩).state
-        = cap ((⟨State.zero, zeros 135⟩ : Hasher256).absorb ⟨#[b2]⟩).state
-      → b1 = b2 := by
-    have hnodup : (List.ofFn (fun i : Fin 256 =>
-        cap ((⟨State.zero, zeros 135⟩ : Hasher256).absorb
-          ⟨#[UInt8.ofNat i.val]⟩).state)).Nodup := by decide
-    intro b1 b2 hb
-    have hget : (List.ofFn (fun i : Fin 256 =>
-          cap ((⟨State.zero, zeros 135⟩ : Hasher256).absorb
-            ⟨#[UInt8.ofNat i.val]⟩).state))[⟨b1.toNat, b1.toNat_lt⟩]'(by simp)
-        = (List.ofFn (fun i : Fin 256 =>
-          cap ((⟨State.zero, zeros 135⟩ : Hasher256).absorb
-            ⟨#[UInt8.ofNat i.val]⟩).state))[⟨b2.toNat, b2.toNat_lt⟩]'(by simp) := by
-      simp only [List.getElem_ofFn]
-      simpa using hb
-    have hfin := (List.Nodup.getElem_inj_iff hnodup).1 hget
-    have : b1.toNat = b2.toNat := congrArg Fin.val hfin
-    exact UInt8.toNat_inj.1 this
-  have hbyte : byteAtOrZero x1 0 = byteAtOrZero x2 0 := by
-    apply key
-    have e1 : x1 = ⟨#[byteAtOrZero x1 0]⟩ := by
-      apply byte_ext (by simp [hs1])
-      intro i hi
-      rw [hs1] at hi
-      interval_cases i
-      simp [byteAtOrZero, hs1]
-    have e2 : x2 = ⟨#[byteAtOrZero x2 0]⟩ := by
-      apply byte_ext (by simp [hs2])
-      intro i hi
-      rw [hs2] at hi
-      interval_cases i
-      simp [byteAtOrZero, hs2]
-    rw [← e1, ← e2]
-    exact hcap
-  apply byte_ext (by rw [hs1, hs2])
-  intro i hi
-  rw [hs1] at hi
-  interval_cases i
-  exact hbyte
+theorem witness_nodup : (List.ofFn (fun i : Fin 256 =>
+    cap (rounds24 (absorbBlock 136 State.zero
+      (laneAt (zeros 135 ++ ⟨#[UInt8.ofNat i.val]⟩)) 0)))).Nodup := by decide
 
 
 end Contribution
