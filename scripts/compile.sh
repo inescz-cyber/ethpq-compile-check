@@ -16,7 +16,6 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "neg-2090-ssz-empty-layers" ] && CANDIDATE="pqs-drawuntil-support" # pqs drawuntil reserve alias
 [ "$CANDIDATE" = "wave3-keccak-rounditer" ] && CANDIDATE="pqs-shortwalk" # pqs shortwalk alias
 [ "$CANDIDATE" = "wave3-keccak-sponge" ] && CANDIDATE="pqtheory-cubic-centre" # pqtheory cubic centre alias
-[ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="keccak-strip12" # keccak strip12 alias
 [ "$CANDIDATE" = "wave3-keccak-linear" ] && CANDIDATE="pqtheory-tensorfold-sharp" # pqtheory tensorfold sharp alias
 [ "$CANDIDATE" = "neg-2058-poseidon" ] && CANDIDATE="pqs-rway" # pqs partition gap alias
 [ "$CANDIDATE" = "wave2-ve-norm-one" ] && CANDIDATE="ve-wots-piecewise" # ve wots elaboration alias
@@ -34,6 +33,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "pqs-rway-spike" ] && CANDIDATE="pqs-warm-cache-fill" # pqs warm-cache fill alias
 [ "$CANDIDATE" = "l099-b512" ] && CANDIDATE="pqs-predmapm" # pqs predmapm alias
 [ "$CANDIDATE" = "predmapm-5924" ] && CANDIDATE="pqs-predmapm" # pqs predmapm alias
+[ "$CANDIDATE" = "revisi-1593" ] && CANDIDATE="ve-sortdedup-stable" # ve-sortdedup-stable temp alias
 EXPECT="${2:-auto}"
 case "$CANDIDATE" in
   neg-*) DEFAULT_EXPECT=fail ;;
@@ -925,6 +925,28 @@ elif [ "$CANDIDATE" = "ve-valid-witness-probe" ]; then
     export LEAN_PATH="$PWD/.compile-out/compoly/.lake/build/lib/lean:$PWD/$UP/Security/.lake/build/lib/lean:$PWD/$UP/Spec/.lake/build/lib/lean:$PWD/$UP:${LEAN_PATH:-}"
     echo "--- candidate start $(date +%s)" | tee -a "$LOG"
     timeout 900 lake env lean --trust=0 "candidates/${CANDIDATE}.lean" >>"$LOG" 2>&1; CODE=$?
+    echo "--- candidate exit=$CODE $(date +%s)" | tee -a "$LOG"
+  fi
+elif [ "$CANDIDATE" = "ve-sortdedup-stable" ]; then
+  echo "=== clone leanVM 10faa2fc Spec+Security closure" | tee -a "$LOG"
+  rm -rf .compile-out/leanvm-spec
+  git clone --filter=blob:none --no-checkout https://github.com/leanEthereum/leanVM .compile-out/leanvm-spec >>"$LOG" 2>&1
+  CODE=$?
+  if [ $CODE -eq 0 ]; then
+    git -C .compile-out/leanvm-spec sparse-checkout set formal/Spec formal/Security >>"$LOG" 2>&1
+    git -C .compile-out/leanvm-spec checkout 10faa2fcad8ff4b03b049d722e8d1549497084e7 >>"$LOG" 2>&1
+    CODE=$?
+  fi
+  UP=.compile-out/leanvm-spec/formal
+  if [ $CODE -eq 0 ]; then
+    echo "--- lake build Spec.Aggregate start $(date +%s)" | tee -a "$LOG"
+    timeout 2400 bash -c "cd $UP/Spec && lake build Spec.Aggregate" >>"$LOG" 2>&1; CODE=$?
+    echo "--- spec-build exit=$CODE $(date +%s)" | tee -a "$LOG"
+  fi
+  if [ $CODE -eq 0 ]; then
+    export LEAN_PATH="$PWD/$UP/Security/.lake/build/lib/lean:$PWD/$UP/Spec/.lake/build/lib/lean:$PWD/$UP:${LEAN_PATH:-}"
+    echo "--- candidate start $(date +%s)" | tee -a "$LOG"
+    timeout 1200 lake env lean --trust=0 "candidates/${CANDIDATE}.lean" >>"$LOG" 2>&1; CODE=$?
     echo "--- candidate exit=$CODE $(date +%s)" | tee -a "$LOG"
   fi
 else
