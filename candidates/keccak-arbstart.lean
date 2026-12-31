@@ -421,10 +421,7 @@ theorem result :
     exact cap_not_inj _ hp
 
 def rounds24 (A : State) : State :=
-  round 23 (round 22 (round 21 (round 20 (round 19 (round 18 (round 17
-  (round 16 (round 15 (round 14 (round 13 (round 12 (round 11 (round 10
-  (round 9 (round 8 (round 7 (round 6 (round 5 (round 4 (round 3
-  (round 2 (round 1 (round 0 A))))))))))))))))))))))))
+  EthLib.Cryptography.Hash.Keccak.round 23 (EthLib.Cryptography.Hash.Keccak.round 22 (EthLib.Cryptography.Hash.Keccak.round 21 (EthLib.Cryptography.Hash.Keccak.round 20 (EthLib.Cryptography.Hash.Keccak.round 19 (EthLib.Cryptography.Hash.Keccak.round 18 (EthLib.Cryptography.Hash.Keccak.round 17 (EthLib.Cryptography.Hash.Keccak.round 16 (EthLib.Cryptography.Hash.Keccak.round 15 (EthLib.Cryptography.Hash.Keccak.round 14 (EthLib.Cryptography.Hash.Keccak.round 13 (EthLib.Cryptography.Hash.Keccak.round 12 (EthLib.Cryptography.Hash.Keccak.round 11 (EthLib.Cryptography.Hash.Keccak.round 10 (EthLib.Cryptography.Hash.Keccak.round 9 (EthLib.Cryptography.Hash.Keccak.round 8 (EthLib.Cryptography.Hash.Keccak.round 7 (EthLib.Cryptography.Hash.Keccak.round 6 (EthLib.Cryptography.Hash.Keccak.round 5 (EthLib.Cryptography.Hash.Keccak.round 4 (EthLib.Cryptography.Hash.Keccak.round 3 (EthLib.Cryptography.Hash.Keccak.round 2 (EthLib.Cryptography.Hash.Keccak.round 1 (EthLib.Cryptography.Hash.Keccak.round 0 (A))))))))))))))))))))))))
 
 theorem keccakF_eq_rounds24 (A : State) : keccakF A = rounds24 A := by
   simp [keccakF, keccakF.roundsFrom_eq, ROUNDS, rounds24]
