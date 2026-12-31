@@ -7,6 +7,9 @@ import Mathlib.Tactic
 open EthLib.Cryptography.Models.KeccakBits
 namespace Contribution
 set_option linter.unusedSimpArgs false
+set_option linter.unusedTactic false
+set_option linter.unreachableTactic false
+set_option linter.unusedVariables false
 abbrev B:=Fin 5→Bool
 def X{n:Nat}(g:Fin n→Bool):Bool:=((List.finRange n).map g).foldr Bool.xor false
 theorem px {ι : Type} (l : List ι) (g h : ι -> Bool) :
