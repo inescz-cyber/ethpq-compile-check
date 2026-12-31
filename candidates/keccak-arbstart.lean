@@ -428,7 +428,22 @@ theorem witness_cap : CapInj ⟨State.zero, zeros 135⟩ := by
   have key : ∀ b1 b2 : UInt8,
       cap ((⟨State.zero, zeros 135⟩ : Hasher256).absorb ⟨#[b1]⟩).state
         = cap ((⟨State.zero, zeros 135⟩ : Hasher256).absorb ⟨#[b2]⟩).state
-      → b1 = b2 := by decide
+      → b1 = b2 := by
+    have hnodup : (List.ofFn (fun i : Fin 256 =>
+        cap ((⟨State.zero, zeros 135⟩ : Hasher256).absorb
+          ⟨#[UInt8.ofNat i.val]⟩).state)).Nodup := by decide
+    intro b1 b2 hb
+    have hget : (List.ofFn (fun i : Fin 256 =>
+          cap ((⟨State.zero, zeros 135⟩ : Hasher256).absorb
+            ⟨#[UInt8.ofNat i.val]⟩).state))[⟨b1.toNat, b1.toNat_lt⟩]'(by simp)
+        = (List.ofFn (fun i : Fin 256 =>
+          cap ((⟨State.zero, zeros 135⟩ : Hasher256).absorb
+            ⟨#[UInt8.ofNat i.val]⟩).state))[⟨b2.toNat, b2.toNat_lt⟩]'(by simp) := by
+      simp only [List.getElem_ofFn]
+      simpa using hb
+    have hfin := (List.Nodup.getElem_inj_iff hnodup).1 hget
+    have : b1.toNat = b2.toNat := congrArg Fin.val hfin
+    exact UInt8.toNat_inj.1 this
   have hbyte : byteAtOrZero x1 0 = byteAtOrZero x2 0 := by
     apply key
     have e1 : x1 = ⟨#[byteAtOrZero x1 0]⟩ := by
