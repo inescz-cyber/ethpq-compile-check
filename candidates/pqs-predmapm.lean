@@ -64,7 +64,7 @@ theorem listMapM_queryBoundP_exact_frontier :
                   ((ys.mapM f) >>= fun zs => pure (z₁.1 :: zs)) 0) := by
               have h := hbind (ob := fun zs => pure (z₁.1 :: zs)) hz₂ (z₂ := (z₁.1 :: z₂.1, (0 : QueryCount ι)))
                 ((countingOracle.mem_support_simulate_pure_iff _ 0 _).mpr rfl)
-              simpa using h
+              exact h
             have h := hbind (ob := fun y => (ys.mapM f) >>= fun zs => pure (y :: zs)) hz₁ hcont
             simpa [add_assoc] using h
           · simp only [List.map_cons, List.sum_cons, Pi.add_apply,
@@ -85,7 +85,7 @@ theorem listMapM_queryBoundP_exact_frontier :
                   ((xs.mapM f) >>= fun zs => pure (z₁.1 :: zs)) 0) := by
               have h := hbind (ob := fun zs => pure (z₁.1 :: zs)) hz₂ (z₂ := (z₁.1 :: z₂.1, (0 : QueryCount ι)))
                 ((countingOracle.mem_support_simulate_pure_iff _ 0 _).mpr rfl)
-              simpa using h
+              exact h
             have hcomb := hbind (ob := fun y => (xs.mapM f) >>= fun ys => pure (y :: ys))
               hz₁ hcont
             have hle := hsum.counting_bounded hcomb
@@ -104,7 +104,7 @@ theorem listMapM_queryBoundP_exact_frontier :
                   ((xs.mapM f) >>= fun ys => pure (z.1 :: ys)) 0) := by
               have h := hbind (ob := fun ys => pure (z.1 :: ys)) hz₂ (z₂ := (z.1 :: z₂.1, (0 : QueryCount ι)))
                 ((countingOracle.mem_support_simulate_pure_iff _ 0 _).mpr rfl)
-              simpa using h
+              exact h
             have hcomb := hbind (ob := fun y => (xs.mapM f) >>= fun ys => pure (y :: ys))
               hz hcont
             have hle := hsum.counting_bounded hcomb
@@ -166,9 +166,9 @@ theorem listMapM_queryBoundP_exact_frontier :
                 fun _ => pure ())
         else pure ())
         (k := fun b : Bool => if b then 2 else 0)
-        (fun b => by cases b with | false => trivial | true => simpa using h2)
+        (fun b => by cases b with | false => trivial | true => exact h2)
         [true, false]
-      simpa using h
+      exact h
     · intro h1
       simp only [ite_true] at h1
       rw [isQueryBoundP_query_bind_iff] at h1
