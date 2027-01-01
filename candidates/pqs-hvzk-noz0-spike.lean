@@ -73,7 +73,7 @@ theorem bindDep {α β : Type} [MeasurableSpace α] [DiscreteMeasurableSpace α]
   simp only [lintegral_const, Measure.restrict_apply_univ]
   rw [← prEvent_eq_evalDist_of_discrete mx (fun x => ¬ p x), mul_comm]
 
-theorem result [Fintype Chal] [Nonempty Commit]
+theorem result [Fintype Chal] [Nonempty Commit] [DecidableEq Chal]
     (ids : IdenSchemeWithAbort Stmt Wit Commit PrvState Chal Resp rel)
     (sim : Stmt → ProbComp (Option (Commit × Chal × Resp))) (s : Stmt)
     (cm0 : Commit) (d : Resp) :
@@ -109,6 +109,7 @@ theorem result [Fintype Chal] [Nonempty Commit]
           Pr{let b ← ids.impExperiment (adv 1) s}[b = true]) := by
   classical
   let : MeasurableSpace (Option (Commit × Chal × Resp)) := ⊤
+  let : MeasurableSpace Chal := ⊤
   refine ⟨fun n => advOf ids (grind ids sim s n) cm0 d, ?_⟩
   have hprog : ∀ mx : ProbComp (Option (Commit × Chal × Resp)),
       ids.impExperiment (advOf ids mx cm0 d) s = mx >>= runOf ids s cm0 d := by
@@ -132,7 +133,11 @@ theorem result [Fintype Chal] [Nonempty Commit]
         ∫⁻ t, Pr{let c' ← $ᵗ Chal}[∃ cm c z,
           t = some (cm, c, z) ∧ ids.verify s cm c z = true ∧
           c' ≠ c ∧ ids.verify s cm c' d = true] ∂𝒟[sim s] :=
-    by rw [prEvent_bind_eq_lintegral_of_discrete]
+    prEvent_bind_eq_lintegral_of_discrete (sim s)
+      (fun t => (fun c' => ∃ cm c z,
+        t = some (cm, c, z) ∧ ids.verify s cm c z = true ∧
+        c' ≠ c ∧ ids.verify s cm c' d = true) <$> ($ᵗ Chal))
+      (fun b : Prop => b)
   -- price of one accepting transcript
   have hrun : ∀ t, accB ids s t = true →
       Pr{let b ← runOf ids s cm0 d t}[b = true] =
@@ -171,10 +176,7 @@ theorem result [Fintype Chal] [Nonempty Commit]
       have hset : {c' : Chal | c' = c ∨ (c' ≠ c ∧ ids.verify s cm c' d = true)} =
           {c} ∪ {c' : Chal | c' ≠ c ∧ ids.verify s cm c' d = true} := by
         ext x
-        simp only [Set.mem_setOf_eq, Set.mem_union, Set.mem_singleton_iff]
-        constructor
-        · rintro (rfl | h); exact Or.inl rfl; exact Or.inr h
-        · rintro (rfl | h); exact Or.inl rfl; exact Or.inr h
+        by_cases hx : x = c <;> simp [hx, eq_comm]
       rw [hset, MeasureTheory.measure_union]
       · congr 1
         ext x
@@ -211,14 +213,16 @@ theorem result [Fintype Chal] [Nonempty Commit]
               c' ≠ c ∧ ids.verify s cm c' d = true] := by
       intro t
       by_cases ht : accB ids s t = true
-      · simp only [Set.indicator_of_mem ht]
+      · unfold Set.indicator
+        simp only [Set.mem_setOf_eq, ht, if_true]
         exact hrun t ht
-      · simp only [Set.indicator_of_notMem ht, hJzero t ht, add_zero]
+      · unfold Set.indicator
+        simp only [Set.mem_setOf_eq, ht, if_false, hJzero t ht, add_zero]
     calc (∫⁻ t in {t | accB ids s t = true},
             Pr{let b ← runOf ids s cm0 d t}[b = true] ∂𝒟[sim s])
         = ∫⁻ t, {t | accB ids s t = true}.indicator
             (fun t => Pr{let b ← runOf ids s cm0 d t}[b = true]) t ∂𝒟[sim s] :=
-          (MeasureTheory.lintegral_indicator MeasurableSet.of_discrete).symm
+          (MeasureTheory.lintegral_indicator MeasurableSet.of_discrete _).symm
       _ = ∫⁻ t, ({t | accB ids s t = true}.indicator
               (fun _ => (Fintype.card Chal : ℝ≥0∞)⁻¹) t +
             Pr{let c' ← $ᵗ Chal}[∃ cm c z,
@@ -291,8 +295,18 @@ theorem result [Fintype Chal] [Nonempty Commit]
         rw [← hprog (grind ids sim s n)]
         congr 1
         exact prEvent_congr _ _ _ fun t => not_congr accB_iff
-      rw [hstep, ih, Finset.sum_range_succ']
-      simp only [pow_zero, pow_succ, Finset.mul_sum]
+      have hsum : (∑ i ∈ Finset.range n,
+            Pr{let t ← sim s}[¬ ∃ cm c z, t = some (cm, c, z) ∧
+              ids.verify s cm c z = true] ^ (i + 1)) =
+          Pr{let t ← sim s}[¬ ∃ cm c z, t = some (cm, c, z) ∧
+              ids.verify s cm c z = true] *
+            ∑ i ∈ Finset.range n,
+              Pr{let t ← sim s}[¬ ∃ cm c z, t = some (cm, c, z) ∧
+                ids.verify s cm c z = true] ^ i := by
+        rw [Finset.mul_sum]
+        exact Finset.sum_congr rfl fun i _ => pow_succ' _ _
+      rw [hstep, ih, Finset.sum_range_succ', hsum]
+      simp only [pow_zero, pow_succ']
       ring
   refine ⟨fun n => ⟨hrec n, fun hz0 => ?_⟩, fun ha haccpos => ?_⟩
   · have hacc0 :
@@ -300,12 +314,15 @@ theorem result [Fintype Chal] [Nonempty Commit]
           t = some (cm, c, z) ∧ ids.verify s cm c z = true ∧
           c' ≠ c ∧ ids.verify s cm c' d = true] = 0 := by
       rw [hacc_eq]
-      simp only [MeasureTheory.lintegral_zero_iff' Measurable.of_discrete]
-      refine Filter.Eventually.of_forall fun t => ?_
-      refine prEvent_eq_zero_of_forall_not _ _ fun c' hc' => ?_
-      obtain ⟨cm, c, z, -, -, -, hvd⟩ := hc'
-      rw [hz0 cm c'] at hvd
-      cases hvd
+      have hz : ∀ t, Pr{let c' ← $ᵗ Chal}[∃ cm c z,
+            t = some (cm, c, z) ∧ ids.verify s cm c z = true ∧
+            c' ≠ c ∧ ids.verify s cm c' d = true] = 0 := by
+        intro t
+        refine prEvent_eq_zero_of_forall_not _ _ fun c' hc' => ?_
+        obtain ⟨cm, c, z, -, -, -, hvd⟩ := hc'
+        rw [hz0 cm c'] at hvd
+        cases hvd
+      simp [hz]
     have hpdef0 : Pr{let c' ← $ᵗ Chal}[ids.verify s cm0 c' d = true] = 0 := by
       refine prEvent_eq_zero_of_forall_not _ _ fun c' hc' => ?_
       rw [hz0 cm0 c'] at hc'
@@ -321,10 +338,13 @@ theorem result [Fintype Chal] [Nonempty Commit]
             t = some (cm, c, z) ∧ ids.verify s cm c z = true ∧
             c' ≠ c ∧ ids.verify s cm c' d = true] = 0 := by
         rw [hacc_eq]
-        simp only [MeasureTheory.lintegral_zero_iff' Measurable.of_discrete]
-        refine Filter.Eventually.of_forall fun t => ?_
-        refine prEvent_eq_zero_of_forall_not _ _ fun c' _ => ?_
-        exact (IsEmpty.false c').elim
+        have hz : ∀ t, Pr{let c' ← $ᵗ Chal}[∃ cm c z,
+              t = some (cm, c, z) ∧ ids.verify s cm c z = true ∧
+              c' ≠ c ∧ ids.verify s cm c' d = true] = 0 := by
+          intro t
+          refine prEvent_eq_zero_of_forall_not _ _ fun c' _ => ?_
+          exact (IsEmpty.false c').elim
+        simp [hz]
       rw [hacc0] at haccpos
       exact lt_irrefl 0 haccpos
     have hcard : (Fintype.card Chal : ℝ≥0∞) ≠ 0 := by
@@ -347,7 +367,8 @@ theorem result [Fintype Chal] [Nonempty Commit]
             Pr{let t ← sim s}[¬ ∃ cm c z, t = some (cm, c, z) ∧
               ids.verify s cm c z = true] *
               Pr{let c' ← $ᵗ Chal}[ids.verify s cm0 c' d = true] := by
-          simp [le_add_right]
+          simp only [one_mul]
+          exact le_self_add
 
 end Contribution
 
