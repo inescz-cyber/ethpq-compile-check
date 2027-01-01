@@ -73,7 +73,7 @@ theorem bindDep {α β : Type} [MeasurableSpace α] [DiscreteMeasurableSpace α]
   simp only [lintegral_const, Measure.restrict_apply_univ]
   rw [← prEvent_eq_evalDist_of_discrete mx (fun x => ¬ p x), mul_comm]
 
-theorem result [Fintype Chal] [Nonempty Commit] [DecidableEq Chal]
+theorem result [Fintype Chal] [Nonempty Commit]
     (ids : IdenSchemeWithAbort Stmt Wit Commit PrvState Chal Resp rel)
     (sim : Stmt → ProbComp (Option (Commit × Chal × Resp))) (s : Stmt)
     (cm0 : Commit) (d : Resp) :
@@ -133,11 +133,13 @@ theorem result [Fintype Chal] [Nonempty Commit] [DecidableEq Chal]
         ∫⁻ t, Pr{let c' ← $ᵗ Chal}[∃ cm c z,
           t = some (cm, c, z) ∧ ids.verify s cm c z = true ∧
           c' ≠ c ∧ ids.verify s cm c' d = true] ∂𝒟[sim s] :=
-    prEvent_bind_eq_lintegral_of_discrete (sim s)
-      (fun t => (fun c' => ∃ cm c z,
-        t = some (cm, c, z) ∧ ids.verify s cm c z = true ∧
-        c' ≠ c ∧ ids.verify s cm c' d = true) <$> ($ᵗ Chal))
-      (fun b : Prop => b)
+    by
+      simpa only [prEvent_norm] using
+        prEvent_bind_eq_lintegral_of_discrete (sim s)
+          (fun t => (fun c' => ∃ cm c z,
+            t = some (cm, c, z) ∧ ids.verify s cm c z = true ∧
+            c' ≠ c ∧ ids.verify s cm c' d = true) <$> ($ᵗ Chal))
+          (fun b : Prop => b)
   -- price of one accepting transcript
   have hrun : ∀ t, accB ids s t = true →
       Pr{let b ← runOf ids s cm0 d t}[b = true] =
@@ -176,11 +178,11 @@ theorem result [Fintype Chal] [Nonempty Commit] [DecidableEq Chal]
       have hset : {c' : Chal | c' = c ∨ (c' ≠ c ∧ ids.verify s cm c' d = true)} =
           {c} ∪ {c' : Chal | c' ≠ c ∧ ids.verify s cm c' d = true} := by
         ext x
-        by_cases hx : x = c <;> simp [hx, eq_comm]
+        simp only [Set.mem_union, Set.mem_singleton_iff, Set.mem_ofPred_eq]
       rw [hset, MeasureTheory.measure_union]
       · congr 1
         ext x
-        simp [eq_comm]
+        exact Iff.rfl
       · rw [Set.disjoint_left]
         rintro x rfl ⟨hx, -⟩
         exact hx rfl
@@ -213,11 +215,12 @@ theorem result [Fintype Chal] [Nonempty Commit] [DecidableEq Chal]
               c' ≠ c ∧ ids.verify s cm c' d = true] := by
       intro t
       by_cases ht : accB ids s t = true
-      · unfold Set.indicator
-        simp only [Set.mem_setOf_eq, ht, if_true]
+      · rw [Set.indicator_of_mem (s := {t | accB ids s t = true}) ht,
+          Set.indicator_of_mem (s := {t | accB ids s t = true}) ht]
         exact hrun t ht
-      · unfold Set.indicator
-        simp only [Set.mem_setOf_eq, ht, if_false, hJzero t ht, add_zero]
+      · rw [Set.indicator_of_notMem (s := {t | accB ids s t = true}) ht,
+          Set.indicator_of_notMem (s := {t | accB ids s t = true}) ht,
+          hJzero t ht, add_zero]
     calc (∫⁻ t in {t | accB ids s t = true},
             Pr{let b ← runOf ids s cm0 d t}[b = true] ∂𝒟[sim s])
         = ∫⁻ t, {t | accB ids s t = true}.indicator
@@ -322,7 +325,7 @@ theorem result [Fintype Chal] [Nonempty Commit] [DecidableEq Chal]
         obtain ⟨cm, c, z, -, -, -, hvd⟩ := hc'
         rw [hz0 cm c'] at hvd
         cases hvd
-      simp [hz]
+      simp only [hz, MeasureTheory.lintegral_zero]
     have hpdef0 : Pr{let c' ← $ᵗ Chal}[ids.verify s cm0 c' d = true] = 0 := by
       refine prEvent_eq_zero_of_forall_not _ _ fun c' hc' => ?_
       rw [hz0 cm0 c'] at hc'
@@ -344,7 +347,7 @@ theorem result [Fintype Chal] [Nonempty Commit] [DecidableEq Chal]
           intro t
           refine prEvent_eq_zero_of_forall_not _ _ fun c' _ => ?_
           exact (IsEmpty.false c').elim
-        simp [hz]
+        simp only [hz, MeasureTheory.lintegral_zero]
       rw [hacc0] at haccpos
       exact lt_irrefl 0 haccpos
     have hcard : (Fintype.card Chal : ℝ≥0∞) ≠ 0 := by
@@ -360,15 +363,14 @@ theorem result [Fintype Chal] [Nonempty Commit] [DecidableEq Chal]
               t = some (cm, c, z) ∧ ids.verify s cm c z = true ∧
               c' ≠ c ∧ ids.verify s cm c' d = true] :=
           ENNReal.lt_add_right (ENNReal.inv_ne_top.mpr hcard) haccpos.ne'
-      _ ≤ 1 * ((Fintype.card Chal : ℝ≥0∞)⁻¹ +
+      _ ≤ ((Fintype.card Chal : ℝ≥0∞)⁻¹ +
             Pr{let t ← sim s; let c' ← $ᵗ Chal}[∃ cm c z,
               t = some (cm, c, z) ∧ ids.verify s cm c z = true ∧
               c' ≠ c ∧ ids.verify s cm c' d = true]) +
             Pr{let t ← sim s}[¬ ∃ cm c z, t = some (cm, c, z) ∧
               ids.verify s cm c z = true] *
-              Pr{let c' ← $ᵗ Chal}[ids.verify s cm0 c' d = true] := by
-          simp only [one_mul]
-          exact le_self_add
+              Pr{let c' ← $ᵗ Chal}[ids.verify s cm0 c' d = true] :=
+          le_self_add
 
 end Contribution
 
