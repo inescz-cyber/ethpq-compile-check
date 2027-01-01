@@ -181,8 +181,6 @@ theorem result [Fintype Chal] [Nonempty Commit]
         simp only [Set.mem_union, Set.mem_singleton_iff, Set.mem_ofPred_eq]
       rw [hset, MeasureTheory.measure_union]
       · congr 1
-        ext x
-        exact Iff.rfl
       · rw [Set.disjoint_left]
         rintro x rfl ⟨hx, -⟩
         exact hx rfl
@@ -288,11 +286,7 @@ theorem result [Fintype Chal] [Nonempty Commit]
           funext t
           by_cases ht : accB ids s t = true
           · simp [ht]
-          · have ht' : ¬ accB ids s t := by
-              cases h : accB ids s t with
-              | false => simp
-              | true => exact absurd h ht
-            simp [ht, ht']
+          · simp [ht]
         rw [hprog, hgrind, bindDep, hI]
         congr 1
         rw [← hprog (grind ids sim s n)]
