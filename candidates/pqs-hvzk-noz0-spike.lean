@@ -1,11 +1,9 @@
 import VCVio.CryptoFoundations.IdenSchemeWithAbort
 import VCVio.OracleComp.Constructions.SampleableType.Measure
 
--- SPIKE ONLY (1 Jan 2027 malam, lane Zetsu): statement elaboration +
--- canonical-size measurement for the HVZK-grinding-without-z0 reserve.
--- Proof is `sorry` on purpose: this file is NOT a submission bundle and
--- must never be submitted as-is. Definitions accB/grind/advOf/runOf follow
--- the merged #6055 bundle shape (prior art #5867/#6055).
+-- HVZK grinding without z0: exact accidental-mass frontier.
+-- Reserve candidate (1 Jan 2027 malam): proof attempt v2, NOT yet submitted.
+-- Definitions accB/grind/advOf/runOf follow merged #6055 shape (prior art #5867/#6055).
 namespace Contribution
 
 open OracleComp OracleSpec
@@ -42,15 +40,40 @@ def runOf (ids : IdenSchemeWithAbort Stmt Wit Commit PrvState Chal Resp rel)
     | some (cm, c, z) => ids.verify s cm c' (if c' = c then z else z0)
     | none => ids.verify s cm0 c' z0) <$> ($ᵗ Chal)
 
-/-- Exact HVZK grinding price WITHOUT a universally rejecting response.
-With default response `d` arbitrary, the price is
-`(∑ i < n, b^i) * (a / |Chal| + acc) + b^n * pdef`, where `a`/`b` are the
-accepting / non-accepting simulator masses, `acc` is the joint
-accidental-verify mass (accepting transcript, wrong challenge, default
-response verifies) and `pdef` is the default-response verify mass on the
-fallback commitment. Under the old rejecting hypothesis the formula
-collapses to the #6055 price; when `a = 1` and `acc > 0` the old
-`1 / |Chal|` cap is exceeded, so `acc`/`pdef` are necessary parameters. -/
+omit [DecidableEq Chal] in
+theorem accB_iff {ids : IdenSchemeWithAbort Stmt Wit Commit PrvState Chal Resp rel}
+    {s : Stmt} {t : Option (Commit × Chal × Resp)} :
+    accB ids s t = true ↔ ∃ cm c z, t = some (cm, c, z) ∧ ids.verify s cm c z = true := by
+  cases t with
+  | none => simp [accB]
+  | some t =>
+    obtain ⟨cm, c, z⟩ := t
+    simp only [accB, Option.some.injEq, Prod.mk.injEq]
+    constructor
+    · intro h; exact ⟨cm, c, z, ⟨rfl, rfl, rfl⟩, h⟩
+    · rintro ⟨cm', c', z', ⟨rfl, rfl, rfl⟩, h⟩; exact h
+
+open MeasureTheory in
+theorem bindDep {α β : Type} (mx : ProbComp α) (p : α → Prop) [DecidablePred p]
+    (yes : α → ProbComp β) (no : ProbComp β) (q : β → Prop) :
+    Pr{let y ← mx >>= fun x => if p x then yes x else no}[q y] =
+      (∫⁻ x in {x | p x}, Pr{let y ← yes x}[q y] ∂𝒟[mx]) +
+        Pr{let x ← mx}[¬ p x] * Pr{let y ← no}[q y] := by
+  classical
+  let : MeasurableSpace α := ⊤
+  have hpt : ∀ x, Pr{let y ← (if p x then yes x else no)}[q y] =
+      {x | p x}.indicator (fun x => Pr{let y ← yes x}[q y]) x +
+        {x | ¬ p x}.indicator (fun _ => Pr{let y ← no}[q y]) x := by
+    intro x
+    by_cases hx : p x <;> simp [hx]
+  rw [prEvent_bind_eq_lintegral_of_discrete, lintegral_congr hpt,
+    lintegral_add_left Measurable.of_discrete,
+    lintegral_indicator MeasurableSet.of_discrete,
+    lintegral_indicator MeasurableSet.of_discrete]
+  congr 1
+  simp only [lintegral_const, Measure.restrict_apply_univ]
+  rw [← prEvent_eq_evalDist_of_discrete mx (fun x => ¬ p x), mul_comm]
+
 theorem result [Fintype Chal] [Nonempty Commit]
     (ids : IdenSchemeWithAbort Stmt Wit Commit PrvState Chal Resp rel)
     (sim : Stmt → ProbComp (Option (Commit × Chal × Resp))) (s : Stmt)
@@ -85,7 +108,247 @@ theorem result [Fintype Chal] [Nonempty Commit]
           c' ≠ c ∧ ids.verify s cm c' d = true] →
         (Fintype.card Chal : ℝ≥0∞)⁻¹ <
           Pr{let b ← ids.impExperiment (adv 1) s}[b = true]) := by
-  sorry
+  classical
+  refine ⟨fun n => advOf ids (grind ids sim s n) cm0 d, ?_⟩
+  have hprog : ∀ mx : ProbComp (Option (Commit × Chal × Resp)),
+      ids.impExperiment (advOf ids mx cm0 d) s = mx >>= runOf ids s cm0 d := by
+    intro mx
+    unfold IdenSchemeWithAbort.impExperiment
+    simp only [advOf, map_eq_bind_pure_comp, bind_assoc, pure_bind]
+    congr 1
+    funext t
+    cases t with
+    | none => simp only [runOf, map_eq_bind_pure_comp, Function.comp_apply,
+        Function.comp_def, pure_bind]
+    | some t =>
+      obtain ⟨cm, c, z⟩ := t
+      simp only [runOf, map_eq_bind_pure_comp, Function.comp_apply,
+        Function.comp_def, pure_bind]
+  -- joint accidental mass as a lintegral over the simulator output
+  have hacc_eq :
+      Pr{let t ← sim s; let c' ← $ᵗ Chal}[∃ cm c z,
+          t = some (cm, c, z) ∧ ids.verify s cm c z = true ∧
+          c' ≠ c ∧ ids.verify s cm c' d = true] =
+        ∫⁻ t, Pr{let c' ← $ᵗ Chal}[∃ cm c z,
+          t = some (cm, c, z) ∧ ids.verify s cm c z = true ∧
+          c' ≠ c ∧ ids.verify s cm c' d = true] ∂𝒟[sim s] :=
+    prEvent_bind_eq_lintegral_of_discrete _ _ _
+  -- price of one accepting transcript
+  have hrun : ∀ t, accB ids s t = true →
+      Pr{let b ← runOf ids s cm0 d t}[b = true] =
+        (Fintype.card Chal : ℝ≥0∞)⁻¹ +
+          Pr{let c' ← $ᵗ Chal}[∃ cm c z,
+            t = some (cm, c, z) ∧ ids.verify s cm c z = true ∧
+            c' ≠ c ∧ ids.verify s cm c' d = true] := by
+    intro t ht
+    obtain ⟨cm, c, z, rfl, hv⟩ := accB_iff.mp ht
+    have hL : Pr{let b ← runOf ids s cm0 d (some (cm, c, z))}[b = true] =
+        Pr{let c' ← $ᵗ Chal}[c' = c ∨ (c' ≠ c ∧ ids.verify s cm c' d = true)] := by
+      simp only [runOf, prEvent_map]
+      apply prEvent_congr
+      intro c'
+      by_cases h : c' = c
+      · subst h; simp [hv]
+      · simp [h]
+    have hR : Pr{let c' ← $ᵗ Chal}[∃ cm' c'' z',
+          some (cm, c, z) = some (cm', c'', z') ∧ ids.verify s cm' c'' z' = true ∧
+          c' ≠ c'' ∧ ids.verify s cm' c' d = true] =
+        Pr{let c' ← $ᵗ Chal}[c' ≠ c ∧ ids.verify s cm c' d = true] := by
+      apply prEvent_congr
+      intro c'
+      constructor
+      · rintro ⟨cm', c'', z', h, -, hne, hvd⟩
+        simp only [Option.some.injEq, Prod.mk.injEq] at h
+        obtain ⟨rfl, rfl, rfl⟩ := h
+        exact ⟨hne, hvd⟩
+      · rintro ⟨hne, hvd⟩
+        exact ⟨cm, c, z, rfl, hv, hne, hvd⟩
+    have hsplit : Pr{let c' ← $ᵗ Chal}[c' = c ∨ (c' ≠ c ∧ ids.verify s cm c' d = true)] =
+        Pr{let c' ← $ᵗ Chal}[c' = c] +
+          Pr{let c' ← $ᵗ Chal}[c' ≠ c ∧ ids.verify s cm c' d = true] := by
+      rw [prEvent_eq_evalDist_of_discrete, prEvent_eq_evalDist_of_discrete,
+        prEvent_eq_evalDist_of_discrete]
+      have hset : {c' : Chal | c' = c ∨ (c' ≠ c ∧ ids.verify s cm c' d = true)} =
+          {c} ∪ {c' : Chal | c' ≠ c ∧ ids.verify s cm c' d = true} := by
+        ext x
+        simp only [Set.mem_setOf_eq, Set.mem_union, Set.mem_singleton_iff]
+        constructor
+        · rintro (rfl | h); exact Or.inl rfl; exact Or.inr h
+        · rintro (rfl | h); exact Or.inl rfl; exact Or.inr h
+      rw [hset, MeasureTheory.measure_union]
+      · congr 1
+        ext x
+        simp [eq_comm]
+      · rw [Set.disjoint_left]
+        rintro x rfl ⟨hx, -⟩
+        exact hx rfl
+      · exact MeasurableSet.of_discrete
+    rw [hL, hsplit, SampleableType.prEvent_uniformSample_eq_singleton, hR]
+  -- the accepting-branch integral
+  have hI :
+      (∫⁻ t in {t | accB ids s t = true},
+          Pr{let b ← runOf ids s cm0 d t}[b = true] ∂𝒟[sim s]) =
+        Pr{let t ← sim s}[∃ cm c z, t = some (cm, c, z) ∧
+            ids.verify s cm c z = true] * (Fintype.card Chal : ℝ≥0∞)⁻¹ +
+          Pr{let t ← sim s; let c' ← $ᵗ Chal}[∃ cm c z,
+            t = some (cm, c, z) ∧ ids.verify s cm c z = true ∧
+            c' ≠ c ∧ ids.verify s cm c' d = true] := by
+    let : MeasurableSpace (Option (Commit × Chal × Resp)) := ⊤
+    have hJzero : ∀ t, ¬ accB ids s t = true →
+        Pr{let c' ← $ᵗ Chal}[∃ cm c z,
+          t = some (cm, c, z) ∧ ids.verify s cm c z = true ∧
+          c' ≠ c ∧ ids.verify s cm c' d = true] = 0 := by
+      intro t ht
+      refine prEvent_eq_zero_of_forall_not _ _ fun c' hc' => ?_
+      obtain ⟨cm, c, z, rfl, hv, -, -⟩ := hc'
+      exact ht (accB_iff.mpr ⟨cm, c, z, rfl, hv⟩)
+    have hpt : ∀ t,
+        {t | accB ids s t = true}.indicator
+            (fun t => Pr{let b ← runOf ids s cm0 d t}[b = true]) t =
+          {t | accB ids s t = true}.indicator
+              (fun _ => (Fintype.card Chal : ℝ≥0∞)⁻¹) t +
+            Pr{let c' ← $ᵗ Chal}[∃ cm c z,
+              t = some (cm, c, z) ∧ ids.verify s cm c z = true ∧
+              c' ≠ c ∧ ids.verify s cm c' d = true] := by
+      intro t
+      by_cases ht : accB ids s t = true
+      · simp only [Set.indicator_of_mem ht]
+        exact hrun t ht
+      · simp only [Set.indicator_of_notMem ht, hJzero t ht, add_zero]
+    calc (∫⁻ t in {t | accB ids s t = true},
+            Pr{let b ← runOf ids s cm0 d t}[b = true] ∂𝒟[sim s])
+        = ∫⁻ t, {t | accB ids s t = true}.indicator
+            (fun t => Pr{let b ← runOf ids s cm0 d t}[b = true]) t ∂𝒟[sim s] :=
+          (MeasureTheory.lintegral_indicator MeasurableSet.of_discrete).symm
+      _ = ∫⁻ t, ({t | accB ids s t = true}.indicator
+              (fun _ => (Fintype.card Chal : ℝ≥0∞)⁻¹) t +
+            Pr{let c' ← $ᵗ Chal}[∃ cm c z,
+              t = some (cm, c, z) ∧ ids.verify s cm c z = true ∧
+              c' ≠ c ∧ ids.verify s cm c' d = true]) ∂𝒟[sim s] :=
+          MeasureTheory.lintegral_congr hpt
+      _ = (∫⁻ t, {t | accB ids s t = true}.indicator
+              (fun _ => (Fintype.card Chal : ℝ≥0∞)⁻¹) t ∂𝒟[sim s]) +
+            ∫⁻ t, Pr{let c' ← $ᵗ Chal}[∃ cm c z,
+              t = some (cm, c, z) ∧ ids.verify s cm c z = true ∧
+              c' ≠ c ∧ ids.verify s cm c' d = true] ∂𝒟[sim s] :=
+          MeasureTheory.lintegral_add_left Measurable.of_discrete _
+      _ = Pr{let t ← sim s}[∃ cm c z, t = some (cm, c, z) ∧
+              ids.verify s cm c z = true] * (Fintype.card Chal : ℝ≥0∞)⁻¹ +
+            Pr{let t ← sim s; let c' ← $ᵗ Chal}[∃ cm c z,
+              t = some (cm, c, z) ∧ ids.verify s cm c z = true ∧
+              c' ≠ c ∧ ids.verify s cm c' d = true] := by
+          rw [← hacc_eq, MeasureTheory.lintegral_indicator MeasurableSet.of_discrete]
+          congr 1
+          simp only [MeasureTheory.lintegral_const, MeasureTheory.Measure.restrict_apply_univ]
+          rw [mul_comm, ← prEvent_eq_evalDist_of_discrete (sim s)
+            (fun t => accB ids s t = true)]
+          congr 1
+          exact prEvent_congr _ _ _ fun t => accB_iff
+  -- recursion / closed form
+  have hrec : ∀ n,
+      Pr{let b ← ids.impExperiment (advOf ids (grind ids sim s n) cm0 d) s}[b = true] =
+        (∑ i ∈ Finset.range n,
+          Pr{let t ← sim s}[¬ ∃ cm c z, t = some (cm, c, z) ∧
+            ids.verify s cm c z = true] ^ i) *
+          (Pr{let t ← sim s}[∃ cm c z, t = some (cm, c, z) ∧
+              ids.verify s cm c z = true] * (Fintype.card Chal : ℝ≥0∞)⁻¹ +
+            Pr{let t ← sim s; let c' ← $ᵗ Chal}[∃ cm c z,
+              t = some (cm, c, z) ∧ ids.verify s cm c z = true ∧
+              c' ≠ c ∧ ids.verify s cm c' d = true]) +
+        Pr{let t ← sim s}[¬ ∃ cm c z, t = some (cm, c, z) ∧
+          ids.verify s cm c z = true] ^ n *
+          Pr{let c' ← $ᵗ Chal}[ids.verify s cm0 c' d = true] := by
+    intro n
+    induction n with
+    | zero =>
+      simp only [hprog, grind, pure_bind, runOf, prEvent_map, Finset.range_zero,
+        Finset.sum_empty, pow_zero, one_mul, zero_mul, zero_add]
+    | succ n ih =>
+      have hstep :
+          Pr{let b ← ids.impExperiment (advOf ids (grind ids sim s (n + 1)) cm0 d) s}[b = true] =
+            (Pr{let t ← sim s}[∃ cm c z, t = some (cm, c, z) ∧
+                ids.verify s cm c z = true] * (Fintype.card Chal : ℝ≥0∞)⁻¹ +
+              Pr{let t ← sim s; let c' ← $ᵗ Chal}[∃ cm c z,
+                t = some (cm, c, z) ∧ ids.verify s cm c z = true ∧
+                c' ≠ c ∧ ids.verify s cm c' d = true]) +
+            Pr{let t ← sim s}[¬ ∃ cm c z, t = some (cm, c, z) ∧
+                ids.verify s cm c z = true] *
+              Pr{let b ← ids.impExperiment (advOf ids (grind ids sim s n) cm0 d) s}[b = true] := by
+        have hgrind : grind ids sim s (n + 1) >>= runOf ids s cm0 d =
+            sim s >>= fun t => if accB ids s t = true then runOf ids s cm0 d t
+              else (grind ids sim s n >>= runOf ids s cm0 d) := by
+          rw [grind, bind_assoc]
+          congr 1
+          funext t
+          by_cases ht : accB ids s t = true
+          · simp [ht]
+          · have ht' : ¬ accB ids s t := by
+              cases h : accB ids s t with
+              | false => simp
+              | true => exact absurd h ht
+            simp [ht, ht']
+        rw [hprog, hgrind, bindDep, hI]
+        congr 1
+        rw [← hprog (grind ids sim s n)]
+        congr 1
+        exact prEvent_congr _ _ _ fun t => not_congr accB_iff
+      rw [hstep, ih, Finset.sum_range_succ']
+      simp only [pow_zero, pow_succ, Finset.mul_sum]
+      ring
+  refine ⟨fun n => ⟨hrec n, fun hz0 => ?_⟩, fun ha haccpos => ?_⟩
+  · have hacc0 :
+        Pr{let t ← sim s; let c' ← $ᵗ Chal}[∃ cm c z,
+          t = some (cm, c, z) ∧ ids.verify s cm c z = true ∧
+          c' ≠ c ∧ ids.verify s cm c' d = true] = 0 := by
+      rw [hacc_eq]
+      simp only [MeasureTheory.lintegral_zero_iff' Measurable.of_discrete]
+      refine Filter.Eventually.of_forall fun t => ?_
+      refine prEvent_eq_zero_of_forall_not _ _ fun c' hc' => ?_
+      obtain ⟨cm, c, z, -, -, -, hvd⟩ := hc'
+      rw [hz0 cm c'] at hvd
+      cases hvd
+    have hpdef0 : Pr{let c' ← $ᵗ Chal}[ids.verify s cm0 c' d = true] = 0 := by
+      refine prEvent_eq_zero_of_forall_not _ _ fun c' hc' => ?_
+      rw [hz0 cm0 c'] at hc'
+      cases hc'
+    rw [hrec n, hacc0, hpdef0]
+    simp only [add_zero, mul_zero, add_zero]
+    ring
+  · have hnonempty : Nonempty Chal := by
+      by_contra hne
+      have hempty : IsEmpty Chal := not_nonempty_iff.mp hne
+      have hacc0 :
+          Pr{let t ← sim s; let c' ← $ᵗ Chal}[∃ cm c z,
+            t = some (cm, c, z) ∧ ids.verify s cm c z = true ∧
+            c' ≠ c ∧ ids.verify s cm c' d = true] = 0 := by
+        rw [hacc_eq]
+        simp only [MeasureTheory.lintegral_zero_iff' Measurable.of_discrete]
+        refine Filter.Eventually.of_forall fun t => ?_
+        refine prEvent_eq_zero_of_forall_not _ _ fun c' _ => ?_
+        exact (IsEmpty.false c').elim
+      rw [hacc0] at haccpos
+      exact lt_irrefl 0 haccpos
+    have hcard : (Fintype.card Chal : ℝ≥0∞) ≠ 0 := by
+      obtain ⟨c⟩ := hnonempty
+      exact_mod_cast (Fintype.card_pos_iff.mpr ⟨c⟩).ne'
+    have h1 := hrec 1
+    rw [ha] at h1
+    simp only [Finset.range_one, Finset.sum_singleton, pow_zero, pow_one, one_mul] at h1
+    rw [h1]
+    calc (Fintype.card Chal : ℝ≥0∞)⁻¹
+        < (Fintype.card Chal : ℝ≥0∞)⁻¹ +
+            Pr{let t ← sim s; let c' ← $ᵗ Chal}[∃ cm c z,
+              t = some (cm, c, z) ∧ ids.verify s cm c z = true ∧
+              c' ≠ c ∧ ids.verify s cm c' d = true] :=
+          ENNReal.lt_add_right (ENNReal.inv_ne_top.mpr hcard) haccpos.ne'
+      _ ≤ 1 * ((Fintype.card Chal : ℝ≥0∞)⁻¹ +
+            Pr{let t ← sim s; let c' ← $ᵗ Chal}[∃ cm c z,
+              t = some (cm, c, z) ∧ ids.verify s cm c z = true ∧
+              c' ≠ c ∧ ids.verify s cm c' d = true]) +
+            Pr{let t ← sim s}[¬ ∃ cm c z, t = some (cm, c, z) ∧
+              ids.verify s cm c z = true] *
+              Pr{let c' ← $ᵗ Chal}[ids.verify s cm0 c' d = true] := by
+          simp [le_add_right]
 
 end Contribution
 
