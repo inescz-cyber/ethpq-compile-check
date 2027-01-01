@@ -54,7 +54,7 @@ theorem accB_iff {ids : IdenSchemeWithAbort Stmt Wit Commit PrvState Chal Resp r
     · rintro ⟨cm', c', z', ⟨rfl, rfl, rfl⟩, h⟩; exact h
 
 open MeasureTheory in
-theorem bindDep {α β : Type} [DiscreteMeasurableSpace α] (mx : ProbComp α) (p : α → Prop) [DecidablePred p]
+theorem bindDep {α β : Type} [MeasurableSpace α] [DiscreteMeasurableSpace α] (mx : ProbComp α) (p : α → Prop) [DecidablePred p]
     (yes : α → ProbComp β) (no : ProbComp β) (q : β → Prop) :
     Pr{let y ← mx >>= fun x => if p x then yes x else no}[q y] =
       (∫⁻ x in {x | p x}, Pr{let y ← yes x}[q y] ∂𝒟[mx]) +
@@ -108,7 +108,7 @@ theorem result [Fintype Chal] [Nonempty Commit]
         (Fintype.card Chal : ℝ≥0∞)⁻¹ <
           Pr{let b ← ids.impExperiment (adv 1) s}[b = true]) := by
   classical
-  letI : MeasurableSpace (Option (Commit × Chal × Resp)) := ⊤
+  let : MeasurableSpace (Option (Commit × Chal × Resp)) := ⊤
   refine ⟨fun n => advOf ids (grind ids sim s n) cm0 d, ?_⟩
   have hprog : ∀ mx : ProbComp (Option (Commit × Chal × Resp)),
       ids.impExperiment (advOf ids mx cm0 d) s = mx >>= runOf ids s cm0 d := by
@@ -132,7 +132,7 @@ theorem result [Fintype Chal] [Nonempty Commit]
         ∫⁻ t, Pr{let c' ← $ᵗ Chal}[∃ cm c z,
           t = some (cm, c, z) ∧ ids.verify s cm c z = true ∧
           c' ≠ c ∧ ids.verify s cm c' d = true] ∂𝒟[sim s] :=
-    prEvent_bind_eq_lintegral_of_discrete _ _ _
+    by rw [prEvent_bind_eq_lintegral_of_discrete]
   -- price of one accepting transcript
   have hrun : ∀ t, accB ids s t = true →
       Pr{let b ← runOf ids s cm0 d t}[b = true] =
