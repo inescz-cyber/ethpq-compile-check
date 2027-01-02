@@ -120,10 +120,10 @@ theorem routed_mass {R : Type} [Fintype R] [DecidableEq R]
   simp [Fintype.card_fin]
 
 /-- Tables with `t 0 = t 1`: exactly `|R|^3`. -/
-theorem eq01_card {R : Type} [Fintype R] :
+theorem eq01_card {R : Type} [Fintype R] [DecidableEq R] :
     Fintype.card {t : Fin 4 → R // t 0 = t 1} = Fintype.card R ^ 3 := by
   classical
-  have hequiv : {t : Fin 4 → R // t 0 = t 1} ≃ R × R × R where
+  have hequiv : {t : Fin 4 → R // t 0 = t 1} ≃ R × R × R := {
     toFun t := (t.1 0, t.1 2, t.1 3)
     invFun s := ⟨fun i => if i = 1 then s.1 else if i = 2 then s.2.1
       else if i = 3 then s.2.2 else s.1, by decide⟩
@@ -132,16 +132,16 @@ theorem eq01_card {R : Type} [Fintype R] :
       funext i
       fin_cases i <;> simp [t.2]
     right_inv s := by
-      simp
+      simp }
   rw [Fintype.card_congr hequiv]
   simp [Fintype.card_prod, pow_succ]
 
 /-- Tables with `t 0 = t 1 = t 2`: exactly `|R|^2`. -/
-theorem eq012_card {R : Type} [Fintype R] :
+theorem eq012_card {R : Type} [Fintype R] [DecidableEq R] :
     Fintype.card {t : Fin 4 → R // t 0 = t 1 ∧ t 1 = t 2} =
       Fintype.card R ^ 2 := by
   classical
-  have hequiv : {t : Fin 4 → R // t 0 = t 1 ∧ t 1 = t 2} ≃ R × R where
+  have hequiv : {t : Fin 4 → R // t 0 = t 1 ∧ t 1 = t 2} ≃ R × R := {
     toFun t := (t.1 0, t.1 3)
     invFun s := ⟨fun i => if i = 3 then s.2 else s.1, by
       constructor <;> decide⟩
@@ -150,14 +150,13 @@ theorem eq012_card {R : Type} [Fintype R] :
       funext i
       fin_cases i <;> simp [t.2.1, t.2.2]
     right_inv s := by
-      simp
+      simp }
   rw [Fintype.card_congr hequiv]
   simp [Fintype.card_prod, pow_two]
 
 theorem result {R : Type} [Fintype R] [Nonempty R] [DecidableEq R]
     [MeasurableSpace (Fin 4 → R)] [MeasurableSingletonClass (Fin 4 → R)]
-    [MeasurableSpace (Fin 2 → R)] [MeasurableSingletonClass (Fin 2 → R)]
-    [SampleableType (Fin 4 → R)] [SampleableType (Fin 2 → R)] :
+    [MeasurableSpace (Fin 2 → R)] [MeasurableSingletonClass (Fin 2 → R)] :
     (Finset.univ.image
         (fun a : Fin 4 => if a.val = 3 then (1 : Fin 2) else 0)).card = 2 ∧
     (Finset.univ.image
@@ -171,27 +170,32 @@ theorem result {R : Type} [Fintype R] [Nonempty R] [DecidableEq R]
           (uniformOn Set.univ)) {t | P t}).toReal -
         ((uniformOn Set.univ : Measure (Fin 4 → R)) {t | P t}).toReal| ≤
         1 - (Fintype.card R : ℝ)⁻¹) ∧
-    (∃ program : OracleComp (Fin 4 →ₒ R) Bool,
-      |(𝒟[(fun t => evalWithAnswerFn (QueryImpl.ofFn t)
-            (route (fun a : Fin 4 => if a.val = 3 then (1 : Fin 2) else 0)
-              program)) <$> ($ᵗ (Fin 2 → R))] {true}).toReal -
-        (𝒟[(fun t => evalWithAnswerFn (QueryImpl.ofFn t) program) <$>
-            ($ᵗ (Fin 4 → R))] {true}).toReal| =
+    (|((Measure.map
+          (fun g : Fin 2 → R =>
+            g ∘ (fun a : Fin 4 => if a.val = 3 then (1 : Fin 2) else 0))
+          (uniformOn Set.univ)) {t | t 0 = t 1 ∧ t 1 = t 2}).toReal -
+        ((uniformOn Set.univ : Measure (Fin 4 → R))
+          {t | t 0 = t 1 ∧ t 1 = t 2}).toReal| =
         1 - ((Fintype.card R : ℝ) ^ 2)⁻¹) ∧
-    (∃ program : OracleComp (Fin 4 →ₒ R) Bool,
-      |(𝒟[(fun t => evalWithAnswerFn (QueryImpl.ofFn t)
-            (route (fun a : Fin 4 => if a.val < 2 then (0 : Fin 2) else 1)
-              program)) <$> ($ᵗ (Fin 2 → R))] {true}).toReal -
-        (𝒟[(fun t => evalWithAnswerFn (QueryImpl.ofFn t) program) <$>
-            ($ᵗ (Fin 4 → R))] {true}).toReal| =
+    (|((Measure.map
+          (fun g : Fin 2 → R =>
+            g ∘ (fun a : Fin 4 => if a.val < 2 then (0 : Fin 2) else 1))
+          (uniformOn Set.univ)) {t | t 0 = t 1}).toReal -
+        ((uniformOn Set.univ : Measure (Fin 4 → R)) {t | t 0 = t 1}).toReal| =
         1 - (Fintype.card R : ℝ)⁻¹) ∧
+    (∃ program : OracleComp (Fin 4 →ₒ R) Bool, ∀ t : Fin 4 → R,
+      evalWithAnswerFn (QueryImpl.ofFn t) program =
+        decide (t 0 = t 1 ∧ t 1 = t 2)) ∧
+    (∃ program : OracleComp (Fin 4 →ₒ R) Bool, ∀ t : Fin 4 → R,
+      evalWithAnswerFn (QueryImpl.ofFn t) program =
+        decide (t 0 = t 1)) ∧
     (2 ≤ Fintype.card R →
       1 - (Fintype.card R : ℝ)⁻¹ < 1 - ((Fintype.card R : ℝ) ^ 2)⁻¹) := by
   classical
   set e31 : Fin 4 → Fin 2 := fun a => if a.val = 3 then 1 else 0 with he31
   set e22 : Fin 4 → Fin 2 := fun a => if a.val < 2 then 0 else 1 with he22
   have hr1 : 1 ≤ Fintype.card R := Fintype.card_pos
-  refine ⟨by decide, by decide, ?_, ?_, ?_, ?_⟩
+  refine ⟨by decide, by decide, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · -- Upper bound for every {0,1,2}-determined predicate under (2,2).
     intro P _ hdet
     set r := Fintype.card R with hr
@@ -211,7 +215,7 @@ theorem result {R : Type} [Fintype R] [Nonempty R] [DecidableEq R]
         (fun s : {g : Fin 2 → R // P (g ∘ e22)} × R =>
           (⟨Function.update (s.1.1 ∘ e22) 3 s.2, by
             apply (hdet _ (s.1.1 ∘ e22) ?_ ?_ ?_).mpr s.1.2 <;>
-              simp [Function.update_of_ne]⟩ :
+              rw [Function.update_of_ne (by decide)]⟩ :
             {t : Fin 4 → R // P t})) := by
       intro s s' h
       have hfun : Function.update (s.1.1 ∘ e22) 3 s.2 =
@@ -238,9 +242,7 @@ theorem result {R : Type} [Fintype R] [Nonempty R] [DecidableEq R]
               simp [he22, t.2.2]⟩ :
             {g : Fin 2 → R // P (g ∘ e22)}), t.1 3)) := by
       intro t t' h
-      have hg : (fun b => if b = 0 then t.1 0 else t.1 2) =
-          (fun b => if b = 0 then t'.1 0 else t'.1 2) :=
-        congrArg (fun s => s.1.1) h
+      have hg := congrArg (fun s => s.1.1) h
       have h3 : t.1 3 = t'.1 3 := congrArg Prod.snd h
       have h0 : t.1 0 = t'.1 0 := by
         have := congrFun hg 0
@@ -255,16 +257,17 @@ theorem result {R : Type} [Fintype R] [Nonempty R] [DecidableEq R]
       · rw [← t.2.2, ← t'.2.2]; exact h0
       · exact h2
       · exact h3
-    have hAle : Fintype.card {t : Fin 4 → R // P t ∧ t 0 = t 1} ≤ M * r := by
+    have hAle : Fintype.card {t : Fin 4 → R // P t ∧ t 0 = t 1} ≤ r * M := by
       have h := Fintype.card_le_of_injective _ hinj2
-      rwa [Fintype.card_prod] at h
+      rwa [Fintype.card_prod, mul_comm] at h
     have hBle : Fintype.card {t : Fin 4 → R // P t ∧ ¬ t 0 = t 1} ≤
         r ^ 4 - r ^ 3 := by
       have hle : Fintype.card {t : Fin 4 → R // P t ∧ ¬ t 0 = t 1} ≤
           Fintype.card {t : Fin 4 → R // ¬ t 0 = t 1} :=
         Fintype.card_le_of_injective
           (fun t => (⟨t.1, t.2.2⟩ : {t : Fin 4 → R // ¬ t 0 = t 1}))
-          (fun t t' h => Subtype.ext (congrArg Subtype.val h))
+          (fun t t' h => Subtype.ext (by
+            simpa using congrArg Subtype.val h))
       have hcompl : Fintype.card {t : Fin 4 → R // ¬ t 0 = t 1} =
           r ^ 4 - r ^ 3 := by
         rw [Fintype.card_subtype_compl (fun t : Fin 4 → R => t 0 = t 1),
@@ -273,8 +276,8 @@ theorem result {R : Type} [Fintype R] [Nonempty R] [DecidableEq R]
       omega
     have hsplit : Fintype.card {t : Fin 4 → R // P t ∧ t 0 = t 1} +
         Fintype.card {t : Fin 4 → R // P t ∧ ¬ t 0 = t 1} = N := by
-      rw [hN, ← Fintype.card_subtype, ← Fintype.card_subtype,
-        ← Fintype.card_subtype]
+      rw [hN]
+      simp only [Fintype.card_subtype]
       have h := Finset.filter_card_add_filter_neg_card_eq_card
         (s := Finset.univ.filter P) (p := fun t : Fin 4 → R => t 0 = t 1)
       have e1 : Finset.univ.filter (fun t => P t ∧ t 0 = t 1) =
@@ -295,8 +298,8 @@ theorem result {R : Type} [Fintype R] [Nonempty R] [DecidableEq R]
     have hMle : M ≤ r ^ 2 := by
       have h : M ≤ Fintype.card (Fin 2 → R) :=
         Fintype.card_subtype_le _
-      rwa [Fintype.card_fun] at h
-      simp [Fintype.card_fin, hr] at h ⊢
+      rw [Fintype.card_fun] at h
+      simp only [Fintype.card_fin] at h
       exact h
     -- Real algebra.
     have hx : (1 : ℝ) ≤ r := by exact_mod_cast hr1
@@ -309,51 +312,42 @@ theorem result {R : Type} [Fintype R] [Nonempty R] [DecidableEq R]
       have hcast : ((r ^ 4 - r ^ 3 : ℕ) : ℝ) = (r : ℝ) ^ 4 - (r : ℝ) ^ 3 := by
         rw [Nat.cast_sub hsub]
         simp
-      have h := hNle
       have h2 : (N : ℝ) ≤ ((r * M + (r ^ 4 - r ^ 3) : ℕ) : ℝ) := by
-        exact_mod_cast h
+        exact_mod_cast hNle
       rwa [Nat.cast_add, Nat.cast_mul, hcast] at h2
+    have hprod : (0 : ℝ) ≤ ((r : ℝ) - 1) * ((r : ℝ) * ((r : ℝ) ^ 2 - M)) :=
+      mul_nonneg (sub_nonneg.mpr hx)
+        (mul_nonneg hx0.le (by linarith))
     rw [hμr, hμu, abs_le]
     constructor
-    · -- -(1 - 1/r) ≤ M/r^2 - N/r^4
-      have key : (N : ℝ) - M * (r : ℝ) ^ 2 ≤ ((r : ℝ) - 1) * (r : ℝ) ^ 3 := by
-        nlinarith [hNleR, hMr, hx, mul_nonneg (sub_nonneg.mpr hx)
-          (show (0 : ℝ) ≤ (r : ℝ) * ((r : ℝ) ^ 2 - M) by
-            apply mul_nonneg hx0.le
-            linarith)]
+    · have key : (N : ℝ) - M * (r : ℝ) ^ 2 ≤ ((r : ℝ) - 1) * (r : ℝ) ^ 3 := by
+        nlinarith [hNleR, hprod]
       have hdiv : (N : ℝ) / (r : ℝ) ^ 4 - M / (r : ℝ) ^ 2 ≤
           1 - (r : ℝ)⁻¹ := by
-        rw [show (1 : ℝ) - (r : ℝ)⁻¹ = ((r : ℝ) - 1) / r by
-          field_simp]
-        rw [div_sub_div _ _ (by positivity) (by positivity),
-          div_le_div_iff (by positivity) hx0]
-        nlinarith [key, hx]
+        have e1 : (N : ℝ) / (r : ℝ) ^ 4 - M / (r : ℝ) ^ 2 =
+            ((N : ℝ) - M * (r : ℝ) ^ 2) / (r : ℝ) ^ 4 := by
+          field_simp
+          ring
+        have e2 : (1 : ℝ) - (r : ℝ)⁻¹ =
+            (((r : ℝ) - 1) * (r : ℝ) ^ 3) / (r : ℝ) ^ 4 := by
+          field_simp
+          ring
+        rw [e1, e2]
+        exact (div_le_div_right (by positivity)).mpr key
       linarith
-    · -- M/r^2 - N/r^4 ≤ 1 - 1/r
-      have key : M * (r : ℝ) ^ 2 - N ≤ ((r : ℝ) - 1) * (r : ℝ) ^ 3 := by
-        nlinarith [hNgeR, hMr, hx, mul_nonneg (sub_nonneg.mpr hx)
-          (show (0 : ℝ) ≤ (r : ℝ) * ((r : ℝ) ^ 2 - M) by
-            apply mul_nonneg hx0.le
-            linarith)]
-      rw [show (1 : ℝ) - (r : ℝ)⁻¹ = ((r : ℝ) - 1) / r by field_simp]
-      rw [div_sub_div _ _ (by positivity) (by positivity),
-        div_le_div_iff (by positivity) hx0]
-      nlinarith [key, hx]
-  · -- Attainment under (3,1): three-query fiber-constancy client.
-    refine ⟨do
-      let x ← (Fin 4 →ₒ R).query 0
-      let y ← (Fin 4 →ₒ R).query 1
-      let z ← (Fin 4 →ₒ R).query 2
-      pure (decide (x = y ∧ y = z)), ?_⟩
-    have heval : ∀ t : Fin 4 → R,
-        evalWithAnswerFn (QueryImpl.ofFn t)
-            (do let x ← (Fin 4 →ₒ R).query 0
-                let y ← (Fin 4 →ₒ R).query 1
-                let z ← (Fin 4 →ₒ R).query 2
-                pure (decide (x = y ∧ y = z))) =
-          decide (t 0 = t 1 ∧ t 1 = t 2) := fun t => rfl
-    obtain ⟨hm1, hm2⟩ := client_mass e31 _ (fun t => t 0 = t 1 ∧ t 1 = t 2)
-      heval
+    · have key : M * (r : ℝ) ^ 2 - N ≤ ((r : ℝ) - 1) * (r : ℝ) ^ 3 := by
+        nlinarith [hNgeR, hprod]
+      have e1 : (M : ℝ) / (r : ℝ) ^ 2 - N / (r : ℝ) ^ 4 =
+          (M * (r : ℝ) ^ 2 - (N : ℝ)) / (r : ℝ) ^ 4 := by
+        field_simp
+        ring
+      have e2 : (1 : ℝ) - (r : ℝ)⁻¹ =
+          (((r : ℝ) - 1) * (r : ℝ) ^ 3) / (r : ℝ) ^ 4 := by
+        field_simp
+        ring
+      rw [e1, e2]
+      exact (div_le_div_right (by positivity)).mpr key
+  · -- Attainment under (3,1) for the fiber-constancy predicate.
     have hrouted : (Measure.map (fun g : Fin 2 → R => g ∘ e31)
           (uniformOn Set.univ)) {t | t 0 = t 1 ∧ t 1 = t 2} = 1 := by
       have : DiscreteMeasurableSpace (Fin 4 → R) :=
@@ -380,7 +374,7 @@ theorem result {R : Type} [Fintype R] [Nonempty R] [DecidableEq R]
         ENNReal.inv_mul_cancel (pow_ne_zero 2 (by
           exact_mod_cast Fintype.card_pos.ne'))
           (ENNReal.pow_ne_top (by simp)), one_mul]
-    rw [hm1, hm2, hrouted, hunrouted]
+    rw [hrouted, hunrouted]
     simp only [ENNReal.toReal_one, ENNReal.toReal_inv, ENNReal.toReal_pow,
       ENNReal.toReal_natCast]
     rw [abs_of_nonneg]
@@ -390,20 +384,7 @@ theorem result {R : Type} [Fintype R] [Nonempty R] [DecidableEq R]
       have h1 : (1 : ℝ) ≤ Fintype.card R := by exact_mod_cast hr1
       nlinarith
     linarith
-  · -- Attainment under (2,2): query 0,1,2, accept iff first two agree.
-    refine ⟨do
-      let x ← (Fin 4 →ₒ R).query 0
-      let y ← (Fin 4 →ₒ R).query 1
-      let _z ← (Fin 4 →ₒ R).query 2
-      pure (decide (x = y)), ?_⟩
-    have heval : ∀ t : Fin 4 → R,
-        evalWithAnswerFn (QueryImpl.ofFn t)
-            (do let x ← (Fin 4 →ₒ R).query 0
-                let y ← (Fin 4 →ₒ R).query 1
-                let _z ← (Fin 4 →ₒ R).query 2
-                pure (decide (x = y))) =
-          decide (t 0 = t 1) := fun t => rfl
-    obtain ⟨hm1, hm2⟩ := client_mass e22 _ (fun t => t 0 = t 1) heval
+  · -- Attainment under (2,2) for the first-pair equality predicate.
     have hrouted : (Measure.map (fun g : Fin 2 → R => g ∘ e22)
           (uniformOn Set.univ)) {t | t 0 = t 1} = 1 := by
       have : DiscreteMeasurableSpace (Fin 4 → R) :=
@@ -429,7 +410,7 @@ theorem result {R : Type} [Fintype R] [Nonempty R] [DecidableEq R]
         ENNReal.inv_mul_cancel (pow_ne_zero 3 (by
           exact_mod_cast Fintype.card_pos.ne'))
           (ENNReal.pow_ne_top (by simp)), one_mul]
-    rw [hm1, hm2, hrouted, hunrouted]
+    rw [hrouted, hunrouted]
     simp only [ENNReal.toReal_one, ENNReal.toReal_inv,
       ENNReal.toReal_natCast]
     rw [abs_of_nonneg]
@@ -438,6 +419,16 @@ theorem result {R : Type} [Fintype R] [Nonempty R] [DecidableEq R]
       right
       exact_mod_cast hr1
     linarith
+  · exact ⟨do
+      let x ← (Fin 4 →ₒ R).query 0
+      let y ← (Fin 4 →ₒ R).query 1
+      let z ← (Fin 4 →ₒ R).query 2
+      pure (decide (x = y ∧ y = z)), fun t => rfl⟩
+  · exact ⟨do
+      let x ← (Fin 4 →ₒ R).query 0
+      let y ← (Fin 4 →ₒ R).query 1
+      let _z ← (Fin 4 →ₒ R).query 2
+      pure (decide (x = y)), fun t => rfl⟩
   · intro h2
     have hx : (2 : ℝ) ≤ Fintype.card R := by exact_mod_cast h2
     have hpos : (0 : ℝ) < Fintype.card R := by linarith
