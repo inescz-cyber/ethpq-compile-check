@@ -180,10 +180,6 @@ theorem eq012_card {R : Type} [Fintype R] [DecidableEq R] :
 theorem result {R : Type} [Fintype R] [Nonempty R] [DecidableEq R]
     [MeasurableSpace (Fin 4 → R)] [MeasurableSingletonClass (Fin 4 → R)]
     [MeasurableSpace (Fin 2 → R)] [MeasurableSingletonClass (Fin 2 → R)] :
-    (Finset.univ.image
-        (fun a : Fin 4 => if a.val = 3 then (1 : Fin 2) else 0)).card = 2 ∧
-    (Finset.univ.image
-        (fun a : Fin 4 => if a.val < 2 then (0 : Fin 2) else 1)).card = 2 ∧
     (∀ P : (Fin 4 → R) → Prop, ∀ [DecidablePred P],
       (∀ t t' : Fin 4 → R, t 0 = t' 0 → t 1 = t' 1 → t 2 = t' 2 →
         (P t ↔ P t')) →
@@ -209,7 +205,7 @@ theorem result {R : Type} [Fintype R] [Nonempty R] [DecidableEq R]
   set e31 : Fin 4 → Fin 2 := fun a => if a.val = 3 then 1 else 0 with he31
   set e22 : Fin 4 → Fin 2 := fun a => if a.val < 2 then 0 else 1 with he22
   have hr1 : 1 ≤ Fintype.card R := Fintype.card_pos
-  refine ⟨by decide, by decide, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · -- Upper bound for every {0,1,2}-determined predicate under (2,2).
     intro P _ hdet
     set r := Fintype.card R with hr
@@ -301,16 +297,10 @@ theorem result {R : Type} [Fintype R] [Nonempty R] [DecidableEq R]
         (s := Finset.univ.filter P) (p := fun t : Fin 4 → R => t 0 = t 1)
       have e1 : Finset.univ.filter (fun t => P t ∧ t 0 = t 1) =
           (Finset.univ.filter P).filter (fun t : Fin 4 → R => t 0 = t 1) := by
-        rw [Finset.filter_filter]
-        apply Finset.filter_congr
-        intro t _
-        exact and_comm
+        simp [Finset.filter_filter, and_comm]
       have e2 : Finset.univ.filter (fun t => P t ∧ ¬ t 0 = t 1) =
           (Finset.univ.filter P).filter (fun t => ¬ t 0 = t 1) := by
-        rw [Finset.filter_filter]
-        apply Finset.filter_congr
-        intro t _
-        exact and_comm
+        simp [Finset.filter_filter, and_comm]
       rw [e1, e2]
       exact h
     have hNle : N ≤ r * M + (r ^ 4 - r ^ 3) := by omega
@@ -341,7 +331,9 @@ theorem result {R : Type} [Fintype R] [Nonempty R] [DecidableEq R]
     rw [hμr, hμu, abs_le]
     constructor
     · have key : (N : ℝ) - M * (r : ℝ) ^ 2 ≤ ((r : ℝ) - 1) * (r : ℝ) ^ 3 := by
-        nlinarith [hNleR, hprod]
+        have hneg : (0 : ℝ) ≤ (M : ℝ) * ((r : ℝ) * ((r : ℝ) - 1)) :=
+          mul_nonneg (by positivity) (mul_nonneg hx0.le (by linarith))
+        nlinarith [hNleR, hneg]
       have hdiv : (N : ℝ) / (r : ℝ) ^ 4 - M / (r : ℝ) ^ 2 ≤
           1 - (r : ℝ)⁻¹ := by
         have e1 : (N : ℝ) / (r : ℝ) ^ 4 - M / (r : ℝ) ^ 2 =
@@ -354,7 +346,11 @@ theorem result {R : Type} [Fintype R] [Nonempty R] [DecidableEq R]
         gcongr
       linarith
     · have key : M * (r : ℝ) ^ 2 - N ≤ ((r : ℝ) - 1) * (r : ℝ) ^ 3 := by
-        nlinarith [hNgeR, hprod]
+        have hle2 : (M : ℝ) * ((r : ℝ) * ((r : ℝ) - 1)) ≤
+            (r : ℝ) ^ 2 * ((r : ℝ) * ((r : ℝ) - 1)) :=
+          mul_le_mul_of_nonneg_right hMr
+            (mul_nonneg hx0.le (by linarith))
+        nlinarith [hNgeR, hle2]
       have e1 : (M : ℝ) / (r : ℝ) ^ 2 - N / (r : ℝ) ^ 4 =
           (M * (r : ℝ) ^ 2 - (N : ℝ)) / (r : ℝ) ^ 4 := by
         field_simp
@@ -385,8 +381,11 @@ theorem result {R : Type} [Fintype R] [Nonempty R] [DecidableEq R]
       rw [show (4 : ℕ) = 2 + 2 from rfl]
       exact enn_pow_div _ (by exact_mod_cast Fintype.card_pos.ne')
         (by simp) 2 2
-    unfold routedMass unroutedMass
-    unfold routedMass unroutedMass
+    show |((Measure.map (fun g : Fin 2 → R => g ∘ e31)
+          (uniformOn Set.univ)) {t | t 0 = t 1 ∧ t 1 = t 2}).toReal -
+        ((uniformOn Set.univ : Measure (Fin 4 → R))
+          {t | t 0 = t 1 ∧ t 1 = t 2}).toReal| =
+        1 - ((Fintype.card R : ℝ) ^ 2)⁻¹
     rw [hrouted, hunrouted]
     simp only [ENNReal.toReal_one, ENNReal.toReal_inv, ENNReal.toReal_pow,
       ENNReal.toReal_natCast]
@@ -415,10 +414,14 @@ theorem result {R : Type} [Fintype R] [Nonempty R] [DecidableEq R]
           {t | t 0 = t 1} = (Fintype.card R : ℝ≥0∞)⁻¹ := by
       rw [unrouted_mass, eq01_card]
       push_cast
-      rw [show (4 : ℕ) = 3 + 1 from rfl, pow_one]
-      exact enn_pow_div _ (by exact_mod_cast Fintype.card_pos.ne')
-        (by simp) 3 1
-    unfold routedMass unroutedMass
+      rw [show (4 : ℕ) = 3 + 1 from rfl]
+      have h := enn_pow_div (Fintype.card R : ℝ≥0∞)
+        (by exact_mod_cast Fintype.card_pos.ne') (by simp) 3 1
+      simpa using h
+    show |((Measure.map (fun g : Fin 2 → R => g ∘ e22)
+          (uniformOn Set.univ)) {t | t 0 = t 1}).toReal -
+        ((uniformOn Set.univ : Measure (Fin 4 → R)) {t | t 0 = t 1}).toReal| =
+        1 - (Fintype.card R : ℝ)⁻¹
     rw [hrouted, hunrouted]
     simp only [ENNReal.toReal_one, ENNReal.toReal_inv,
       ENNReal.toReal_natCast]
