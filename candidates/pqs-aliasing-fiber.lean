@@ -297,10 +297,10 @@ theorem result {R : Type} [Fintype R] [Nonempty R] [DecidableEq R]
         (s := Finset.univ.filter P) (p := fun t : Fin 4 → R => t 0 = t 1)
       have e1 : Finset.univ.filter (fun t => P t ∧ t 0 = t 1) =
           (Finset.univ.filter P).filter (fun t : Fin 4 → R => t 0 = t 1) := by
-        simp [Finset.filter_filter, and_comm]
+        simp [Finset.filter_filter]
       have e2 : Finset.univ.filter (fun t => P t ∧ ¬ t 0 = t 1) =
           (Finset.univ.filter P).filter (fun t => ¬ t 0 = t 1) := by
-        simp [Finset.filter_filter, and_comm]
+        simp [Finset.filter_filter]
       rw [e1, e2]
       exact h
     have hNle : N ≤ r * M + (r ^ 4 - r ^ 3) := by omega
