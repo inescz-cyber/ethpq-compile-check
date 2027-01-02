@@ -476,7 +476,7 @@ run_cmd do
   logInfo m!"CANON_BYTES_APPROX {10 + canonSizeP info.type}"
   let ppAll ← liftTermElabM do
     withOptions (fun o => o.setBool `pp.all true |>.setBool `pp.universes true
-        |>.setBool `pp.explicit true |>.setNat `pp.maxSteps 10000000) do
+        |>.setBool `pp.explicit true ) do
       let stx ← Lean.PrettyPrinter.delab info.type
       let fmt ← Lean.PrettyPrinter.ppTerm stx
       pure (fmt.pretty 1000000)
