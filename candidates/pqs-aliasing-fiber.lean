@@ -99,7 +99,7 @@ theorem enn_pow_div (x : ℝ≥0∞) (hx0 : x ≠ 0) (hxT : x ≠ ⊤) (a b : �
     one_mul]
 
 /-- Routed table mass of a predicate, as a real number. -/
-def routedMass {R : Type}
+noncomputable def routedMass {R : Type}
     [MeasurableSpace (Fin 4 → R)] [MeasurableSingletonClass (Fin 4 → R)]
     [MeasurableSpace (Fin 2 → R)] [MeasurableSingletonClass (Fin 2 → R)]
     (e : Fin 4 → Fin 2) (P : (Fin 4 → R) → Prop) : ℝ :=
@@ -107,7 +107,7 @@ def routedMass {R : Type}
     {t | P t}).toReal
 
 /-- Unrouted table mass of a predicate, as a real number. -/
-def unroutedMass {R : Type}
+noncomputable def unroutedMass {R : Type}
     [MeasurableSpace (Fin 4 → R)] [MeasurableSingletonClass (Fin 4 → R)]
     (P : (Fin 4 → R) → Prop) : ℝ :=
   ((uniformOn Set.univ : Measure (Fin 4 → R)) {t | P t}).toReal
@@ -190,12 +190,12 @@ theorem result {R : Type} [Fintype R] [Nonempty R] [DecidableEq R]
       |routedMass (fun a : Fin 4 => if a.val < 2 then (0 : Fin 2) else 1) P -
         unroutedMass P| ≤ 1 - (Fintype.card R : ℝ)⁻¹) ∧
     (|routedMass (fun a : Fin 4 => if a.val = 3 then (1 : Fin 2) else 0)
-          (fun t => t 0 = t 1 ∧ t 1 = t 2) -
-        unroutedMass (fun t => t 0 = t 1 ∧ t 1 = t 2)| =
+          (fun t : Fin 4 → R => t 0 = t 1 ∧ t 1 = t 2) -
+        unroutedMass (fun t : Fin 4 → R => t 0 = t 1 ∧ t 1 = t 2)| =
         1 - ((Fintype.card R : ℝ) ^ 2)⁻¹) ∧
     (|routedMass (fun a : Fin 4 => if a.val < 2 then (0 : Fin 2) else 1)
-          (fun t => t 0 = t 1) -
-        unroutedMass (fun t => t 0 = t 1)| =
+          (fun t : Fin 4 → R => t 0 = t 1) -
+        unroutedMass (fun t : Fin 4 → R => t 0 = t 1)| =
         1 - (Fintype.card R : ℝ)⁻¹) ∧
     (∃ program : OracleComp (Fin 4 →ₒ R) Bool, ∀ t : Fin 4 → R,
       evalWithAnswerFn (QueryImpl.ofFn t) program =
@@ -300,7 +300,7 @@ theorem result {R : Type} [Fintype R] [Nonempty R] [DecidableEq R]
       have h := Finset.card_filter_add_card_filter_not
         (s := Finset.univ.filter P) (p := fun t : Fin 4 → R => t 0 = t 1)
       have e1 : Finset.univ.filter (fun t => P t ∧ t 0 = t 1) =
-          (Finset.univ.filter P).filter (fun t => t 0 = t 1) := by
+          (Finset.univ.filter P).filter (fun t : Fin 4 → R => t 0 = t 1) := by
         rw [Finset.filter_filter]
         apply Finset.filter_congr
         intro t _
