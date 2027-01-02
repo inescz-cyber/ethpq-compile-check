@@ -368,24 +368,118 @@ theorem result [Fintype Chal] [Nonempty Commit]
 
 end Contribution
 
-partial def canonSize : Lean.Expr → Nat
-  | .app f a => 7 + canonSize f + canonSize a
-  | .lam _ t b _ => 10 + canonSize t + canonSize b
-  | .forallE _ t b _ => 10 + canonSize t + canonSize b
-  | .letE _ t v b _ => 8 + canonSize t + canonSize v + canonSize b
+-- ===== canonical direct measurement probe (not part of bundle) =====
+open Lean in
+partial def canonSizeP : Expr → Nat
+  | .app f a => 7 + canonSizeP f + canonSizeP a
+  | .lam _ t b _ => 10 + canonSizeP t + canonSizeP b
+  | .forallE _ t b _ => 10 + canonSizeP t + canonSizeP b
+  | .letE _ t v b _ => 8 + canonSizeP t + canonSizeP v + canonSizeP b
   | .const n lv => n.toString.length + (if lv.isEmpty then 0 else 3 + lv.length * 4)
   | .bvar i => 1 + (toString i).length
   | .sort _ => 8
   | .lit (.natVal n) => (toString n).length
   | .lit (.strVal s) => s.length + 2
-  | .proj n i e => 8 + n.toString.length + (toString i).length + canonSize e
-  | .mdata _ e => canonSize e
+  | .proj n i e => 8 + n.toString.length + (toString i).length + canonSizeP e
+  | .mdata _ e => canonSizeP e
   | _ => 4
+
+open Lean in
+def dispName (n : Name) : String :=
+  let s := n.toString
+  if s == "Contribution" then "SELF"
+  else if s.startsWith "Contribution." then "SELF." ++ (s.drop 13)
+  else s
+
+open Lean in
+partial def levelLen (params : List Name) : Level → Nat
+  | .zero => 1
+  | .succ u => 7 + levelLen params u
+  | .max u v => 6 + levelLen params u + levelLen params v
+  | .imax u v => 7 + levelLen params u + levelLen params v
+  | .param n => 1 + (toString (params.findIdx (· == n))).length
+  | .mvar _ => 4
+
+open Lean in
+-- returns (rendered byte length per export.py semantics render, local consts encountered)
+partial def renderLen (env : Environment) (params : List Name) : Expr → Nat × List Name
+  | .bvar i => (1 + (toString i).length, [])
+  | .fvar _ => (4, [])
+  | .mvar _ => (4, [])
+  | .sort u => (7 + levelLen params u, [])
+  | .const n lv =>
+      let base := (dispName n).toUTF8.size
+      let lvLen := if lv.isEmpty then 0
+        else 3 + (lv.map (levelLen params)).sum + (lv.length - 1)
+      (base + lvLen, if (env.getModuleIdxFor? n).isNone then [n] else [])
+  | .app f a =>
+      let (lf, cf) := renderLen env params f
+      let (la, ca) := renderLen env params a
+      (7 + lf + la, cf ++ ca)
+  | .lam _ t b _ =>
+      let (lt, ct) := renderLen env params t
+      let (lb, cb) := renderLen env params b
+      (10 + lt + lb, ct ++ cb)
+  | .forallE _ t b _ =>
+      let (lt, ct) := renderLen env params t
+      let (lb, cb) := renderLen env params b
+      (9 + lt + lb, ct ++ cb)
+  | .letE _ t v b _ =>
+      let (lt, ct) := renderLen env params t
+      let (lv, cv) := renderLen env params v
+      let (lb, cb) := renderLen env params b
+      (8 + lt + lv + lb, ct ++ cv ++ cb)
+  | .lit (.natVal n) => ((toString n).length, [])
+  | .lit (.strVal s) => (s.toUTF8.size + 2, [])
+  | .proj n i e =>
+      let (le, ce) := renderLen env params e
+      (8 + (dispName n).toUTF8.size + (toString i).length + le,
+       (if (env.getModuleIdxFor? n).isNone then [n] else []) ++ ce)
+  | .mdata _ e => renderLen env params e
+
 open Lean Elab Command in
-elab "#canon_size" n:ident : command => do
+run_cmd do
   let env ← getEnv
-  match env.find? n.getId with
-  | some info => logInfo m!"CANON_BYTES_APPROX {10 + canonSize info.type}"
-  | none => logError m!"not found {n.getId}"
-#canon_size Contribution.result
+  let some info := env.find? `Contribution.result | throwError "result not found"
+  let (typeLen, c0) := renderLen env info.levelParams info.type
+  let mut total := 10 + typeLen
+  let mut pending : List Name := c0.eraseDup
+  let mut done : List Name := []
+  let mut report : List String := []
+  while !pending.isEmpty do
+    let n := pending.head!
+    pending := pending.tail!
+    if done.contains n then continue
+    done := n :: done
+    let some ci := env.find? n | throwError s!"semantic def missing {n}"
+    let kind := match ci with
+      | .defnInfo _ => "def" | .thmInfo _ => "thm" | .axiomInfo _ => "axiom"
+      | .opaqueInfo _ => "opaque" | .quotInfo _ => "quot" | .inductInfo _ => "induct"
+      | .ctorInfo _ => "ctor" | .recInfo _ => "rec"
+    let (lt, ct) := renderLen env ci.levelParams ci.type
+    let mut seg := 1 + kind.length + 1 + (dispName n).toUTF8.size + 3 + lt
+    let mut news := ct
+    match ci.value? with
+    | some v =>
+        if kind != "thm" then
+          let (lv, cv) := renderLen env ci.levelParams v
+          seg := seg + 4 + lv
+          news := news ++ cv
+    | none => pure ()
+    total := total + seg
+    report := report ++ [s!"SEMDEF {n} kind={kind} segBytes={seg}"]
+    for m in news.eraseDup do
+      if !done.contains m && !pending.contains m then pending := m :: pending
+  logInfo m!"CANON_SEMANTICS_TOTAL {total}"
+  logInfo m!"CANON_THEOREM_TYPE_RENDER {typeLen}"
+  for r in report do logInfo m!"{r}"
+  logInfo m!"CANON_BYTES_APPROX {10 + canonSizeP info.type}"
+  let ppAll ← liftTermElabM do
+    withOptions (fun o => o.setBool `pp.all true |>.setBool `pp.universes true
+        |>.setBool `pp.explicit true |>.setNat `pp.maxSteps 10000000) do
+      let stx ← Lean.PrettyPrinter.delab info.type
+      let fmt ← Lean.PrettyPrinter.ppTerm stx
+      pure (fmt.pretty 1000000)
+  logInfo m!"CANON_PPALL_BYTES {ppAll.toUTF8.size}"
+  logInfo m!"CANON_PPALL_CHARS {ppAll.length}"
 #print axioms Contribution.result
