@@ -12,7 +12,7 @@ CANDIDATE="${1:?candidate required}"
 [ "$CANDIDATE" = "wave2-theory-noncollinear" ] && CANDIDATE="ve-ntt-fiber"
 [ "$CANDIDATE" = "capacity-zero" ] && CANDIDATE="ve-ifunc" # ve-ifunc-fix3466 alias
 [ "$CANDIDATE" = "ssz-depth" ] && CANDIDATE="pqtheory-rs-affine"
-[ "$CANDIDATE" = "go-keccak-rmfe" ] && CANDIDATE="keccak-querybound-exactc" # keccak lane4 exactc alias
+[ "$CANDIDATE" = "go-keccak-rmfe" ] && CANDIDATE="pqs-aliasing-fiber" # pqs aliasing fiber-profile alias
 [ "$CANDIDATE" = "neg-2090-ssz-empty-layers" ] && CANDIDATE="pqs-drawuntil-support" # pqs drawuntil reserve alias
 [ "$CANDIDATE" = "wave3-keccak-rounditer" ] && CANDIDATE="pqs-shortwalk" # pqs shortwalk alias
 [ "$CANDIDATE" = "wave3-keccak-sponge" ] && CANDIDATE="pqtheory-cubic-centre" # pqtheory cubic centre alias
@@ -980,6 +980,14 @@ elif [ "$CANDIDATE" = "ve-sortdedup-stable" ]; then
     echo "--- candidate start $(date +%s)" | tee -a "$LOG"
     timeout 1200 lake env lean --trust=0 "candidates/${CANDIDATE}.lean" >>"$LOG" 2>&1; CODE=$?
     echo "--- candidate exit=$CODE $(date +%s)" | tee -a "$LOG"
+  fi
+elif [ "$CANDIDATE" = "pqs-aliasing-fiber" ]; then
+  echo "=== build VCVio.OracleComp.QueryTracking.RandomOracle.Routing" | tee -a "$LOG"
+  timeout 3600 lake build VCVio.OracleComp.QueryTracking.RandomOracle.Routing >>"$LOG" 2>&1
+  CODE=$?
+  echo "--- aliasing-build exit=$CODE" | tee -a "$LOG"
+  if [ $CODE -eq 0 ]; then
+    run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
   fi
 else
   run_lean candidate "candidates/${CANDIDATE}.lean"; CODE=$?
